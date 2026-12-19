@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>formal-math-studies — Catalog</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --proved: #2ea043;
+      --disproved: #f85149;
+      --nuanced: #d29922;
+      --resolved: #58a6ff;
+      --partial: #a371f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 64px; }
+    h1 { margin: 0 0 8px; font-size: 1.85rem; }
+    .sub { color: var(--muted); margin: 0 0 24px; max-width: 780px; }
+    .sub a { color: var(--accent); text-decoration: none; }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr repeat(4, minmax(130px, 175px));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 760px) { .controls { grid-template-columns: 1fr; } }
+    input, select {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-size: 0.95rem;
+    }
+    .stats { color: var(--muted); font-size: 0.9rem; margin-bottom: 16px; }
+    .grid { display: grid; gap: 12px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+    }
+    .card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; }
+    .card-title { font-weight: 600; font-size: 1.05rem; color: var(--text); text-decoration: none; }
+    .card-title:hover { color: var(--accent); }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge {
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .badge.proved { color: #7ee787; border-color: var(--proved); }
+    .badge.disproved { color: #ffa198; border-color: var(--disproved); }
+    .badge.disproved-with-nuance, .badge.nuanced { color: #e3b341; border-color: var(--nuanced); }
+    .badge.resolved { color: #79c0ff; border-color: var(--resolved); }
+    .badge.partial { color: #d2a8ff; border-color: var(--partial); }
+    .meta { color: var(--muted); font-size: 0.88rem; margin: 6px 0 10px; }
+    .links { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.88rem; }
+    .links a { color: var(--accent); text-decoration: none; }
+    .links a:hover { text-decoration: underline; }
+    .empty {
+      background: var(--panel);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 28px;
+      text-align: center;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>formal-math-studies</h1>
+    <p class="sub">
+      Open-source Lean 4 formalizations produced through AI-automated mathematical research (Gemini, ChatGPT, Claude) —
+      conjectures, open problems, definition audits/upgrades, and formal secondary proofs.
+      Apache-2.0 licensed code &amp; Markdown technical notes (not published papers).
+      <a href="../AI-CONTRIBUTING.md">AI Contribution &amp; Audit Guide</a> ·
+      <a href="../catalog/index.json">Raw JSON</a>
+    </p>
+
+    <div class="controls">
+      <input id="q" type="search" placeholder="Search slug, title, author, tag, theorem...">
+      <select id="kind">
+        <option value="">All kinds</option>
+        <option value="conjecture">conjecture</option>
+        <option value="open-problem">open-problem</option>
+        <option value="definition-audit">definition-audit</option>
+        <option value="known-theorem">known-theorem</option>
+      </select>
+      <select id="verdict">
+        <option value="">All verdicts</option>
+        <option value="proved">proved</option>
+        <option value="disproved">disproved</option>
+        <option value="disproved-with-nuance">disproved-with-nuance</option>
+        <option value="nuanced">nuanced</option>
+        <option value="resolved">resolved</option>
+        <option value="partial">partial</option>
+      </select>
+      <select id="novelty">
+        <option value="">All novelty statuses</option>
+        <option value="unverified-novel">unverified-novel</option>
+        <option value="prior-art-found">prior-art-found</option>
+        <option value="reproof">reproof</option>
+      </select>
+      <select id="model">
+        <option value="">All AI models</option>
+        <option value="gemini">gemini</option>
+        <option value="chatgpt">chatgpt</option>
+        <option value="claude">claude</option>
+        <option value="other">other</option>
+      </select>
+    </div>
+
+    <div id="stats" class="stats">Loading catalog...</div>
+    <div id="list" class="grid"></div>
+  </div>
+
+  <script>
+    let studies = [];
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function render() {
+      const q = document.getElementById("q").value.trim().toLowerCase();
+      const kind = document.getElementById("kind").value;
+      const verdict = document.getElementById("verdict").value;
+      const novelty = document.getElementById("novelty").value;
+      const model = document.getElementById("model").value;
+
+      const filtered = studies.filter(s => {
+        if (kind && s.kind !== kind) return false;
+        if (verdict && s.verdict !== verdict) return false;
+        if (novelty && s.novelty_status !== novelty) return false;
+        if (model && !(s.ai_research?.models || []).includes(model)) return false;
+        if (!q) return true;
+        const hay = [
+          s.slug, s.title, s.summary,
+          ...(s.tags || []), ...(s.source?.authors || []), s.source?.venue, s.source?.reference,
+          ...(s.lean?.main_theorems || [])
+        ].join(" ").toLowerCase();
+        return hay.includes(q);
+      });
+
+      document.getElementById("stats").textContent =
+        `Showing ${filtered.length} of ${studies.length} studies.`;
+
+      const list = document.getElementById("list");
+      if (!filtered.length) {
+        list.innerHTML = `<div class="empty">${
+          studies.length === 0
+            ? "No studies have been merged into <code>studies/</code> yet."
+            : "No studies match the current filters."
+        }</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(s => {
+        const title = esc(s.title || s.slug);
+        const models = (s.ai_research?.models || []).map(m => `<span class="badge">${esc(m)}</span>`).join("");
+        const entry = s.lean?.entry_file || "lean/Audit.lean";
+        return `
+          <article class="card">
+            <div class="card-head">
+              <a class="card-title" href="../studies/${esc(s.slug)}/README.md">${title}</a>
+              <div class="badges">
+                <span class="badge">${esc(s.kind)}</span>
+                <span class="badge ${esc(s.verdict)}">${esc(s.verdict)}</span>
+                <span class="badge">${esc(s.novelty_status)}</span>
+                ${models}
+              </div>
+            </div>
+            <div class="meta">
+              <code>studies/${esc(s.slug)}</code> ·
+              ${esc((s.source?.authors || []).join(", "))}, ${esc(s.source?.venue)} (${esc(s.source?.reference)})
+            </div>
+            ${s.summary ? `<p style="margin:0 0 10px;font-size:0.93rem;">${esc(s.summary)}</p>` : ""}
+            <div class="links">
+              <a href="../studies/${esc(s.slug)}/README.md">README</a>
+              <a href="../studies/${esc(s.slug)}/${esc(entry)}">Lean Entry</a>
+              <a href="../studies/${esc(s.slug)}/verification/audit.txt">Axiom Audit</a>
+              <a href="../studies/${esc(s.slug)}/writeup/main.md">Notes</a>
+              <a href="${esc(s.source?.url)}" target="_blank" rel="noopener">Source</a>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function load() {
+      for (const url of ["../catalog/index.json", "./catalog.json"]) {
+        try {
+          const resp = await fetch(url);
+          if (resp.ok) {
+            const data = await resp.json();
+            studies = data.studies || [];
+            render();
+            return;
+          }
+        } catch (_) {}
+      }
+      document.getElementById("stats").textContent =
+        "Could not fetch catalog/index.json (serve the repo via HTTP or GitHub Pages).";
+    }
+
+    for (const id of ["q", "kind", "verdict", "novelty", "model"]) {
+      document.getElementById(id).addEventListener("input", render);
+      document.getElementById(id).addEventListener("change", render);
+    }
+    load();
+  </script>
+</body>
+</html>

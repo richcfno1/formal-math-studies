@@ -1,0 +1,31 @@
+name: Propose Open Conjecture
+description: Suggest an unsolved mathematical conjecture for human or AI contributors to investigate and formalize.
+title: "[Proposal] <short conjecture name>"
+labels: ["conjecture-proposal"]
+body:
+  - type: input
+    id: source
+    attributes:
+      label: Primary Source Citation & URL/DOI
+      description: Exact authors, venue/year, conjecture number, page/section, and direct link.
+      placeholder: "Author et al., Journal (2025), Conjecture 4.2, p. 12 — https://..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: statement
+    attributes:
+      label: Exact Statement & Edge Conventions
+      description: Provide the verbatim statement and note quantifiers, domain conventions (e.g. n >= 1), and any ambiguities.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Openness & Deduplication Checks
+      options:
+        - label: Checked `catalog/index.json` — this conjecture is not already in `studies/`.
+          required: true
+        - label: Checked external literature — no known published or preprint solution found.
+          required: true

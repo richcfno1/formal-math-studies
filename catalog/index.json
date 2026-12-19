@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "stats": {
+    "total": 0,
+    "by_verdict": {},
+    "by_kind": {},
+    "by_novelty_status": {},
+    "by_ai_model": {}
+  },
+  "studies": []
+}

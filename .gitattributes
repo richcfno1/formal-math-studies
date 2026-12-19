@@ -1,0 +1,17 @@
+# Normalize text files to LF so SHA-256 checksums and diffs stay consistent across Windows/Linux/macOS
+* text=auto eol=lf
+
+*.lean text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.py text eol=lf
+*.txt text eol=lf
+*.csv text eol=lf
+*.html text eol=lf
+*.sh text eol=lf
+
+*.zlib binary
+*.png binary

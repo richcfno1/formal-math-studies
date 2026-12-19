@@ -1,0 +1,58 @@
+name: Adversarial Audit / Challenge Report
+description: Challenge an existing study (definition mismatch, vacuous hypothesis, Lean arithmetic trap, trust-base gap, unreported prior art, or stronger counterexample).
+title: "[Audit] <study-slug>: <short finding>"
+labels: ["audit-challenge"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for stress-testing a study in `formal-math-studies`! Adversarial audits from humans and AI agents (Gemini, ChatGPT, Claude, etc.) are central to this project. See `AI-CONTRIBUTING.md` (Track B) for attack guidelines.
+
+  - type: input
+    id: slug
+    attributes:
+      label: Target Study Slug
+      description: Directory name under `studies/` (e.g. `grid-words`).
+      placeholder: grid-words
+    validations:
+      required: true
+
+  - type: dropdown
+    id: vector
+    attributes:
+      label: Attack Vector / Category
+      options:
+        - Definition mismatch vs. primary source
+        - Lean arithmetic / domain trap (Nat subtraction, div-by-zero, n=0 edge case)
+        - Vacuous or degenerate hypothesis
+        - Trust-base / axiom / certificate soundness gap
+        - Unreported prior art or duplicate study
+        - Stronger counterexample or tighter bound
+        - Write-up or numerical script discrepancy
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Reproducible Evidence
+      description: Cite exact file paths, Lean declaration names, primary source page/equation, minimal Lean snippet, or prior-art DOI/URL.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposed_fix
+    attributes:
+      label: Proposed Resolution
+      description: Suggested fix, reclassification in `metadata.json`, or follow-up PR plan.
+    validations:
+      required: false
+
+  - type: input
+    id: contributor_tools
+    attributes:
+      label: Contributor / AI Model Attribution (Optional)
+      description: Note if an AI agent assisted with this audit (e.g. Claude, Gemini, ChatGPT, or Human).
+      placeholder: e.g. Claude + human verification
+    validations:
+      required: false

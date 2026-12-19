@@ -1,0 +1,39 @@
+# Local toolchains and external caches
+/.tools/
+/.replay/
+/.nanoda/
+/.rebuild/
+/.edition-checks/
+/.statements/
+
+# Lean 4 & Lake build artifacts
+**/.lake/
+**/.build/
+**/*.olean
+**/*.ilean
+**/*.c
+**/*.o
+**/*.trace
+**/*.hash
+**/*.ndjson
+
+# Scratch, temporary files, and generated binaries
+**/tmp/
+/scratch-*/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Explicitly never commit PDFs or archive bundles
+**/*.pdf
+**/*.zip
+**/*.tar.gz
+**/*.7z
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo

@@ -1,0 +1,104 @@
+name: Verify Changed Lean Studies
+
+on:
+  pull_request:
+    paths:
+      - "studies/**"
+      - "tools/verify_study.py"
+      - "lean-toolchain"
+      - "mathlib-pin.txt"
+  workflow_dispatch:
+    inputs:
+      study_slug:
+        description: "Study slug under studies/ to verify (leave empty to verify all)"
+        required: false
+        default: ""
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      slugs: ${{ steps.changed.outputs.slugs }}
+      has_studies: ${{ steps.changed.outputs.has_studies }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: changed
+        shell: python
+        run: |
+          import json, os, subprocess
+          from pathlib import Path
+
+          event = os.environ.get("GITHUB_EVENT_NAME", "")
+          input_slug = os.environ.get("INPUT_STUDY_SLUG", "").strip()
+          slugs = []
+          if event == "workflow_dispatch":
+              if input_slug:
+                  slugs = [input_slug]
+              else:
+                  slugs = sorted(p.name for p in Path("studies").iterdir() if p.is_dir())
+          else:
+              base = os.environ.get("GITHUB_BASE_REF", "main")
+              out = subprocess.check_output(
+                  ["git", "diff", "--name-only", f"origin/{base}...HEAD"],
+                  text=True,
+              )
+              found = set()
+              for line in out.splitlines():
+                  parts = line.split("/")
+                  if len(parts) >= 2 and parts[0] == "studies" and (Path("studies") / parts[1]).is_dir():
+                      found.add(parts[1])
+              slugs = sorted(found)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"slugs={json.dumps(slugs)}\n")
+              f.write(f"has_studies={'true' if slugs else 'false'}\n")
+        env:
+          INPUT_STUDY_SLUG: ${{ inputs.study_slug }}
+
+  verify:
+    needs: detect
+    if: needs.detect.outputs.has_studies == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        slug: ${{ fromJson(needs.detect.outputs.slugs) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install elan and pinned Lean toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain "$(cat lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Check whether study uses Mathlib
+        id: meta
+        shell: python
+        run: |
+          import json, os
+          from pathlib import Path
+          meta = json.loads(Path("studies/${{ matrix.slug }}/metadata.json").read_text(encoding="utf-8"))
+          uses = bool(meta["lean"]["uses_mathlib"])
+          rev = meta["lean"].get("mathlib_rev") or Path("mathlib-pin.txt").read_text(encoding="utf-8").strip()
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"uses_mathlib={'true' if uses else 'false'}\n")
+              f.write(f"mathlib_rev={rev}\n")
+
+      - name: Prepare pinned Mathlib cache (if needed)
+        if: steps.meta.outputs.uses_mathlib == 'true'
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/leanprover-community/mathlib4.git "$RUNNER_TEMP/mathlib4"
+          git -C "$RUNNER_TEMP/mathlib4" checkout "${{ steps.meta.outputs.mathlib_rev }}"
+          cd "$RUNNER_TEMP/mathlib4"
+          lake exe cache get
+          echo "MATHLIB_DIR=$RUNNER_TEMP/mathlib4" >> "$GITHUB_ENV"
+
+      - name: Verify study with Lean and leanchecker replay
+        run: python -B tools/verify_study.py "studies/${{ matrix.slug }}"

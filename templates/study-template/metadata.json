@@ -1,0 +1,45 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "example-conjecture",
+  "title": "Replace With Concise English Title",
+  "summary": "One-sentence summary of what Lean verifies.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": ["Author A", "Author B"],
+    "venue": "Journal Name (Year)",
+    "reference": "Conjecture X.Y, p. Z",
+    "url": "https://example.org/source-paper"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-19",
+    "notes": "Searched arXiv, Google Scholar, and citing papers; no prior resolution found as of checked_date."
+  },
+  "ai_research": {
+    "models": ["gemini"],
+    "details": "Describe the AI workflow or human audit notes."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": false,
+    "mathlib_rev": null,
+    "modules": ["Main"],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": ["StudyName.main_theorem"],
+    "allowed_axioms": ["propext", "Classical.choice", "Quot.sound"]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-19"
+  },
+  "tags": ["combinatorics"],
+  "related_studies": [],
+  "audit_notes": []
+}
