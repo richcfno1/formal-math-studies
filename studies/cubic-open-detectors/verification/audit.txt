@@ -1,0 +1,152 @@
+structure Detect.Graph (V : Type) : Type
+number of parameters: 1
+fields:
+  Detect.Graph.N : V → Finset V
+  Detect.Graph.simple : ∀ (x : V), x ∉ self.N x
+  Detect.Graph.reverse : ∀ {x y : V}, x ∈ self.N y → y ∈ self.N x
+constructor:
+  Detect.Graph.mk {V : Type} (N : V → Finset V) (simple : ∀ (x : V), x ∉ N x)
+    (reverse : ∀ {x y : V}, x ∈ N y → y ∈ N x) : Detect.Graph V
+def Detect.Graph.Cubic : {V : Type} → Detect.Graph V → Prop :=
+fun {V} G => ∀ (x : V), (G.N x).card = 3
+def Detect.Graph.Bip : {V : Type} → Detect.Graph V → (V → Bool) → Prop :=
+fun {V} G side => ∀ ⦃x y : V⦄, x ∈ G.N y → side x ≠ side y
+def Detect.Graph.Linear : {V : Type} → [DecidableEq V] → Detect.Graph V → Prop :=
+fun {V} [DecidableEq V] G => ∀ ⦃x y : V⦄, x ≠ y → (G.N x ∩ G.N y).card ≤ 1
+def Detect.Graph.seen : {V : Type} → [DecidableEq V] → Detect.Graph V → Finset V → V → Finset V :=
+fun {V} [DecidableEq V] G S x => G.N x ∩ S
+def Detect.Graph.diff : {V : Type} → [DecidableEq V] → Detect.Graph V → Finset V → V → V → Finset V :=
+fun {V} [DecidableEq V] G S x y => G.seen S x \ G.seen S y
+def Detect.Graph.DET : {V : Type} → [DecidableEq V] → Detect.Graph V → Finset V → Prop :=
+fun {V} [DecidableEq V] G S =>
+  (∀ (x : V), 2 ≤ (G.seen S x).card) ∧ ∀ ⦃x y : V⦄, x ≠ y → 2 ≤ (G.diff S x y).card ∨ 2 ≤ (G.diff S y x).card
+def Detect.Graph.Minimum : {V : Type} → [DecidableEq V] → Detect.Graph V → ℕ → Prop :=
+fun {V} [DecidableEq V] G d => (∃ S, G.DET S ∧ S.card = d) ∧ ∀ (S : Finset V), G.DET S → d ≤ S.card
+def Detect.Graph.Report : {V : Type} → [DecidableEq V] → Finset V → Finset V → Prop :=
+fun {V} [DecidableEq V] actual received => received ⊆ actual ∧ (actual \ received).card ≤ 1
+def Detect.Graph.Reliable : {V : Type} → [DecidableEq V] → Detect.Graph V → Finset V → Prop :=
+fun {V} [DecidableEq V] G S =>
+  (∀ (x : V) (R : Finset V), Detect.Graph.Report (G.seen S x) R → R.Nonempty) ∧
+    ∀ (x y : V) (R : Finset V), Detect.Graph.Report (G.seen S x) R → Detect.Graph.Report (G.seen S y) R → x = y
+def Detect.Graph.Permits : {V : Type} → [DecidableEq V] → Detect.Graph V → Prop :=
+fun {V} [DecidableEq V] G => ∃ S, G.DET S
+def Detect.Graph.Sparse : {V : Type} → Detect.Graph V → Finset V → Prop :=
+fun {V} G S => ∀ ⦃x y : V⦄, x ∉ S → y ∉ S → G.Four x y → x = y
+def Detect.Graph.Four : {V : Type} → Detect.Graph V → V → V → Prop :=
+fun {V} G x y => ∃ a z b, x ∈ G.N a ∧ z ∈ G.N a ∧ z ∈ G.N b ∧ y ∈ G.N b
+def Detect.Graph.Walk : {V : Type} → Detect.Graph V → ℕ → V → V → Prop :=
+fun {V} G x x_1 x_2 => Nat.brecOn (motive := fun x => V → V → Prop) x (Detect.Graph.Walk._f G) x_1 x_2
+def Detect.Graph.DiameterLE : {V : Type} → Detect.Graph V → ℕ → Prop :=
+fun {V} G k => ∀ (x y : V), ∃ n ≤ k, G.Walk n x y
+def Detect.Graph.Meets : {V : Type} → [DecidableEq V] → [Fintype V] → Detect.Graph V → ℕ → ℕ → Prop :=
+fun {V} [DecidableEq V] [Fintype V] G a b => ∃ S, G.DET S ∧ b * S.card ≤ a * Fintype.card V
+def Detect.Proposed : ℕ → ℕ → Prop :=
+fun a b =>
+  ∀ (V : Type) [inst : DecidableEq V] [inst_1 : Fintype V] [Nonempty V] (G : Detect.Graph V),
+    G.Cubic → G.Permits → G.Meets a b
+def Detect.Lift.shift : Detect.Lift.Base → Detect.Lift.Base → Detect.Lift.Level :=
+![![0, 0, 0, 0], ![0, 0, 0, 1], ![0, 0, 0, 3], ![3, 2, 0, 0]]
+def Detect.Lift.offsets : Bool → Detect.Lift.Base → Detect.Lift.Base → Detect.Lift.Level → Detect.Lift.Level :=
+fun s i j u => if s = true then u - Detect.Lift.shift j i else u + Detect.Lift.shift i j
+def Detect.Lift.neighbors : Detect.Lift.V → Finset Detect.Lift.V :=
+fun x =>
+  match x.2.1 with
+  | 0 => {Detect.Lift.jump x 1, Detect.Lift.jump x 2, Detect.Lift.jump x 3}
+  | 1 => {Detect.Lift.jump x 0, Detect.Lift.jump x 2, Detect.Lift.jump x 3}
+  | 2 => {Detect.Lift.jump x 0, Detect.Lift.jump x 1, Detect.Lift.jump x 3}
+  | 3 => {Detect.Lift.jump x 0, Detect.Lift.jump x 1, Detect.Lift.jump x 2}
+def Detect.Lift.net : Detect.Graph Detect.Lift.V :=
+{ N := Detect.Lift.neighbors, simple := Detect.Lift.net._proof_1, reverse := ⋯ }
+Detect.counterexample : ¬Detect.Proposed 21 22
+Detect.numbered : ¬Detect.Proposed 20 21
+Detect.obstruction {a b : ℕ} (h : 28 * a < 27 * b) : ¬Detect.Proposed a b
+Detect.fraction (a b : ℕ) : Detect.Lift.net.Meets a b ↔ 27 * b ≤ 28 * a
+Detect.Lift.cubic : Detect.Lift.net.Cubic
+Detect.Lift.bip : Detect.Lift.net.Bip Prod.fst
+Detect.Lift.linear : Detect.Lift.net.Linear
+Detect.Lift.size : Fintype.card Detect.Lift.V = 56
+Detect.Lift.diameter : Detect.Lift.net.DiameterLE 5
+Detect.Lift.minimum : Detect.Lift.net.Minimum 54
+Detect.Lift.opt_iff (S : Finset Detect.Lift.V) : Detect.Lift.net.DET S ∧ S.card = 54 ↔ ∃ z, S = Detect.Lift.cover z
+Detect.Lift.count : Detect.Lift.optima.card = 784
+Detect.Graph.reports_iff {V : Type} [DecidableEq V] {G : Detect.Graph V} {S : Finset V} : G.Reliable S ↔ G.DET S
+Detect.Graph.characterization {V : Type} [DecidableEq V] {G : Detect.Graph V} {S : Finset V} (c : G.Cubic) :
+  G.DET S ↔ G.Linear ∧ G.Sparse S
+Detect.Graph.permitted {V : Type} [DecidableEq V] {G : Detect.Graph V} [Fintype V] (c : G.Cubic) : G.Permits ↔ G.Linear
+Detect.Graph.one_each {V : Type} [DecidableEq V] [Fintype V] {G : Detect.Graph V} {side : V → Bool} {S : Finset V}
+  (c : G.Cubic) (l : G.Linear) (p : G.Bip side) (d : G.DiameterLE 5) : G.DET S ↔ Set.InjOn side ↑Sᶜ
+Detect.Graph.extremal {V : Type} [DecidableEq V] [Fintype V] {G : Detect.Graph V} {side : V → Bool} [Nonempty V]
+  (c : G.Cubic) (l : G.Linear) (p : G.Bip side) : G.Minimum (Fintype.card V - 2) ↔ G.DiameterLE 5
+Detect.Graph.optimal_iff {V : Type} [DecidableEq V] [Fintype V] {G : Detect.Graph V} {side : V → Bool} {S : Finset V}
+  (c : G.Cubic) (l : G.Linear) (p : G.Bip side) (d : G.DiameterLE 5) :
+  G.DET S ∧ S.card + 2 = Fintype.card V ↔ ∃ x y, side x ≠ side y ∧ S = {x, y}ᶜ
+Detect.Graph.stable {V : Type} [Fintype V] (G : Detect.Graph V) {D r : ℕ} (d : G.DiameterLE D) (h : D ≤ r) (x : V) :
+  G.ball x r = Finset.univ
+'Detect.Graph.mem_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.Four.flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.Four.short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.Cubic.neighbor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.DET.linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.DET.shared' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.DET.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.DET.sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.Sparse.dominated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.missing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.Sparse.det' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.characterization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.permitted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.overlap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.shared_report' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.reports_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.Four.walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.two_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.Four.same' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.diameter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.complement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.one_each' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.big' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.omit_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.omit_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.extremal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.optimal_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Lift.arithmetic' does not depend on any axioms
+'Detect.Lift.jump_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Lift.reverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Lift.cubic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Lift.bip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Lift.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Lift.around' does not depend on any axioms
+'Detect.Lift.jump_move' depends on axioms: [propext]
+'Detect.Lift.move_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Lift.four_move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Lift.injective' depends on axioms: [propext]
+'Detect.Lift.zero_shift' depends on axioms: [propext]
+'Detect.Lift.zero_start' depends on axioms: [propext]
+'Detect.Lift.return_start' depends on axioms: [propext]
+'Detect.Lift.seams' depends on axioms: [propext, Quot.sound]
+'Detect.Lift.linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Lift.routes' depends on axioms: [propext, Quot.sound]
+'Detect.Lift.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Lift.zero_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Lift.close' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Lift.diameter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Lift.minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Lift.opt_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Lift.cover_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Lift.count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.Graph.stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.fraction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Detect.numbered' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Detectors 44 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Sparse 7 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Reports 6 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Diameter 29 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Bipartite 25 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Lift 26 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Translation 10 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Linear 6 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Routes 6 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Answer 22 17 0 [Quot.sound, Classical.choice, propext]
