@@ -1,0 +1,116 @@
+structure Powers.Cut : Type
+number of parameters: 0
+fields:
+  Powers.Cut.value : ℝ
+  Powers.Cut.plus : Bool
+constructor:
+  Powers.Cut.mk (value : ℝ) (plus : Bool) : Powers.Cut
+def Powers.AtLeast : Powers.Cut → Powers.Cut → Prop :=
+fun β α => α.value < β.value ∨ α.value = β.value ∧ (α.plus = false ∨ β.plus = true)
+def Powers.Reject : Powers.Cut → ℝ → Prop :=
+fun β x => if β.plus = true then β.value < x else β.value ≤ x
+def Powers.Period : {α : Type} → List α → ℕ → ℕ → ℕ → Prop :=
+fun {α} w l r p => ∀ (i : ℕ), l ≤ i → i + p < r → w[i]? = w[i + p]?
+structure Powers.Violation {α : Type} (β : Powers.Cut) (w : List α) (l r p : ℕ) : Prop
+number of parameters: 6
+fields:
+  Powers.Violation.active : l < r
+  Powers.Violation.inside : r ≤ w.length
+  Powers.Violation.pos : 0 < p
+  Powers.Violation.periodic : Powers.Period w l r p
+  Powers.Violation.least : ∀ (q : ℕ), 0 < q → Powers.Period w l r q → p ≤ q
+  Powers.Violation.rejects : Powers.Reject β (↑(r - l) / ↑p)
+constructor:
+  Powers.Violation.mk {α : Type} {β : Powers.Cut} {w : List α} {l r p : ℕ} (active : l < r) (inside : r ≤ w.length)
+    (pos : 0 < p) (periodic : Powers.Period w l r p) (least : ∀ (q : ℕ), 0 < q → Powers.Period w l r q → p ≤ q)
+    (rejects : Powers.Reject β (↑(r - l) / ↑p)) : Powers.Violation β w l r p
+def Powers.Bad : {α : Type} → Powers.Cut → List α → Prop :=
+fun {α} β w => ∃ l r p, Powers.Violation β w l r p
+def Powers.Free : {α : Type} → Powers.Cut → List α → Prop :=
+fun {α} β w => ¬Powers.Bad β w
+def Powers.Extremal : {α : Type} → Powers.Cut → List α → Prop :=
+fun {α} β w => Powers.Free β w ∧ ∀ (x y : List α), w = x ++ y → ∀ (a : α), Powers.Bad β (x ++ a :: y)
+def Powers.Upper : ℕ → Powers.Cut → Prop :=
+fun n a => ∀ (β : Powers.Cut), Powers.AtLeast β a → ∀ (w : List (Fin n)), ¬Powers.Extremal β w
+def Powers.Conjecture5 : Prop :=
+∃ a, Powers.Upper 2 a
+def Powers.Conjecture26 : Prop :=
+∀ (n : ℕ), 2 ≤ n → ∃ a, Powers.Upper n a
+def Powers.Insertion : {α : Type} → List α → List α → ℕ → Prop :=
+fun {α} w z g => ∃ u v a, w = u ++ v ∧ z = u ++ a :: v ∧ u.length = g
+def Powers.Room : Powers.Cut → ℕ → Prop :=
+fun β k => ↑(4 * k + 8) ≤ β.value
+def Powers.extensions : {n : ℕ} → Powers.Word n → Finset (Powers.Word n) :=
+fun {n} w => Finset.image (Powers.extend w) Finset.univ
+def Powers.failed : {n : ℕ} → Powers.Cut → Powers.Word n → Finset (List (Fin n)) :=
+fun {n} β w => Finset.filter (Powers.Bad β) (Powers.extensions w)
+def Powers.good : {n : ℕ} → Powers.Cut → Powers.Word n → Finset (List (Fin n)) :=
+fun {n} β w => Finset.filter (Powers.Free β) (Powers.extensions w)
+Powers.continuation {α : Type} {u v : List α} {x l r p j s q : ℕ} (P : Powers.Period u l r p)
+  (Q : Powers.Period v j s q) (pp : 0 < p) (pq : 0 < q) (a : l + p + q ≤ x) (c : j + p + q ≤ x)
+  (h : ∀ i < x, u[i]? = v[i]?) (i : ℕ) : i < min r s → u[i]? = v[i]?
+Powers.Aligned.unique {α : Type} {u v w : List α} {β : Powers.Cut} {x b : ℕ} (f : Powers.Free β w)
+  (d : Powers.Aligned β w u b x) (e : Powers.Aligned β w v b x) : u = v
+Powers.charges {α : Type} {u w : List α} {β : Powers.Cut} {g k : ℕ} (d : Powers.Insertion w u g) (h : Powers.Bad β u)
+  (e : Powers.Room β k) :
+  ∃ f, Function.Injective f ∧ ∀ (i : Fin k), 0 < f i ∧ f i ≤ w.length ∧ Powers.Charge β w u (f i)
+Powers.good_spec {n : ℕ} {β : Powers.Cut} {w z : Powers.Word n} :
+  z ∈ Powers.good β w ↔ (∃ g, Powers.Insertion w z g) ∧ Powers.Free β z
+Powers.failed_bound {n k : ℕ} {β : Powers.Cut} {w : Powers.Word n} (v : Powers.Free β w) (e : Powers.Room β k) :
+  (Powers.failed β w).card * k ≤ List.length w
+Powers.good_bound {n k : ℕ} {β : Powers.Cut} {w : Powers.Word n} (v : Powers.Free β w) (e : Powers.Room β k)
+  (h : 0 < k) : (List.length w + 1) * n - List.length w - List.length w / k ≤ (Powers.good β w).card
+Powers.many_extensions {n : ℕ} {β : Powers.Cut} {w : Powers.Word n} (h : 2 ≤ n) (v : Powers.Free β w)
+  (c : 12 ≤ β.value) : n + (n - 2) * List.length w ≤ (Powers.good β w).card
+Powers.no_extremal {n : ℕ} {β : Powers.Cut} (h : 2 ≤ n) (c : 12 ≤ β.value) (w : Powers.Word n) : ¬Powers.Extremal β w
+Powers.cutoff (n : ℕ) (h : 2 ≤ n) : Powers.Upper n { value := 12, plus := false }
+Powers.prove26 : Powers.Conjecture26
+Powers.prove5 : Powers.Conjecture5
+'Powers.Violation.long' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.Period.copy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.Violation.copy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.Period.reflect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.Violation.reflect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.Free.reflect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.Insertion.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.Insertion.left' depends on axioms: [propext, Classical.choice]
+'Powers.Insertion.right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.Insertion.reflect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.Insertion.crosses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.insertAt_spec' depends on axioms: [propext]
+'Powers.insertAt_at' depends on axioms: [propext, Classical.choice]
+'Powers.Extremal.blocked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.odd_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.Mark.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.mark_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.opposite' depends on axioms: [propext]
+'Powers.continuation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.finish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.Aligned.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.Charge.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.shifted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.assign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.charges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.extensions_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.different' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.canonical_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.extension_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.good_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.partition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.failed_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.good_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.many_extensions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.no_extremal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.cutoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.prove26' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.prove5' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Threshold 56 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Insert 14 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Marks 28 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Agree 27 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Candidates 22 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Charge 23 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Counting 12 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Powers 7 7 0 [Quot.sound, Classical.choice, propext]
