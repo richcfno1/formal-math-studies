@@ -1,0 +1,208 @@
+def Lah.factors : ℕ → (ℕ → ℝ) → Polynomial ℝ :=
+fun n u => ∏ i ∈ Finset.range n, (Polynomial.X - Polynomial.C (u i))
+structure Lah.Nodes (n : ℕ) (u : ℕ → ℝ) : Prop
+number of parameters: 2
+fields:
+  Lah.Nodes.inc : ∀ (i j : ℕ), i < j → j ≤ n → u i < u j
+  Lah.Nodes.top : u n = 0
+constructor:
+  Lah.Nodes.mk {n : ℕ} {u : ℕ → ℝ} (inc : ∀ (i j : ℕ), i < j → j ≤ n → u i < u j) (top : u n = 0) : Lah.Nodes n u
+structure Lah.Roots (n : ℕ) (p : Polynomial ℝ) (u : ℕ → ℝ) : Prop
+number of parameters: 3
+parents:
+  Lah.Roots.toNodes : Lah.Nodes n u
+fields:
+  Lah.Nodes.inc : ∀ (i j : ℕ), i < j → j ≤ n → u i < u j
+  Lah.Nodes.top : u n = 0
+  Lah.Roots.repr : ∃ c > 0, p = Polynomial.C c * Lah.factors n u
+constructor:
+  Lah.Roots.mk {n : ℕ} {p : Polynomial ℝ} {u : ℕ → ℝ} (toNodes : Lah.Nodes n u)
+    (repr : ∃ c > 0, p = Polynomial.C c * Lah.factors n u) : Lah.Roots n p u
+field notation resolution order:
+  Lah.Roots, Lah.Nodes
+def Lah.E : ℝ → Polynomial ℝ → Polynomial ℝ :=
+fun a p => Polynomial.X * Polynomial.derivative p + Polynomial.C a * p
+def Lah.Shifts : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → Prop :=
+fun n u v => ∀ i < n, u i < v i ∧ v i < u (i + 1)
+def Lah.ratio : ℕ → (ℕ → ℝ) → ℝ → ℝ → ℝ :=
+fun n u a x => a + ∑ j ∈ Finset.range n, x / (x - u j)
+def Lah.chain : (ℕ → ℝ) → Polynomial ℝ → ℕ → Polynomial ℝ :=
+fun A p x => Nat.brecOn x (Lah.chain._f A p)
+def Lah.row : (ℕ → ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℕ → Polynomial ℝ :=
+fun A b₀ l x => Nat.brecOn x (Lah.row._f A b₀ l)
+structure Lah.Parameters (A : ℕ → ℕ → ℝ) (b₀ : ℕ → ℝ) (l : ℕ) : Prop
+number of parameters: 3
+fields:
+  Lah.Parameters.many : 0 < l
+  Lah.Parameters.scale : ∀ (m : ℕ), 0 < b₀ m
+  Lah.Parameters.pos : ∀ (m i : ℕ), i < l → 0 < A m i
+  Lah.Parameters.inc : ∀ (m i : ℕ), i < l → A m i ≤ A (m + 1) i
+constructor:
+  Lah.Parameters.mk {A : ℕ → ℕ → ℝ} {b₀ : ℕ → ℝ} {l : ℕ} (many : 0 < l) (scale : ∀ (m : ℕ), 0 < b₀ m)
+    (pos : ∀ (m i : ℕ), i < l → 0 < A m i) (inc : ∀ (m i : ℕ), i < l → A m i ≤ A (m + 1) i) : Lah.Parameters A b₀ l
+@[reducible] def Lah.Tuple : ℕ → Type :=
+fun l => Fin l → List ℕ
+def Lah.cut : {l : ℕ} → ℕ → Lah.Tuple l → Lah.Tuple l :=
+fun {l} n P i => List.filter (fun x => decide (x < 2 * n)) (P i)
+def Lah.appendLeader : {l : ℕ} → ℕ → Lah.Tuple l → Lah.Tuple l :=
+fun {l} n P i => P i ++ [2 * n, 2 * n + 1]
+def Lah.insertMember : {l : ℕ} → ℕ → Lah.Tuple l → (Fin l → ℕ) → Lah.Tuple l :=
+fun {l} n P f i => (P i).insertIdx (f i) (2 * n)
+def Lah.Stage : {l : ℕ} → ℕ → ℕ → Lah.Tuple l → Prop :=
+fun {l} r t P =>
+  Lah.cut (t + 1) P = Lah.appendLeader t (Lah.cut t P) ∨
+    r ≤ t ∧ ∃ f, (∀ (i : Fin l), f i < (Lah.cut t P i).length) ∧ Lah.cut (t + 1) P = Lah.insertMember t (Lah.cut t P) f
+structure Lah.Legal {l : ℕ} (r n k : ℕ) (P : Lah.Tuple l) : Prop
+number of parameters: 5
+fields:
+  Lah.Legal.full : Lah.cut n P = P
+  Lah.Legal.len : ∀ (i : Fin l), (P i).length = n + k
+  Lah.Legal.steps : ∀ t < n, Lah.Stage r t P
+constructor:
+  Lah.Legal.mk {l r n k : ℕ} {P : Lah.Tuple l} (full : Lah.cut n P = P) (len : ∀ (i : Fin l), (P i).length = n + k)
+    (steps : ∀ t < n, Lah.Stage r t P) : Lah.Legal r n k P
+@[reducible] def Lah.Family : ℕ → ℕ → ℕ → ℕ → Type :=
+fun l r n k => { P // Lah.Legal r n k P }
+def Lah.number : ℕ → ℕ → ℕ → ℕ → ℕ :=
+fun l r n k => Nat.card (Lah.Family l r n k)
+def Lah.lahPolynomial : ℕ → ℕ → ℕ → Polynomial ℝ :=
+fun l r n => ∑ k ∈ Finset.range (n + 1), Polynomial.C ↑(Lah.number l r n k) * Polynomial.X ^ k
+def Lah.lahParam : ℕ → ℕ → ℕ → ℝ :=
+fun r m _i => 2 * ↑r + ↑m
+def Lah.normalized : ℕ → ℕ → ℕ → Polynomial ℝ :=
+fun l r m => Lah.row (Lah.lahParam r) (fun x => 1) l m
+Lah.Roots.shift {n : ℕ} {u : ℕ → ℝ} {p : Polynomial ℝ} {a : ℝ} (h : Lah.Roots n p u) (ha : 0 < a) :
+  ∃ v, Lah.Roots n (Lah.E a p) v ∧ Lah.Shifts n u v
+Lah.compare_shift {n i : ℕ} {u v w : ℕ → ℝ} {p q : Polynomial ℝ} {a b : ℝ} {t : ℕ → ℝ} (h : Lah.Roots n p u)
+  (g : Lah.Roots (n + 1) q w) (h' : Lah.Roots n (Lah.E a p) v) (g' : Lah.Roots (n + 1) (Lah.E b q) t)
+  (hs : Lah.Shifts n u v) (gs : Lah.Shifts (n + 1) w t) (hab : a ≤ b) (hw : ∀ i < n, w i ≤ u i) (hi : i < n) : t i < v i
+Lah.merge {n : ℕ} {u v : ℕ → ℝ} {p q : Polynomial ℝ} (h : Lah.Roots n p u) (g : Lah.Roots n q v)
+  (hs : Lah.Shifts n u v) :
+  ∃ w, Lah.Roots (n + 1) (Polynomial.X * p + q) w ∧ (∀ i ≤ n, w i < u i) ∧ ∀ i < n, v i < w (i + 1)
+Lah.propagation {n : ℕ} {u v : ℕ → ℝ} {p : Polynomial ℝ} {a : ℝ} {l : ℕ} {A B : ℕ → ℝ} (h : Lah.Roots n p u)
+  (hv : Lah.Roots n (Lah.chain A p l) v) (hs : Lah.Shifts n u v) (hl : 0 < l) (ha : 0 < a) (hA : ∀ i < l, 0 < A i)
+  (hB : ∀ i < l, A i ≤ B i) :
+  have R := Polynomial.X * p + Polynomial.C a * Lah.chain A p l;
+  ∃ w t,
+    Lah.Roots (n + 1) R w ∧
+      Lah.Roots (n + 1) (Lah.chain B R l) t ∧ Lah.Shifts (n + 1) w t ∧ ∀ i < n, w i < u i ∧ u i < w (i + 1)
+Lah.row_coeff (A : ℕ → ℕ → ℝ) (b₀ : ℕ → ℝ) (l m k : ℕ) :
+  (Lah.row A b₀ l (m + 1)).coeff k =
+    (if k = 0 then 0 else (Lah.row A b₀ l m).coeff (k - 1)) +
+      b₀ m * ((∏ i ∈ Finset.range l, (A m i + ↑k)) * (Lah.row A b₀ l m).coeff k)
+Lah.interlacing {l : ℕ} {A : ℕ → ℕ → ℝ} {b₀ : ℕ → ℝ} (H : Lah.Parameters A b₀ l) (n : ℕ) :
+  ∃ u w,
+    Lah.Roots n (Lah.row A b₀ l n) u ∧
+      Lah.Roots (n + 1) (Lah.row A b₀ l (n + 1)) w ∧ ∀ i < n, w i < u i ∧ u i < w (i + 1)
+Lah.initial {l : ℕ} (hl : 0 < l) (r k : ℕ) : Lah.number l r r k = if k = r then 1 else 0
+Lah.finite_family {n l r : ℕ} (hl : 0 < l) (hr : 0 < r) (hn : r ≤ n) (k : ℕ) : Finite (Lah.Family l r n k)
+Lah.recurrence {n l r : ℕ} (hl : 0 < l) (hr : 0 < r) (hn : r ≤ n) (k : ℕ) :
+  Lah.number l r (n + 1) (k + 1) = (n + (k + 1)) ^ l * Lah.number l r n (k + 1) + Lah.number l r n k
+Lah.formula28 {n l r : ℕ} (hl : 0 < l) (hr : 0 < r) (hn : r ≤ n) :
+  Lah.lahPolynomial l r n = Polynomial.X ^ r * Lah.normalized l r (n - r)
+Lah.multiplicities {n l r : ℕ} (hl : 0 < l) (hr : 0 < r) (hn : r ≤ n) :
+  Polynomial.rootMultiplicity 0 (Lah.lahPolynomial l r n) = r ∧
+    ∃ u,
+      Lah.Roots (n - r) (Lah.normalized l r (n - r)) u ∧
+        ∀ i < n - r, Polynomial.rootMultiplicity (u i) (Lah.lahPolynomial l r n) = 1
+Lah.strict_interlacing {n l r : ℕ} (hl : 0 < l) (hr : 0 < r) (hn : r ≤ n) :
+  ∃ u w,
+    Lah.Roots (n - r) (Lah.normalized l r (n - r)) u ∧
+      Lah.Roots (n + 1 - r) (Lah.normalized l r (n + 1 - r)) w ∧ ∀ i < n - r, w i < u i ∧ u i < w (i + 1)
+Lah.conjecture10 (l r n : ℕ) (hl : 1 ≤ l) (hr : 1 ≤ r) (hn : r ≤ n) (z : ℂ)
+  (hz : (Polynomial.map Complex.ofRealHom (Lah.lahPolynomial l r n)).IsRoot z) : ∃ x ≤ 0, z = ↑x
+'Lah.Nodes.neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Nodes.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Nodes.ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.factors_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Roots.degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Roots.eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.factors_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Roots.zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Roots.nonzero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.between' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.product_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Roots.sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Roots.mid_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Roots.mid_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Roots.diff_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.bracket' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.E_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.E_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.E_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Roots.E_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Roots.E_between' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.locate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Roots.shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Roots.ratio_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Roots.ratio_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Roots.ratio_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.term_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.ratio_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.compare_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.far_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.upper_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.lower_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.locate_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.merge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.chain_run' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.chain_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Roots.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Roots.scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.propagation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.chain_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.row_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.roots_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Parameters.invariant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.interlacing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.cut_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.cut_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.bounded_iff' depends on axioms: [propext, Quot.sound]
+'Lah.stage_restrict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.filter_insert' depends on axioms: [propext]
+'Lah.cut_append' depends on axioms: [propext, Quot.sound]
+'Lah.cut_insert' depends on axioms: [propext, Quot.sound]
+'Lah.full_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.full_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Legal.append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Legal.insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Legal.restrict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Legal.minLen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Legal.zero_impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.zero_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.singles_legal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Legal.start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.inserted_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.insert_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.incompatible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.put_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.put_surj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.finite_family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.lah_parameters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.normalized_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.normalized_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.shifted_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.coefficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.normalized_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.formula28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Roots.complex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.Roots.simple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.zero_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.multiplicities' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.strict_interlacing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lah.conjecture10' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Nodes 30 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Signs 12 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Euler 12 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Compare 15 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Merge 20 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Chains 18 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Rows 38 25 4 [Quot.sound, Classical.choice, propext]
+CHECK Partitions 42 29 0 [Quot.sound, Classical.choice, propext]
+CHECK Deletion 32 26 2 [Quot.sound, Classical.choice, propext]
+CHECK Counting 22 18 2 [Quot.sound, Classical.choice, propext]
+CHECK Polynomial 19 16 0 [Quot.sound, Classical.choice, propext]
+CHECK LahResult 8 8 0 [Quot.sound, Classical.choice, propext]

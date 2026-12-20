@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 2 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
+| [Real roots and strict interlacing for generalized Lah polynomials](studies/generalized-lah-interlacing/README.md) | `proved` | `reproof` | [Aleks Žigon Tankosič, The (l, r)-Lah Numbers, Conjecture 10 on p. 14, equations (21) and (28) on pp. 8 and 13](https://cs.uwaterloo.ca/journals/JIS/VOL26/Tankosic/tank2.pdf#page=14) | chatgpt | [Lean](studies/generalized-lah-interlacing/lean/LahResult.lean) · [Audit](studies/generalized-lah-interlacing/verification/audit.txt) · [Notes](studies/generalized-lah-interlacing/writeup/main.md) |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
 <!-- CATALOG:END -->
