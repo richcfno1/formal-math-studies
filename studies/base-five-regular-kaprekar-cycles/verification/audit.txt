@@ -1,0 +1,337 @@
+def Kaprekar.digits : ℕ → ℕ → List ℕ :=
+fun x x_1 => Nat.brecOn (motive := fun x => ℕ → List ℕ) x Kaprekar.digits._f x_1
+def Kaprekar.val : List ℕ → ℕ :=
+fun x => List.brecOn x Kaprekar.val._f
+def Kaprekar.histogram : List ℕ → Kaprekar.Index :=
+fun l =>
+  { d0 := List.count 0 l, d1 := List.count 1 l, d2 := List.count 2 l, d3 := List.count 3 l, d4 := List.count 4 l }
+def Kaprekar.idx : ℕ → ℕ → Kaprekar.Index :=
+fun n x => Kaprekar.histogram (Kaprekar.digits n x)
+def Kaprekar.Index.down : Kaprekar.Index → List ℕ :=
+fun k =>
+  List.replicate k.d0 0 ++ List.replicate k.d1 1 ++ List.replicate k.d2 2 ++ List.replicate k.d3 3 ++
+    List.replicate k.d4 4
+def Kaprekar.Index.size : Kaprekar.Index → ℕ :=
+fun k => k.d0 + k.d1 + k.d2 + k.d3 + k.d4
+def Kaprekar.Index.delta : Kaprekar.Index → ℕ :=
+fun k => Kaprekar.val k.down - Kaprekar.val k.down.reverse
+def Kaprekar.Index.regular : Kaprekar.Index → Prop :=
+fun k => 0 < k.d0 ∧ 0 < k.d1 ∧ 0 < k.d2 ∧ 0 < k.d3 ∧ 0 < k.d4 ∧ k.d0 < k.d4
+def Kaprekar.Index.primitive : Kaprekar.Index → Prop :=
+fun k => k.regular ∧ k.d0 = 1
+def Kaprekar.T : ℕ → ℕ → ℕ :=
+fun n x => (Kaprekar.idx n x).delta
+structure Kaprekar.Triple : Type
+number of parameters: 0
+fields:
+  Kaprekar.Triple.a : ℕ
+  Kaprekar.Triple.b : ℕ
+  Kaprekar.Triple.c : ℕ
+constructor:
+  Kaprekar.Triple.mk (a b c : ℕ) : Kaprekar.Triple
+def Kaprekar.mass : Kaprekar.Triple → ℕ :=
+fun u => 2 * u.a + u.b + u.c
+def Kaprekar.packed : ℕ → ℕ → Kaprekar.Triple → Kaprekar.Index :=
+fun s m u => { d0 := s, d1 := m * u.a, d2 := m * u.b, d3 := m * u.a, d4 := m * u.c + s }
+def Kaprekar.Good : Kaprekar.Triple → Prop :=
+fun u => 2 ≤ u.a ∧ 2 ≤ u.b ∧ 0 < u.c ∧ u.b % 2 = 0 ∧ u.c % 2 = 1 ∧ (u.a % 2 = 0 ∨ u.c < u.a)
+def Kaprekar.move : Kaprekar.Triple → Kaprekar.Triple :=
+fun u =>
+  match u with
+  | { a := a, b := b, c := c } =>
+    if c < a then if c < b then Kaprekar.out c (a - c) c (b - c) else Kaprekar.out c (a - c) b (c - b)
+    else
+      if c < b then Kaprekar.out a (c - a) a (b - c)
+      else
+        if c < a + b then Kaprekar.out a (c - a) (a + b - c) (c - b)
+        else if c < 2 * a + b then Kaprekar.out a b (c - a - b) (2 * a + b - c) else Kaprekar.out a b a (c - 2 * a - b)
+def Kaprekar.branch : ℕ → ℕ → ℕ → Kaprekar.Triple → Prop :=
+fun a b c v =>
+  c < a ∧ c < b ∧ v = Kaprekar.out c (a - c) c (b - c) ∨
+    b < c ∧ c < a ∧ v = Kaprekar.out c (a - c) b (c - b) ∨
+      a < c ∧ c < b ∧ v = Kaprekar.out a (c - a) a (b - c) ∨
+        a < c ∧ b < c ∧ c < a + b ∧ v = Kaprekar.out a (c - a) (a + b - c) (c - b) ∨
+          a + b < c ∧ c < 2 * a + b ∧ v = Kaprekar.out a b (c - a - b) (2 * a + b - c) ∨
+            2 * a + b < c ∧ v = Kaprekar.out a b a (c - 2 * a - b)
+def Kaprekar.parts : Kaprekar.Triple → List ℕ :=
+fun u => [u.a, u.a + u.b, u.c]
+def Kaprekar.residues : (r : ℕ) → Kaprekar.Triple → List (ZMod r) :=
+fun r u => List.map Nat.cast (Kaprekar.parts u)
+def Kaprekar.Same : {r : ℕ} → List (ZMod r) → List (ZMod r) → Prop :=
+fun {r} L M => L.Perm M ∨ L.Perm (List.map (fun x => -x) M)
+def Kaprekar.returns : Kaprekar.Triple → ℕ → Prop :=
+fun u j =>
+  Kaprekar.Same (Kaprekar.residues (Kaprekar.mass u) u) (Kaprekar.scale (2 ^ j) (Kaprekar.residues (Kaprekar.mass u) u))
+def Kaprekar.sign : ℕ → ℕ → Prop :=
+fun r j => 2 ^ j = 1 ∨ 2 ^ j = -1
+def Kaprekar.sigma : ℕ → ℕ :=
+fun r => if h : r % 2 = 1 then Nat.find ⋯ else 0
+def Kaprekar.content : Kaprekar.Triple → ℕ :=
+fun u => (u.a.gcd u.b).gcd u.c
+def Kaprekar.F : Kaprekar.Index → Kaprekar.Index :=
+fun i => Kaprekar.idx i.size i.delta
+def Kaprekar.reduce : Kaprekar.Index → Kaprekar.Triple :=
+fun i => { a := i.d1, b := i.d2, c := i.d4 - i.d0 }
+def Kaprekar.Loop : {α : Type} → (α → α) → (α → Prop) → α → Prop :=
+fun {α} f P x => (∃ q, 0 < q ∧ f^[q] x = x) ∧ ∀ (k : ℕ), P (f^[k] x)
+@[reducible] def Kaprekar.Reg : Kaprekar.Index → Prop :=
+Kaprekar.Loop Kaprekar.F Kaprekar.Index.regular
+def Kaprekar.Member : Kaprekar.Index → ℕ → Prop :=
+fun i x =>
+  x < 5 ^ i.size ∧
+    Kaprekar.idx i.size x = i ∧ Kaprekar.Loop (Kaprekar.T i.size) (fun y => (Kaprekar.idx i.size y).regular) x
+def Kaprekar.PrimitiveMember : Kaprekar.Index → ℕ → Prop :=
+fun i x =>
+  x < 5 ^ i.size ∧
+    Kaprekar.idx i.size x = i ∧ Kaprekar.Loop (Kaprekar.T i.size) (fun y => (Kaprekar.idx i.size y).primitive) x
+def Kaprekar.conditions : Kaprekar.Index → Prop :=
+fun i => i.d2 % 2 = 0 ∧ i.d3 = i.d1 ∧ 2 ≤ i.d1 ∧ (i.d1 % 2 = 0 ∨ i.d1 % 2 = 1 ∧ i.d1 > i.d4)
+def Kaprekar.Admissible : Kaprekar.Index → Prop :=
+fun i => i.primitive ∧ i.size % 2 = 1 ∧ Kaprekar.conditions i
+def Kaprekar.Conjecture : Prop :=
+∀ (i : Kaprekar.Index), Kaprekar.Admissible i → ∃ x, Kaprekar.PrimitiveMember i x
+@[reducible] def Kaprekar.Members : ℕ → ℕ → Type :=
+fun n s =>
+  { x // x < 5 ^ n ∧ (Kaprekar.idx n x).d0 = s ∧ Kaprekar.Loop (Kaprekar.T n) (fun y => (Kaprekar.idx n y).regular) x }
+@[reducible] def Kaprekar.Primitives : ℕ → Type :=
+fun n => { x // x < 5 ^ n ∧ Kaprekar.Loop (Kaprekar.T n) (fun y => (Kaprekar.idx n y).primitive) x }
+Kaprekar.digits_val {l : List ℕ} (h : Kaprekar.valid l) : Kaprekar.digits l.length (Kaprekar.val l) = l
+Kaprekar.val_digits {x n : ℕ} (h : x < 5 ^ n) : Kaprekar.val (Kaprekar.digits n x) = x
+Kaprekar.down_counts (k : Kaprekar.Index) : Kaprekar.histogram k.down = k
+Kaprekar.T_bound (n x : ℕ) : Kaprekar.T n x < 5 ^ n
+Kaprekar.strip_sub {s x y z w p q r m d e f : ℕ} (hs : 0 < s) (hz : 0 < z) (hp : d = p + 3) (hq : e = q + 2)
+  (hr : f = r + 1) :
+  Kaprekar.Cut 0 0 (Kaprekar.strip s x y z w p q r m d e f) (Kaprekar.strip s x y z w p q r m d e f).reverse
+    (Kaprekar.result s x y z w)
+Kaprekar.transition {s m : ℕ} (hs : 0 < s) (hm : 0 < m) {u : Kaprekar.Triple} (h : Kaprekar.Good u) :
+  Kaprekar.idx (Kaprekar.packed s m u).size (Kaprekar.packed s m u).delta = Kaprekar.packed s m (Kaprekar.move u)
+Kaprekar.Good.three {u : Kaprekar.Triple} (h : Kaprekar.Good u) : Kaprekar.Three (Kaprekar.mass u) (Kaprekar.parts u)
+Kaprekar.realized {r : ℕ} {l : List ℕ} (odd : r % 2 = 1) (h : Kaprekar.Three r l) :
+  ∃ a, Kaprekar.Good a ∧ Kaprekar.mass a = r ∧ (Kaprekar.parts a).Perm l
+Kaprekar.parts_inj {u v : Kaprekar.Triple} (h : Kaprekar.Good u) (g : Kaprekar.Good v)
+  (e : (Kaprekar.parts u).Perm (Kaprekar.parts v)) : u = v
+Kaprekar.double_step {r : ℕ} {u : Kaprekar.Triple} (h : Kaprekar.Good u) (e : Kaprekar.mass u = r) :
+  Kaprekar.Same (Kaprekar.residues r (Kaprekar.move u)) (Kaprekar.scale 2 (Kaprekar.residues r u))
+Kaprekar.orbit {r : ℕ} {u : Kaprekar.Triple} (h : Kaprekar.Good u) (e : Kaprekar.mass u = r) (j : ℕ) :
+  Kaprekar.Same (Kaprekar.residues r (Kaprekar.move^[j] u)) (Kaprekar.scale (2 ^ j) (Kaprekar.residues r u))
+Kaprekar.exact_test {u : Kaprekar.Triple} (h : Kaprekar.Good u) (j : ℕ) : Kaprekar.move^[j] u = u ↔ Kaprekar.returns u j
+Kaprekar.sigma_spec {r : ℕ} (h : r % 2 = 1) : 0 < Kaprekar.sigma r ∧ Kaprekar.sign r (Kaprekar.sigma r)
+Kaprekar.sigma_dvd {r n : ℕ} (h : r % 2 = 1) (t : Kaprekar.sign r n) : Kaprekar.sigma r ∣ n
+Kaprekar.signal {n : ℕ} {u : Kaprekar.Triple} (h : Kaprekar.Good u) (e : Kaprekar.sign (Kaprekar.mass u) n) :
+  Function.IsPeriodicPt Kaprekar.move n u
+Kaprekar.bound {u : Kaprekar.Triple} (h : Kaprekar.Good u) :
+  0 < Function.minimalPeriod Kaprekar.move u ∧ Function.minimalPeriod Kaprekar.move u ∣ Kaprekar.sigma (Kaprekar.mass u)
+Kaprekar.factor {u : Kaprekar.Triple} (h : Kaprekar.Good u) (c : Kaprekar.content u = 1) :
+  ∃ d, (d = 1 ∨ d = 2 ∨ d = 3) ∧ Kaprekar.sigma (Kaprekar.mass u) = Function.minimalPeriod Kaprekar.move u * d
+Kaprekar.certify {i : Kaprekar.Index} (h : i.regular) : Kaprekar.Cert i (Kaprekar.F i)
+Kaprekar.stable {i : Kaprekar.Index} (h : Kaprekar.Reg i) : (Kaprekar.F i).d0 = i.d0
+Kaprekar.mirror {i : Kaprekar.Index} (h : Kaprekar.Reg i) : i.d1 = i.d3
+Kaprekar.reduced {i : Kaprekar.Index} (h : Kaprekar.Reg i) : Kaprekar.Circuit (Kaprekar.reduce i)
+Kaprekar.Circuit.alternative {u : Kaprekar.Triple} (h : Kaprekar.Circuit u) :
+  (Kaprekar.mass u % 2 = 1 → Kaprekar.Good u) ∧ (Kaprekar.mass u % 2 = 0 → Kaprekar.doubled u)
+Kaprekar.Circuit.factorization {u : Kaprekar.Triple} (h : Kaprekar.Circuit u) (s : ℕ) :
+  ∃ k v, Kaprekar.Good v ∧ Kaprekar.packed s 1 u = Kaprekar.packed s (2 ^ k) v
+Kaprekar.classification (i : Kaprekar.Index) :
+  Kaprekar.Reg i ↔ ∃ s k u, 0 < s ∧ Kaprekar.Good u ∧ i = Kaprekar.packed s (2 ^ k) u
+Kaprekar.Member.unique {i : Kaprekar.Index} {x y : ℕ} (h : Kaprekar.Member i x) (g : Kaprekar.Member i y) : x = y
+Kaprekar.Member.period {i : Kaprekar.Index} {x : ℕ} (h : Kaprekar.Member i x) :
+  Function.minimalPeriod (Kaprekar.T i.size) x = Function.minimalPeriod Kaprekar.F i
+Kaprekar.admissible_iff (i : Kaprekar.Index) : Kaprekar.Admissible i ↔ ∃ u, Kaprekar.Good u ∧ i = Kaprekar.packed 1 1 u
+Kaprekar.conjecture : Kaprekar.Conjecture
+Kaprekar.converse {x : ℕ} {i : Kaprekar.Index} (e : i.size % 2 = 1) (t : Kaprekar.PrimitiveMember i x) :
+  Kaprekar.Admissible i
+Kaprekar.primitive_iff {i : Kaprekar.Index} (e : i.size % 2 = 1) :
+  Kaprekar.Admissible i ↔ ∃! x, Kaprekar.PrimitiveMember i x
+Kaprekar.all_regular (i : Kaprekar.Index) :
+  (∃! x, Kaprekar.Member i x) ↔ ∃ s k u, 0 < s ∧ Kaprekar.Good u ∧ i = Kaprekar.packed s (2 ^ k) u
+Kaprekar.test_integer {u : Kaprekar.Triple} {s m x : ℕ} (h : Kaprekar.Good u) (p : 0 < s) (q : 0 < m)
+  (t : Kaprekar.Member (Kaprekar.packed s m u) x) (j : ℕ) :
+  (Kaprekar.T (m * Kaprekar.mass u + 2 * s))^[j] x = x ↔ Kaprekar.returns u j
+Kaprekar.length_integer {u : Kaprekar.Triple} {s m x : ℕ} (h : Kaprekar.Good u) (p : 0 < s) (q : 0 < m)
+  (t : Kaprekar.Member (Kaprekar.packed s m u) x) :
+  0 < Function.minimalPeriod (Kaprekar.T (m * Kaprekar.mass u + 2 * s)) x ∧
+    Function.minimalPeriod (Kaprekar.T (m * Kaprekar.mass u + 2 * s)) x ∣ Kaprekar.sigma (Kaprekar.mass u)
+Kaprekar.sharp_length {u : Kaprekar.Triple} {s m x : ℕ} (h : Kaprekar.Good u) (p : 0 < s) (q : 0 < m)
+  (t : Kaprekar.Member (Kaprekar.packed s m u) x) (c : Kaprekar.content u = 1) :
+  ∃ d,
+    (d = 1 ∨ d = 2 ∨ d = 3) ∧
+      Kaprekar.sigma (Kaprekar.mass u) = Function.minimalPeriod (Kaprekar.T (m * Kaprekar.mass u + 2 * s)) x * d
+Kaprekar.fixed_regular (i : Kaprekar.Index) :
+  (∃ x, Kaprekar.Member i x ∧ Kaprekar.T i.size x = x) ↔
+    ∃ s t, 0 < s ∧ 0 < t ∧ i = { d0 := s, d1 := 2 * t, d2 := 2 * t, d3 := 2 * t, d4 := t + s }
+Kaprekar.periods :
+  Function.minimalPeriod Kaprekar.move { a := 2, b := 2, c := 15 } = 6 ∧
+    Function.minimalPeriod Kaprekar.move { a := 2, b := 12, c := 5 } = 3 ∧
+      Function.minimalPeriod Kaprekar.move { a := 2, b := 6, c := 11 } = 2
+Kaprekar.codes_count {r : ℕ} (odd : r % 2 = 1) : Nat.card (Kaprekar.Codes r) = (r - 3) ^ 2 / 12
+Kaprekar.count_members {r s : ℕ} (hs : 0 < s) (odd : r % 2 = 1) (k : ℕ) :
+  Nat.card (Kaprekar.Members (2 ^ k * r + 2 * s) s) = (r - 3) ^ 2 / 12
+Kaprekar.count_primitive {r : ℕ} (odd : r % 2 = 1) (k : ℕ) :
+  Nat.card (Kaprekar.Primitives (2 ^ k * r + 2)) = (r - 3) ^ 2 / 12
+'Kaprekar.digits_length' depends on axioms: [propext]
+'Kaprekar.digits_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.val_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.digits_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.val_digits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.down_length' depends on axioms: [propext]
+'Kaprekar.down_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.down_counts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.idx_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.delta_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.T_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.val_append' depends on axioms: [propext]
+'Kaprekar.Cut.cat' depends on axioms: [propext]
+'Kaprekar.one_digit' depends on axioms: [propext]
+'Kaprekar.band' depends on axioms: [propext]
+'Kaprekar.strip_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.result_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.result_hist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.ribbon' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.packed_size' depends on axioms: [propext]
+'Kaprekar.packed_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Good.odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Good.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Good.regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Good.primitive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Good.branch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Good.iter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.output' depends on axioms: [propext]
+'Kaprekar.region1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.region2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.region3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.region4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.region5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.region6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.transition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.perm2' depends on axioms: [propext]
+'Kaprekar.perm3' depends on axioms: [propext]
+'Kaprekar.Same.refl' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Same.symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Same.trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Same.scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.scale_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.scale_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.scale_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Good.three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.abc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.realized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.parts_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Good.decode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.negval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Good.decode_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.oriented' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.twice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.opposite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.double_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.orbit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.exact_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.finite_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.sigma_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.sigma_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.sign.diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.sigma_dvd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.signal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.fixes_gcd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.fixes_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.three_slots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.stabilizer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.short_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.short_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.slice0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.slice1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.slice2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.slice3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.slice4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.slice5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.slice6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.slice7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.certify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Loop.now' does not depend on any axioms
+'Kaprekar.Loop.shift' depends on axioms: [propext]
+'Kaprekar.Loop.pred' depends on axioms: [propext, Quot.sound]
+'Kaprekar.Loop.map' depends on axioms: [propext, Quot.sound]
+'Kaprekar.stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.mirror' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.cert_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.branch_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.reduce_move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.reduced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.repack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Active.growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Circuit.basic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Circuit.conserved' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Active.parity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Circuit.alternative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Active.down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Circuit.down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.doubled.mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.doubled.pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Circuit.factorization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.iterate_pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.period_pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.packed_cycle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.F_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.F_iter_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.T_idx' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.delta_iter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Reg.member' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Member.reg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.Loop.unique' depends on axioms: [propext, Quot.sound]
+'Kaprekar.Member.unique' depends on axioms: [propext, Quot.sound]
+'Kaprekar.Member.period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.PrimitiveMember.member' depends on axioms: [propext]
+'Kaprekar.Member.lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.admissible_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.conjecture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.converse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.primitive_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.all_regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.period_integer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.test_integer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.length_integer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.sharp_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.stationary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.fixed_regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.exact_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.periods' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.matching' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.split_bijective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.three_more' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.six_more' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.count_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.ascending_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.ascending_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.ascending_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.codes_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.odd_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.lift_integer' depends on axioms: [propext]
+'Kaprekar.from_members' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.recover_member' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.count_members' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kaprekar.count_primitive' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Digits 95 54 4 [Quot.sound, Classical.choice, propext]
+CHECK Borrow 22 19 0 [Quot.sound, Classical.choice, propext]
+CHECK States 70 44 1 [Quot.sound, Classical.choice, propext]
+CHECK Regions 52 52 0 [Quot.sound, Classical.choice, propext]
+CHECK Permutation 18 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Partitions 36 35 0 [Quot.sound, Classical.choice, propext]
+CHECK Doubling 22 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Return 14 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Stabilizer 13 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Short 22 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Slices 53 53 0 [Quot.sound, Classical.choice, propext]
+CHECK Loops 25 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Descent 33 31 0 [Quot.sound, Classical.choice, propext]
+CHECK Classification 15 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Members 14 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Kay 18 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Fixed 8 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Counting 35 31 2 [Quot.sound, Classical.choice, propext]
+CHECK Codes 24 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Enumeration 8 6 0 [Quot.sound, Classical.choice, propext]

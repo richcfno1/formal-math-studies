@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 108,
+    "total": 109,
     "by_verdict": {
       "disproved": 29,
       "disproved-with-nuance": 12,
       "nuanced": 6,
-      "proved": 60,
+      "proved": 61,
       "resolved": 1
     },
     "by_kind": {
-      "conjecture": 96,
+      "conjecture": 97,
       "known-theorem": 6,
       "open-problem": 6
     },
     "by_novelty_status": {
       "prior-art-found": 1,
-      "reproof": 7,
+      "reproof": 8,
       "unverified-novel": 100
     },
     "by_ai_model": {
-      "chatgpt": 108,
+      "chatgpt": 109,
       "claude": 1,
       "gemini": 1
     }
@@ -339,6 +339,99 @@
         "combinatorics-on-words",
         "balanced-words",
         "critical-exponent"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "base-five-regular-kaprekar-cycles",
+      "title": "A formal classification of regular base-five Kaprekar cycles",
+      "summary": "Regular cyclic digit counts correspond to partitions of an odd integer into three distinct positive parts. This formal reproof includes the odd-width primitive criterion, period bounds and enumeration of cyclic members.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "reproof",
+      "prior_art": [
+        {
+          "citation": "Junren Guo, Tripartite Partitions and Periods of Regular Kaprekar Cycles in Base 5, Figshare v2, 15 December 2026",
+          "url": "https://doi.org/10.6084/m9.figshare.35328643.v2",
+          "note": "Theorem 2 gives the partition classification. Corollary 8 on p. 5 explicitly resolves the Kay–Downes-Ward conjecture. The manuscript also addresses periods and enumeration."
+        }
+      ],
+      "source": {
+        "authors": [
+          "Anthony Kay",
+          "Katrina Downes-Ward"
+        ],
+        "venue": "Journal of Integer Sequences 25 (2022), 22.6.7",
+        "reference": "Fixed Points and Cycles of the Kaprekar Transformation: 1. Odd Bases, conjecture before Theorem 15 on p. 20 with (19)–(20) on p. 18",
+        "url": "https://cs.uwaterloo.ca/journals/JIS/VOL25/Kay/kay5.pdf#page=20"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-20",
+        "notes": "Checked Kay and Downes-Ward against Guo's public manuscript of 15 December 2026. Corollary 8 on p. 5 explicitly settles this conjecture. Theorem 2 and the later counting and period results also overlap the formalization. The earlier search had missed this manuscript."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Digits",
+          "Borrow",
+          "States",
+          "Regions",
+          "Permutation",
+          "Partitions",
+          "Doubling",
+          "Return",
+          "Stabilizer",
+          "Short",
+          "Slices",
+          "Loops",
+          "Descent",
+          "Classification",
+          "Members",
+          "Kay",
+          "Fixed",
+          "Counting",
+          "Codes",
+          "Enumeration"
+        ],
+        "entry_file": "lean/Kay.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Kaprekar.conjecture",
+          "Kaprekar.converse",
+          "Kaprekar.primitive_iff",
+          "Kaprekar.all_regular",
+          "Kaprekar.sharp_length",
+          "Kaprekar.count_members"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "number-theory",
+        "digit-dynamics",
+        "kaprekar-cycles",
+        "partitions"
       ],
       "related_studies": [],
       "audit_notes": []
