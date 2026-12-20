@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 82,
+    "total": 83,
     "by_verdict": {
       "disproved": 18,
-      "disproved-with-nuance": 8,
+      "disproved-with-nuance": 9,
       "nuanced": 6,
       "proved": 49,
       "resolved": 1
     },
     "by_kind": {
-      "conjecture": 71,
+      "conjecture": 72,
       "known-theorem": 6,
       "open-problem": 5
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 7,
-      "unverified-novel": 74
+      "unverified-novel": 75
     },
     "by_ai_model": {
-      "chatgpt": 82,
+      "chatgpt": 83,
       "claude": 1,
       "gemini": 1
     }
@@ -890,6 +890,94 @@
         "power-series",
         "riordan-arrays",
         "lagrange-inversion"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "certified-domination-tree-decompositions",
+      "title": "Certified domination and number-preserving tree decompositions",
+      "summary": "The proposed component criterion can fail by an arbitrarily large gap even when the decomposition is unique. Requiring the spanning forest to preserve the ordinary domination number gives an exact criterion.",
+      "kind": "conjecture",
+      "verdict": "disproved-with-nuance",
+      "novelty_status": "unverified-novel",
+      "prior_art": [
+        {
+          "citation": "A. Cabrera-Martínez, constructive characterization of trees with equal domination and certified domination numbers",
+          "url": "https://doi.org/10.1007/s13226-025-00907-1",
+          "note": "Related characterization of the equality class. This study addresses Miotk's specific spanning-forest criterion and makes no claim to a first characterization."
+        }
+      ],
+      "source": {
+        "authors": [
+          "Mateusz Miotk"
+        ],
+        "venue": "Discrete Mathematics Letters 16 (2025), 29–34",
+        "reference": "On a Class of Graphs with Equal Domination and Certified Domination Numbers, Conjecture 4.1 on p. 34",
+        "url": "https://www.dmlett.com/archive/v16/DML25_v16_pp29-34.pdf#page=6",
+        "doi": "10.47443/dml.2025.085"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-20",
+        "notes": "Checked Miotk's conjecture and searched for certified domination, DD₂ forests and structural decompositions. An earlier constructive characterization by Cabrera-Martínez is related. Its full text was unavailable in the source audit. No direct prior disproof of this decomposition criterion surfaced in the consulted material."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Journal",
+          "Branch",
+          "Template",
+          "Prune",
+          "Criterion",
+          "Family",
+          "Local",
+          "Tree",
+          "Character",
+          "Leaves",
+          "Forcing",
+          "Components",
+          "Lower",
+          "Upper",
+          "Answer"
+        ],
+        "entry_file": "lean/Answer.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Certified.refuted",
+          "Certified.arbitrary_gap",
+          "Certified.exact_gap",
+          "Certified.unique_decomposition",
+          "Certified.necessary",
+          "Certified.corrected"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "trees",
+        "domination",
+        "certified-domination",
+        "graph-decompositions"
       ],
       "related_studies": [],
       "audit_notes": []
