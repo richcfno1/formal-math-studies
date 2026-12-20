@@ -1,0 +1,240 @@
+def Score.Scores : Prop → ℕ → List ℕ → Prop :=
+fun strict n s =>
+  s.length = n ∧
+    List.Pairwise (fun x1 x2 => x1 ≤ x2) s ∧
+      s.sum = n.choose 2 ∧
+        (∀ (j : ℕ),
+            0 < j → j < n → if strict then j.choose 2 < (List.take j s).sum else j.choose 2 ≤ (List.take j s).sum) ∧
+          ∀ i < n / 2, s[i]! + s[n - 1 - i]! = n - 1
+def Score.SCS : ℕ → ℕ :=
+fun n => Nat.card { s // Score.Scores False n s }
+def Score.SSCS : ℕ → ℕ :=
+fun n => Nat.card { s // Score.Scores True n s }
+def Score.Half : ℕ → List ℕ → Prop :=
+fun m u =>
+  u.length = m ∧ List.Pairwise (fun x1 x2 => x1 ≤ x2) u ∧ (∀ a ∈ u, a ≤ m) ∧ ∀ j ≤ m, j.choose 2 ≤ (List.take j u).sum
+def Score.A : ℕ → ℕ :=
+fun m => Nat.card { u // Score.Half m u }
+def Score.Bal : Score.W → Prop :=
+fun u => Score.ht u = 0
+def Score.Good : Score.W → Prop :=
+fun u => ∀ (x y : Score.W), u = x ++ y → Score.Bal x → 0 ≤ Score.area x
+def Score.Low : Score.W → Prop :=
+fun u => ∀ (x y : Score.W), u = x ++ y → Score.Bal y → y ≠ [] → Score.area y < 0
+def Score.K : Bool → ℕ → ℕ :=
+fun r n => Nat.card (Score.First r n)
+structure Score.Estimates (a : ℕ → ℕ) : Prop
+number of parameters: 1
+fields:
+  Score.Estimates.init : a 0 = 1
+  Score.Estimates.lo : ∀ (n : ℕ), Score.B n ≤ Score.conv a a n
+  Score.Estimates.hi : ∀ (n : ℕ), Score.conv a a n ≤ Score.B (n + 2)
+  Score.Estimates.marklo : ∀ (n : ℕ), Score.prefixMass a n ≤ 4 * (n * a n)
+  Score.Estimates.markhi : ∀ (n : ℕ), n * a n ≤ Score.prefixMass a n
+constructor:
+  Score.Estimates.mk {a : ℕ → ℕ} (init : a 0 = 1) (lo : ∀ (n : ℕ), Score.B n ≤ Score.conv a a n)
+    (hi : ∀ (n : ℕ), Score.conv a a n ≤ Score.B (n + 2)) (marklo : ∀ (n : ℕ), Score.prefixMass a n ≤ 4 * (n * a n))
+    (markhi : ∀ (n : ℕ), n * a n ≤ Score.prefixMass a n) : Score.Estimates a
+Score.scs_bounds (n : ℕ) (hn : 4 ≤ n) : Score.A (n / 2 - 2) ≤ Score.SCS n ∧ Score.SCS n ≤ Score.A (n / 2)
+Score.sscs_bounds (n : ℕ) (hn : 4 ≤ n) : Score.A (n / 2 - 2) ≤ Score.SSCS n ∧ Score.SSCS n ≤ Score.A (n / 2)
+Score.half_count (n : ℕ) : Score.count Score.Good n = Score.A n
+Score.pointing (r : Bool) (n : ℕ) :
+  Score.conv (Score.count (Score.Accept r)) (Score.K r) n = 2 * n * Score.count (Score.Accept r) n
+Score.estimates : Score.Estimates Score.A
+Score.explicit (n : ℕ) (hn : 4 ≤ n) :
+  (2 ^ n) ^ 4 ≤ 268435456 * n ^ 3 * Score.SCS n ^ 4 ∧
+    n ^ 3 * Score.SCS n ^ 4 ≤ 268435456 * (2 ^ n) ^ 4 ∧
+      (2 ^ n) ^ 4 ≤ 268435456 * n ^ 3 * Score.SSCS n ^ 4 ∧ n ^ 3 * Score.SSCS n ^ 4 ≤ 268435456 * (2 ^ n) ^ 4
+Score.stockmeyer :
+  ∃ c C,
+    0 < c ∧
+      0 < C ∧
+        ∀ (n : ℕ),
+          4 ≤ n →
+            have g := 2 ^ n / √√(↑n ^ 3);
+            c * g ≤ ↑(Score.SCS n) ∧ ↑(Score.SCS n) ≤ C * g ∧ c * g ≤ ↑(Score.SSCS n) ∧ ↑(Score.SSCS n) ≤ C * g
+@[reducible] def Score.Game : ℕ → Type :=
+fun n => ↥(Finset.powersetCard 2 Finset.univ)
+def Score.Tournament.wins : {n : ℕ} → Score.Tournament n → Fin n → ℕ :=
+fun {n} T i => {e | T.winner e = i}.card
+def Score.Tournament.arc : {n : ℕ} → Score.Tournament n → Fin n → Fin n → Prop :=
+fun {n} T i j => i ≠ j ∧ ∃ e, T.winner e = i ∧ j ∈ ↑e
+def Score.Sequences : Prop → ℕ → List ℕ → Prop :=
+fun strong n s =>
+  s.length = n ∧
+    List.Pairwise (fun x1 x2 => x1 ≤ x2) s ∧
+      (∀ i < n / 2, s[i]! + s[n - 1 - i]! = n - 1) ∧ ∃ T, (∀ (i : Fin n), T.wins i = s[↑i]!) ∧ (strong → T.connected)
+def Score.number : Prop → ℕ → ℕ :=
+fun strong n => Nat.card { s // Score.Sequences strong n s }
+Score.literal :
+  ∃ c C,
+    0 < c ∧
+      0 < C ∧
+        ∀ (n : ℕ),
+          4 ≤ n →
+            have g := 2 ^ n / √√(↑n ^ 3);
+            c * g ≤ ↑(Score.number False n) ∧
+              ↑(Score.number False n) ≤ C * g ∧ c * g ≤ ↑(Score.number True n) ∧ ↑(Score.number True n) ≤ C * g
+'Score.ht_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.dn_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.area_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.measure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.bal_nil' does not depend on any axioms
+'Score.Bal.add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Bal.left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Bal.right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Bal.area' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Bal.len' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.flip_twice' depends on axioms: [propext, Quot.sound]
+'Score.flip_add' depends on axioms: [propext]
+'Score.flip_len' depends on axioms: [propext]
+'Score.flip_ht' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.rev_ht' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.flip_area' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.rev_area' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.split_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.split_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Good.append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Good.prefix' depends on axioms: [propext]
+'Score.before_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.after_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.all_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Low.good_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.wrap_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.wrap_bal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.wrap_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.wrap_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.bin_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.bin_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.bin_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.any_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.card_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.slice_index' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.low_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.good_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.sandwich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.up_len' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.up_bal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.draw_len' depends on axioms: [propext]
+'Score.draw_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.draw_sorted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.draw_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.draw_onto' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.draw_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.draw_sum' depends on axioms: [propext]
+'Score.dn_split' does not depend on any axioms
+'Score.draw_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.half_draw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.half_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.init_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Exc.swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Exc.short' depends on axioms: [propext]
+'Score.Exc.unique' depends on axioms: [propext, Quot.sound]
+'Score.Exc.fit' depends on axioms: [propext, Quot.sound]
+'Score.marked_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.marked_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Exc.adjoin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.pivot_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.pivot_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.First.same' does not depend on any axioms
+'Score.zero_K' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.k_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Bundle.same' does not depend on any axioms
+'Score.join_bij' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.same_out' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.shuffle_bij' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.pointing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.ordinary_point' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.positive_point' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.prefix_central' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.point_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.first_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.mark_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.estimates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.half_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.front' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.same_first' depends on axioms: [propext, Classical.choice]
+'Score.Landau.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.inject' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.length_stem' depends on axioms: [propext]
+'Score.Landau.stem_bound' depends on axioms: [propext, Quot.sound]
+'Score.Landau.stem_sort' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.stem_inject' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.sum_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.stem_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.mid_len' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.mid_val' depends on axioms: [propext]
+'Score.Landau.fill_len' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.fill_sort' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.fill_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.sum_reflect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.fill_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.fill_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.complement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.choose_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.strong_fill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.Landau.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.scs_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.sscs_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.twice_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.moment_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.central_conv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.fourth_lo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.fourth_hi' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.scaled_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.mass_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.mass_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.scaled_conv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.mass_conv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.mass_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.mass_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.mass_sandwich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.prefix_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.mark_sandwich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.coeff_sandwich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.left_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.right_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.order_of_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.fourth_root_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.order_real' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.stockmeyer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.explicit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.games' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.inside_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.score_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.slot_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.smallest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.sorted_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.scores_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.cuts_iff_paths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.literal_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Score.literal' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Target 17 5 0 [Quot.sound, Classical.choice, propext]
+CHECK AnalBinom 16 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Landau 110 101 2 [Quot.sound, Classical.choice, propext]
+CHECK Walk 66 47 3 [Quot.sound, Classical.choice, propext]
+CHECK AnalMass 20 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Tournament 29 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Minimum 14 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Analysis 11 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Realization 22 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Reflection 16 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Counts 21 15 2 [Quot.sound, Classical.choice, propext]
+CHECK Excursion 21 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Factor 12 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Ticket 36 29 3 [Quot.sound, Classical.choice, propext]
+CHECK Pivot 14 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Half 10 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Point 76 42 0 [Quot.sound, Classical.choice, propext]
+CHECK Shuffle 15 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Estimates 12 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Stockmeyer 2 2 0 [Quot.sound, Classical.choice, propext]
+CHECK Literal 11 7 0 [Quot.sound, Classical.choice, propext]
