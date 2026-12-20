@@ -1,23 +1,97 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 3,
+    "total": 4,
     "by_verdict": {
+      "disproved": 1,
       "proved": 3
     },
     "by_kind": {
-      "conjecture": 3
+      "conjecture": 4
     },
     "by_novelty_status": {
-      "unverified-novel": 3
+      "unverified-novel": 4
     },
     "by_ai_model": {
-      "chatgpt": 3,
+      "chatgpt": 4,
       "claude": 1,
       "gemini": 1
     }
   },
   "studies": [
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "chordal-wiener-orientations",
+      "title": "Strong orientations need not maximize the Wiener index of a chordal graph",
+      "summary": "Cones over squares of sufficiently long paths of even order are 2-connected chordal counterexamples. An explicit orientation beats every strong orientation.",
+      "kind": "conjecture",
+      "verdict": "disproved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "M. Knor",
+          "R. Škrekovski",
+          "A. Tepeh"
+        ],
+        "venue": "Ars Mathematica Contemporanea 11 (2016), 327–352",
+        "reference": "Conjecture 8.5, p. 343, restated as Conjecture 4.5 in the authors’ 2024 survey",
+        "url": "https://dlib.si/stream/URN%3ANBN%3ASI%3ADOC-IQX3HB6W/559c64df-25b6-4c59-861b-d26f0e4f8eb7/PDF#page=17",
+        "doi": "10.26493/1855-3974.795.ebf"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Checked the two survey statements and searched for chordal graphs, strong orientations and maximum Wiener index. Results about grids and trees do not settle the chordal assertion. No prior disproof was identified in the sources searched."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Graph",
+          "Geodesic",
+          "Zigzag",
+          "Density",
+          "Shape",
+          "Shortcuts",
+          "Counting",
+          "Refutation"
+        ],
+        "entry_file": "lean/Refutation.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Wiener.refute",
+          "Wiener.family"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "graph-theory",
+        "chordal-graphs",
+        "orientations",
+        "wiener-index"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
     {
       "$schema": "../../tools/schema/metadata.schema.json",
       "slug": "fibonacci-catalan-log-balance",

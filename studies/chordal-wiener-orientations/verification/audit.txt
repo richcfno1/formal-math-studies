@@ -1,0 +1,179 @@
+inductive Wiener.Walk : {V : Type} → Rel V → V → V → ℕ → Prop
+number of parameters: 2
+constructors:
+Wiener.Walk.refl : ∀ {V : Type} {D : Rel V} (u : V), Walk D u u 0
+Wiener.Walk.cons : ∀ {V : Type} {D : Rel V} {u v w : V} {k : ℕ}, D u v → Walk D v w k → Walk D u w (k + 1)
+def Wiener.dist : {V : Type} → Rel V → V → V → ℕ :=
+fun {V} D u v => if h : Reach D u v then Nat.find h else 0
+def Wiener.W : {V : Type} → [Fintype V] → Rel V → ℤ :=
+fun {V} [Fintype V] D => ∑ u, ∑ v, ↑(dist D u v)
+structure Wiener.Orientation {V : Type} (G D : Rel V) : Prop
+number of parameters: 3
+fields:
+  Wiener.Orientation.edge : ∀ (u v : V), G u v ↔ D u v ∨ D v u
+  Wiener.Orientation.asymm : ∀ (u v : V), D u v → ¬D v u
+constructor:
+  Wiener.Orientation.mk {V : Type} {G D : Rel V} (edge : ∀ (u v : V), G u v ↔ D u v ∨ D v u)
+    (asymm : ∀ (u v : V), D u v → ¬D v u) : Orientation G D
+structure Wiener.Simple {V : Type} (G : Rel V) : Prop
+number of parameters: 2
+fields:
+  Wiener.Simple.symm : ∀ (u v : V), G u v → G v u
+  Wiener.Simple.loopless : ∀ (u : V), ¬G u u
+constructor:
+  Wiener.Simple.mk {V : Type} {G : Rel V} (symm : ∀ (u v : V), G u v → G v u) (loopless : ∀ (u : V), ¬G u u) : Simple G
+def Wiener.TwoConnected : {V : Type} → [Fintype V] → Rel V → Prop :=
+fun {V} [Fintype V] G =>
+  3 ≤ Fintype.card V ∧ Strong G ∧ ∀ (a u v : V), u ≠ a → v ≠ a → Reach (fun x y => x ≠ a ∧ y ≠ a ∧ G x y) u v
+def Wiener.Chordal : {V : Type} → Rel V → Prop :=
+fun {V} G =>
+  ∀ (r : ℕ),
+    4 ≤ r →
+      ∀ (c : Fin r → V),
+        Function.Injective c →
+          (∀ (i j : Fin r), cycleAdjacent r ↑i ↑j → G (c i) (c j)) → ∃ i j, ¬cycleAdjacent r ↑i ↑j ∧ G (c i) (c j)
+def Wiener.Conjecture : Prop :=
+∀ (V : Type) [inst : Fintype V] (G : Rel V),
+  Simple G → TwoConnected G → Chordal G → ∃ D, Orientation G D ∧ Strong D ∧ ∀ (E : Rel V), Orientation G E → W E ≤ W D
+def Wiener.cone : (m : ℕ) → Rel (Vertex m) :=
+fun m x x_1 =>
+  match x, x_1 with
+  | none, none => False
+  | none, some val => True
+  | some val, none => True
+  | some x, some y => x ≠ y ∧ idx x ≤ idx y + 2 ∧ idx y ≤ idx x + 2
+def Wiener.Zig.dir : (m : ℕ) → Rel (Vertex m) :=
+fun m x x_1 =>
+  match x, x_1 with
+  | none, some val => True
+  | some (i, a), some (j, b) => Zig.step i a j b
+  | x, x_2 => False
+Wiener.strict_upper {V : Type} [Fintype V] {G D : Rel V} {z : V} {n : ℕ} (g : LocalBase G z) (o : Orientation G D)
+  (s : Strong D) (size : Fintype.card V = n + 1) (huge : 10 ^ 20 ≤ n) : 3 * W D < ↑n ^ 3 - 3 * ↑n ^ 2
+Wiener.lower (m : ℕ) (hm : 2 ≤ m) : ∃ D, Orientation (cone m) D ∧ (2 * ↑m) ^ 3 - 3 * (2 * ↑m) ^ 2 ≤ 3 * W D
+Wiener.family (m : ℕ) (huge : 10 ^ 20 ≤ 2 * m) :
+  Simple (cone m) ∧
+    TwoConnected (cone m) ∧
+      Chordal (cone m) ∧
+        ∃ E, Orientation (cone m) E ∧ ∀ (D : Rel (Vertex m)), Orientation (cone m) D → Strong D → W D < W E
+Wiener.refute : ¬Conjecture
+'Wiener.Reach.shortest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.Walk.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.Strong.rev_W' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.Walk.chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.Chain.desc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.Hub.split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.pair_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.row_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.make_frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.Frame.max_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.sum_global' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.Frame.density' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.exists_frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.Frame.row_segment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.Frame.chord_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.Frame.up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.Frame.few_dirty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.many_starts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.Frame.start_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.Frame.impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.strict_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.Zig.good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.Zig.connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.simple_cone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.two_cone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.chordal_cone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.four_cone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.triangle_cone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wiener.refute' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.F_mono {n i j : ℕ} (a : i ≤ j) (b : j ≤ n) : F n i ≤ F n j
+'Wiener.F_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.F_sum (n M : ℕ) : 3 * ∑ i ∈ Finset.range (M + 1), F n i = ↑M * (↑M + 1) * (3 * ↑n + 1 - ↑M)
+'Wiener.F_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.Frame.base {V : Type} {D : Rel V} {z : V} {M : ℕ} {p : ℕ → V} (c : Frame D z M p) (i : ℕ) (lo : 1 ≤ i)
+  (hi : i ≤ M) : p i ≠ z
+'Wiener.Frame.base' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.Frame.desc {V : Type} {D : Rel V} {z : V} {M : ℕ} {p : ℕ → V} (c : Frame D z M p) (s : Strong D) (i j : ℕ)
+  (a : 1 ≤ i) (lo : i ≤ j) (hi : j ≤ M) : dist D (p j) (p i) ≤ j - i
+'Wiener.Frame.desc' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.Frame.distance {V : Type} {D : Rel V} {z : V} {M : ℕ} {p : ℕ → V} (c : Frame D z M p) (i : ℕ) (a : 1 ≤ i)
+  (b : i ≤ M) : dist D (p i) z = i + 1
+'Wiener.Frame.distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.Frame.height_bound {V : Type} {D : Rel V} {z : V} {n M : ℕ} {p : ℕ → V} [Fintype V] (c : Frame D z M p)
+  (size : Fintype.card V = n + 1) : M ≤ n
+'Wiener.Frame.height_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.Frame.inj {V : Type} {D : Rel V} {z : V} {M : ℕ} {p : ℕ → V} (c : Frame D z M p) {i j : ℕ} (a : i ≤ M)
+  (b : j ≤ M) (e : p i = p j) : i = j
+'Wiener.Frame.inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.Frame.total {V : Type} {D : Rel V} {z : V} {M : ℕ} {p : ℕ → V} (c : Frame D z M p) (b : Hub D z) (s : Strong D)
+  (i : ℕ) (hi : i ≤ M) : t D z (p i) = i
+'Wiener.Frame.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.LocalBase.hub {V : Type} [Fintype V] {G D : Rel V} {z : V} (g : LocalBase G z) (o : Orientation G D) : Hub D z
+'Wiener.LocalBase.hub' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.Orientation.reverse {V : Type} {G D : Rel V} (o : Orientation G D) : Orientation G (rev D)
+'Wiener.Orientation.reverse' does not depend on any axioms
+Wiener.Reach.trans {V : Type} {D : Rel V} {x y z : V} (p : Reach D x y) (q : Reach D y z) : Reach D x z
+'Wiener.Reach.trans' depends on axioms: [propext]
+Wiener.Shape.exists_at {m : ℕ} (t : ℕ) (h : t < 2 * m) : ∃ x, idx x = t
+'Wiener.Shape.exists_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.Shape.inj {m : ℕ} : Function.Injective Shape.pos
+'Wiener.Shape.inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.Shape.later {m : ℕ} (x y z : Vertex m) (xy : cone m x y) (xz : cone m x z) (l : Shape.pos x ≤ Shape.pos y)
+  (r : Shape.pos x ≤ Shape.pos z) (ne : y ≠ z) : cone m y z
+'Wiener.Shape.later' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.Shape.small {m : ℕ} (x : Base m) : idx x < 2 * m
+'Wiener.Shape.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.Shape.unique {m : ℕ} : Function.Injective idx
+'Wiener.Shape.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.Strong.rev_dist {V : Type} {D : Rel V} (s : Strong D) (u v : V) : dist (rev D) u v = dist D v u
+'Wiener.Strong.rev_dist' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.Strong.reverse {V : Type} {D : Rel V} (s : Strong D) : Strong (rev D)
+'Wiener.Strong.reverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.Strong.tri {V : Type} {D : Rel V} (s : Strong D) (u v w : V) : dist D u w ≤ dist D u v + dist D v w
+'Wiener.Strong.tri' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.Walk.append {V : Type} {D : Rel V} {x y z : V} {n m : ℕ} (p : Walk D x y n) (q : Walk D y z m) :
+  Walk D x z (n + m)
+'Wiener.Walk.append' depends on axioms: [propext]
+Wiener.Walk.one {V : Type} {D : Rel V} {x y : V} (e : D x y) : Walk D x y 1
+'Wiener.Walk.one' does not depend on any axioms
+Wiener.Walk.reach {V : Type} {D : Rel V} {x y : V} {n : ℕ} (p : Walk D x y n) : Reach D x y
+'Wiener.Walk.reach' does not depend on any axioms
+Wiener.Walk.reverse {V : Type} {D : Rel V} {x y : V} {n : ℕ} (p : Walk D x y n) : Walk (rev D) y x n
+'Wiener.Walk.reverse' depends on axioms: [propext]
+Wiener.Zig.cost {m : ℕ} (hm : 2 ≤ m) (i j : Fin m) (a b : Bool) :
+  Zig.score i a j b ≤ ↑(dist (Zig.dir m) (some (i, a)) (some (j, b)))
+'Wiener.Zig.cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.clean_neighbors {V : Type} [Fintype V] {G D : Rel V} {z : V} {n M : ℕ} {p : ℕ → V} {u v : V} (g : LocalBase G z)
+  (clean : u ∉ dirty G D z p M n) (hu : u ≠ z) (hv : v ≠ z) (a : u = v ∨ G u v) : v ∈ goodSet D z p M n
+'Wiener.clean_neighbors' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.credit_nonneg {V : Type} {D : Rel V} {z : V} (b : Hub D z) (s : Strong D) (u v : V) : 0 ≤ credit D z u v
+'Wiener.credit_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.dist_self {V : Type} (D : Rel V) (u : V) : dist D u u = 0
+'Wiener.dist_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.gain_nonneg {V : Type} {D : Rel V} {z : V} [Fintype V] (b : Hub D z) (s : Strong D) (u : V) : 0 ≤ gain D z u
+'Wiener.gain_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.goodSet_spec {V : Type} [Fintype V] {D : Rel V} {z : V} {n M : ℕ} {p : ℕ → V} {u : V}
+  (hu : u ∈ goodSet D z p M n) : ∃ i, n < 10000 * i ∧ i ≤ M ∧ p i = u ∧ gain D z (p i) < 500000 * ↑n
+'Wiener.goodSet_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.rev_rev {V : Type} (D : Rel V) : rev (rev D) = D
+'Wiener.rev_rev' does not depend on any axioms
+Wiener.sum_injected {α β : Type} [Fintype β] {I : Finset α} {p : α → β} {a : α → ℤ} {b : β → ℤ}
+  (nonneg : ∀ (y : β), 0 ≤ b y) (inj : Set.InjOn p ↑I) (ht : ∀ i ∈ I, a i ≤ b (p i)) : ∑ i ∈ I, a i ≤ ∑ y, b y
+'Wiener.sum_injected' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.sum_pair {V : Type} {D : Rel V} {z : V} {n : ℕ} [Fintype V] (s : Strong D) (b : Hub D z)
+  (size : Fintype.card V = n + 1) :
+  W D + ∑ u, gain D z u + ∑ u, ∑ v, saving D z u v + ∑ u, ∑ v, saving (rev D) z u v ≤
+    ∑ u, (↑n + 1) * ↑(t D z u) + 2 * (↑n + 1) ^ 2
+'Wiener.sum_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wiener.twice_levels (n : ℕ) : 2 * ∑ i ∈ Finset.Icc 1 n, ↑i = ↑n * (↑n + 1)
+'Wiener.twice_levels' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Graph 58 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Geodesic 51 39 0 [Quot.sound, Classical.choice, propext]
+CHECK Zigzag 112 102 54 [Quot.sound, Classical.choice, propext]
+CHECK Density 48 41 0 [Quot.sound, Classical.choice, propext]
+CHECK Shape 52 49 3 [Quot.sound, Classical.choice, propext]
+CHECK Shortcuts 46 37 0 [Quot.sound, Classical.choice, propext]
+CHECK Counting 28 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Refutation 5 5 0 [Quot.sound, Classical.choice, propext]
