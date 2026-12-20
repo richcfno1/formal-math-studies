@@ -1,0 +1,109 @@
+def Ballot.shell : ℕ → Finset ℕ :=
+fun m => Finset.Ico (m ^ 16) ((m + 1) ^ 16)
+def Ballot.primes : ℕ → ℕ → Finset ℕ :=
+fun q m => {p ∈ Ballot.shell m | Nat.Prime p ∧ ↑p = -1}
+def Ballot.weight : ℕ → ℕ → ℝ :=
+fun q p => (if Nat.Prime p then ArithmeticFunction.vonMangoldt.residueClass (-1) p else 0) / ↑p
+structure Ballot.Cluster (q m : ℕ) : Type
+number of parameters: 2
+fields:
+  Ballot.Cluster.members : Finset ℕ
+  Ballot.Cluster.center : ℕ
+  Ballot.Cluster.has_center : self.center ∈ self.members
+  Ballot.Cluster.sub : self.members ⊆ Ballot.primes q m
+  Ballot.Cluster.size : m ^ 5 ≤ self.members.card
+  Ballot.Cluster.near : ∀ p ∈ self.members, p ≤ self.center + m ^ 9 ∧ self.center ≤ p + m ^ 9
+constructor:
+  Ballot.Cluster.mk {q m : ℕ} (members : Finset ℕ) (center : ℕ) (has_center : center ∈ members)
+    (sub : members ⊆ Ballot.primes q m) (size : m ^ 5 ≤ members.card)
+    (near : ∀ p ∈ members, p ≤ center + m ^ 9 ∧ center ≤ p + m ^ 9) : Ballot.Cluster q m
+def Ballot.value : ℝ → Finset ℕ → ℕ → ℝ :=
+fun c s p => (c * ∏ t ∈ s, ↑t) / ↑p ^ s.card
+def Ballot.region : ℕ → ℕ → ℕ → Finset ℕ → ℕ → Prop :=
+fun b c u s p => ∃ t, |Ballot.value (↑c) s p - (↑b * ↑t - 1 / (4 * ↑u))| < 1 / (8 * ↑u)
+def Ballot.P : Finset ℕ → ℕ :=
+fun s => ∏ p ∈ s, p
+def Ballot.identityNomial : ℕ → ℕ → ℕ :=
+fun m n => (∏ i ∈ Finset.range n, (m - i)) / n.factorial
+def Ballot.D : ℕ → ℤ → Set ℕ :=
+fun a t => {n | 0 < n ∧ 0 < (↑a - 1) * ↑n + t ∧ (↑a - 1) * ↑n + t ∣ ↑(Ballot.identityNomial (a * n) n)}
+Ballot.nonsummable_weight (q : ℕ) [NeZero q] : ¬Summable fun m => ∑ p ∈ Ballot.primes q m, Ballot.weight q p
+Ballot.large_shell (q : ℕ) [NeZero q] (N : ℕ) : ∃ m > N, m ^ 13 ≤ (Ballot.primes q m).card
+Ballot.two_clusters {q : ℕ} [NeZero q] (N : ℕ) :
+  ∃ m > N, ∃ A B, A.center + m ^ 12 ≤ B.center ∧ Disjoint A.members B.members
+Ballot.log_spacing {m q : ℕ} (hm : 0 < m) {A B : Ballot.Cluster q m} (he : A.center + m ^ 12 ≤ B.center) :
+  1 / (65536 * ↑m ^ 4) ≤ Real.log ↑B.center - Real.log ↑A.center ∧ Real.log ↑B.center - Real.log ↑A.center ≤ 16 / ↑m
+Ballot.counts {m : ℕ} {x y δ : ℝ} (hx : 0 < x) (hy : 0 < y) (hδ : 0 < δ) (hl : x + y + 2 * δ ≤ ↑m ^ 5 * δ) :
+  ∃ i j, 0 < i ∧ 0 < j ∧ i ≤ m ^ 5 ∧ j ≤ m ^ 5 ∧ Odd (i + j) ∧ |↑i * δ - x| ≤ 2 * δ ∧ |↑j * δ - y| ≤ 2 * δ
+Ballot.log_balance {q : ℕ} [NeZero q] {c d e : ℝ} (he : 0 < e) (hec : e < c) (hcd : c < d) (N : ℕ) :
+  ∃ m > N,
+    ∃ s ⊆ Ballot.primes q m,
+      Odd s.card ∧
+        ∀ p ∈ s,
+          |Real.log (Ballot.value c s p) - Real.log d| ≤ 36 / ↑m ∨
+            |Real.log (Ballot.value c s p) - Real.log e| ≤ 36 / ↑m
+Ballot.simultaneous {q : ℕ} [NeZero q] {c d e η : ℝ} (he : 0 < e) (hec : e < c) (hcd : c < d) (hη : 0 < η) (N : ℕ) :
+  ∃ s,
+    Odd s.card ∧ ∀ p ∈ s, N < p ∧ Nat.Prime p ∧ ↑p = -1 ∧ (|Ballot.value c s p - d| < η ∨ |Ballot.value c s p - e| < η)
+Ballot.select_primes {q : ℕ} [NeZero q] {b c u : ℕ} (hb : 0 < b) (hbc : b ≤ c) (hu : 0 < u) (N : ℕ) :
+  ∃ s, Odd s.card ∧ ∀ p ∈ s, N < p ∧ Nat.Prime p ∧ ↑p = -1 ∧ Ballot.region b c u s p
+Ballot.region_carry {p b k c n : ℕ} {s : Finset ℕ} {u j : ℕ} (hb : 0 < b) (he : b * n = c * Ballot.P s + k) (hj : 0 < j)
+  (hju : j ≤ u) (hp : Nat.Prime p) (hl : 0 < s.card) (hk : 8 * u * k < p) (h : Ballot.region b c u s p) :
+  p ∣ (j * n + n).choose n
+Ballot.prescribed {b h u : ℕ} (hb : 0 < b) (hh : 0 < h) (hu : 0 < u) (k N : ℕ) :
+  ∃ n > N,
+    k < b * n ∧ u.factorial * ((b + k) * h) ∣ n + 1 ∧ ∀ (a : ℕ), 2 ≤ a → a ≤ u + 1 → h * (b * n - k) ∣ (a * n).choose n
+Ballot.identity_eq (m n : ℕ) : Ballot.identityNomial m n = m.choose n
+Ballot.strengthened (b h A k : ℕ) (hb : 0 < b) (hh : 0 < h) (ha : 2 ≤ A) :
+  {n |
+      0 < n ∧
+        k < b * n ∧
+          (A - 1).factorial * ((b + k) * h) ∣ n + 1 ∧
+            ∀ (a : ℕ), 2 ≤ a → a ≤ A → h * (b * n - k) ∣ (a * n).choose n}.Infinite
+Ballot.conjecture_nat (a k : ℕ) (ha : 2 ≤ a) :
+  {n | 0 < n ∧ k < (a - 1) * n ∧ (a - 1) * n - k ∣ (a * n).choose n}.Infinite
+Ballot.conjecture (a k : ℕ) (ha : 2 ≤ a) : (Ballot.D a (-↑k)).Infinite
+'Ballot.partition_shell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.mem_primes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.weight_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.nonsummable_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.weight_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.large_shell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.coarse_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.one_cluster' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.two_clusters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.log_increment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.log_element' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.log_near' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.log_spacing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.counts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.value_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.log_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.cluster_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.product_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.log_balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.simultaneous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.select_primes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.remainder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.carry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.prime_divides' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.region_carry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.fixed_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.odd_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.construct_n' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.large_n' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.divisibility' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.prescribed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.identity_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.strengthened' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.conjecture_nat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ballot.conjecture' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Blocks 16 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Clusters 34 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Spacing 8 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Balance 10 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Selection 9 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Carry 19 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Construction 21 21 0 [Quot.sound, Classical.choice, propext]
+CHECK BallotResult 12 10 0 [Quot.sound, Classical.choice, propext]
