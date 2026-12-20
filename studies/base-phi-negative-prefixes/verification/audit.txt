@@ -1,0 +1,251 @@
+def Phi.Twin : ℝ → ℝ → Prop :=
+fun x y => ∃ a b, x = ↑a + ↑b * Real.goldenRatio ∧ y = ↑a + ↑b * Real.goldenConj
+inductive Phi.Head : ℝ → ℝ → Prop
+number of parameters: 0
+constructors:
+Phi.Head.empty : Phi.Head 0 0
+Phi.Head.low : ∀ {x y : ℝ}, Phi.Head x y → Phi.Head (Real.goldenRatio * x) (Real.goldenConj * y)
+Phi.Head.high : ∀ {x y : ℝ}, Phi.Head x y → Phi.Head (1 + Real.goldenRatio ^ 2 * x) (1 + Real.goldenConj ^ 2 * y)
+def Phi.Head0 : ℝ → ℝ → Prop :=
+fun x y => ∃ u v, Phi.Head u v ∧ x = Real.goldenRatio * u ∧ y = Real.goldenConj * v
+def Phi.digit : ℝ → Bool :=
+fun x => decide (-Real.goldenConj ≤ x)
+def Phi.shift : ℝ → ℝ :=
+fun x => if x < -Real.goldenConj then Real.goldenRatio * x else Real.goldenRatio * x - 1
+def Phi.Ends : ℝ → Prop :=
+fun x => ∃ i, Phi.shift^[i] x = 0
+def Phi.Expansion : ℤ → ℝ → Prop :=
+fun N x => ∃ X Y, Phi.Head X Y ∧ ↑N = X + x ∧ 0 ≤ x ∧ x < 1 ∧ Phi.Ends x ∧ (-Real.goldenConj ≤ x → Phi.Head0 X Y)
+inductive Phi.Legal : List Bool → Prop
+number of parameters: 0
+constructors:
+Phi.Legal.empty : Phi.Legal []
+Phi.Legal.low : ∀ {w : List Bool}, Phi.Legal w → Phi.Legal (false :: w)
+Phi.Legal.high : ∀ {w : List Bool}, Phi.Legal w → Phi.Legal (true :: false :: w)
+Phi.Legal.last : Phi.Legal [true]
+def Phi.Starts : ℝ → List Bool → Prop :=
+fun x x_1 => List.brecOn (motive := fun x => ℝ → Prop) x_1 Phi.Starts._f x
+def Phi.value : ℝ → List Bool → ℝ :=
+fun q x => List.brecOn x (Phi.value._f q)
+def Phi.L : List Bool → ℝ :=
+Phi.value (-Real.goldenConj)
+def Phi.S : List Bool → ℝ :=
+Phi.value (-Real.goldenRatio)
+def Phi.width : List Bool → ℕ :=
+fun x => List.brecOn x Phi.width._f
+def Phi.digits : ℝ → ℕ → List Bool :=
+fun x x_1 => Nat.brecOn (motive := fun x => ℝ → List Bool) x_1 Phi.digits._f x
+def Phi.startsLow : List Bool → Prop :=
+fun w => w.head? = some false
+def Phi.base : List Bool → ℤ :=
+fun w => Phi.tr (Phi.L w) (Phi.S w)
+def Phi.core : List Bool → ℕ → ℤ :=
+fun w n => Phi.pin w (Phi.idx (Phi.width w) n)
+def Phi.central : List Bool → ℕ → ℤ :=
+fun w => if 0 < Phi.S w then Phi.prepend (Phi.base w) (Phi.core w) else Phi.core w
+def Phi.gaps : List Bool → ℕ → Bool :=
+fun w => if 0 < Phi.S w then if Even (Phi.width w) then Phi.H else Phi.G else Phi.F
+def Phi.lucas : ℕ → ℤ :=
+fun x => Nat.brecOn x Phi.lucas._f
+def Phi.F : ℕ → Bool :=
+fun n => decide (Phi.beat (n + 1) - Phi.beat n = 2)
+def Phi.G : ℕ → Bool :=
+fun x =>
+  match x with
+  | 0 => false
+  | n.succ => Phi.F n
+def Phi.H : ℕ → Bool :=
+fun x =>
+  match x with
+  | 0 => true
+  | n.succ => Phi.F n
+def Phi.block : (ℕ → Bool) → ℕ → ℕ :=
+fun f x => Nat.brecOn x (Phi.block._f f)
+def Phi.Fixed : (ℕ → Bool) → Prop :=
+fun f => ∀ (n : ℕ), f (Phi.block f n) = true ∧ (f n = true → f (Phi.block f n + 1) = false)
+def Phi.Diffs : ℤ → ℤ → (ℕ → Bool) → (ℕ → ℤ) → Prop :=
+fun a b f s => ∀ (n : ℕ), s (n + 1) - s n = if f n = true then a else b
+def Phi.Family : ℤ → ℤ → (ℕ → ℤ) → Prop :=
+fun a b s => Phi.Diffs a b Phi.F s ∨ Phi.Diffs a b Phi.G s ∨ Phi.Diffs a b Phi.H s
+def Phi.V : ℤ → ℤ → Set ℤ → Prop :=
+fun a b U => ∃ s, StrictMono s ∧ Phi.Family a b s ∧ U = Set.range s
+def Phi.trident : ℤ → ℤ → Set ℤ → Prop :=
+fun a b O =>
+  ∃ U V' W, Phi.V a b U ∧ Phi.V a b V' ∧ Phi.V a b W ∧ Disjoint U V' ∧ Disjoint U W ∧ Disjoint V' W ∧ O = U ∪ V' ∪ W
+def Phi.Occ : List Bool → Set ℤ :=
+fun w => {N | 2 ≤ N ∧ ∃ x, Phi.Expansion N x ∧ Phi.Starts x w}
+def Phi.PosOcc : List Bool → Set ℤ :=
+fun w => {N | 1 ≤ N ∧ ∃ x, Phi.Expansion N x ∧ Phi.Starts x w}
+def Phi.conjecture : Set ℤ → Prop :=
+fun O => ∃ i j, Phi.V (Phi.lucas i) (Phi.lucas j) O ∨ Phi.trident (Phi.lucas i) (Phi.lucas j) O
+Phi.head_iff {x y : ℝ} : Phi.Head x y ↔ Phi.Twin x y ∧ 0 ≤ x ∧ -1 < y ∧ y < Real.goldenRatio
+Phi.head0_iff {x y : ℝ} : Phi.Head0 x y ↔ Phi.Head x y ∧ y < -Real.goldenConj
+Phi.twin_ends {x y : ℝ} (h : Phi.Twin x y) (hx : 0 ≤ x) (hu : x < 1) : Phi.Ends x
+Phi.trace_criterion {x y : ℝ} {N : ℤ} (h : Phi.Twin x y) (hx : 0 ≤ x) (hu : x < 1) :
+  2 ≤ N ∧ Phi.Expansion N x ↔ 0 < y ∧ Phi.Around (x < -Real.goldenConj) (Phi.tr x y) N
+Phi.unique_tail (N : ℤ) (h : 1 ≤ N) : ∃! x, Phi.Expansion N x
+Phi.legal_of_starts {x : ℝ} {w : List Bool} (hx : 0 ≤ x) (hu : x < 1) (h : Phi.Starts x w) : Phi.Legal w
+Phi.cylinder {x : ℝ} {w : List Bool} (h : Phi.Legal w) :
+  0 ≤ x ∧ x < 1 ∧ Phi.Starts x w ↔ ∃ t, 0 ≤ t ∧ t < 1 ∧ x = Phi.place w t
+Phi.starts_iff {x : ℝ} {w : List Bool} : Phi.Starts x w ↔ Phi.digits x w.length = w
+Phi.replay (x : ℝ) (n : ℕ) : x = Phi.L (Phi.digits x n) + (-Real.goldenConj) ^ n * Phi.shift^[n] x
+Phi.finite_iff {x : ℝ} (hx : 0 ≤ x) (hu : x < 1) : Phi.Ends x ↔ ∃ w, Phi.Legal w ∧ x = Phi.L w ∧ Phi.Starts x w
+Phi.word_replay {w : List Bool} (h : Phi.Legal w) : 0 ≤ Phi.L w ∧ Phi.L w < 1 ∧ Phi.Starts (Phi.L w) w
+Phi.mate_bound {w : List Bool} (h : Phi.Legal w) : |Phi.S w| ≤ Real.goldenRatio ^ Phi.width w - 1
+Phi.location {w : List Bool} {N : ℤ} (h : Phi.Legal w) (hne : w ≠ []) :
+  N ∈ Phi.Occ w ↔
+    0 < Phi.S w ∧ Phi.Around (Phi.startsLow w) (Phi.base w) N ∨ ∃ n, Phi.Around (Phi.startsLow w) (Phi.core w n) N
+Phi.pin_formula {w : List Bool} {k : ℕ} (hk : Phi.width w = k + 1) (a : ℤ) :
+  Phi.pin w a = Phi.base w + (-1) ^ k * (a * Phi.lucas k + ⌊↑a * Real.goldenRatio⌋ * Phi.lucas (k + 1))
+Phi.core_formula {w : List Bool} {k : ℕ} (hk : Phi.width w = k + 1) (n : ℕ) :
+  Phi.core w n = Phi.base w + (↑n + 1) * Phi.lucas k + (Phi.beat n + if Even (k + 1) then 1 else 0) * Phi.lucas (k + 1)
+Phi.core_zero {w : List Bool} {k : ℕ} (hk : Phi.width w = k + 1) :
+  Phi.core w 0 = Phi.base w + if Even (k + 1) then Phi.lucas (k + 3) else Phi.lucas (k + 2)
+Phi.fibonacci_fixed : Phi.Fixed Phi.F
+Phi.fibonacci_unique {f : ℕ → Bool} (h : Phi.Fixed f) : f = Phi.F
+Phi.central_diff {w : List Bool} {k : ℕ} (hk : Phi.width w = k + 1) :
+  Phi.Diffs (Phi.lucas (k + 3)) (Phi.lucas (k + 2)) (Phi.gaps w) (Phi.central w)
+Phi.central_criterion {w : List Bool} {N : ℤ} (h : Phi.Legal w) (hne : w ≠ []) :
+  N ∈ Phi.Occ w ↔ ∃ n, Phi.Around (Phi.startsLow w) (Phi.central w n) N
+Phi.single {w : List Bool} (h : Phi.Legal w) (hne : w ≠ []) (hi : ¬Phi.startsLow w) :
+  Phi.Occ w = Phi.arm (Phi.central w) (-1)
+Phi.triple {w : List Bool} (h : Phi.Legal w) (hne : w ≠ []) (hi : Phi.startsLow w) :
+  Phi.Occ w = Phi.arm (Phi.central w) (-1) ∪ Phi.arm (Phi.central w) 0 ∪ Phi.arm (Phi.central w) 1
+Phi.classification {w : List Bool} {k : ℕ} (h : Phi.Legal w) (hne : w ≠ []) (hk : Phi.width w = k + 1) :
+  Phi.V (Phi.lucas (k + 3)) (Phi.lucas (k + 2)) (Phi.Occ w) ∨
+    Phi.trident (Phi.lucas (k + 3)) (Phi.lucas (k + 2)) (Phi.Occ w)
+Phi.dekking {w : List Bool} (h : Phi.Legal w) (hne : w ≠ []) : Phi.conjecture (Phi.Occ w)
+Phi.positive_dekking {w : List Bool} (h : Phi.Legal w) (hne : w ≠ []) : Phi.conjecture (Phi.PosOcc w)
+Phi.scope {w : List Bool} (hne : w ≠ []) : Phi.conjecture (Phi.Occ w) ↔ Phi.Legal w
+Phi.empty_word : Phi.conjecture (Phi.Occ [])
+'Phi.tau_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.tau_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.sum_id' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.tau_phi' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.phi_tau' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.tau_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.tau_hi' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.tau_lo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Twin.int' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Twin.zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Twin.one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Twin.phi' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Twin.tau' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Twin.symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Twin.add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Twin.sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Twin.mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Twin.pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Twin.eq_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Twin.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Twin.trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.frac_twin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.frac_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.frac_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Twin.frac' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.frac_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.frac_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Twin.dichotomy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Head.bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.one_le_of_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.head_desc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.head_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.head0_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.shift_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.shift_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.shift_forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.shift_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Ends.back' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Ends.twin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.ends_desc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.twin_ends' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Twin.tr_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Expansion.info' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.trace_criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Expansion.not_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Expansion.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.unit_only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Expansion.next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.expansion_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.unique_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.width_low' depends on axioms: [propext, Classical.choice]
+'Phi.width_high' depends on axioms: [propext, Classical.choice]
+'Phi.value_twin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.low_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.high_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.legal_of_starts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.low_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.high_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.low_back' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.high_back' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.place_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.place_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.place_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.cylinder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.starts_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.replay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.finite_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.word_replay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.padded_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.empty_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.width_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.mate_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.starts_low_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.place_twin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.unplace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.sign_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.interior' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.indices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.location' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.lucas_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.lucas_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.lucas_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.signed_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.pin_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.beat_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.core_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.beat_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.core_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.beat_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.beat_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.block_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.block_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.start_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.fibonacci_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.block_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.locate' depends on axioms: [propext]
+'Phi.fibonacci_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.core_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Diffs.pre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.central_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.central_family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Diffs.step_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Diffs.increasing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.Diffs.disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.arm_zero' depends on axioms: [propext, Quot.sound]
+'Phi.arm_pre' depends on axioms: [propext, Quot.sound]
+'Phi.central_criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.triple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.arm_V' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.gaps_family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.dekking' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.positive_domain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.positive_dekking' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.V_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.occ_legal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.scope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Phi.empty_word' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Lattice 37 32 0 [Quot.sound, Classical.choice, propext]
+CHECK Head 24 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Tail 14 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Trace 14 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Coverage 11 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Blocks 81 40 5 [Quot.sound, Classical.choice, propext]
+CHECK Replay 26 17 2 [Quot.sound, Classical.choice, propext]
+CHECK Param 24 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Lucas 32 23 3 [Quot.sound, Classical.choice, propext]
+CHECK Fibonacci 43 31 2 [Quot.sound, Classical.choice, propext]
+CHECK Arms 43 32 4 [Quot.sound, Classical.choice, propext]
+CHECK Dekking 33 27 0 [Quot.sound, Classical.choice, propext]
