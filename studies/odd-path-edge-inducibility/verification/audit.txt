@@ -1,0 +1,156 @@
+structure OddPaths.Graph (V : Type) : Type
+number of parameters: 1
+fields:
+  OddPaths.Graph.edges : Finset (V × V)
+  OddPaths.Graph.unique : ∀ (x y : V), (x, y) ∈ self.edges → (y, x) ∉ self.edges
+constructor:
+  OddPaths.Graph.mk {V : Type} (edges : Finset (V × V)) (unique : ∀ (x y : V), (x, y) ∈ edges → (y, x) ∉ edges) :
+    OddPaths.Graph V
+def OddPaths.Graph.adj : {V : Type} → OddPaths.Graph V → V → V → Prop :=
+fun {V} G x y => (x, y) ∈ G.edges ∨ (y, x) ∈ G.edges
+def OddPaths.Graph.size : {V : Type} → OddPaths.Graph V → ℕ :=
+fun {V} G => G.edges.card
+def OddPaths.Graph.isPath : {V : Type} → [DecidableEq V] → OddPaths.Graph V → ℕ → Finset V → Prop :=
+fun {V} [DecidableEq V] G k S =>
+  ∃ w, Function.Injective w ∧ S = Finset.image w Finset.univ ∧ ∀ (i j : Fin k), G.adj (w i) (w j) ↔ OddPaths.near i j
+def OddPaths.Graph.paths : {V : Type} → [Fintype V] → [DecidableEq V] → OddPaths.Graph V → ℕ → Finset (Finset V) :=
+fun {V} [Fintype V] [DecidableEq V] G k => Finset.filter (G.isPath k) Finset.univ
+def OddPaths.Graph.copies : {V : Type} → [Fintype V] → [DecidableEq V] → OddPaths.Graph V → ℕ → ℕ :=
+fun {V} [Fintype V] [DecidableEq V] G k => (G.paths k).card
+def OddPaths.near : {k : ℕ} → Fin k → Fin k → Prop :=
+fun {k} i j => ↑i + 1 = ↑j ∨ ↑j + 1 = ↑i
+def OddPaths.attainable : ℕ → ℕ → Set ℕ :=
+fun k m => {a | ∃ V x x_1 G, G.size = m ∧ G.copies k = a}
+def OddPaths.rho : ℕ → ℕ → ℕ :=
+fun k m => sSup (OddPaths.attainable k m)
+def OddPaths.claimed : ℕ → ℕ → ℝ :=
+fun k m => 4 * (↑m / (↑k + 1)) ^ ((k + 1) / 2)
+def OddPaths.prediction : ℕ → Prop :=
+fun k => Filter.Tendsto (fun m => ↑(OddPaths.rho k m) / OddPaths.claimed k m) Filter.atTop (nhds 1)
+def OddPaths.Conjecture10 : Prop :=
+∀ (k : ℕ), 5 ≤ k → Odd k → OddPaths.prediction k
+@[reducible] def OddPaths.Point : {k : ℕ} → OddPaths.Sizes k → Type :=
+fun {k} s => (i : OddPaths.Slot k) × Fin (s i)
+@[reducible] def OddPaths.Arc : {k : ℕ} → OddPaths.Sizes k → Type :=
+fun {k} s => (i : OddPaths.Slot k) × Fin (s i) × Fin (s (i + 1))
+def OddPaths.arc : {k : ℕ} → {s : OddPaths.Sizes k} → OddPaths.Arc s → OddPaths.Point s × OddPaths.Point s :=
+fun {k} {s} x =>
+  match x with
+  | ⟨i, (x, y)⟩ => (⟨i, x⟩, ⟨i + 1, y⟩)
+def OddPaths.cycle : {k : ℕ} → (s : OddPaths.Sizes k) → 4 ≤ k → OddPaths.Graph (OddPaths.Point s) :=
+fun {k} s h => { edges := Finset.image OddPaths.arc Finset.univ, unique := ⋯ }
+@[reducible] def OddPaths.Config : {k : ℕ} → OddPaths.Sizes k → Type :=
+fun {k} s => (a : OddPaths.Slot k) × OddPaths.Pick s a
+def OddPaths.chosen : {k : ℕ} → {s : OddPaths.Sizes k} → OddPaths.Config s → Finset (OddPaths.Point s) :=
+fun {k} {s} c => Finset.image (OddPaths.select c.snd) Finset.univ
+def OddPaths.alt : ℕ → ℕ → ℕ :=
+fun t i => if i % 2 = 0 then t else 1
+def OddPaths.parts : (k : ℕ) → ℕ → OddPaths.Sizes k :=
+fun k t i => OddPaths.alt t ↑i
+OddPaths.counterexample : ¬OddPaths.Conjecture10
+OddPaths.fails {k : ℕ} (h : 9 ≤ k) (o : Odd k) : ¬OddPaths.prediction k
+OddPaths.nine (t : ℕ) (p : 0 < t) : ∃ V x x_1 G, G.size = 10 * t ∧ G.copies 9 = 5 * (t + 1) * t ^ 4
+OddPaths.ratio {k r t : ℕ} (h : 4 ≤ k) (e : k + 1 = 2 * r) (p : 0 < t) :
+  ↑r / 4 ≤ ↑(OddPaths.rho k ((k + 1) * t)) / OddPaths.claimed k ((k + 1) * t)
+OddPaths.all_sizes {k r : ℕ} (h : 4 ≤ k) (e : k + 1 = 2 * r) (m : ℕ) :
+  r * (m / (k + 1) + 1) * (m / (k + 1)) ^ (r - 1) ≤ OddPaths.rho k m
+OddPaths.exact_count {k : ℕ} (s : OddPaths.Sizes k) (h : 4 ≤ k) :
+  (OddPaths.cycle s h).copies k = ∑ a, ∏ i ∈ Finset.univ.erase a, s i
+OddPaths.construction_count {k r t : ℕ} (h : 4 ≤ k) (e : k + 1 = 2 * r) (p : 0 < t) :
+  (OddPaths.cycle (OddPaths.parts k t) h).copies k = r * (t + 1) * t ^ (r - 1)
+OddPaths.construction_size {k r : ℕ} (h : 4 ≤ k) (e : k + 1 = 2 * r) (t : ℕ) :
+  (OddPaths.cycle (OddPaths.parts k t) h).size = (k + 1) * t
+OddPaths.alternating_best {k r t : ℕ} (h : 4 ≤ k) (e : k + 1 = 2 * r) (s : OddPaths.Sizes k)
+  (p : ∀ (i : OddPaths.Slot k), 0 < s i) (tp : 0 < t)
+  (budget : (OddPaths.cycle s h).size ≤ (OddPaths.cycle (OddPaths.parts k t) h).size) :
+  (OddPaths.cycle s h).copies k ≤ (OddPaths.cycle (OddPaths.parts k t) h).copies k
+OddPaths.alternating_only {k r t : ℕ} (h : 4 ≤ k) (e : k + 1 = 2 * r) (s : OddPaths.Sizes k)
+  (p : ∀ (i : OddPaths.Slot k), 0 < s i) (budget : (OddPaths.cycle s h).size ≤ (k + 1) * t)
+  (big : r * (t + 1) * t ^ (r - 1) ≤ (OddPaths.cycle s h).copies k) (a : OddPaths.Slot k) :
+  s a = 1 ∧ s (a + 1) = t ∨ s a = t ∧ s (a + 1) = 1
+OddPaths.Graph.represents {V : Type} [Fintype V] (R : V → V → Prop) (s : ∀ (x y : V), R x y → R y x)
+  (l : ∀ (x : V), ¬R x x) (x y : V) : (OddPaths.Graph.fromRelation R).adj x y ↔ R x y
+OddPaths.attained {k : ℕ} (h : 2 ≤ k) (m : ℕ) : OddPaths.rho k m ∈ OddPaths.attainable k m
+OddPaths.below {V : Type} {m k : ℕ} [Fintype V] [DecidableEq V] (G : OddPaths.Graph V) (h : 2 ≤ k) (e : G.size = m) :
+  G.copies k ≤ OddPaths.rho k m
+'OddPaths.Graph.symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.Graph.loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.Graph.represents' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.Graph.mem_paths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.Graph.live' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.Graph.on_ends' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.Graph.copies_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.Graph.matching_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.turn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.walk_ne' depends on axioms: [propext, Quot.sound]
+'OddPaths.walk_inj' depends on axioms: [propext, Quot.sound]
+'OddPaths.others_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.skip_bij' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.walk_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.walk_link' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.arc_inj' depends on axioms: [propext]
+'OddPaths.step_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.cycle_adj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.cycle_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.chosen_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.chosen_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.chosen_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.selected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.pick_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.config_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.distinguish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.projection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.omitted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.extract' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.exact_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.sum_alt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.prod_alt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.adjacent_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.parts_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.parts_prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.rotate_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.construction_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.construction_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.Graph.join_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.Graph.join_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.Graph.join_copies' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.monotone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.all_sizes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.Smooth.sum_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.Smooth.term_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.Smooth.prod_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.Smooth.improve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.Smooth.move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.Smooth.coordinate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.Smooth.maximum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.first_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.which_bij' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.sum_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.prod_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.pair_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.replace_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.pairing_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.alternating_best' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.Smooth.forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.forced_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.alternating_only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddPaths.nine' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK PathGraph 58 31 0 [Quot.sound, Classical.choice, propext]
+CHECK Cycle 37 25 1 [Quot.sound, Classical.choice, propext]
+CHECK Smoothing 23 19 0 [Quot.sound, Classical.choice, propext]
+CHECK ChoiceSet 10 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Enumeration 13 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Alternating 20 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Optimal 23 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Padding 19 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Rigidity 16 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Refutation 13 13 0 [Quot.sound, Classical.choice, propext]

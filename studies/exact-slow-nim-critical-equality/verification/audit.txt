@@ -1,0 +1,200 @@
+@[reducible] def Critical.Pos : ℕ → Type :=
+fun n => Fin n → ℕ
+@[reducible] def Critical.Pick : ℕ → Type :=
+fun n => Finset (Fin n)
+def Critical.weight : {n : ℕ} → Critical.Pos n → ℕ :=
+fun {n} X => ∑ i, X i
+def Critical.Legal : {n : ℕ} → ℕ → Critical.Pos n → Critical.Pick n → Prop :=
+fun {n} k X D => 0 < k ∧ Finset.card D = k ∧ ∀ i ∈ D, 0 < X i
+def Critical.after : {n : ℕ} → Critical.Pos n → Critical.Pick n → Critical.Pos n :=
+fun {n} X D i => if i ∈ D then X i - 1 else X i
+def Critical.plays : {n : ℕ} → ℕ → Critical.Pos n → Finset (Critical.Pick n) :=
+fun {n} k X => Finset.filter (Critical.Legal k X) Finset.univ
+def Critical.evens : Finset ℕ → Finset ℕ :=
+fun s => {r ∈ s | r % 2 = 0}
+def Critical.score : Finset ℕ → ℕ :=
+fun s =>
+  if h : (Critical.evens s).Nonempty then (Critical.evens s).min' h + 1 else if g : s.Nonempty then s.max' g + 1 else 0
+@[irreducible] def Critical.R : {n : ℕ} → ℕ → Critical.Pos n → ℕ :=
+fun {n} k =>
+  WellFounded.Nat.fix (fun x => Critical.weight x) fun X a =>
+    Critical.score (Finset.image (fun D => a (Critical.after X ↑D) ⋯) (Critical.plays k X).attach)
+def Critical.CriticalAt : {n : ℕ} → ℕ → ℕ → Critical.Pos n → Prop :=
+fun {n} k m X => Critical.R k X = m ∧ ∀ Y < X, Critical.R k Y ≠ m
+def Critical.Conjecture1 : Prop :=
+∀ (n k m : ℕ) (X : Critical.Pos n),
+  0 < k →
+    k < n →
+      Critical.CriticalAt k m X → k * m ≤ Critical.weight X ∧ Critical.weight X < k * (m + 1) ∧ ∀ (i : Fin n), X i ≤ m
+def Critical.DeadEnd : {n : ℕ} → ℕ → (Critical.Pos n → Prop) → Critical.Pos n → Prop :=
+fun {n} k A X => A X ∧ ∀ (D : Critical.Pick n), Critical.Legal k X D → ¬A (Critical.after X D)
+def Critical.Direct : {n : ℕ} → ℕ → (Critical.Pos n → Prop) → Critical.Pos n → Prop :=
+fun {n} k A X => A X ∧ ∃ D, Critical.Legal k X D ∧ Critical.DeadEnd k A (Critical.after X D)
+def Critical.alive : {n : ℕ} → ℕ → ℕ → Critical.Pos n → Prop :=
+fun {n} k x x_1 => Nat.brecOn (motive := fun x => Critical.Pos n → Prop) x (Critical.alive._f k) x_1
+def Critical.Agree : {n : ℕ} → ℕ → Critical.Pos n → Critical.Pos n → Prop :=
+fun {n} m X Y => ∀ (i : Fin n), X i = Y i ∨ m < X i ∧ m ≤ Y i
+def Critical.witness : Fin 14 → ℕ :=
+fun i => if ↑i < 4 then 5 else if ↑i < 11 then 7 else 10
+def Critical.team : ℕ → Critical.Pick 14 :=
+fun j => {i | ↑i < 4 ∨ 11 ≤ ↑i ∨ ↑i = 4 + 2 * j ∨ ↑i = 5 + 2 * j}
+def Critical.reserve : Critical.Pick 14 :=
+{i | 4 ≤ ↑i ∧ ↑i < 13}
+def Critical.part : Critical.H → Critical.D → ℕ :=
+fun X S => ∑ i ∈ S, 16 ^ X i
+def Critical.code : Critical.H → ℕ :=
+fun X => Critical.part X Finset.univ
+def Critical.trim : Critical.H → ℕ → Critical.H :=
+fun X a i => min (X i) a
+def Critical.crop : ℕ → ℕ → ℕ :=
+fun z a => z % 16 ^ a + 16 ^ a * (14 - Critical.low z a)
+def Critical.fits : ℕ → ℕ → ℕ → Bool :=
+fun z x x_1 => Nat.brecOn (motive := fun x => ℕ → Bool) x (Critical.fits._f z) x_1
+def Critical.choices : ℕ → ℕ → ℕ → List ℕ :=
+fun z x x_1 => Nat.brecOn (motive := fun x => ℕ → List ℕ) x (Critical.choices._f z) x_1
+def Critical.firsts : ℕ → List ℕ :=
+fun z => List.map (Critical.target z) (Critical.choices z 11 9)
+def Critical.drops : ℕ → ℕ → ℕ → List ℕ :=
+fun x x_1 x_2 => Nat.brecOn (motive := fun x => ℕ → ℕ → List ℕ) x Critical.drops._f x_1 x_2
+def Critical.starts : List ℕ :=
+List.flatMap (fun r => Critical.drops 10 (r + 1) Critical.initial) (List.range 9)
+def Critical.Valid : ℕ → Critical.Tree → Prop :=
+fun m t =>
+  ∀ (X : Critical.H),
+    Critical.contains (Critical.code X) t = true →
+      (∀ (i : Fin 14), X i ≤ m + 1) → Critical.R 9 X % 2 = 0 ∧ Critical.R 9 X ≤ m
+def Critical.verify : (ℕ → ℕ → Bool) → Critical.Tree → Bool :=
+fun P x => Critical.Tree.brecOn x (Critical.verify._f P)
+def Critical.checkReplies : Critical.Tree → ℕ → List ℕ → ℕ → Bool :=
+fun t m x x_1 => List.brecOn (motive := fun x => ℕ → Bool) x (Critical.checkReplies._f t m) x_1
+def Critical.checkStarts : Critical.Tree → List ℕ → ℕ → Bool :=
+fun t x x_1 => List.brecOn (motive := fun x => ℕ → Bool) x (Critical.checkStarts._f t) x_1
+Critical.R_eq {n k : ℕ} {X : Critical.Pos n} : Critical.R k X = Critical.score (Critical.values k X)
+Critical.even_child {n k : ℕ} {X : Critical.Pos n} {D : Critical.Pick n} (h : Critical.Legal k X D)
+  (f : Critical.R k (Critical.after X D) % 2 = 0) :
+  Critical.R k X % 2 = 1 ∧ Critical.R k X ≤ Critical.R k (Critical.after X D) + 1
+Critical.odd_child {n k : ℕ} {X : Critical.Pos n} {D : Critical.Pick n} (h : Critical.R k X % 2 = 0)
+  (e : Critical.Legal k X D) :
+  Critical.R k (Critical.after X D) % 2 = 1 ∧ Critical.R k (Critical.after X D) < Critical.R k X
+Critical.all_odd {n k m : ℕ} {X : Critical.Pos n}
+  (h :
+    ∀ (D : Critical.Pick n),
+      Critical.Legal k X D → Critical.R k (Critical.after X D) % 2 = 1 ∧ Critical.R k (Critical.after X D) < m) :
+  Critical.R k X % 2 = 0 ∧ Critical.R k X ≤ m
+Critical.optimal {n k : ℕ} {X : Critical.Pos n} (h : (Critical.plays k X).Nonempty) :
+  ∃ D, Critical.Legal k X D ∧ Critical.R k X = Critical.R k (Critical.after X D) + 1
+Critical.terminal {n k : ℕ} {X : Critical.Pos n} (h : ¬(Critical.plays k X).Nonempty) : Critical.R k X = 0
+Critical.smith {n : ℕ} (k j : ℕ) (X : Critical.Pos n) :
+  (Critical.DeadEnd k (Critical.alive k j) X ↔ Critical.R k X = 2 * j) ∧
+    (Critical.Direct k (Critical.alive k j) X ↔ Critical.R k X = 2 * j + 1)
+Critical.preserve {n : ℕ} (k : ℕ) (X Y : Critical.Pos n) (h : Critical.Agree (Critical.R k X) X Y) :
+  Critical.R k Y = Critical.R k X
+Critical.CriticalAt.height {n : ℕ} {X : Critical.Pos n} {k m : ℕ} (h : Critical.CriticalAt k m X) (i : Fin n) : X i ≤ m
+Critical.weight_lower {n : ℕ} (k : ℕ) (X : Critical.Pos n) : k * Critical.R k X ≤ Critical.weight X
+Critical.delayed (h : Critical.R 9 Critical.witness % 2 = 0) : 10 ≤ Critical.R 9 Critical.witness
+Critical.crop_code (X : Critical.H) (a : ℕ) : Critical.crop (Critical.code X) a = Critical.code (Critical.trim X a)
+Critical.key_legal {X : Critical.H} {u : ℕ} (e : Critical.legalKey (Critical.code X) u = true) :
+  ∃ S, Critical.Legal 9 X S ∧ Critical.target (Critical.code X) u = Critical.code (Critical.after X S)
+Critical.first_complete {X : Critical.H} {S : Critical.D} (e : Critical.Legal 9 X S) (f : ∀ (i : Fin 14), X i ≤ 11) :
+  Critical.code (Critical.after X S) ∈ Critical.firsts (Critical.code X)
+Critical.starts_complete {Y : Critical.H} (h : Y < Critical.witness) (u : 90 ≤ Critical.weight Y) :
+  Critical.code Y ∈ Critical.starts
+Critical.Valid.cropped {t : Critical.Tree} {m : ℕ} {X : Critical.H} (v : Critical.Valid m t)
+  (e : Critical.contains (Critical.crop (Critical.code X) (m + 1)) t = true) :
+  Critical.R 9 X % 2 = 0 ∧ Critical.R 9 X ≤ m
+Critical.step_valid {t s : Critical.Tree} {m : ℕ} (v : Critical.Valid m t) (b : m ≤ 8)
+  (g : Critical.verify (Critical.rowTest t m) s = true) : Critical.Valid (m + 2) s
+Critical.exclude {t : Critical.Tree} {rs : ℕ} {X : Critical.H} (v : Critical.Valid 8 t)
+  (g : Critical.checkStarts t Critical.starts rs = true) (h : X < Critical.witness) : Critical.R 9 X ≠ 10
+Critical.v10 : Critical.Valid 10 Critical.t10
+Critical.start_check : Critical.checkStarts Critical.t8 Critical.starts Critical.moves = true
+Critical.witness_value : Critical.R 9 Critical.witness = 10
+Critical.counterexample : Critical.CriticalAt 9 10 Critical.witness
+Critical.strict_failure : Critical.weight Critical.witness = 9 * (10 + 1)
+Critical.conjecture1_false : ¬Critical.Conjecture1
+Critical.remaining_bounds {n k m : ℕ} {X : Critical.Pos n} (h : Critical.CriticalAt k m X) :
+  k * m ≤ Critical.weight X ∧ ∀ (i : Fin n), X i ≤ m
+'Critical.mem_plays' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.weight_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.Legal.weight_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.Legal.smaller' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.R_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.mem_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.even_child' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.all_odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.odd_child' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.terminal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.weight_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.Agree.left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.Agree.right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.Agree.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.Agree.back' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.optimal_of_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.preserve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.CriticalAt.height' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.even_layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.odd_layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.active_layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.smith' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.witness_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.witness_cap' does not depend on any axioms
+'Critical.teams' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.enough' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.round_reply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.paid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.play1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.play2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.delayed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.parts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.fields' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.read_fields' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.read_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.crop_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.target_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.one_level' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.key_legal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.choices_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.first_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.stage_ge' depends on axioms: [propext]
+'Critical.stage_zero' depends on axioms: [propext, Quot.sound]
+'Critical.stage_top' depends on axioms: [propext, Quot.sound]
+'Critical.change_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.stage_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.stage_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.stage_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.initial_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.starts_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.access' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.Valid.cropped' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.Valid.reply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.extract_reply' depends on axioms: [propext]
+'Critical.base_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.step_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.extract_entry' depends on axioms: [propext]
+'Critical.exclude' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.v0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.v2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.v4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.v6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.v8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.v10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.start_check' depends on axioms: [propext]
+'Critical.root_check' depends on axioms: [propext]
+'Critical.witness_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.strict_failure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.conjecture1_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.remaining_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Game 42 29 0 [Quot.sound, Classical.choice, propext]
+CHECK Truncate 30 29 0 [Quot.sound, Classical.choice, propext]
+CHECK Delay 61 57 0 [Quot.sound, Classical.choice, propext]
+CHECK Peeling 29 21 2 [Quot.sound, Classical.choice, propext]
+CHECK Encoding 30 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Selection 34 22 2 [Quot.sound, Classical.choice, propext]
+CHECK Drops 40 30 2 [Quot.sound, Classical.choice, propext]
+CHECK Certificate 85 40 4 [Quot.sound, Classical.choice, propext]
+CHECK Strategy 23 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Disproof 5 5 0 [Quot.sound, Classical.choice, propext]

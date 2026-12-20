@@ -1,0 +1,171 @@
+@[reducible] def Nonchalant.Letter : Type :=
+Fin 3
+@[reducible] def Nonchalant.Word : Type :=
+List Nonchalant.Letter
+def Nonchalant.SF : {α : Type} → List α → Prop :=
+fun {α} w => ∀ (z : List α), z ≠ [] → ¬z ++ z <:+: w
+def Nonchalant.ins : Nonchalant.Word → Nat → Nonchalant.Letter → List Nonchalant.Letter :=
+fun w p a => List.take p w ++ a :: List.drop p w
+def Nonchalant.Allowed : Nonchalant.Word → Nat → Nonchalant.Letter → Prop :=
+fun w p a => p ≤ List.length w ∧ Nonchalant.SF (Nonchalant.ins w p a)
+def Nonchalant.Internal : Nonchalant.Word → Nonchalant.Word → Prop :=
+fun w v => ∃ p a, 0 < p ∧ p < List.length w ∧ Nonchalant.Allowed w p a ∧ v = Nonchalant.ins w p a
+def Nonchalant.Extension : Nonchalant.Word → Nonchalant.Word → Prop :=
+fun w v => ∃ p a, Nonchalant.Allowed w p a ∧ v = Nonchalant.ins w p a
+def Nonchalant.AtLeast : (Nonchalant.Word → Prop) → Nat → Prop :=
+fun P m => ∃ ws, ws.Nodup ∧ m ≤ ws.length ∧ ∀ (v : Nonchalant.Word), v ∈ ws → P v
+def Nonchalant.Greedy : Nonchalant.Word → Nonchalant.Word → Prop :=
+fun w v =>
+  ∃ p a,
+    Nonchalant.Allowed w p a ∧
+      v = Nonchalant.ins w p a ∧ ∀ (q : Nat) (b : Nonchalant.Letter), Nonchalant.Allowed w q b → q ≤ p ∧ (q = p → a ≤ b)
+def Nonchalant.InfiniteRun : Nonchalant.Word → Prop :=
+fun w => ∃ s, s 0 = w ∧ ∀ (i : Nat), Nonchalant.Greedy (s i) (s (i + 1))
+inductive Nonchalant.Stops : Nat → Nonchalant.Word → Prop
+number of parameters: 0
+constructors:
+Nonchalant.Stops.halt : ∀ {w : Nonchalant.Word},
+  (∀ (q : Nat) (b : Nonchalant.Letter), ¬Nonchalant.Allowed w q b) → Nonchalant.Stops 0 w
+Nonchalant.Stops.step : ∀ {w v : Nonchalant.Word} {m : Nat},
+  Nonchalant.Greedy w v → Nonchalant.Stops m v → Nonchalant.Stops (m + 1) w
+def Nonchalant.Conjecture11 : Prop :=
+∀ (w : Nonchalant.Word), Nonchalant.SF w → Nonchalant.AtLeast (Nonchalant.Internal w) 3 → Nonchalant.InfiniteRun w
+def Nonchalant.Conjecture10 : Prop :=
+∃ c d N,
+  0 < c ∧
+    0 < d ∧
+      ∀ (n : Nat),
+        n ≥ N →
+          ∃ w m, List.length w = n ∧ Nonchalant.SF w ∧ Nonchalant.AtLeast (Nonchalant.Extension w) m ∧ c * n ≤ d * m
+def Nonchalant.site : Nat → Nat :=
+fun i => 87 + 245 * i
+def Nonchalant.seed : Nonchalant.Word → Nonchalant.Word :=
+fun w => Nonchalant.board (Nonchalant.holes w)
+def Nonchalant.holes : Nonchalant.Word → Nonchalant.Seq :=
+fun w => List.map (fun x => (x, true)) w
+def Nonchalant.board : Nonchalant.Seq → Nonchalant.Word :=
+fun s => Nonchalant.body (Nonchalant.route s)
+def Nonchalant.route : Nonchalant.Seq → List Nonchalant.Tile :=
+fun s => 11 :: (List.flatMap Nonchalant.group s ++ [12])
+def Nonchalant.group : Nonchalant.Mark → Nonchalant.Walk :=
+fun m => Nonchalant.first m :: List.tail (Nonchalant.pattern m.fst)
+def Nonchalant.pattern : Nonchalant.Letter → Nonchalant.Walk :=
+fun x =>
+  match x with
+  | 0 => [0, 1, 8, 3, 5, 9]
+  | 1 => [0, 4, 6, 1, 8, 9]
+  | 2 => [0, 4, 7, 2, 5, 9]
+def Nonchalant.tag : Nonchalant.Tile → Nonchalant.Tile :=
+fun i => if i = 10 then 0 else i
+Nonchalant.Coding.lift {α β γ : Type} {c : α → List β} {f : α → γ} {A B : α → Nat} (code : Nonchalant.Coding c f A B)
+  {xs : List α} (inp : Nonchalant.SF (List.map f xs)) (loc : Nonchalant.Local c xs) : Nonchalant.SF (List.flatMap c xs)
+Nonchalant.restore {v w : Nonchalant.Walk} (u : Nonchalant.Path (v ++ 10 :: w)) (n : ¬10 ∈ w)
+  (s : Nonchalant.SF (Nonchalant.body (v ++ 0 :: w))) :
+  Nonchalant.Greedy (Nonchalant.body (v ++ 10 :: w)) (Nonchalant.body (v ++ 0 :: w))
+Nonchalant.repair (w z : Nonchalant.Word) (h : Nonchalant.SF (List.reverse w ++ z)) :
+  Nonchalant.Stops (List.length w) (Nonchalant.board (Nonchalant.holes (List.reverse w) ++ Nonchalant.intact z))
+Nonchalant.stopping_family (m : Nat) :
+  ∃ w,
+    List.length w = 245 * m + 98 ∧
+      Nonchalant.SF w ∧ Nonchalant.AtLeast (Nonchalant.Internal w) m ∧ Nonchalant.Stops m w ∧ ¬Nonchalant.InfiniteRun w
+Nonchalant.refute11 : ¬Nonchalant.Conjecture11
+Nonchalant.all_lengths (n : Nat) :
+  ∃ w, List.length w = n ∧ Nonchalant.SF w ∧ Nonchalant.AtLeast (Nonchalant.Internal w) ((n + 157) / 245)
+Nonchalant.prove10 : Nonchalant.Conjecture10
+'Nonchalant.SF.part' depends on axioms: [propext]
+'Nonchalant.SF.rev' depends on axioms: [propext]
+'Nonchalant.reverse_exp' depends on axioms: [propext]
+'Nonchalant.revCode' depends on axioms: [propext, Quot.sound]
+'Nonchalant.short_prefix' depends on axioms: [propext]
+'Nonchalant.short_suffix' depends on axioms: [propext]
+'Nonchalant.Markers.parse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.PrefixCode.decode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.Local.rev' depends on axioms: [propext]
+'Nonchalant.near_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.end_marker' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.right_half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.center' depends on axioms: [propext, Quot.sound]
+'Nonchalant.Coding.lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.Match.cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.later_cons' does not depend on any axioms
+'Nonchalant.hit_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.hit_full' does not depend on any axioms
+'Nonchalant.scan_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.later_square' depends on axioms: [propext]
+'Nonchalant.square_later' depends on axioms: [propext]
+'Nonchalant.free_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.allN_spec' depends on axioms: [propext, Quot.sound]
+'Nonchalant.markB_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.checked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.SF.different' depends on axioms: [propext]
+'Nonchalant.testSmall_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.substitution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.tileCoding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.leech_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.pattern_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.leech_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.pattern_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.leech_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.source' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.Path.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.Path.cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.route_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.SF.fresh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.tagged' depends on axioms: [propext]
+'Nonchalant.route_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.neighborhoods' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.Path.localCheck' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.Greedy.unique' does not depend on any axioms
+'Nonchalant.Stops.finite' does not depend on any axioms
+'Nonchalant.insert_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.insert_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.Allowed.left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.Allowed.right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.gap_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.seam_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.board_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.gap_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.seam' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.Path.limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.restore' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.decoded' depends on axioms: [propext, Quot.sound]
+'Nonchalant.clean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.route_split' depends on axioms: [propext]
+'Nonchalant.fill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.repair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.seed_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.finite_seed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.board_output' depends on axioms: [propext]
+'Nonchalant.output_cons' depends on axioms: [propext]
+'Nonchalant.block_size' depends on axioms: [propext]
+'Nonchalant.output_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.seed_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.distinct_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.patch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.output_patch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.site_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.seed_many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.prefix_many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.stopping_family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.refute11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.all_lengths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nonchalant.prove10' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Syn 26 17 0 [Quot.sound, Classical.choice, propext]
+CHECK CheckSF 51 39 5 [Quot.sound, Classical.choice, propext]
+CHECK Resync 9 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Coding 15 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Finite 25 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Tiles 14 2 0 [propext]
+CHECK Edges 18 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Source 16 16 0 [Quot.sound, Classical.choice, propext]
+CHECK TileMarks 4 4 0 [Quot.sound, Classical.choice, propext]
+CHECK LocalTiles 8 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Rules 30 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Walk 15 8 0 [Quot.sound, Classical.choice, propext]
+CHECK SealCheck 8 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Seals 28 28 0 [Quot.sound, Classical.choice, propext]
+CHECK Run 27 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Sites 22 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Nonchalant 8 8 0 [Quot.sound, Classical.choice, propext]

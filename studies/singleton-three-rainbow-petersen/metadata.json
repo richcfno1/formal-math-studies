@@ -1,0 +1,79 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "singleton-three-rainbow-petersen",
+  "title": "Singleton three-rainbow domination of P(6k,k)",
+  "summary": "For k congruent to 3 modulo 6, the minimum singleton three-rainbow weight lies between 6k + 3 and 6k + 6. Five consecutive columns must carry at least 33 units in total somewhere on the cycle.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "R. Erveš",
+      "J. Žerovnik"
+    ],
+    "venue": "Symmetry 13 (2021), 1860",
+    "reference": "On 3-Rainbow Domination Number of Generalized Petersen Graphs P(6k,k), Conjecture 1 on p. 10",
+    "url": "https://mdpi-res.com/d_attachment/symmetry/symmetry-13-01860/article_deploy/symmetry-13-01860.pdf#page=10",
+    "doi": "10.3390/sym13101860"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked the named graph against the conjecture and searched for singleton three-rainbow bounds on P(6k,k). Theorem 2 of Symmetry 14 (2022), 2086 gives a strict lower bound above 6k in this class. No earlier proof of the entire interval surfaced in these searches."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Basis",
+      "Capacity",
+      "Columns",
+      "Ideal",
+      "Overlap",
+      "Alignment",
+      "Slopes",
+      "Gaps",
+      "Runs",
+      "Construction",
+      "Long",
+      "Short",
+      "Answer"
+    ],
+    "entry_file": "lean/Answer.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Singleton.solution",
+      "Singleton.cluster",
+      "Singleton.eighteen",
+      "Singleton.lower",
+      "Singleton.upper"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "graph-theory",
+    "rainbow-domination",
+    "generalized-petersen-graphs"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

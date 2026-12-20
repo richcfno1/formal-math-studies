@@ -1,0 +1,200 @@
+def InvPascal.H.{u_1} : {R : Type u_1} → [CommRing R] → PowerSeries R → (n : ℕ) → Matrix (Fin n) (Fin n) R :=
+fun {R} [CommRing R] F n => Matrix.of fun i j => (PowerSeries.coeff (↑i + ↑j)) F
+def InvPascal.hankel.{u_1} : {R : Type u_1} → [CommRing R] → PowerSeries R → ℕ → R :=
+fun {R} [CommRing R] F n => (H F (n + 1)).det
+def InvPascal.arr.{u_1} : {R : Type u_1} →
+  [CommRing R] → PowerSeries R → PowerSeries R → (n : ℕ) → Matrix (Fin n) (Fin n) R :=
+fun {R} [CommRing R] g f n => Matrix.of fun i j => (PowerSeries.coeff ↑i) (g * f ^ ↑j)
+def InvPascal.T.{u_1} : {R : Type u_1} → [CommRing R] → R → (n : ℕ) → Matrix (Fin n) (Fin n) R :=
+fun {R} [CommRing R] r n =>
+  arr (inv (1 - PowerSeries.X)) (PowerSeries.X * (1 + PowerSeries.C r * PowerSeries.X) * inv (1 - PowerSeries.X)) n
+def InvPascal.S.{u_1} : {R : Type u_1} → [CommRing R] → R → (n : ℕ) → Matrix (Fin n) (Fin n) R :=
+fun {R} [CommRing R] r n => arr (1 - h r) (h r) n
+def InvPascal.bin.{u_1} : {R : Type u_1} → [CommRing R] → (n : ℕ) → Matrix (Fin n) (Fin n) R :=
+fun {R} [CommRing R] n => arr (inv (1 - PowerSeries.X)) (PowerSeries.X * inv (1 - PowerSeries.X)) n
+def InvPascal.A.{u_1} : {R : Type u_1} → [CommRing R] → R → (n : ℕ) → Matrix (Fin n) (Fin n) R :=
+fun {R} [CommRing R] p n =>
+  arr ((1 + PowerSeries.X) * inv (1 - PowerSeries.C p * PowerSeries.X ^ 2))
+    (PowerSeries.X * (1 + PowerSeries.C p * PowerSeries.X) * inv (1 - PowerSeries.C p * PowerSeries.X ^ 2)) n
+def InvPascal.Y.{u_1} : {R : Type u_1} → [CommRing R] → R → (n : ℕ) → Matrix (Fin n) (Fin n) R :=
+fun {R} [CommRing R] r n => arr (inv (1 + PowerSeries.X)) (K r) n
+def InvPascal.diag.{u_1} : {R : Type u_1} → [CommRing R] → PowerSeries R → PowerSeries R → PowerSeries R :=
+fun {R} [CommRing R] g f =>
+  PowerSeries.mk fun n => ∑ j ∈ Finset.range (n / 2 + 1), (PowerSeries.coeff (n - j)) (g * f ^ j)
+def InvPascal.total.{u_1} : {R : Type u_1} → [CommRing R] → ((n : ℕ) → Matrix (Fin n) (Fin n) R) → PowerSeries R :=
+fun {R} [CommRing R] M => PowerSeries.mk fun n => ∑ k, M (n + 1) ⟨n - ↑k, ⋯⟩ ⟨↑k, ⋯⟩
+def InvPascal.original.{u_1} : {R : Type u_1} → [CommRing R] → R → PowerSeries R :=
+fun {R} [CommRing R] r => total fun n => (T r n)⁻¹
+def InvPascal.conjugated.{u_1} : {R : Type u_1} → [CommRing R] → R → PowerSeries R :=
+fun {R} [CommRing R] r => total fun n => (bin n)⁻¹ * (T r n)⁻¹ * bin n
+def InvPascal.displayed.{u_1} : {R : Type u_1} → [CommRing R] → R → PowerSeries R :=
+fun {R} [CommRing R] r => total fun n => (A r n)⁻¹
+def InvPascal.num.{u_1} : {R : Type u_1} → [CommRing R] → R → PowerSeries R :=
+fun {R} [CommRing R] r =>
+  1 + PowerSeries.X - PowerSeries.C (r + 2) * PowerSeries.X ^ 2 - PowerSeries.C r * PowerSeries.X ^ 3
+def InvPascal.den.{u_1} : {R : Type u_1} → [CommRing R] → R → PowerSeries R :=
+fun {R} [CommRing R] r =>
+  1 - PowerSeries.C (2 * (r + 2)) * PowerSeries.X ^ 2 + PowerSeries.C (r ^ 2) * PowerSeries.X ^ 4
+def InvPascal.out.{u_1} : {R : Type u_1} → [CommRing R] → R → PowerSeries R :=
+fun {R} [CommRing R] r => num r * (den r).invOfUnit 1
+def InvPascal.value.{u_1} : {R : Type u_1} → [CommRing R] → R → ℕ → R :=
+fun {R} [CommRing R] r n => r ^ n.choose 2 * (r + 1) ^ ((n * n + 1) / 2) * (PowerSeries.coeff n) (out r)
+def InvPascal.other.{u_1} : {R : Type u_1} → [CommRing R] → R → ℕ → R :=
+fun {R} [CommRing R] r n => r ^ n.choose 2 * (r + 1) ^ (2 * ((n - 1) * (n - 1) / 4)) * (PowerSeries.coeff n) (out r)
+def InvPascal.prediction.{u_1} : {R : Type u_1} → [CommRing R] → R → ℕ → R :=
+fun {R} [CommRing R] p n =>
+  (p - 1) ^ n.choose 2 * p ^ (2 * ((n - 1) * (n - 1) / 4)) * (PowerSeries.coeff n) (companionOut p)
+def InvPascal.alt.{u_1} : {R : Type u_1} → [CommRing R] → R → PowerSeries R → Prop :=
+fun {R} [CommRing R] r W =>
+  W * (1 + PowerSeries.C (r + 1) * PowerSeries.X * W + PowerSeries.C r * PowerSeries.X) =
+    1 + PowerSeries.C (r + 1) * PowerSeries.X * W
+def InvPascal.direct.{u_1} : {R : Type u_1} → [CommRing R] → PowerSeries R → PowerSeries R :=
+fun {R} [CommRing R] U => 1 + (PowerSeries.X - PowerSeries.X ^ 2) * U
+def InvPascal.periodic.{u_1} : {R : Type u_1} → [CommRing R] → R → PowerSeries R → Prop :=
+fun {R} [CommRing R] p W =>
+  W * (1 + PowerSeries.C (2 * p) * PowerSeries.X - PowerSeries.C (p * (p - 1)) * PowerSeries.X ^ 2 * W) = 1
+def InvPascal.twist.{u_1} : {R : Type u_1} → [CommRing R] → R → PowerSeries R → PowerSeries R :=
+fun {R} [CommRing R] r V => 1 + PowerSeries.X - PowerSeries.X ^ 2 + PowerSeries.C r * PowerSeries.X ^ 3 * V
+InvPascal.multiply.{u_1} {R : Type u_1} [CommRing R] (g f : PowerSeries R) (z : PowerSeries.constantCoeff f = 0)
+  (p q : PowerSeries R) (n : ℕ) : arr g f n * arr p q n = arr (g * (compose z) p) ((compose z) q) n
+InvPascal.Tleft.{u_1} {R : Type u_1} [CommRing R] (r : R) (n : ℕ) : S r n * T r n = 1
+InvPascal.Tright.{u_1} {R : Type u_1} [CommRing R] (r : R) (n : ℕ) : T r n * S r n = 1
+InvPascal.conjugate.{u_1} {R : Type u_1} [CommRing R] (r : R) (n : ℕ) : T r n * bin n = bin n * A (r + 1) n
+InvPascal.yLeft.{u_1} {R : Type u_1} [CommRing R] (r : R) (n : ℕ) : Y r n * A (r + 1) n = 1
+InvPascal.yConjugate.{u_1} {R : Type u_1} [CommRing R] (r : R) (n : ℕ) : Y r n = S 0 n * S r n * bin n
+InvPascal.primarySeries.{u_1} {R : Type u_1} [CommRing R] (r : R) (F W : PowerSeries R) (e : alt r W)
+  (d : F * direct W = 1) : F = original r
+InvPascal.conjugateSeries.{u_1} {R : Type u_1} [CommRing R] (p : R) (F W : PowerSeries R) (e : periodic p W)
+  (d : F * twist (p - 1) W = 1) : F = displayed p
+InvPascal.conjecture.{u_1} {R : Type u_1} [CommRing R] (r : R) (n : ℕ) :
+  hankel (original r) n = r ^ n.choose 2 * (r + 1) ^ ((n * n + 1) / 2) * (PowerSeries.coeff n) (out r)
+InvPascal.parameter.{u_1} {R : Type u_1} [CommRing R] (r : R) : displayed (r + 1) = conjugated r
+InvPascal.companionConjecture.{u_1} {R : Type u_1} [CommRing R] (p : R) (n : ℕ) :
+  hankel (displayed p) n = prediction p n
+InvPascal.actualConjecture.{u_1} {R : Type u_1} [CommRing R] (r : R) (n : ℕ) :
+  hankel (conjugated r) n = prediction (r + 1) n
+InvPascal.discrepancy.{u_1} {R : Type u_1} [CommRing R] (r : R) : hankel (conjugated r) 2 - prediction r 2 = 2 * r + 1
+InvPascal.exampleOne : hankel (conjugated 1) 2 = 3 ∧ prediction 1 2 = 0
+'InvPascal.prodCoef' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.zeroCol' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.blockStep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.crossCol' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.crossRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.interior' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.detLower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.trimmed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.congruence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.reciprocal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.colstep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.colinc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.colHigh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.colDiag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.lead' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.ortho' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.gramDet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.wt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.xpair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.skipDet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.recur' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.diffForm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.firstDet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.shiftBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.shiftLead' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.shiftForm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.lone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.border' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.secondDet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.factorRec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.factorJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.connection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.factorClosed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.plainClosed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.rat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.rational' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.twice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.firstPower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.secondPower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.basicCoeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.main_det' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.companion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.tailEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.selfJac' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.mainJac' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.auxJac' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.compX' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.compC' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.truncEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.vanish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.interp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.multiply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.ident' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.dvdOne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.leftOne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.inverseUnique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.diagonalSeries' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.diagEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.k0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.h0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.kEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.hEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.Tleft' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.Tright' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.diagOriginal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.primary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.binEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.compInv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.binShift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.conjugate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.kZero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.jEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.kMul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.kQuadratic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.yLeft' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.yConjugate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.ySeries' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.total_arr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.source' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.actual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.parameter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.conjecture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.shiftedConjecture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.adjust' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.companionConjecture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.actualConjecture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.discrepancy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.exampleOne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.cancelOne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.alternating' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.altUnique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.periodicEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.perUnique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.primarySeries' depends on axioms: [propext, Classical.choice, Quot.sound]
+'InvPascal.conjugateSeries' depends on axioms: [propext, Classical.choice, Quot.sound]
+InvPascal.shiftedConjecture.{u_1} {R : Type u_1} [CommRing R] (r : R) (n : ℕ) :
+  hankel (conjugated r) n = r ^ n.choose 2 * (r + 1) ^ (2 * ((n - 1) * (n - 1) / 4)) * (PowerSeries.coeff n) (out r)
+CHECK Common 2 0 0 [Quot.sound, Classical.choice, propext]
+CHECK Convolution 15 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Jacobi 9 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Riordan 14 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Tridiagonal 10 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Reciprocal 7 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Orthogonal 33 21 3 [Quot.sound, Classical.choice, propext]
+CHECK Tail 30 21 4 [Quot.sound, Classical.choice, propext]
+CHECK Diagonal 15 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Factors 40 31 5 [Quot.sound, Classical.choice, propext]
+CHECK Gram 16 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Rational 20 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Transforms 22 18 2 [Quot.sound, Classical.choice, propext]
+CHECK Both 11 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Original 16 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Conjugate 8 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Companion 13 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 27 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Fractions 10 8 0 [Quot.sound, Classical.choice, propext]

@@ -1,0 +1,28 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Partitions compiled  a5b8dfa481775d373db782f15428d64c779a96b018d1b4881bb6791c944cd170
+Cube compiled  dc15ecc040c60843353a11ff065cf8c6daef83109a5bc350dadb0ec2fffc463d
+Parity compiled  68331d42e0854676f5b5e39c0d66f13458ee36d870ef92a6bae99ea1a1ae7c9d
+Alternating compiled  a2a0bfd27f2d447770b90cc463bf5c9f1146b00cd77d3863a22c297a3c3d62c2
+Table compiled  7785a93897edc761d9d1fc678df630716c60bf393af26db81853d9d9063a4393
+Second compiled  97bcb48ba2071946338058e89f9566ce9fc2f9d5b314213bfac3685247975e12
+Witness compiled  e926c7d0ad495bd59ca419c86b927dd4510edcf7ca6f7a115151f75093afb9e3
+Orders compiled  ed0a8558e3bfcfec8aabfbb35950892df179cf451a0b45bd976b0002957dceab
+Exclude compiled  7430dbf0380cb85ab91a0e3a0a31141fa82a418fee22b49078749f83640d4fef
+Nine compiled  48b9f2ba89993320f5b21fc251b286f746cb0d3775943a763f85a4d8275d0f68
+Keith compiled  03f315873595cc4767f84efb45581640bed80092c549ec4765cf3d93c79bff74
+Audit compiled  b04d9eebd2819ae9ae7b20571606debe8940e9add516922c091605d5f4ea6290
+106 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Keith
+replaying Nine
+replaying Exclude
+replaying Orders
+replaying Witness
+replaying Second
+replaying Table
+replaying Alternating
+replaying Parity
+replaying Cube
+replaying Partitions
+PASS: replay exit code 0.

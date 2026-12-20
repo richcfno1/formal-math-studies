@@ -1,0 +1,18 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Energy compiled  7bb18df6778cce0ca2b2df7db9535912ce5f57a62aaa35dba5c5b33fc545988b
+BroomMatrix compiled  cf66af4696e87ebe2aae647e707810ceceacfd9cbe48e5e22ab624a817354a57
+Arms compiled  f300d8c9df6f5cef5450822125c12a7c2b0dc7319552b8ef2a06516154e2c13c
+Blocks compiled  f0653fc3710acc4a73ec17492bda47bd79c329e75c49419dc1327ce9b831a282
+Intervals compiled  a871addf81afa6de7af9ff67423894d1664147849d14a83469da6407e47115a1
+Counterexample compiled  c3795d3f5cf9b338c1f9915003d1fcb3b7cbd5598db0a416e3e473562dfcc1dd
+Audit compiled  c3e2f033e1294278fa461f0b3f9f281a7e0b43c264942ce39f51c19f728e8b9e
+39 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Counterexample
+replaying Intervals
+replaying Blocks
+replaying Arms
+replaying BroomMatrix
+replaying Energy
+PASS: replay exit code 0.

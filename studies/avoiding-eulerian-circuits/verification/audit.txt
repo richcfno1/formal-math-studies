@@ -1,0 +1,180 @@
+structure Avoid.Graph (V E : Type) : Type
+number of parameters: 2
+fields:
+  Avoid.Graph.edge : E → V × V
+  Avoid.Graph.distinct : ∀ (e : E), (self.edge e).1 ≠ (self.edge e).2
+  Avoid.Graph.simple : ∀ (e d : E), Avoid.Same (self.edge e) (self.edge d) → e = d
+  Avoid.Graph.incident : ∀ (v : V), ∃ e, v = (self.edge e).1 ∨ v = (self.edge e).2
+constructor:
+  Avoid.Graph.mk {V E : Type} (edge : E → V × V) (distinct : ∀ (e : E), (edge e).1 ≠ (edge e).2)
+    (simple : ∀ (e d : E), Avoid.Same (edge e) (edge d) → e = d)
+    (incident : ∀ (v : V), ∃ e, v = (edge e).1 ∨ v = (edge e).2) : Avoid.Graph V E
+def Avoid.Graph.Adj : {V E : Type} → Avoid.Graph V E → V → V → Prop :=
+fun {V E} G a b => ∃ e, Avoid.Same (a, b) (G.edge e)
+def Avoid.Graph.Bipartite : {V E : Type} → Avoid.Graph V E → Prop :=
+fun {V E} G => ∃ color, ∀ (a b : V), G.Adj a b → color a ≠ color b
+def Avoid.Graph.Connected : {V E : Type} → Avoid.Graph V E → Prop :=
+fun {V E} G => ∀ (u v : V), ∃ m f, f 0 = u ∧ f m = v ∧ ∀ t < m, G.Adj (f t) (f (t + 1))
+def Avoid.Uses : {V E : Type} → Avoid.Graph V E → (ℕ → V) → E → ℕ → Prop :=
+fun {V E} G f e t => Avoid.Same (f t, f (t + 1)) (G.edge e)
+structure Avoid.Circuit {V E : Type} (G : Avoid.Graph V E) (m : ℕ) (r : V) (f : ℕ → V) : Prop
+number of parameters: 6
+fields:
+  Avoid.Circuit.first : f 0 = r
+  Avoid.Circuit.last : f m = r
+  Avoid.Circuit.step : ∀ t < m, G.Adj (f t) (f (t + 1))
+  Avoid.Circuit.once : ∀ (e : E), ∃! t, t < m ∧ Avoid.Uses G f e t
+constructor:
+  Avoid.Circuit.mk {V E : Type} {G : Avoid.Graph V E} {m : ℕ} {r : V} {f : ℕ → V} (first : f 0 = r) (last : f m = r)
+    (step : ∀ t < m, G.Adj (f t) (f (t + 1))) (once : ∀ (e : E), ∃! t, t < m ∧ Avoid.Uses G f e t) :
+    Avoid.Circuit G m r f
+def Avoid.Apart : {V E : Type} → Avoid.Graph V E → ℕ → (ℕ → V) → (ℕ → V) → Prop :=
+fun {V E} G m f g => ∀ (t : ℕ), 0 < t → t < m → f t ≠ g t ∧ ¬G.Adj (f t) (g t)
+def Avoid.Doubly : {V E : Type} → Avoid.Graph V E → ℕ → Prop :=
+fun {V E} G m => ∀ (v : V), ∃ f g, Avoid.Circuit G m v f ∧ Avoid.Circuit G m v g ∧ Avoid.Apart G m f g
+def Avoid.Least : ℕ → ℕ → Prop :=
+fun n m =>
+  ∀ (V E : Type) [inst : Fintype V] [inst_1 : Fintype E] (G : Avoid.Graph V E),
+    Fintype.card V = n → Avoid.Doubly G (Fintype.card E) → m ≤ Fintype.card E
+def Avoid.Witness : ℕ → Prop :=
+fun n =>
+  ∃ V E x x_1 G,
+    Fintype.card V = n ∧
+      Fintype.card E = n + 2 ∧
+        G.Connected ∧ ¬G.Bipartite ∧ Avoid.Doubly G (Fintype.card E) ∧ Avoid.Least n (Fintype.card E)
+def Avoid.conjecture : Prop :=
+∀ (n : ℕ), 14 ≤ n → Even n → Avoid.Witness n
+def Avoid.Lengths.graph : (C : Avoid.Lengths) → Avoid.Graph C.V C.E :=
+fun C => { edge := C.edge, distinct := ⋯, simple := ⋯, incident := ⋯ }
+structure Avoid.Lengths.Range (C : Avoid.Lengths) : Prop
+number of parameters: 1
+fields:
+  Avoid.Lengths.Range.wide : C.l 0 + 3 ≤ C.l 1
+  Avoid.Lengths.Range.odd : ∃ r, C.l 1 = 2 * r + 1
+  Avoid.Lengths.Range.first : C.l 1 ≤ C.l 2 + 1
+  Avoid.Lengths.Range.second : C.l 1 ≤ C.l 3
+  Avoid.Lengths.Range.ordered : C.l 2 ≤ C.l 3
+  Avoid.Lengths.Range.close : C.l 3 + 1 ≤ C.l 2 + C.l 0
+constructor:
+  Avoid.Lengths.Range.mk {C : Avoid.Lengths} (wide : C.l 0 + 3 ≤ C.l 1) (odd : ∃ r, C.l 1 = 2 * r + 1)
+    (first : C.l 1 ≤ C.l 2 + 1) (second : C.l 1 ≤ C.l 3) (ordered : C.l 2 ≤ C.l 3) (close : C.l 3 + 1 ≤ C.l 2 + C.l 0) :
+    C.Range
+def Avoid.Lengths.Feasible : Avoid.Lengths → Avoid.I → ℕ → ℕ → Prop :=
+fun C d x y => 2 * y + 2 ≤ C.size ∧ ∃ a, d ≠ a ∧ 2 * (x + C.l a) + 2 ≤ C.size ∧ (x + C.l a + 2 ≤ y ∨ y + 2 ≤ x + C.l a)
+def Avoid.Lengths.Test : Avoid.Lengths → Prop :=
+fun C =>
+  C.Spread ∧
+    ∀ (d : Avoid.I),
+      2 * C.l d ≤ C.size ∧ ∃ a, C.Shortest d a ∧ C.check d (C.l a - 1) ∧ C.check d (C.l a) ∧ C.check d (C.l a + 1)
+Avoid.main : Avoid.conjecture
+Avoid.lower {V E : Type} {G : Avoid.Graph V E} {m : ℕ} [Fintype V] [Nonempty V] (h : Avoid.Doubly G m) :
+  Fintype.card V + 2 ≤ m
+Avoid.Lengths.family {C : Avoid.Lengths} (h : C.Range) (even : ∃ r, C.l 0 = 2 * r) : Avoid.Witness (Fintype.card C.V)
+Avoid.Lengths.two_tours {C : Avoid.Lengths} (h : C.Range) : Avoid.Doubly C.graph C.size
+Avoid.Lengths.interior_iff {C : Avoid.Lengths} {d : Avoid.I} {x y : ℕ} (hp : 0 < x) (cut : x + y = C.l d) (le : x ≤ y) :
+  (∃ f g,
+      Avoid.Circuit C.graph C.size (C.point d x) f ∧
+        Avoid.Circuit C.graph C.size (C.point d x) g ∧ Avoid.Apart C.graph C.size f g) ↔
+    C.Feasible d x y
+Avoid.Lengths.all_starts {C : Avoid.Lengths} : Avoid.Doubly C.graph C.size ↔ C.Spread ∧ C.Interiors
+Avoid.Lengths.classification (C : Avoid.Lengths) : Avoid.Doubly C.graph C.size ↔ C.Test
+'Avoid.ordered' depends on axioms: [propext]
+'Avoid.same_link' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.turn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.separate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.build' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Circuit.visits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Circuit.no_return' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Circuit.exits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.skip_pre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.only_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.get_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.two_choices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.progress' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.forced_collision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Apart.flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.left' depends on axioms: [propext]
+'Avoid.Lengths.right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.position' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.point_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.point_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.simple_edges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.all_points' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.near' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.edges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.reflect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.begins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.ends' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.loc_near' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.each' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.legA' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.legB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.legC' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.legD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.Frame.rotate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.onA' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.onB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.onC' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.onD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.run_circuit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.facing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.parallel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.launch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.enough' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.two_tours' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Doubly.connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.same_color' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.not_two_color' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.model_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.exists_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Circuit.reverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Apart.reverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.midpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.delay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.frame_of' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.fill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.room' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.room_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.neighbor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.first_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.follow_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.follow_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.continue_on' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.enter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.reverse_other' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.feasible_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.split_dirs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.necessary_ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.interior_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.hub_arrival' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.spread' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.hub_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.all_starts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.shortest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.balances' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.imbalances' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.auto_check' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.exhaustive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Avoid.Lengths.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Graph 58 33 0 [Quot.sound, Classical.choice, propext]
+CHECK Loop 43 36 0 [Quot.sound, Classical.choice, propext]
+CHECK Theta 62 40 0 [Quot.sound, Classical.choice, propext]
+CHECK Minimum 20 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Route 41 38 0 [Quot.sound, Classical.choice, propext]
+CHECK Euler 53 46 0 [Quot.sound, Classical.choice, propext]
+CHECK Schedule 91 84 0 [Quot.sound, Classical.choice, propext]
+CHECK Family 39 33 0 [Quot.sound, Classical.choice, propext]
+CHECK Mirror 27 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Witness 31 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Forced 40 40 0 [Quot.sound, Classical.choice, propext]
+CHECK Criterion 22 21 0 [Quot.sound, Classical.choice, propext]
+CHECK AllStarts 25 23 0 [Quot.sound, Classical.choice, propext]
+CHECK Classification 25 21 0 [Quot.sound, Classical.choice, propext]

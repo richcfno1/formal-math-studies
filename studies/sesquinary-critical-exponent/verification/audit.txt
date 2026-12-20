@@ -1,0 +1,127 @@
+def SQ.value : List SQ.Digit → ℝ :=
+fun x => List.brecOn x SQ.value._f
+def SQ.total : List SQ.Digit → ℕ :=
+fun ds => (List.map Fin.val ds).sum
+def SQ.Original : SQ.Word → Prop :=
+fun w => ∀ (n : ℕ) (ds : List SQ.Digit), SQ.value ds = ↑n → w n = decide (SQ.total ds % 2 = 1)
+def SQ.Period : List Bool → ℕ → Prop :=
+fun x p => 0 < p ∧ List.take (x.length - p) x = List.drop p x
+def SQ.LeastPeriod : List Bool → ℕ → Prop :=
+fun x p => SQ.Period x p ∧ ∀ (q : ℕ), SQ.Period x q → p ≤ q
+def SQ.exponents : SQ.Word → Set ℝ :=
+fun w => {b | ∃ i r p, 0 < r ∧ SQ.LeastPeriod (SQ.factor w i r) p ∧ b = ↑r / ↑p}
+def SQ.critical : SQ.Word → ℝ :=
+fun w => sSup (SQ.exponents w)
+def SQ.TBound : ℕ → ℕ → Prop :=
+fun p m =>
+  p = 1 ∧ m ≤ 4 ∨
+    p = 2 ∧ m ≤ 3 ∨ p = 3 ∧ m ≤ 5 ∨ p = 4 ∧ m ≤ 5 ∨ p = 5 ∧ m ≤ 6 ∨ p = 6 ∧ m ≤ 8 ∨ p = 7 ∧ m ≤ 7 ∨ p = 9 ∧ m ≤ 12
+def SQ.XBound : ℕ → ℕ → Prop :=
+fun p m =>
+  p = 1 ∧ m ≤ 1 ∨
+    p = 2 ∧ m ≤ 7 ∨
+      p = 3 ∧ m ≤ 12 ∨
+        p = 4 ∧ m ≤ 5 ∨
+          p = 5 ∧ m ≤ 5 ∨
+            p = 6 ∧ m ≤ 9 ∨
+              p = 7 ∧ m ≤ 7 ∨
+                p = 9 ∧ m ≤ 15 ∨ p = 12 ∧ m ≤ 15 ∨ p = 15 ∧ m ≤ 18 ∨ p = 18 ∧ m ≤ 24 ∨ p = 21 ∧ m ≤ 21 ∨ p = 27 ∧ m ≤ 36
+def SQ.Copies : SQ.Word → ℕ → ℕ → ℕ → Prop :=
+fun w i p k => 0 < p ∧ ∀ j < k, SQ.factor w (i + j * p) p = SQ.factor w i p
+def SQ.xSquares : List ℕ :=
+[1, 2, 3, 4, 5, 6, 7, 9, 12, 15, 18, 21, 27]
+def SQ.tSquares : List ℕ :=
+[1, 2, 3, 4, 5, 6, 7, 9]
+SQ.conjecture :
+  (∃ w, SQ.Original w) ∧ ∀ (w : SQ.Word), SQ.Original w → IsGreatest (SQ.exponents w) 5 ∧ SQ.critical w = 5
+SQ.integer_max : (∃ i p, SQ.Copies SQ.X i p 5) ∧ ∀ (i p k : ℕ), SQ.Copies SQ.X i p k → k ≤ 5
+SQ.period_table {r p : ℕ} (hp : 0 < p) (hr : 2 * p ≤ r) : (∃ i, SQ.Period (SQ.factor SQ.X i r) p) ↔ SQ.XBound p (r - p)
+SQ.square_classification (p : ℕ) :
+  ((∃ i, SQ.Copies SQ.X i p 2) ↔ p ∈ SQ.xSquares) ∧ ((∃ i, SQ.Copies SQ.t i p 2) ↔ p ∈ SQ.tSquares)
+SQ.high_powers (p k : ℕ) (hk : 3 ≤ k) : (∃ i, SQ.Copies SQ.X i p k) ↔ p = 2 ∧ k ≤ 4 ∨ p = 3 ∧ k ≤ 5
+SQ.period_limit (ε : ℝ) (he : 0 < ε) :
+  ∃ N, ∀ (i r p : ℕ), N ≤ r → SQ.LeastPeriod (SQ.factor SQ.X i r) p → 1 ≤ ↑r / ↑p ∧ ↑r / ↑p < 1 + ε
+SQ.sharp_scales (k : ℕ) :
+  (∀ (i p m : ℕ), 0 < p → p ≤ 6 * 3 ^ k → SQ.Agree SQ.X i p m → 2 ^ k * m ≤ 30 * 3 ^ k) ∧
+    ∃ i p m, 3 * 3 ^ k ≤ p ∧ p ≤ 6 * 3 ^ k ∧ SQ.Agree SQ.X i p m ∧ 3 * 3 ^ k ≤ 2 ^ k * m
+'SQ.scaled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.represents' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.tail_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.repr_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.digits_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.total_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.original' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.digit_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.x_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Agree.cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Agree.edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t_different' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.x_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.x_different' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.interval_residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t_short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.x_short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.x_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.x_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.x_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Agree.chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.x1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.x2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.x4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.x5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.x7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.x8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.x_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t_spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.x_spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.remove_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.scaled_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.x_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.arbitrarily_small_excess' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.factor_len' depends on axioms: [propext]
+'SQ.least_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.period_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.period_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.max_excess' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.five_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.largest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.shallit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.fifth_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.period_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.conjecture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.copies_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.integer_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.square_classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.high_powers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.x_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.grow_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.pigeon' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.scale_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t_scale_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.sharp_scales' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Digits 66 45 4 [Quot.sound, Classical.choice, propext]
+CHECK Descent 58 57 0 [Quot.sound, Classical.choice, propext]
+CHECK Blocks 126 118 2 [Quot.sound, Classical.choice, propext]
+CHECK Spectrum 58 55 0 [Quot.sound, Classical.choice, propext]
+CHECK Asymptotic 17 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Critical 28 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Powers 44 41 0 [Quot.sound, Classical.choice, propext]
+CHECK Scales 39 33 2 [Quot.sound, Classical.choice, propext]

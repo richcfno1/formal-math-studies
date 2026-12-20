@@ -1,0 +1,136 @@
+def Lights.press : {V : Type} → {l : ℕ} → SimpleGraph V → V → Lights.State V l → Lights.State V l :=
+fun {V} {l} G u b v => b v + if v = u ∨ G.Adj v u then 1 else 0
+inductive Lights.Play : {V : Type} → {l : ℕ} → SimpleGraph V → Lights.State V l → Lights.State V l → Prop
+number of parameters: 4
+constructors:
+Lights.Play.start : ∀ {V : Type} {l : ℕ} {G : SimpleGraph V} {b : Lights.State V l}, Lights.Play G b b
+Lights.Play.more : ∀ {V : Type} {l : ℕ} {G : SimpleGraph V} {b c : Lights.State V l},
+  Lights.Play G b c → ∀ (u : V), Lights.Play G b (Lights.press G u c)
+def Lights.Winnable : {V : Type} → SimpleGraph V → ℕ → Prop :=
+fun {V} G l => ∀ (b : Lights.State V l), Lights.Play G b 0
+def Lights.change : {V : Type} → {l : ℕ} → [Fintype V] → SimpleGraph V → Lights.State V l → Lights.State V l :=
+fun {V} {l} [Fintype V] G x v => ∑ u, if v = u ∨ G.Adj v u then x u else 0
+def Lights.edges : {V : Type} → [Fintype V] → SimpleGraph V → ℕ :=
+fun {V} [Fintype V] G => G.edgeFinset.card
+def Lights.sizes : ℕ → ℕ → Set ℕ :=
+fun n l => {m | ∃ V x G, Fintype.card V = n ∧ Lights.Winnable G l ∧ Lights.edges G = m}
+def Lights.maximum : ℕ → ℕ → ℕ :=
+fun n l => sSup (Lights.sizes n l)
+def Lights.First : ℕ → ℕ → ℕ → Prop :=
+fun n l k => (n - 2 * k - 1).Coprime l ∧ ∀ j < k, ¬(n - 2 * j - 1).Coprime l
+def Lights.predicted : ℕ → ℕ → ℕ :=
+fun n k => n.choose 2 - (n / 2 + k)
+def Lights.Pendant : {V : Type} → SimpleGraph V → Prop :=
+fun {V} H =>
+  ∃ U B f, ∀ (i j : U) (a b : Bool), H.Adj (f (i, a)) (f (j, b)) ↔ a = false ∧ b = false ∧ B.Adj i j ∨ i = j ∧ a ≠ b
+def Lights.Extremal : {V : Type} → [Fintype V] → SimpleGraph V → ℕ → Prop :=
+fun {V} [Fintype V] G l => Lights.Winnable G l ∧ Lights.edges G = Lights.maximum (Fintype.card V) l
+def Lights.CountClaim : Prop :=
+∀ (n l k : ℕ), 2 ≤ n → 2 ≤ l → Even n → Even l → Lights.First n l k → Lights.maximum n l = Lights.predicted n k
+def Lights.ShapeClaim : Prop :=
+∀ {V : Type} [inst : Fintype V] (G : SimpleGraph V) (l k : ℕ),
+  2 ≤ Fintype.card V →
+    2 ≤ l →
+      Even (Fintype.card V) →
+        Even l →
+          Lights.First (Fintype.card V) l k →
+            (Lights.Extremal G l ↔ Lights.edges G = Lights.predicted (Fintype.card V) k ∧ Lights.Pendant Gᶜ)
+def Lights.Conjecture1 : Prop :=
+Lights.CountClaim ∧ Lights.ShapeClaim
+Lights.counterexample : ¬Lights.Conjecture1
+Lights.count_false : ¬Lights.CountClaim
+Lights.shape_false : ¬Lights.ShapeClaim
+Lights.first16 : Lights.First 16 30030 7
+Lights.example16 :
+  Fintype.card (Lights.Family.V 2) = 16 ∧
+    Lights.edges (Lights.Family.dense 2) = 107 ∧
+      Lights.Winnable (Lights.Family.dense 2) 30030 ∧ Lights.predicted 16 7 = 105 ∧ 107 ≤ Lights.maximum 16 30030
+Lights.winnable_iff {V : Type} {l : ℕ} {G : SimpleGraph V} [Fintype V] [NeZero l] :
+  Lights.Winnable G l ↔ Function.Surjective (Lights.change G)
+Lights.Family.criterion {t l : ℕ} [NeZero l] : Lights.Winnable (Lights.Family.dense t) l ↔ (13 + 2 * t).Coprime l
+Lights.estimate {t : ℕ} (h : Nat.Prime (13 + 2 * t)) :
+  Lights.predicted (12 + 2 * t) ((12 + 2 * t) / 2 - 1) + t = Lights.edges (Lights.Family.dense t) ∧
+    Lights.edges (Lights.Family.dense t) ≤ Lights.maximum (12 + 2 * t) (12 + 2 * t).factorial ∧
+      Lights.maximum (12 + 2 * t) (12 + 2 * t).factorial ≤ Lights.edges (Lights.Family.dense t) + 5
+Lights.nonpendant {t : ℕ} {U : Type} [Fintype U] {G : SimpleGraph U} (c : Fintype.card U = 12 + 2 * t)
+  (h : Nat.Prime (13 + 2 * t)) (a : 0 < t) (w : Lights.Extremal G (12 + 2 * t).factorial) : ¬Lights.Pendant Gᶜ
+Lights.supported_limit {V : Type} [Fintype V] {G : SimpleGraph V} (b : Lights.Supported G)
+  (w : Lights.Winnable Gᶜ (Fintype.card V).factorial) : Fintype.card V ≤ Lights.edges G + 1
+Lights.unbounded (d : ℕ) :
+  ∃ n l k,
+    2 ≤ n ∧
+      2 ≤ l ∧
+        Even n ∧
+          Even l ∧
+            Lights.First n l k ∧
+              Lights.predicted n k + d < Lights.maximum n l ∧
+                Lights.maximum n l ≤ Lights.predicted n k + (n / 2 - 6) + 5
+'Lights.change_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.change_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.change_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.one_press' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.reachable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.repeat_press' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.execute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.winnable_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.win_of_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.sum_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.complement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.complement_edges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.transfers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.Core.valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.Core.volume' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.Core.identify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.Core.sum_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.Core.zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.Family.relation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.Family.diagonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.Family.order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.Family.neighbors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.Family.missing_edges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.Family.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.Family.core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.Family.leaf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.Family.values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.Family.sum_constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.Family.zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.Family.criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.isolated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.supports' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.supported_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.column' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.weight_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.supported_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.at_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.even_factorial' depends on axioms: [propext, Quot.sound]
+'Lights.large_factorial' depends on axioms: [propext]
+'Lights.win' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.no_supported' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.nonpendant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.unbounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.first16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.example16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.count_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.shape_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lights.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Game 29 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Complement 13 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Core 15 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Witness 26 20 2 [Quot.sound, Classical.choice, propext]
+CHECK Criterion 4 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Extremal 20 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Pendant 17 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Gap 27 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Answer 8 8 0 [Quot.sound, Classical.choice, propext]

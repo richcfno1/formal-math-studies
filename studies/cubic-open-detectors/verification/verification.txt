@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Detectors compiled  66520142f5bb87668f0ab5cda4a8398d28effc9ee15429d9db134a6192c29ef5
+Sparse compiled  c269a4b72bb8c3ef8c06faa98990bf9032d39f7ed588a436813e04f52e3a5ca4
+Reports compiled  cede14ccb7c193cf83fa28e1b12b0b4281a4b73cd41b881b00b536e3c81bde0d
+Diameter compiled  de2de5a12d612ea1fdc25c3120e16566e7822d9a251e182158898255ab3407e5
+Bipartite compiled  49aea75a00ec377ba32b6db669cc85bbc6bc622958e64187e212fb8e3d81c65e
+Lift compiled  becfd65d22d1dc8632cce68b5832d433a2e92d593fd6775654fca1eb93f72ef8
+Translation compiled  370fa38b622f82a390a0a69e6eeeafa3f17ec9abd359ba5f14704b4b98b2ca3e
+Linear compiled  d428309a8d4dc124b5df4be444052cb2337ef40661e3154f6fc12c8c6e89d5e2
+Routes compiled  32070f08f9398aeb3fdd8c7bf5232e6bde40fbb4716730bd358f627a454d97a9
+Answer compiled  c1d885a608fcabd0b4c6c1682d956c04eb4586bff6e396ef9f5f320cae29573f
+Audit compiled  711b95ba49d383e1ac26b500edf0cf8cdd3c03d4dc088b9439bce4d29e35d5a4
+58 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Answer
+replaying Routes
+replaying Linear
+replaying Translation
+replaying Lift
+replaying Bipartite
+replaying Diameter
+replaying Reports
+replaying Sparse
+replaying Detectors
+PASS: replay exit code 0.

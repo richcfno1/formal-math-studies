@@ -1,0 +1,168 @@
+def PartialSums.digit : ℕ → ℕ → ℕ → ℕ :=
+fun b n j => n / b ^ j % b
+def PartialSums.Allowed : ℕ → ℕ → ℕ → Prop :=
+fun b p n => ∀ (j : ℕ), digit b n j < p
+def PartialSums.read : ℕ → ℕ → ℕ → ℕ :=
+fun b t n => Nat.ofDigits t (b.digits n)
+def PartialSums.Rows : {ι : Type} → ℕ → ℕ → Finset ι → (ι → ℕ) → Prop :=
+fun {ι} b p s K => ∀ i ∈ s, Allowed b p (K i)
+def PartialSums.Clear : {ι : Type} → ℕ → ℕ → Finset ι → (ι → ℕ) → Prop :=
+fun {ι} b p s K => ∀ (j : ℕ), ∑ i ∈ s, digit b (K i) j < p
+def PartialSums.Survives : {ι : Type} → ℕ → ℕ → Finset ι → (ι → ℕ) → Prop :=
+fun {ι} b p s K => (Nat.multinomial s fun i => PartialSums.read b p (K i)) % p ≠ 0
+def PartialSums.Test : {ι : Type} → ℕ → ℕ → Finset ι → (ι → ℕ) → Prop :=
+fun {ι} b p s K => ∀ t ⊆ s, Allowed b p (t.sum K)
+def PartialSums.Short : {ι : Type} → ℕ → ℕ → Finset ι → (ι → ℕ) → ℕ → Prop :=
+fun {ι} b p s K r => ∀ t ⊆ s, t.card ≤ r → Allowed b p (t.sum K)
+def PartialSums.Universal : ℕ → ℕ → Prop :=
+fun b p => ∀ (m : ℕ) (K : Fin m → ℕ), Rows b p Finset.univ K → (Survives b p Finset.univ K ↔ Test b p Finset.univ K)
+def PartialSums.Schedule : ℕ → ℕ → Finset ℕ → Prop :=
+fun d n Q => (2 ≤ n → n ∈ Q) ∧ ∀ (j : ℕ), 2 ≤ j → j ≤ n → ∃ i ∈ insert 1 Q, i < j ∧ j ≤ i + d
+def PartialSums.Detects : ℕ → ℕ → ℕ → Finset ℕ → Prop :=
+fun b p n Q => ∀ (K : ℕ → ℕ), Rows b p (Finset.range n) K → (Survives b p (Finset.range n) K ↔ Seen b p n Q K)
+def PartialSums.admissible : {m : ℕ} → ℕ → ℕ → Tuple m → Tuple m → Prop :=
+fun {m} b n V K => Rows b 2 Finset.univ K ∧ weight V K = n
+def PartialSums.coefficient : {m : ℕ} → ℕ → ℕ → Tuple m → Tuple m → Tuple m → ℕ :=
+fun {m} b n V T E => ∑ u, if admissible b n V (decode u) ∧ exponent b T (decode u) = E then modified b (decode u) else 0
+def PartialSums.Flat : {m : ℕ} → ℕ → Tuple m → Prop :=
+fun {m} b T =>
+  ∀ (n : ℕ) (V K : Tuple m),
+    validV V → admissible b n V K → (0 < coefficient b n V T (exponent b T K) ↔ Test b 2 Finset.univ K)
+def PartialSums.Indexed : ℕ → ℕ → Prop :=
+fun b m =>
+  ∀ (n : ℕ) (V T K : Tuple m), validV V → validT T → admissible b n V K → (modified b K = 1 ↔ Test b 2 Finset.univ K)
+def PartialSums.Conjecture : Prop :=
+∀ b ≥ 2, ∀ m ≥ 1, Indexed b m
+def PartialSums.M : ℕ → Set ℕ :=
+fun b => {k | ∀ (j : ℕ), k / b ^ j % b = 0 ∨ k / b ^ j % b = 1}
+PartialSums.stripping {p : ℕ} {ι : Type} (hp : Nat.Prime p) (s : Finset ι) (f d : ι → ℕ) (hd : ∀ i ∈ s, d i < p) :
+  have c := s.sum d / p;
+  have u := s.sum f;
+  (Nat.multinomial s fun i => d i + p * f i).factorization p =
+    (Nat.multinomial s f).factorization p + c + (ord p (c + u) - ord p u)
+PartialSums.criterion {ι : Type} {b p : ℕ} {s : Finset ι} {K : ι → ℕ} (hb : 2 ≤ b) (hp : Nat.Prime p)
+  (hr : Rows b p s K) : Survives b p s K ↔ Clear b p s K
+PartialSums.all_iff {ι : Type} {b p : ℕ} {s : Finset ι} {K : ι → ℕ} (hp : Nat.Prime p) (hpb : 2 * p ≤ b + 1)
+  (hr : Rows b p s K) : Survives b p s K ↔ Test b p s K
+PartialSums.small_iff {ι : Type} {b p : ℕ} {s : Finset ι} {K : ι → ℕ} (hp : Nat.Prime p) (hpb : 2 * p ≤ b + 1)
+  (hr : Rows b p s K) : Survives b p s K ↔ Short b p s K p
+PartialSums.sharp_size {b p : ℕ} (hp : Nat.Prime p) (hpb : p ≤ b) :
+  have U := Finset.univ;
+  have f := fun x => 1;
+  Rows b p U f ∧ Short b p U f (p - 1) ∧ ¬Survives b p U f
+PartialSums.threshold {p b : ℕ} (hp : Nat.Prime p) (hpb : p ≤ b) : Universal b p ↔ 2 * p ≤ b + 1
+PartialSums.schedule_iff {b p n d : ℕ} {Q : Finset ℕ} (hp : Nat.Prime p) (hb : p ≤ b) (h1 : (d + 1) * (p - 1) < b)
+  (h2 : b ≤ (d + 2) * (p - 1)) : Detects b p n Q ↔ Schedule d n Q
+PartialSums.optimal {d n m b p : ℕ} (hp : Nat.Prime p) (hb : p ≤ b) (h1 : (d + 1) * (p - 1) < b)
+  (h2 : b ≤ (d + 2) * (p - 1)) : (∃ Q, Q.card ≤ m ∧ Detects b p n Q) ↔ n ≤ 1 + d * m
+PartialSums.binaryBudget {n m b : ℕ} (hb : 2 ≤ b) : (∃ Q, Q.card ≤ m ∧ Detects b 2 n Q) ↔ n ≤ 1 + (b - 2) * m
+PartialSums.collected {m b n : ℕ} {V T : Tuple m} (hv : validV V) (E : Tuple m) :
+  0 < coefficient b n V T E ↔ ∃ K, admissible b n V K ∧ exponent b T K = E ∧ Survives b 2 Finset.univ K
+PartialSums.parameterClassification {m b : ℕ} {T : Tuple m} (hb : 2 ≤ b) (ht : validT T) : Faithful b T ↔ injectiveT T
+PartialSums.support_iff {m b : ℕ} {T : Tuple m} (hb : 2 ≤ b) (hm : 2 ≤ m) (ht : validT T) :
+  Flat b T ↔ 3 ≤ b ∧ injectiveT T
+PartialSums.journalSet (b k : ℕ) : k ∈ M b ↔ Allowed b 2 k
+PartialSums.originalTerms {m b n : ℕ} {V K : Tuple m} (hb : 3 ≤ b) (h : admissible b n V K) :
+  modified b K = 1 ↔ ∀ (t : Finset (Fin m)), ∑ i ∈ t, K i ∈ M b
+PartialSums.indexed_iff {b m : ℕ} (hb : 2 ≤ b) (hm : 2 ≤ m) : Indexed b m ↔ 3 ≤ b
+PartialSums.singleEntry {b m : ℕ} (h : m ≤ 1) (hb : 2 ≤ b) : Indexed b m
+PartialSums.dilcherEricksen : ¬Conjecture
+'PartialSums.atZero' depends on axioms: [propext]
+'PartialSums.units' depends on axioms: [propext]
+'PartialSums.tail' depends on axioms: [propext]
+'PartialSums.low' depends on axioms: [propext]
+'PartialSums.validLow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.monotoneBase' depends on axioms: [propext]
+'PartialSums.shift' depends on axioms: [propext]
+'PartialSums.read_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.read_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.readStep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.readSmall' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.readMul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.read_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.Rows.sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.Rows.shrink' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.Clear.sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.parts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.clearStep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.smaller' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.columnEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.totalOK' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.increasing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.desc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.factorialRatio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.stripping' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.mult_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.reduce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.zeroTotal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.carry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.Test.sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.Test.rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.Clear.passes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.addOne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.passed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.all_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.small_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.sharp_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.radix_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.testTwo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.hidden' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.singletonClear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.extendStep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.sufficesSchedule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.trapRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.trapSmall' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.trapBig' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.trapFails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.needLast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.needSpacing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.schedule_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.Schedule.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.binaryBudget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.collected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.readUnique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.pair_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.pair_clear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.pair_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.twinFails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.squareClear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.weights' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.goodParameters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.hiddenSurvivor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.parameterClassification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.onesFail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.binaryTrick' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.binaryFails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.flat_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.support_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.journalSet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.corrected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.originalTerms' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.binaryIndexed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.indexed_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.singleEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PartialSums.dilcherEricksen' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Digits 23 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Columns 17 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Orders 12 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Carry 11 9 0 [Quot.sound, Classical.choice, propext]
+CHECK AllTests 13 11 0 [Quot.sound, Classical.choice, propext]
+CHECK ShortTests 10 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Boundary 14 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Schedule 11 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Trap 20 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Spacing 24 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Optimal 24 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Fiber 16 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Pairs 18 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Support 5 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Binary 17 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 18 15 0 [Quot.sound, Classical.choice, propext]

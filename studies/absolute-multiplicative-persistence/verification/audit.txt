@@ -1,0 +1,118 @@
+@[irreducible] def Lamont.digits : ℕ → ℕ → List ℕ :=
+fun b =>
+  WellFounded.Nat.fix (fun x => x) fun n a => if h : 0 < b ∧ 0 < n then ((n - 1) % b + 1) :: a ((n - 1) / b) ⋯ else []
+def Lamont.value : ℕ → List ℕ → ℕ :=
+fun b x => List.brecOn x (Lamont.value._f b)
+def Lamont.product : ℕ → ℕ → ℕ :=
+fun b n => (Lamont.digits b n).prod
+@[irreducible] def Lamont.height : ℕ → ℕ → ℕ :=
+fun b => WellFounded.Nat.fix (fun x => x) fun n a => if h : 0 < b ∧ b < n then a (Lamont.product b n) ⋯ + 1 else 0
+def Lamont.absolute : ℕ → ℕ :=
+fun n => (Finset.range (n + 1)).sup fun b => Lamont.height b n
+def Lamont.ordinaryProduct : ℕ → ℕ → ℕ :=
+fun b n => (b.digits n).prod
+@[irreducible] def Lamont.ordinaryHeight : ℕ → ℕ → ℕ :=
+fun b =>
+  WellFounded.Nat.fix (fun x => x) fun n a => if h : 1 < b ∧ b ≤ n then a (Lamont.ordinaryProduct b n) ⋯ + 1 else 0
+def Lamont.ordinary : ℕ → ℕ :=
+fun n => (Finset.range (n + 1)).sup fun b => Lamont.ordinaryHeight b n
+def Lamont.cutoff : ℕ → ℕ :=
+fun q => q * (q + 1).factorial - q
+def Lamont.commonCutoff : ℕ → ℕ :=
+fun q => (q + 1) * (q + 1).factorial
+def Lamont.edge : ℕ → ℕ → ℕ → Prop :=
+fun a b n => (∃ u, a ≤ u ∧ u ≤ b ∧ n = (u + 1) * b) ∨ ∃ v, a ≤ v ∧ v ≤ b ∧ n = b * b + v
+Lamont.correct {b : ℕ} (hb : 0 < b) (n : ℕ) :
+  Lamont.value b (Lamont.digits b n) = n ∧ ∀ d ∈ Lamont.digits b n, 0 < d ∧ d ≤ b
+Lamont.unique {b : ℕ} (_hb : 0 < b) (l : List ℕ) (h : ∀ d ∈ l, 0 < d ∧ d ≤ b) : Lamont.digits b (Lamont.value b l) = l
+Lamont.maximizing {n : ℕ} (hn : 0 < n) : ∃ b, 0 < b ∧ b ≤ n ∧ Lamont.absolute n = Lamont.height b n
+Lamont.dominated (b n : ℕ) : Lamont.height b n ≤ Lamont.absolute n
+Lamont.ordinary_dominated (b n : ℕ) : Lamont.ordinaryHeight b n ≤ Lamont.ordinary n
+Lamont.conjecture7 :
+  (∀ (t : ℕ), ∃ n, 0 < n ∧ t < Lamont.absolute n) ∧
+    ∀ (a : ℕ), 0 < a → IsLeast {n | 0 < n ∧ Lamont.absolute n = a} (a * (a + 1)) ∧ Lamont.height a (a * (a + 1)) = a
+Lamont.unique_base {b a : ℕ} (ha : 0 < a) (hb : 0 < b) (h : Lamont.height b (a * (a + 1)) = a) : b = a
+Lamont.table39 : Lamont.absolute 110 = 10 ∧ Lamont.height 10 110 = 10
+Lamont.factorial_test {b q r d : ℕ} (hqb : q ≤ b) (hr : 0 < r) (he : r + d = b) :
+  Lamont.height b (q * b + r) = q ↔ q.factorial * d < b
+Lamont.all_large {n q : ℕ} (hq : 0 < q) (hn : Lamont.cutoff q < n) : ∃ b, 0 < b ∧ Lamont.height b n = q
+Lamont.level_bounds {n a : ℕ} (he : Lamont.absolute n = a) : a * (a + 1) ≤ n ∧ n ≤ Lamont.cutoff (a + 1)
+Lamont.conjecture8 (a : ℕ) : BddBelow {n | 0 < n ∧ Lamont.absolute n = a} ∧ BddAbove {n | 0 < n ∧ Lamont.absolute n = a}
+Lamont.zero_level {n : ℕ} (hn : 0 < n) : Lamont.absolute n = 0 ↔ n = 1
+Lamont.simultaneous (q n : ℕ) (hn : Lamont.commonCutoff q ≤ n) :
+  ∃ b, 1 < b ∧ Lamont.height b n = q ∧ Lamont.ordinaryHeight b n = q
+Lamont.ordinary_ceiling {n a : ℕ} (he : Lamont.ordinary n = a) : n < Lamont.commonCutoff (a + 1)
+Lamont.conjecture2 (a : ℕ) : BddBelow {n | 0 < n ∧ Lamont.ordinary n = a} ∧ BddAbove {n | 0 < n ∧ Lamont.ordinary n = a}
+Lamont.window {b n a w : ℕ} (hb : 0 < b) (ha : 4 * (w + 1) ^ 3 ≤ a) (hn : n ≤ a * (a + w)) :
+  a ≤ Lamont.height b n ↔ Lamont.edge a b n
+Lamont.absolute_window {n a w : ℕ} (ha : 4 * (w + 1) ^ 3 ≤ a) (hn : n ≤ a * (a + w)) :
+  a ≤ Lamont.absolute n ↔ ∃ b, Lamont.edge a b n
+Lamont.record_base {b n a : ℕ} (hb : 0 < b) (ha : 6 ≤ a) (hn : n < (a + 1) * (a + 2)) :
+  a ≤ Lamont.height b n ↔ Lamont.edge a b n
+Lamont.three_points {n a : ℕ} (ha : 6 ≤ a) (hn : n < (a + 1) * (a + 2)) :
+  Lamont.absolute n = a ↔ n = a * (a + 1) ∨ n = (a + 1) ^ 2 ∨ n = (a + 1) * (a + 2) - 1
+'Lamont.split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.digits_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.product_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.product_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.product_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.product_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.dominated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.maximizing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.two_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.leading' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.trailing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.multiple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.full_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.deep_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.relative_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.cubic_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.unary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.large_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.absolute_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.unbounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.conjecture7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.unique_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.table39' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.factorial_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.all_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.level_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.conjecture8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.zero_level' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.ordinary_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.ordinary_dominated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.ordinary_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.ordinary_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.simultaneous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.ordinary_ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.conjecture2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.corner' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.gap_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.short_word' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.edge_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.edge_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.absolute_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.deep_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.small_bases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.record_short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.record_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lamont.three_points' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Bijective 38 29 2 [Quot.sound, Classical.choice, propext]
+CHECK Height 34 31 0 [Quot.sound, Classical.choice, propext]
+CHECK Descent 16 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Envelope 33 33 0 [Quot.sound, Classical.choice, propext]
+CHECK Factorial 29 28 0 [Quot.sound, Classical.choice, propext]
+CHECK Classical 39 34 0 [Quot.sound, Classical.choice, propext]
+CHECK Rigidity 43 42 0 [Quot.sound, Classical.choice, propext]
+CHECK Records 42 42 0 [Quot.sound, Classical.choice, propext]

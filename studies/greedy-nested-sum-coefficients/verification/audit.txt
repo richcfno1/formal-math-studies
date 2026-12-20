@@ -1,0 +1,199 @@
+@[reducible] def Fried.Vec : Type :=
+ℕ →₀ ℕ
+def Fried.row : ℕ → MvPolynomial ℕ ℕ :=
+fun n => ∑ i ∈ Finset.range (n + 1), MvPolynomial.X i
+def Fried.P : ℕ → MvPolynomial ℕ ℕ :=
+fun n => ∏ i ∈ Finset.range n, Fried.row i
+def Fried.C : ℕ → ℕ → Fried.Vec → ℕ :=
+fun n m a => (Fried.P n * Fried.row n ^ m).coeff a
+def Fried.pre : Fried.Vec → ℕ → ℕ :=
+fun a j => ∑ i ∈ Finset.range j, a i
+def Fried.shape : ℕ → ℕ → Fried.Vec → Prop :=
+fun n m a => (∀ (i : ℕ), n < i → a i = 0) ∧ Fried.pre a (n + 1) = n + m
+def Fried.slot : Fried.Vec → ℕ → ℕ :=
+fun a j => Fried.pre a (j + 1) - j
+def Fried.mass : ℕ → Fried.Vec → ℕ :=
+fun n a => ∏ j ∈ Finset.range n, Fried.slot a j
+def Fried.cost : ℕ → Fried.Vec → ℕ :=
+fun n a => ∏ i ∈ Finset.range (n + 1), (a i).factorial
+def Fried.best : ℕ → ℕ → Fried.Vec → Prop :=
+fun n m a => ∀ (b : Fried.Vec), Fried.C n m b ≤ Fried.C n m a
+def Fried.feasible : ℕ → ℕ → Fried.Vec → Prop :=
+fun n m a => Fried.shape n m a ∧ ∀ j < n, 0 < Fried.slot a j
+def Fried.bump : Fried.Vec → ℕ → Fried.Vec :=
+fun a i => a + Finsupp.single i 1
+def Fried.lower : Fried.Vec → ℕ → Fried.Vec :=
+fun a i => a - Finsupp.single i 1
+def Fried.suffix : ℕ → ℕ → Fried.Vec → Fried.Vec → Prop :=
+fun n i a b => a i ≤ b i ∧ ∀ (j : ℕ), i ≤ j → j < n → Fried.slot a j ≤ Fried.slot b j
+def Fried.descending : Fried.Vec → Prop :=
+fun a => ∀ (j : ℕ), a (j + 1) ≤ a j
+def Fried.eligible : ℕ → Fried.Vec → ℕ → Prop :=
+fun n a i => i ≤ n ∧ (i = 0 ∨ a i ≠ a (i - 1)) ∧ (i = n ∨ a i = a (i + 1))
+def Fried.pick : ℕ → ℕ → Fried.Vec → ℕ → Prop :=
+fun n m a i =>
+  Fried.eligible n a i ∧
+    ∀ (j : ℕ), Fried.eligible n a j → Fried.C n (m + 1) (Fried.bump a j) ≤ Fried.C n (m + 1) (Fried.bump a i)
+def Fried.run : ℕ → Fried.Vec → Prop :=
+fun x x_1 => Nat.brecOn (motive := fun x => Fried.Vec → Prop) x Fried.run._f x_1
+def Fried.output : ℕ → Fried.Vec → ℕ → Prop :=
+fun n a s => Fried.run n a ∧ s = (Fried.P n).coeff a
+def Fried.continuation : ℕ → ℕ → Fried.Vec → Prop :=
+fun n x x_1 => Nat.brecOn (motive := fun x => Fried.Vec → Prop) x (Fried.continuation._f n) x_1
+def Fried.shift : Fried.Vec → ℕ → ℕ → Fried.Vec :=
+fun a i j => Fried.bump (Fried.lower a i) j
+def Fried.stable : ℕ → ℕ → Fried.Vec → Prop :=
+fun n m a => ∀ (i j : ℕ), i ≤ n → j ≤ n → i ≠ j → a i ≠ 0 → Fried.C n m (Fried.shift a i j) ≤ Fried.C n m a
+def Fried.E : Fin 2 → Fried.Vec :=
+fun u =>
+  { support := Finset.range 19,
+    toFun := fun i =>
+      if i = 0 then 4 + ↑u
+      else if i = 1 then 4 - ↑u else if i < 4 then 3 else if i < 9 then 2 else if i < 19 then 1 else 0,
+    mem_support_toFun := ⋯ }
+def Fried.trial : ℕ → Fried.Vec → ℕ → ℕ → ℕ :=
+fun n a i j => ∏ k ∈ Finset.range n, (((Fried.pre a (k + 1) + if j ≤ k then 1 else 0) - if i ≤ k then 1 else 0) - k)
+def Fried.A15 : Fried.Vec :=
+{ support := Finset.range 9, toFun := fun i => if i < 2 then 3 else if i < 4 then 2 else if i < 9 then 1 else 0,
+  mem_support_toFun := Fried.A15._proof_5 }
+Fried.actual (n : ℕ) (a : Fried.Vec) : Fried.C n 0 a = (Fried.P n).coeff a
+Fried.recurrence (n m : ℕ) (a : Fried.Vec) :
+  Fried.C n (m + 1) a = ∑ i ∈ Finset.range (n + 1), if a i ≠ 0 then Fried.C n m (Fried.lower a i) else 0
+Fried.formula (n m : ℕ) (a : Fried.Vec) (h : Fried.shape n m a) :
+  Fried.C n m a * Fried.cost n a = m.factorial * Fried.mass n a
+Fried.positive_iff (n m : ℕ) (a : Fried.Vec) : 0 < Fried.C n m a ↔ Fried.feasible n m a
+Fried.exchange {n m i : ℕ} {a b : Fried.Vec} (ha : Fried.feasible n m a) (hb : Fried.feasible n m b) (hi : i ≤ n)
+  (hs : Fried.suffix n i a b) :
+  Fried.C n (m + 1) (Fried.bump b i) * Fried.C n m a ≤ Fried.C n m b * Fried.C n (m + 1) (Fried.bump a i)
+Fried.greedy {n m i : ℕ} {a : Fried.Vec} (ha : Fried.feasible n m a) (ho : Fried.best n m a)
+  (h : ∀ j ≤ n, Fried.C n (m + 1) (Fried.bump a j) ≤ Fried.C n (m + 1) (Fried.bump a i)) :
+  Fried.best n (m + 1) (Fried.bump a i)
+Fried.backward {n m : ℕ} {a b : Fried.Vec} (ha : Fried.feasible n m a) (ho : Fried.best n m a)
+  (hb : Fried.best n (m + 1) b) :
+  ∃ i c,
+    i ≤ n ∧
+      b = Fried.bump c i ∧
+        Fried.feasible n m c ∧ Fried.best n m c ∧ Fried.C n (m + 1) b = Fried.C n (m + 1) (Fried.bump a i)
+Fried.adjacent {n m i : ℕ} {a : Fried.Vec} (ha : Fried.feasible n m a) (hi : i < n) :
+  Fried.C n (m + 1) (Fried.bump a i) * ((a i + 1) * Fried.slot a i) =
+    Fried.C n (m + 1) (Fried.bump a (i + 1)) * ((a (i + 1) + 1) * (Fried.slot a i + 1))
+Fried.tests {n i : ℕ} {a : Fried.Vec} (hn : 0 < n) :
+  Fried.eligible n a i ↔
+    i ≤ n ∧ (i = n ∧ a i ≠ a (i - 1) ∨ 0 < i ∧ i < n ∧ a i ≠ a (i - 1) ∧ a i = a (i + 1) ∨ i = 0 ∧ a i = a (i + 1))
+Fried.pruned_max {n m : ℕ} {a : Fried.Vec} (ha : Fried.feasible n m a) (hd : Fried.descending a) :
+  ∃ i, Fried.eligible n a i ∧ ∀ j ≤ n, Fried.C n (m + 1) (Fried.bump a j) ≤ Fried.C n (m + 1) (Fried.bump a i)
+Fried.picked {n m i : ℕ} {a : Fried.Vec} (ha : Fried.feasible n m a) (ho : Fried.best n m a) (hd : Fried.descending a)
+  (hp : Fried.pick n m a i) :
+  Fried.feasible n (m + 1) (Fried.bump a i) ∧ Fried.best n (m + 1) (Fried.bump a i) ∧ Fried.descending (Fried.bump a i)
+Fried.initial {a : Fried.Vec} : Fried.run 1 a ↔ a = Finsupp.single 0 1
+Fried.initial_score : (Fried.P 1).coeff (Finsupp.single 0 1) = 1
+Fried.zero_padding {n : ℕ} {a : Fried.Vec} (h : Fried.run n a) (j : ℕ) : n ≤ j → a j = 0
+Fried.always_moves {n : ℕ} {a : Fried.Vec} (h : Fried.run n a) :
+  ∃ i, Fried.pick n 0 a i ∧ Fried.run (n + 1) (Fried.bump a i)
+Fried.maximal {n : ℕ} {a : Fried.Vec} (h : Fried.run n a) (b : Fried.Vec) : (Fried.P n).coeff b ≤ (Fried.P n).coeff a
+Fried.conjecture (n : ℕ) :
+  (∃ a s, Fried.output n a s) ∧
+    ∀ (a : Fried.Vec) (s : ℕ), Fried.output n a s → IsGreatest (Set.range ⇑(Fried.P n).coeff) s
+Fried.all_best (n m : ℕ) (a : Fried.Vec) : Fried.continuation n m a ↔ Fried.best n m a
+Fried.local_global {n m : ℕ} {a : Fried.Vec} (ha : Fried.feasible n m a) : Fried.best n m a ↔ Fried.stable n m a
+Fried.tie_iff {n m : ℕ} {a : Fried.Vec} (ha : Fried.best n m a) :
+  (∃ b, b ≠ a ∧ Fried.best n m b) ↔
+    ∃ i j, i ≤ n ∧ j ≤ n ∧ i ≠ j ∧ a i ≠ 0 ∧ Fried.C n m (Fried.shift a i j) = Fried.C n m a
+Fried.comparison {n m i j : ℕ} {a : Fried.Vec} (ha : Fried.shape n m a) (hi : i ≤ n) (hj : j ≤ n) (hij : i ≠ j)
+  (hp : a i ≠ 0) :
+  Fried.C n m (Fried.shift a i j) ≤ Fried.C n m a ↔ Fried.mass n (Fried.shift a i j) * a i ≤ Fried.mass n a * (a j + 1)
+Fried.extra_tie :
+  Fried.E 0 ≠ Fried.E 1 ∧
+    ∀ (b : Fried.Vec),
+      (Fried.P 34).coeff b ≤ (Fried.P 34).coeff (Fried.E 0) ∧ (Fried.P 34).coeff b ≤ (Fried.P 34).coeff (Fried.E 1)
+Fried.correction :
+  (Fried.P 16).coeff (Fried.bump Fried.A15 9) = 370594350 ∧
+    (Fried.P 16).coeff (Fried.bump Fried.A15 4) = 361267200 ∧
+      (Fried.P 16).coeff (Fried.bump Fried.A15 2) = 321126400 ∧ (Fried.P 16).coeff (Fried.bump Fried.A15 0) = 385351680
+'Fried.actual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.advance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.pre_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.bumped' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.lowered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.restore' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.pre_bump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.slot_bump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.slot_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.cost_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.cost_bump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.shape_bump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.shape_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.cut_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.mass_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.cut_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.cut_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.mass_vanish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.telescope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.all_cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.formula_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.first_column' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.positive_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.feasible_bump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.zero_best' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.base_feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.remove' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.exchange_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.exchange' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.dominate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.greedy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.backward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.mass_adjacent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.adjacent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.prefer_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.prefer_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.tests' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.sorted_bump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.pruned_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.can_pick' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.picked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.initial_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.run_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.zero_padding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.always_moves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.exists_run' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.maximal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.conjecture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.best_feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.all_best' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.find_crossing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.any_crossing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.shift_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.shift_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.pre_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.cost_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.shift_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.shift_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.shift_exchange' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.closer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.direction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.local_global' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.tie_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.trial_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.E_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.certified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.E_best' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.extra_tie' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.example_input' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.example_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fried.correction' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Polynomial 48 36 0 [Quot.sound, Classical.choice, propext]
+CHECK Expansion 20 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Formula 23 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Exchange 19 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Adjacent 15 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Pruning 19 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Fried 34 23 2 [Quot.sound, Classical.choice, propext]
+CHECK Local 48 46 0 [Quot.sound, Classical.choice, propext]
+CHECK Criterion 24 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Example 57 54 0 [Quot.sound, Classical.choice, propext]

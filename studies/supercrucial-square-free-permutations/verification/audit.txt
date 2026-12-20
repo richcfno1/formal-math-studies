@@ -1,0 +1,156 @@
+def Super.Distinct : Super.Seq → Nat → Prop :=
+fun w n => ∀ (i j : Nat), i < n → j < n → w i = w j → i = j
+def Super.Perm : Super.Seq → Nat → Prop :=
+fun w n => Super.Distinct w n ∧ ∀ (i : Nat), i < n → w i < n
+def Super.cmp : Super.Seq → Nat → Nat → Bool :=
+fun w i j => decide (w i < w j)
+def Super.Same : Super.Seq → Super.Seq → Nat → Prop :=
+fun u v n => ∀ (i j : Nat), i < n → j < n → Super.cmp u i j = Super.cmp v i j
+def Super.Sq : Super.Seq → Nat → Nat → Prop :=
+fun w s p => ∀ (a b : Nat), a < p → b < p → Super.cmp w (s + a) (s + b) = Super.cmp w (s + p + a) (s + p + b)
+def Super.Free : Super.Seq → Nat → Prop :=
+fun w n => ∀ (s p : Nat), 2 ≤ p → s + 2 * p ≤ n → ¬Super.Sq w s p
+def Super.shift : Nat → Nat → Nat :=
+fun r i => if i < r then i else i + 1
+def Super.Extension : Super.Seq → Super.Seq → Nat → Nat → Prop :=
+fun w q n r => Super.Distinct q (n + 1) ∧ Super.Same w (fun i => q (Super.shift r i)) n
+def Super.SCrucial : Super.Seq → Nat → Prop :=
+fun w n => Super.Free w n ∧ ∀ (r : Nat), r ≤ n → ∀ (q : Super.Seq), Super.Extension w q n r → ¬Super.Free q (n + 1)
+def Super.Journal : Prop :=
+∀ (N : Nat), ∃ n, N < n ∧ ∃ w, Super.Perm w n ∧ Super.SCrucial w n
+def Super.edge : Super.Seq :=
+fun i => [0, 14, 13, 2, 4, 12, 5, 1, 11, 15, 10, 6, 7, 9, 8, 3][i]?.getD 0
+def Super.lev : Nat → Nat :=
+fun i => if i % 4 = 1 then 4 else if i % 4 = 3 then 0 else if i % 8 = 0 then 3 else if i % 8 = 4 then 1 else 2
+def Super.core : Nat → Super.Seq → Nat → Nat :=
+fun n v i => Super.lev i * n + Super.weight n v i
+def Super.join : Nat → Super.Seq → Nat → Nat :=
+fun m v i =>
+  if i < 16 then Super.edge i
+  else if i < 16 + m then 16 + Super.core m v (i - 16) else 5 * m + 31 - Super.edge (m + 32 - 1 - i)
+Super.construction {m : Nat} {v : Super.Seq} (h : Super.Perm v ((m + 1) / 4)) (g : Super.Free v ((m + 1) / 4))
+  (hm : 45 ≤ m) (mod : m % 8 = 5) : Super.SCrucial (Super.join m v) (m + 32)
+Super.family (n : Nat) (hn : 77 ≤ n) (mod : n % 8 = 5) : ∃ w, Super.Perm w n ∧ Super.SCrucial w n
+Super.journal : Super.Journal
+Super.all_insertions (N : Nat) :
+  ∃ n,
+    N < n ∧
+      ∃ w,
+        Super.Perm w n ∧
+          Super.Free w n ∧
+            ∀ (r : Nat),
+              r ≤ n →
+                ∀ (q : Super.Seq),
+                  Super.Perm q (n + 1) →
+                    (∀ (i j : Nat), i < n → j < n → (w i < w j ↔ q (Super.shift r i) < q (Super.shift r j))) →
+                      ∃ s p,
+                        2 ≤ p ∧
+                          s + 2 * p ≤ n + 1 ∧
+                            ∀ (a b : Nat), a < p → b < p → (q (s + a) < q (s + b) ↔ q (s + p + a) < q (s + p + b))
+'Super.norm_same' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.norm_perm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.Same.free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.Same.crucial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.small_zig' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.Free.zig' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.Zig.width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.interior' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.core_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.core_zig' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.even_zig' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.core_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.supply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.Sq.rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.Free.rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.Extension.rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.join_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.join_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.join_mirror' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.short_table' depends on axioms: [propext, Classical.choice]
+'Super.Profile.short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.Profile.long' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.join_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.Profile.cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.Profile.end_pattern' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.locked' depends on axioms: [propext, Classical.choice]
+'Super.Profile.blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.construction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.journal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Super.all_insertions' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.Profile.comparison {w : Super.Seq} {m i j : Nat} (h : Super.Profile w m) (hi : i < 16 + m) (hj : j < 16 + m)
+  (e : Super.known i j = true) : Super.cmp w i j = Super.virtualCmp i j
+'Super.Profile.comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.Profile.left {w : Super.Seq} {m s p : Nat} (h : Super.Profile w m) (hm : 45 ≤ m) (hs : s < 16) (hp : 2 ≤ p)
+  (len : s + 2 * p ≤ m + 32) (e : p = 2 ∨ p % 4 = 0) : ¬Super.Sq w s p
+'Super.Profile.left' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.Zig.period {w : Super.Seq} {n i t : Nat} (h : Super.Zig w n) (hu : i + 4 * t + 1 < n) :
+  Super.up w i = Super.up w (i + 4 * t)
+'Super.Zig.period' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.bounded (w : Super.Seq) (n : Nat) : ∃ H, Super.Bound H n w
+'Super.bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.core_bound {v : Super.Seq} {n i : Nat} (h : Super.Perm v ((n + 1) / 4)) (hi : i < n) : Super.core n v i < 5 * n
+'Super.core_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.core_lt {v : Super.Seq} {n i j : Nat} (h : Super.Perm v ((n + 1) / 4)) (hi : i < n) (_hj : j < n)
+  (e : Super.lev i < Super.lev j) : Super.core n v i < Super.core n v j
+'Super.core_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.core_order {m i j : Nat} {v : Super.Seq} (h : Super.Perm v ((m + 1) / 4)) (hi : i < m) (hj : j < m)
+  (e : Super.specified i j = true) : Super.cmp (Super.core m v) i j = Super.order i j
+'Super.core_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.edge_perm : Super.Perm Super.edge 16
+'Super.edge_perm' depends on axioms: [propext, Classical.choice]
+Super.first_bound {P : Nat → Prop} {n : Nat} (h : P n) : ∃ c, c ≤ n ∧ P c ∧ (0 < c → ¬P (c - 1))
+'Super.first_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.flip2 {a b c : Bool} (h : a ≠ b) (g : b ≠ c) : a = c
+'Super.flip2' depends on axioms: [propext]
+Super.join_bound {m : Nat} {v : Super.Seq} (h : Super.Perm v ((m + 1) / 4)) :
+  Super.Bound (5 * m + 31) (m + 32) (Super.join m v)
+'Super.join_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.join_core {m i : Nat} {v : Super.Seq} (hi : i < m) : Super.join m v (16 + i) = 16 + Super.core m v i
+'Super.join_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.join_first {m i : Nat} {v : Super.Seq} (hi : i < 16) : Super.join m v i = Super.edge i
+'Super.join_first' depends on axioms: [propext, Classical.choice]
+Super.join_last {m i : Nat} {v : Super.Seq} (hi : 16 + m ≤ i) :
+  Super.join m v i = 5 * m + 31 - Super.edge (m + 32 - 1 - i)
+'Super.join_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.lev_even (i : Nat) :
+  Super.lev (2 * i) ≠ Super.lev (2 * (i + 1)) ∧ (Super.lev (2 * i) < Super.lev (2 * (i + 1)) ↔ i % 4 = 2 ∨ i % 4 = 3)
+'Super.lev_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.lev_max (i : Nat) : Super.lev i ≤ 4
+'Super.lev_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.lev_next (i : Nat) : Super.lev i ≠ Super.lev (i + 1) ∧ (Super.lev i < Super.lev (i + 1) ↔ i % 4 = 0 ∨ i % 4 = 3)
+'Super.lev_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.lev_rev {m i : Nat} (hm : m % 8 = 5) (hi : i < m) : Super.lev (m - 1 - i) + Super.lev i = 4
+'Super.lev_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.lev_two (i : Nat) : Super.lev i = 2 ↔ i % 4 = 2
+'Super.lev_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.level_cmp {v : Super.Seq} {n i j : Nat} (h : Super.Perm v ((n + 1) / 4)) (hi : i < n) (hj : j < n)
+  (e : Super.lev i ≠ Super.lev j) : Super.cmp (Super.core n v) i j = decide (Super.lev i < Super.lev j)
+'Super.level_cmp' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.mirror_cmp {n H : Nat} {w : Super.Seq} (h : Super.Bound H n w) {i j : Nat} (hi : i < n) (hj : j < n) :
+  Super.cmp (Super.mirror H n w) i j = Super.cmp w (n - 1 - j) (n - 1 - i)
+'Super.mirror_cmp' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.mirror_inj {n H : Nat} {w : Super.Seq} (h : Super.Bound H n w) (d : Super.Distinct w n) :
+  Super.Distinct (Super.mirror H n w) n
+'Super.mirror_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.rank_le (w : Super.Seq) (x n : Nat) : Super.rank w x n ≤ n
+'Super.rank_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.rank_lt {w : Super.Seq} {n i : Nat} (h : i < n) : Super.rank w (w i) n < n
+'Super.rank_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.rank_mono {x y : Nat} (w : Super.Seq) (n : Nat) (h : x ≤ y) : Super.rank w x n ≤ Super.rank w y n
+'Super.rank_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.rank_strict {w : Super.Seq} {n i y : Nat} (hi : i < n) (h : w i < y) : Super.rank w (w i) n < Super.rank w y n
+'Super.rank_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+Super.squareB_iff {w : Super.Seq} {s p : Nat} : Super.squareB w s p = true ↔ Super.Sq w s p
+'Super.squareB_iff' depends on axioms: [propext, Quot.sound]
+Super.weight_lt {v : Super.Seq} {n i : Nat} (h : Super.Perm v ((n + 1) / 4)) (hi : i < n) : Super.weight n v i < n
+'Super.weight_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Super.Basic 75 55 2 [Quot.sound, Classical.choice, propext]
+CHECK Super.Mirror 45 43 0 [Quot.sound, Classical.choice, propext]
+CHECK Super.Zig 61 61 0 [Quot.sound, Classical.choice, propext]
+CHECK Super.Core 105 101 0 [Quot.sound, Classical.choice, propext]
+CHECK Super.Profile 93 83 0 [Quot.sound, Classical.choice, propext]
+CHECK Super.Ends 37 33 0 [Quot.sound, Classical.choice, propext]
+CHECK Super.Glue 63 60 0 [Quot.sound, Classical.choice, propext]
+CHECK Super 12 12 0 [Quot.sound, Classical.choice, propext]

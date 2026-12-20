@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Basis compiled  9a602fde06d531a5fdd1e9bfc46ab14d6bfe83b76e33207d026dcd94b537b37a
+Identities compiled  150939686442294251d7368d0b4643a32cded493b7152f9140d1d479b250cc96
+Jet compiled  253ef2780cc0f0521233535fe4fd867f4e861ebabf78692818fab82509cff11f
+Expansion compiled  725d30e4e7049a18d12ed129d02e3c797394bd592324052aefbe3427db2f8306
+Reduction compiled  75dab5048f1bef853ec724a074c98e9fd9b1a22f3b424a9a0dbb6c84553ef332
+Lifting compiled  f16b52ad9252a0b864d65dbffaeb4f115c6d28f320aeb689975f3074b8f9d8bd
+Two compiled  ca2791bc253d7535273fa86d67b8f3a1a73405645a7d372cf5ec8f24bd630c6b
+Odd compiled  460b78db42b8182c60b07cdcaf95221133b47bb873e4a92f8f95ae5d87308775
+Leading compiled  15a1f6d22bf36d8e2f045ddc76d91b7bd5c6eefdb69120bf0bb740b7efa5fb67
+Arithmetic compiled  ccd006bbbe4180a3df118bb2c56581b08058d7671e51643af266b74c3328eff4
+Radical compiled  abb923c91c3dac87a7d5fa00483f2cc1cb87f95d393b4fb6702fe963767aeb44
+Journal compiled  acaaf9d6c3349da122f2ed3ad3377bdbcc9f36693b97ef54a1532e4999abdfb8
+Audit compiled  c570cd909942e5719a91ec591d40d57b7ccd3e64e342f17eb03dfad6bfa5c9df
+74 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Journal
+replaying Radical
+replaying Arithmetic
+replaying Leading
+replaying Odd
+replaying Two
+replaying Lifting
+replaying Reduction
+replaying Expansion
+replaying Jet
+replaying Identities
+replaying Basis
+PASS: replay exit code 0.

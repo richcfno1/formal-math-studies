@@ -1,0 +1,233 @@
+def ConeCount.Concave : (ℕ → ℕ) → Prop :=
+fun p => Antitone p ∧ ∀ (i j k : ℕ), i < j → j < k → p j * (k - i) < p i * (k - j) + p k * (j - i) + (k - i)
+def ConeCount.Part : ℕ → Type :=
+fun n => { p // ConeCount.Concave p ∧ (∀ (i : ℕ), n ≤ i → p i = 0) ∧ ∑ i ∈ Finset.range n, p i = n }
+def ConeCount.count : ℕ → ℕ :=
+fun n => Nat.card (ConeCount.Part n)
+def ConeCount.Good : ConeCount.Chain → Prop :=
+fun l => (∀ e ∈ l, ConeCount.Valid e) ∧ List.Pairwise (fun e f => ConeCount.slope f < ConeCount.slope e) l
+def ConeCount.path : ConeCount.Chain → ℕ → ℕ :=
+fun x x_1 => List.brecOn (motive := fun x => ℕ → ℕ) x ConeCount.path._f x_1
+def ConeCount.mass : ConeCount.Chain → ℕ :=
+fun l => ∑ i ∈ Finset.range (ConeCount.width l), ConeCount.path l i
+def ConeCount.energy : ℕ → ConeCount.Chain → ℕ :=
+fun x x_1 => List.brecOn (motive := fun x => ℕ → ℕ) x_1 ConeCount.energy._f x
+def ConeCount.ClosedIdeal : (ℕ → ℕ) → Prop :=
+fun p =>
+  ∀ (m x y : ℕ),
+    0 < m →
+      ∀ (a b : ℕ → ℕ),
+        (∀ r < m, p (a r) ≤ b r) → ∑ r ∈ Finset.range m, a r = m * x → ∑ r ∈ Finset.range m, b r = m * y → p x ≤ y
+def ConeCount.Original : ℕ → Type :=
+fun n => { p // (Antitone p ∧ ConeCount.ClosedIdeal p) ∧ (∀ (i : ℕ), n ≤ i → p i = 0) ∧ ∑ i ∈ Finset.range n, p i = n }
+def ConeCount.band : ℕ → ℕ → Finset ConeCount.Edge :=
+fun s i => ConeCount.primitive (16 ^ i) (16 ^ (s - i))
+def ConeCount.pool : ℕ → Finset ConeCount.Edge :=
+fun s => (Finset.range (s + 1)).biUnion (ConeCount.band s)
+def ConeCount.cap : ℕ → ℕ :=
+fun s => 16 * (s + 1) * (16 ^ s) ^ 3
+def ConeCount.growth : ℕ → ℝ :=
+fun n => Real.log ↑(ConeCount.count n)
+def ConeCount.sizeLog : ℕ → ℝ :=
+fun n => 1 + Real.log ↑n
+def ConeCount.price : ℝ → ConeCount.Edge → ℝ :=
+fun d e => d * √(↑e.1 * ↑e.2)
+def ConeCount.weight : ℝ → ConeCount.Edge → ℝ :=
+fun d e => Real.exp (-ConeCount.price d e)
+def ConeCount.coding : {n : ℕ} → ConeCount.Part n → Finset ConeCount.Edge :=
+fun {n} p => List.toFinset (ConeCount.segments p)
+def ConeCount.error : ℕ → ℝ :=
+fun n => 3 * Real.log (ConeCount.growth n) - Real.log ↑n - 2 * Real.log (ConeCount.sizeLog n)
+def ConeCount.Super : ℕ → Type :=
+fun n => { p // ∀ (i j k : ℕ), i < j → j < k → ↑p j * (k - i) ≤ ↑p i * (k - j) + ↑p k * (j - i) }
+def ConeCount.sc : ℕ → ℕ :=
+fun n => Nat.card (ConeCount.Super n)
+def ConeCount.Claim : Prop :=
+∃ C, ∀ᶠ (n : ℕ) in Filter.atTop, ConeCount.growth n ≤ C * ↑n ^ (1 / 3)
+ConeCount.support {l : ConeCount.Chain} (u v : ℕ) (g : ConeCount.Good l) (x : ℕ) :
+  ConeCount.cost u v l ≤ u * ConeCount.path l x + v * x
+ConeCount.touches {l : ConeCount.Chain} (g : ConeCount.Good l) (x : ℕ) :
+  ∃ u v,
+    0 < u ∧
+      u * ConeCount.path l x + v * x < ConeCount.cost u v l + u ∧
+        ∀ (f : ConeCount.Edge), ConeCount.Valid f → (∀ a ∈ l, ConeCount.slope a < ConeCount.slope f) → v * f.1 ≤ u * f.2
+ConeCount.path_concave {l : ConeCount.Chain} (g : ConeCount.Good l) : ConeCount.Concave (ConeCount.path l)
+ConeCount.faithful {l t : ConeCount.Chain} (a : ConeCount.Good l) (b : ConeCount.Good t)
+  (g : ConeCount.path l = ConeCount.path t) : l = t
+ConeCount.chain_exists {p : ℕ → ℕ} {n : ℕ} (u : ConeCount.Concave p) (h : p n = 0) :
+  ∃ l, ConeCount.Good l ∧ ConeCount.path l = p
+ConeCount.comparison {l : ConeCount.Chain} (g : ConeCount.Good l) :
+  ConeCount.mass l ≤ ConeCount.energy 0 l ∧ ConeCount.energy 0 l ≤ 2 * ConeCount.mass l
+ConeCount.recover {n : ℕ} (p : ConeCount.Part n) : ∃ l, ConeCount.Good l ∧ ConeCount.path l = ↑p ∧ ConeCount.mass l = n
+ConeCount.primitive_size (x y : ℕ) (h : 0 < x) :
+  x * y ≤ 8 * (ConeCount.primitive x y).card ∧ (ConeCount.primitive x y).card ≤ x * y
+ConeCount.pool_size (s : ℕ) :
+  (s + 1) * 16 ^ s ≤ 8 * (ConeCount.pool s).card ∧ (ConeCount.pool s).card ≤ (s + 1) * 16 ^ s
+ConeCount.row_bound {s : ℕ} {e : ConeCount.Edge} (h : e ∈ ConeCount.pool s) :
+  ∑ f ∈ ConeCount.pool s, ConeCount.cross e f ≤ 4 * 16 ^ s * 16 ^ s
+ConeCount.ordered {s : ℕ} {S : Finset ConeCount.Edge} (h : S ⊆ ConeCount.pool s) :
+  ∃ l, ConeCount.Good l ∧ List.toFinset l = S
+ConeCount.cheap {s : ℕ} {l : ConeCount.Chain} (g : ConeCount.Good l) (h : List.toFinset l ⊆ ConeCount.pool s) :
+  ConeCount.energy 0 l ≤ (List.toFinset l).card * (4 * 16 ^ s * 16 ^ s)
+ConeCount.padded {n : ℕ} {l : ConeCount.Chain} (g : ConeCount.Good l) (a : 0 < n) (b : 4 * ConeCount.mass l ≤ n) :
+  ∃ e, ConeCount.Good (e :: l) ∧ ConeCount.mass (e :: l) = n
+ConeCount.many {n s : ℕ} (h : ConeCount.cap s ≤ n) : 2 ^ (ConeCount.pool s).card ≤ ConeCount.count n
+ConeCount.lower {n : ℕ} (hn : 16 ≤ n) : ↑n * ConeCount.sizeLog n ^ 2 ≤ 2 ^ 41 * ConeCount.growth n ^ 3
+ConeCount.total_price {n : ℕ} {l : ConeCount.Chain} {d : ℝ} (hd : 0 < d) (g : ConeCount.Good l)
+  (a : ConeCount.mass l = n) :
+  ∑ e ∈ List.toFinset l, ConeCount.price d e ≤ d ^ 4 * (2 * ↑n) + ConeCount.sizeLog n / d ^ 2
+ConeCount.harmonic (n : ℕ) : ∑ i ∈ Finset.Ioc 0 n, 1 / ↑i ≤ ConeCount.potential n
+ConeCount.field_weight {d : ℝ} (hd : 0 < d) (n : ℕ) :
+  ∑ e ∈ ConeCount.field n, ConeCount.weight d e ≤ 16 / d ^ 2 * ConeCount.sizeLog n
+ConeCount.partition_sum {d : ℝ} (hd : 0 < d) (n : ℕ) :
+  ∑ S ∈ (ConeCount.field n).powerset, Real.exp (-∑ e ∈ S, ConeCount.price d e) ≤
+    Real.exp (16 / d ^ 2 * ConeCount.sizeLog n)
+ConeCount.count_bound {d : ℝ} (hd : 0 < d) (n : ℕ) :
+  ↑(ConeCount.count n) ≤ Real.exp (d ^ 4 * (2 * ↑n) + ConeCount.sizeLog n / d ^ 2 + 16 / d ^ 2 * ConeCount.sizeLog n)
+ConeCount.upper {n : ℕ} (hn : 16 ≤ n) : ConeCount.growth n ^ 3 ≤ 19 ^ 3 * (↑n * ConeCount.sizeLog n ^ 2)
+ConeCount.path_closed {l : ConeCount.Chain} (g : ConeCount.Good l) : ConeCount.ClosedIdeal (ConeCount.path l)
+ConeCount.ClosedIdeal.triples {p : ℕ → ℕ} (g : ConeCount.ClosedIdeal p) (h : Antitone p) : ConeCount.Concave p
+ConeCount.closed_iff {p : ℕ → ℕ} {n : ℕ} (h : Antitone p) (u : p n = 0) : ConeCount.ClosedIdeal p ↔ ConeCount.Concave p
+ConeCount.original_count (n : ℕ) : Nat.card (ConeCount.Original n) = ConeCount.count n
+ConeCount.bounded_error {n : ℕ} (h : 16 ≤ n) :
+  -Real.log (2 ^ 41) ≤ ConeCount.error n ∧ ConeCount.error n ≤ Real.log (19 ^ 3)
+ConeCount.log_correction :
+  Filter.Tendsto (fun n => (Real.log (ConeCount.growth n) - Real.log ↑n / 3) / Real.log (ConeCount.sizeLog n))
+    Filter.atTop (nhds (2 / 3))
+ConeCount.weak_exponent :
+  Filter.Tendsto (fun n => Real.log (ConeCount.growth n) / Real.log ↑n) Filter.atTop (nhds (1 / 3))
+ConeCount.divergence : Filter.Tendsto (fun n => ConeCount.growth n / ↑n ^ (1 / 3)) Filter.atTop Filter.atTop
+ConeCount.jump_weight {n : ℕ} (p : ConeCount.Super n) : ∑ i, (↑i + 1) ^ 2 * ↑(ConeCount.jumps p i) ≤ 2 * n
+ConeCount.full_prod {t n : ℕ} (ht : 0 < t) (u : t ≤ n) : ∏ i ∈ Finset.range n, ConeCount.factor t i ≤ Real.exp (5 * ↑t)
+ConeCount.super_bound {n : ℕ} (h : 0 < n) : Real.log ↑(ConeCount.sc n) ≤ 12 * ↑n ^ (1 / 3)
+ConeCount.separation (C : ℝ) (hc : 0 ≤ C) : ∀ᶠ (n : ℕ) in Filter.atTop, ↑(ConeCount.sc n) ^ C < ↑(ConeCount.count n)
+ConeCount.refuted : ¬ConeCount.Claim
+'ConeCount.bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.good_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.slope_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.rise_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.rise_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.path_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.path_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.path_stop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.cost_le' depends on axioms: [propext]
+'ConeCount.cost_at' depends on axioms: [propext]
+'ConeCount.segment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.touches' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.path_concave' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.Corner.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.corner_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.faithful' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.segment_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.exists_corner' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.chain_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.energy_shift' depends on axioms: [propext]
+'ConeCount.rise_basic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.rise_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.mass_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.path_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.width_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.height_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.edge_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.mass_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.box_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.mem_primitive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.primitive_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.reciprocal_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.mult_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.mult_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.quotient_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.primitive_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.band_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.pool_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.pool_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.geometric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.scale_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.row_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.Good.nodup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.Good.set_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.tail_cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.cheap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.light' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.padded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.size_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.level' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.level_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.level_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.level_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.potential_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.potential_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.price_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.total_price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.harmonic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.quartic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.telescoping' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.row_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.field_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.partition_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.segment_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.coding_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.coding_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.count_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.optimized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.path_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.ClosedIdeal.dominated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.two_points' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.ClosedIdeal.triples' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.closed_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.original_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.bounded_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.log_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.size_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.negligible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.log_correction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.small_term' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.weak_exponent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.divergence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.diff_anti' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.diff_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.jumps_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.partial_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.jump_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.choose_prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.head_prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.tail_prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.full_prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.finite_geom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.sc_prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.sc_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.super_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ConeCount.refuted' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Diagram 67 42 4 [Quot.sound, Classical.choice, propext]
+CHECK Support 28 22 2 [Quot.sound, Classical.choice, propext]
+CHECK Break 16 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Chain 11 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Energy 39 31 2 [Quot.sound, Classical.choice, propext]
+CHECK Boxes 24 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Bands 18 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Padding 16 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Lower 12 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Charging 20 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Weights 8 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Upper 10 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Closure 15 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Limits 20 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Super 22 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Product 7 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Snellman 11 9 0 [Quot.sound, Classical.choice, propext]

@@ -1,0 +1,146 @@
+def Zhao.V : ℝ → ℝ :=
+fun x => Real.cos x ^ 2
+def Zhao.mean : (ℝ → ℝ) → ℝ :=
+fun f => 2 / Real.pi * ∫ (x : ℝ) in 0..Real.pi / 2, f (Zhao.V x)
+def Zhao.moment : ℕ → ℝ :=
+fun m => Zhao.mean fun v => v ^ m
+structure Zhao.Source (A : ℕ → ℝ) : Prop
+number of parameters: 1
+fields:
+  Zhao.Source.zero : A 0 = 1
+  Zhao.Source.one : A 1 = 1
+  Zhao.Source.step : ∀ (n : ℕ), (↑n + 2) * A (n + 2) = 2 * (↑n + 2) * A (n + 1) + 3 * ↑n * A n
+constructor:
+  Zhao.Source.mk {A : ℕ → ℝ} (zero : A 0 = 1) (one : A 1 = 1)
+    (step : ∀ (n : ℕ), (↑n + 2) * A (n + 2) = 2 * (↑n + 2) * A (n + 1) + 3 * ↑n * A n) : Zhao.Source A
+def Zhao.X : ℝ → ℝ :=
+fun v => 4 * v - 1
+def Zhao.delta : (ℕ → ℝ) → ℕ → ℕ → ℝ :=
+fun A x => Nat.brecOn (motive := fun x => ℕ → ℝ) x (Zhao.delta._f A)
+def Zhao.weight : ℕ → ℕ → ℝ → ℝ :=
+fun n k v => v * Zhao.X v ^ n * (Zhao.X v - 1) ^ k
+def Zhao.W : ℕ → ℕ → ℝ :=
+fun n k => 2 * Zhao.mean (Zhao.weight n k)
+def Zhao.canonical : ℕ → ℝ :=
+fun x =>
+  match x with
+  | 0 => 1
+  | n.succ => Zhao.W n 0
+def Zhao.test : ℝ → ℝ → ℝ → ℝ :=
+fun a b v => (a + b * v) ^ 2
+def Zhao.normalized : ℕ → ℕ → ℝ → ℝ :=
+fun n k v => v * (Zhao.X v / 3) ^ n * ((Zhao.X v - 1) / 2) ^ k
+def Zhao.degree : ℕ → ℕ → ℕ :=
+fun n k => 4 * (n + k) + 1
+def Zhao.ready : ℕ → ℕ → Prop :=
+fun n k => 96 * (Zhao.degree n k + 2) ^ 3 < 2 ^ n
+def Zhao.WeakFrom : (ℕ → ℝ) → ℕ → Prop :=
+fun f N => ∀ n ≥ N, 0 < f n ∧ f (n + 1) ^ 2 ≤ f n * f (n + 2)
+def Zhao.StrictFrom : (ℕ → ℝ) → ℕ → Prop :=
+fun f N => ∀ n ≥ N, 0 < f n ∧ f (n + 1) ^ 2 < f n * f (n + 2)
+def Zhao.tab : ℕ → ℕ :=
+fun i =>
+  (have x :=
+          have x :=
+            have x := [36064309311811, 106495542464222, 314626865716275, 929947027802118, 2749838618630271];
+            476941691177 :: 1405155255055 :: 4142457992363 :: 12219350698880 :: x;
+          have x := 2173243128 :: 6377181825 :: 18730782252 :: 55062586341 :: 161995031226 :: x;
+          29643870 :: 86574831 :: 253188111 :: 741365049 :: x;
+        have x :=
+          have x := 143365 :: 414584 :: 1201917 :: 3492117 :: 10165779 :: x;
+          2123 :: 6046 :: 17303 :: 49721 :: x;
+        have x := 13 :: 35 :: 96 :: 267 :: 750 :: x;
+        1 :: 1 :: 2 :: 5 :: x)[i]?.getD
+    0
+def Zhao.four : ℕ → ℤ :=
+fun i =>
+  ↑(Zhao.tab (i + 4)) - 4 * ↑(Zhao.tab (i + 3)) + 6 * ↑(Zhao.tab (i + 2)) - 4 * ↑(Zhao.tab (i + 1)) + ↑(Zhao.tab i)
+Zhao.moment_next (m : ℕ) : Zhao.moment (m + 1) = Zhao.ratio ↑m * Zhao.moment m
+Zhao.moment_bound (m : ℕ) : 1 ≤ (2 * ↑m + 1) * Zhao.moment m
+Zhao.primitive_deriv (n : ℕ) (x : ℝ) : HasDerivAt (Zhao.primitive n) (1 / 2 * Zhao.combo n (Zhao.V x)) x
+Zhao.canonical_source : Zhao.Source Zhao.canonical
+Zhao.source_unique {A : ℕ → ℝ} (h : Zhao.Source A) (n : ℕ) : A n = Zhao.canonical n
+Zhao.representation {A : ℕ → ℝ} (h : Zhao.Source A) (n k : ℕ) : Zhao.delta A k (n + 1) = Zhao.W n k
+Zhao.coercive (a b : ℝ) (m : ℕ) : a ^ 2 + b ^ 2 ≤ 24 * (↑m + 2) ^ 3 * Zhao.mean fun v => v ^ m * Zhao.test a b v
+Zhao.dominates (n k : ℕ) {v : ℝ} (hl : 0 ≤ v) (hv : v ≤ 1) :
+  v ^ Zhao.degree n k ≤ Zhao.normalized n k v + 2 * (1 / 2) ^ n
+Zhao.integrated (n k : ℕ) (a b : ℝ) :
+  (Zhao.mean fun v => v ^ Zhao.degree n k * Zhao.test a b v) ≤
+    (Zhao.mean fun v => Zhao.normalized n k v * Zhao.test a b v) + 4 * (1 / 2) ^ n * (a ^ 2 + b ^ 2)
+Zhao.quadratic_pos {n k : ℕ} {a b : ℝ} (h : Zhao.ready n k) (ha : 0 < a ^ 2 + b ^ 2) :
+  0 < Zhao.mean fun v => Zhao.weight n k v * Zhao.test a b v
+Zhao.hankel_pos {n k : ℕ} (h : Zhao.ready n k) : Zhao.W (n + 1) k ^ 2 < Zhao.W n k * Zhao.W (n + 2) k
+Zhao.uniform {n k : ℕ} {A : ℕ → ℝ} (h : Zhao.Source A) (hr : Zhao.ready n k) :
+  0 < Zhao.delta A k (n + 1) ∧ Zhao.delta A k (n + 1 + 1) ^ 2 < Zhao.delta A k (n + 1) * Zhao.delta A k (n + 1 + 2)
+Zhao.threshold {n k j : ℕ} (hk : k ≤ 4 * 2 ^ j) (hn : 28 + 3 * j ≤ n) : Zhao.ready n k
+Zhao.all_orders {A : ℕ → ℝ} (h : Zhao.Source A) {k j : ℕ} (hk : k ≤ 4 * 2 ^ j) :
+  Zhao.StrictFrom (Zhao.delta A k) (29 + 3 * j)
+Zhao.eventual {A : ℕ → ℝ} (h : Zhao.Source A) (k : ℕ) : ∃ N ≥ 1, Zhao.StrictFrom (Zhao.delta A k) N
+Zhao.checked_steps (t : Fin 34) : (↑t + 2) * Zhao.tab (↑t + 2) = 2 * (↑t + 2) * Zhao.tab (↑t + 1) + 3 * ↑t * Zhao.tab ↑t
+Zhao.checked_signs (t : Fin 29) : 3 ≤ ↑t → 0 < Zhao.four ↑t ∧ Zhao.four (↑t + 1) ^ 2 < Zhao.four ↑t * Zhao.four (↑t + 2)
+Zhao.table_ok {A : ℕ → ℝ} (h : Zhao.Source A) {i : ℕ} (hi : i ≤ 35) : A i = ↑(Zhao.tab i)
+Zhao.initial {A : ℕ → ℝ} (h : Zhao.Source A) {i : ℕ} (hi : 3 ≤ i) (hu : i < 29) :
+  0 < Zhao.delta A 4 i ∧ Zhao.delta A 4 (i + 1) ^ 2 < Zhao.delta A 4 i * Zhao.delta A 4 (i + 2)
+Zhao.obstruction {A : ℕ → ℝ} (h : Zhao.Source A) : Zhao.delta A 4 2 * Zhao.delta A 4 4 < Zhao.delta A 4 3 ^ 2
+Zhao.sharp {A : ℕ → ℝ} (h : Zhao.Source A) : Zhao.StrictFrom (Zhao.delta A 4) 3
+Zhao.classification {A : ℕ → ℝ} (h : Zhao.Source A) (N : ℕ) : Zhao.WeakFrom (Zhao.delta A 4) N ↔ 3 ≤ N
+Zhao.conjecture_one {A : ℕ → ℝ} (h : Zhao.Source A) : ∃ N, 0 < N ∧ Zhao.WeakFrom (Zhao.delta A 4) N
+'Zhao.rangeV' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.mean_congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.mean_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.mean_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.mean_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.mean_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.mean_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.moment_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.moment_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.moment_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.moment_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.primitive_deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.W_recur' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.W_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.W_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.canonical_source' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.source_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.weight_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.representation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.ratio_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.var_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.var_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.test_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.test_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.test_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.coercive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.upper_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.positive_side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.small_side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.dominates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.integrated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.quadratic_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.W_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.square_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.hankel_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.StrictFrom.weak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.ready_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.all_orders' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.eventual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.checked_steps' depends on axioms: [propext, Classical.choice]
+'Zhao.checked_signs' depends on axioms: [propext, Classical.choice]
+'Zhao.table_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.table_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zhao.conjecture_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Average 28 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Source 44 26 2 [Quot.sound, Classical.choice, propext]
+CHECK Variance 11 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Domination 21 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Hankel 9 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Threshold 15 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Initial 25 23 0 [Quot.sound, Classical.choice, propext]
+CHECK Zhao 5 5 0 [Quot.sound, Classical.choice, propext]

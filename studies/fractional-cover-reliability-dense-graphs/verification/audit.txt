@@ -1,0 +1,184 @@
+def FRel.Cover : {V : Type} → SimpleGraph V → FRel.Label V → Prop :=
+fun {V} G c => ∀ (x y : V), G.Adj x y → 2 ≤ ↑(c x) + ↑(c y)
+def FRel.Domain : ℝ → ℝ → Prop :=
+fun p q => 0 ≤ p ∧ 0 ≤ q ∧ p + q ≤ 1
+def FRel.Interior : ℝ → ℝ → Prop :=
+fun p q => 0 < p ∧ 0 < q ∧ p + q < 1
+def FRel.mult : {V : Type} → [Fintype V] → FRel.Label V → Fin 3 → ℕ :=
+fun {V} [Fintype V] c i => {x | c x = i}.card
+def FRel.weight : {V : Type} → [Fintype V] → ℝ → ℝ → FRel.Label V → ℝ :=
+fun {V} [Fintype V] p q c => p ^ FRel.mult c 2 * q ^ FRel.mult c 1 * (1 - p - q) ^ FRel.mult c 0
+def FRel.valid : {V : Type} → [Fintype V] → SimpleGraph V → Finset (FRel.Label V) :=
+fun {V} [Fintype V] G => Finset.filter (FRel.Cover G) Finset.univ
+def FRel.prob : {V : Type} → [Fintype V] → SimpleGraph V → ℝ → ℝ → ℝ :=
+fun {V} [Fintype V] G p q => ∑ c ∈ FRel.valid G, FRel.weight p q c
+def FRel.Class : {V : Type} → [Fintype V] → SimpleGraph V → ℕ → Prop :=
+fun {V} [Fintype V] G m => G.Connected ∧ G.edgeFinset.card = m
+def FRel.Best : {V : Type} → [Fintype V] → SimpleGraph V → ℕ → Prop :=
+fun {V} [Fintype V] G m =>
+  FRel.Class G m ∧
+    ∀ (H : SimpleGraph V), FRel.Class H m → ∀ (p q : ℝ), FRel.Domain p q → FRel.prob H p q ≤ FRel.prob G p q
+def FRel.First : {n : ℕ} → SimpleGraph (Fin n) → Prop :=
+fun {n} G => ∀ (i j k l : Fin n), i < j → k < l → i < k ∨ i = k ∧ j < l → G.Adj k l → G.Adj i j
+def FRel.Conjecture : Prop :=
+∀ (n m : ℕ),
+  0 < n →
+    0 < m →
+      n - 1 ≤ m →
+        m ≤ n.choose 2 →
+          ∃ G, FRel.First G ∧ FRel.Best G m ∧ ∀ (H : SimpleGraph (Fin n)), FRel.Best H m → Nonempty (G ≃g H)
+def FRel.Triple : {V : Type} → SimpleGraph V → Prop :=
+fun {V} G => ∃ x y z, Gᶜ.Adj x y ∧ Gᶜ.Adj x z ∧ Gᶜ.Adj y z
+def FRel.Free : {V : Type} → SimpleGraph V → Finset V → Prop :=
+fun {V} G s => ∀ x ∈ s, ∀ y ∈ s, ¬G.Adj x y
+def FRel.Small : ℕ → ℝ → Prop :=
+fun n e => 0 < e ∧ e ≤ 1 / 4 ∧ 3 ^ n * e < (1 / 4) ^ n
+def FRel.eps : ℕ → ℝ :=
+fun n => (1 / 4) ^ n / (4 * 3 ^ n)
+def FRel.Center : {V : Type} → SimpleGraph V → V → Prop :=
+fun {V} G x => ∀ (u v : V), Gᶜ.Adj u v → x = u ∨ x = v
+def FRel.Test : {V : Type} → [Fintype V] → SimpleGraph V → ℕ → ℝ → ℝ → Prop :=
+fun {V} [Fintype V] G m p q => ∀ (H : SimpleGraph V), FRel.Class H m → FRel.prob H p q ≤ FRel.prob G p q
+def FRel.size : ℕ → ℕ → ℕ :=
+fun n t => n.choose 2 - t
+def FRel.Five.initial : SimpleGraph FRel.Five.vertex :=
+FRel.keep (FRel.Five.holes 2 3 4)
+def FRel.Five.rival : SimpleGraph FRel.Five.vertex :=
+FRel.keep (FRel.spokes 1 {2, 3, 4})
+FRel.refute : ¬FRel.Conjecture
+FRel.impossible {V : Type} [Fintype V] {t : ℕ} (l : 3 ≤ t) (u : t + 2 ≤ Fintype.card V) :
+  ∃ p q x y,
+    FRel.Interior p q ∧
+      FRel.Interior x y ∧
+        ∀ (H : SimpleGraph V),
+          FRel.Class H (FRel.size (Fintype.card V) t) →
+            ¬(FRel.Test H (FRel.size (Fintype.card V) t) p q ∧ FRel.Test H (FRel.size (Fintype.card V) t) x y)
+FRel.admissible {t n : ℕ} (l : 3 ≤ t) (u : t + 2 ≤ n) :
+  0 < FRel.size n t ∧ n - 1 ≤ FRel.size n t ∧ FRel.size n t ≤ n.choose 2
+FRel.noBest {V : Type} [Fintype V] {t : ℕ} (l : 3 ≤ t) (u : t + 2 ≤ Fintype.card V) (G : SimpleGraph V) :
+  ¬FRel.Best G (FRel.size (Fintype.card V) t)
+FRel.lexLoses {n t : ℕ} {G : SimpleGraph (Fin n)} (l : 3 ≤ t) (u : t + 2 ≤ n) (f : FRel.First G)
+  (h : FRel.Class G (FRel.size n t)) {e : ℝ} (p : FRel.Small n e) :
+  ∃ H, FRel.Class H (FRel.size n t) ∧ FRel.prob G e (1 / 2) < FRel.prob H e (1 / 2)
+FRel.bestFirst {V : Type} [Fintype V] {G : SimpleGraph V} {m t : ℕ} {e : ℝ} (l : 3 ≤ t) (u : t + 2 ≤ Fintype.card V)
+  (s : m = FRel.size (Fintype.card V) t) (p : FRel.Small (Fintype.card V) e) (g : FRel.Class G m) :
+  FRel.Test G m e (1 / 2) ↔ ∃ x, FRel.Center G x
+FRel.bestSecond {V : Type} [Fintype V] {G : SimpleGraph V} {e : ℝ} (n : 5 ≤ Fintype.card V)
+  (p : FRel.Small (Fintype.card V) e) (g : FRel.Class G (FRel.size (Fintype.card V) 3)) :
+  FRel.Test G (FRel.size (Fintype.card V) 3) ((1 - e) / 2) e ↔ FRel.Triple G
+FRel.alternatives {V : Type} [Fintype V] {G : SimpleGraph V} (n : 5 ≤ Fintype.card V)
+  (g : FRel.Class G (FRel.size (Fintype.card V) 3)) :
+  (FRel.Test G (FRel.size (Fintype.card V) 3) (FRel.eps (Fintype.card V)) (1 / 2) ↔ ∃ v, FRel.Center G v) ∧
+    (FRel.Test G (FRel.size (Fintype.card V) 3) ((1 - FRel.eps (Fintype.card V)) / 2) (FRel.eps (Fintype.card V)) ↔
+      FRel.Triple G)
+FRel.Five.counter :
+  FRel.First FRel.Five.initial ∧
+    FRel.Class FRel.Five.initial 7 ∧
+      FRel.Class FRel.Five.rival 7 ∧
+        FRel.Interior (FRel.eps 5) (1 / 2) ∧
+          FRel.Interior ((1 - FRel.eps 5) / 2) (FRel.eps 5) ∧
+            FRel.prob FRel.Five.initial (FRel.eps 5) (1 / 2) < FRel.prob FRel.Five.rival (FRel.eps 5) (1 / 2) ∧
+              FRel.prob FRel.Five.rival ((1 - FRel.eps 5) / 2) (FRel.eps 5) <
+                FRel.prob FRel.Five.initial ((1 - FRel.eps 5) / 2) (FRel.eps 5)
+FRel.sameShape {V : Type} [Fintype V] {G H : SimpleGraph V} {x y : V} (u : FRel.Center G x) (v : FRel.Center H y)
+  (d : G.edgeFinset.card = H.edgeFinset.card) : Nonempty (G ≃g H)
+FRel.triangleIso {V : Type} [Fintype V] {G H : SimpleGraph V} (u : FRel.Triple G) (v : FRel.Triple H)
+  (k : Gᶜ.edgeFinset.card = 3) (l : Hᶜ.edgeFinset.card = 3) : Nonempty (G ≃g H)
+'FRel.Interior.valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.counts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.weightPos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.oneLabel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.validCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.complement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.freePair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.symInj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.inPairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.inSingles' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.smallCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.inSmall' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.countNoTriple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.countTriple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.smallEps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.Small.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.Small.second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.Small.loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.Small.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.validSplit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.unionBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.labels' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.formInj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.formCover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.binaryEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.binaryCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.binaryContribution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.binaryLower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.binaryUpper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.fewer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.plain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.zeroCover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.notPositive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.heavyCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.firstSplit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.upperTerm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.lowerTerm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.lowerExtra' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.loses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.clash' depends on axioms: [propext, Quot.sound]
+'FRel.centerIff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.winsAtFirst' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.winsAtSecond' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.disjointTests' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.missing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.addProper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.addSpare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.spokeCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.spokeProper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.spokeSpare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.spokeCenter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.offSpokes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.missingEdges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.inClass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.centers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.twoPoints' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.noBest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.admissible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.refute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.send' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.centredAdj' depends on axioms: [propext, Quot.sound]
+'FRel.sameShape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.sameProb' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.bestFirst' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.lastThree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.lexLoses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.Five.holesClass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.Five.countsInitial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.Five.countsRival' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.Five.initialEdge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.Five.ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.Five.three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.Five.middle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.Five.reversed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.Five.counter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.setTriple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.triangleIso' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.exactlyThree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.bestSecond' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FRel.alternatives' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Model 21 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Independent 36 30 0 [Quot.sound, Classical.choice, propext]
+CHECK Parameters 13 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Binary 23 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Degree 26 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Structure 11 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Omit 31 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Dense 14 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Uniform 10 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Initial 12 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Triangles 12 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Five 18 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Answer 2 2 0 [Quot.sound, Classical.choice, propext]

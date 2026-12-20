@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Basis compiled  0ed7264f93de252299711bccf256fe0f28fd82b6137d2e1f97035a94ec2bfd06
+Sphere compiled  5b94c49155da402dc27f587d56d7ab03184fbca27eac2b32ec4295413095e622
+Ternary compiled  9ff3a72a9ce2c85692fe0ce6623f60a3d0f612c14b9defc7e9b1db975f1d65c0
+Tag compiled  e75fbd1705f07440708590a877361bbb95c1e3a0e177b4849819167f52f943a8
+Net compiled  4e7cfa23ac6f5f24d6543f3ab3d1ba492a6e949ddbdb6f4e2d2a0d07010e1c27
+Analysis compiled  85845260f34c099d77c3bbc2079cb15d09158d14b6fd56e8504299e0ec4cb7c2
+Rise compiled  197a6147950546f6426fe690c8449f9f03c7de57ec040e12eb0afa98c1b22033
+Smooth compiled  6f15c95826ecc9fbd82856f8845a1c2c4b0c41818935e48e11e70c60f2110537
+Error compiled  df3af174163967c5e703e21a2e5cf18ca9704f8ea1ace4f9501b9f6a62cf06f3
+Journal compiled  ef9edd6a96429e1777a561b1dcc6b197062d3d41151d775687cabcf23c94a86b
+Audit compiled  c6b13be21cc30ff69bb465645b39c6c2f89a198b1597d2072ed06a9580725cda
+44 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Journal
+replaying Error
+replaying Smooth
+replaying Rise
+replaying Analysis
+replaying Net
+replaying Tag
+replaying Ternary
+replaying Sphere
+replaying Basis
+PASS: replay exit code 0.

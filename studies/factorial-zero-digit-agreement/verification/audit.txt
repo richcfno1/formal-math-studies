@@ -1,0 +1,124 @@
+def Trail.Z : ℕ → ℕ → ℕ :=
+fun b n => multiplicity b n.factorial
+def Trail.loss : ℕ → ℕ → ℕ :=
+fun b p => (p - 1) * b.factorization p
+def Trail.L : ℕ → ℕ :=
+fun b => b.primeFactors.sup (loss b)
+def Trail.σ : ℕ → ℕ → ℕ :=
+fun p n => (p.digits n).sum
+def Trail.trunc : ℕ → ℕ → ℕ :=
+fun b k => (b ^ k - 1) / L b
+def Trail.α : ℕ → ℕ → ℕ :=
+fun b k => trunc b k - Z b (b ^ k)
+def Trail.len : ℕ → ℕ → ℕ :=
+fun b n => (b.digits n).length
+def Trail.η : ℕ → ℕ → ℕ :=
+fun b k => len b (α b k)
+def Trail.digit : ℕ → ℕ → ℕ → ℕ :=
+fun b n i => n / b ^ i % b
+def Trail.unequal : ℕ → ℕ → Finset ℕ :=
+fun b k => {i ∈ Finset.range k | digit b (trunc b k) i ≠ digit b (Z b (b ^ k)) i}
+def Trail.Largest : ℕ → ℕ → Prop :=
+fun b p => p ∈ b.primeFactors ∧ ∀ q ∈ b.primeFactors, q ≤ p
+def Trail.total : ℕ → ℕ → ℕ → ℕ :=
+fun p x x_1 => Nat.brecOn (motive := fun x => ℕ → ℕ) x (total._f p) x_1
+def Trail.conjecture26 : Prop :=
+∀ (b k : ℕ), 1 < b → Squarefree b → 0 < k → η b k ≤ len b k
+def Trail.θ : ℕ → ℝ :=
+fun b => 1 / ↑(L b)
+def Trail.first : ℕ → ℕ → ℕ :=
+fun b k => ⌈θ b * ↑b ^ k⌉₊ - 1
+def Trail.fractional : ℕ → ℕ → ℕ :=
+fun b j => first b j % b
+def Trail.disagreements : ℕ → ℕ → Finset ℕ :=
+fun b k => {i ∈ Finset.range k | fractional b (k - i) ≠ digit b (Z b (b ^ k)) i}
+Trail.divisor {b n t : ℕ} (hb : 1 < b) : t ≤ Z b n ↔ b ^ t ∣ n.factorial
+Trail.criterion {b n t : ℕ} (hb : 1 < b) : t ≤ Z b n ↔ ∀ p ∈ b.primeFactors, loss b p * t + σ p n ≤ n
+Trail.powerBound {b p k : ℕ} (h : p ∈ b.primeFactors) (hk : 0 < k) : σ p (b ^ k) < b * k
+Trail.prefix_iff {b : ℕ} (hb : 1 < b) (k j : ℕ) :
+  Z b (b ^ k) / b ^ j = trunc b (k - j) ↔
+    ∀ p ∈ b.primeFactors, loss b p * (trunc b (k - j) * b ^ j) + σ p (b ^ k) ≤ b ^ k
+Trail.agreement {b i k : ℕ} (hb : 1 < b) (hk : 0 < k) (hi : len b k + 1 ≤ i) :
+  digit b (Z b (b ^ k)) i = digit b (trunc b k) i
+Trail.conjecture23 {b k : ℕ} (hb : 1 < b) (hk : 0 < k) : (unequal b k).card ≤ len b k + 1
+Trail.square_exact {b p : ℕ} (hb : 1 < b) (hs : Squarefree b) (hp : Largest b p) (n : ℕ) :
+  Z b n = n.factorial.factorization p
+Trail.gap {b p : ℕ} (hb : 1 < b) (hs : Squarefree b) (hp : Largest b p) (k : ℕ) : α b k = (σ p (b ^ k) - 1) / (p - 1)
+Trail.gap_test {b p : ℕ} (hb : 1 < b) (hs : Squarefree b) (hp : Largest b p) (k : ℕ) :
+  η b k ≤ len b k ↔ σ p (b ^ k) ≤ b ^ len b k * (p - 1)
+Trail.total_eq {p : ℕ} (hp : 1 < p) (a n : ℕ) (h : n < p ^ 2 ^ a) : σ p n = total p a n
+Trail.actual : σ 11 (2310 ^ 2309) = 25700
+Trail.counter : α 2310 2309 = 2569
+Trail.refutation : ¬conjecture26
+Trail.limit {b : ℕ} (hb : 1 < b) : Filter.Tendsto (fun n => ↑(Z b n) / ↑n) Filter.atTop (nhds (θ b))
+Trail.first_eq {b : ℕ} (hb : 1 < b) (k : ℕ) : first b k = trunc b k
+Trail.position {b : ℕ} (hb : 1 < b) (k i : ℕ) : fractional b (k - i) = digit b (trunc b k) i
+Trail.full_length {b k : ℕ} (hb : 1 < b) (hk : 0 < k) : len b (Z b (b ^ k)) = k ∧ len b (first b k) = k
+Trail.journal23 {b k : ℕ} (hb : 1 < b) (hk : 0 < k) :
+  Filter.Tendsto (fun n => ↑(Z b n) / ↑n) Filter.atTop (nhds (θ b)) ∧
+    len b (Z b (b ^ k)) = k ∧ len b (first b k) = k ∧ (disagreements b k).card ≤ len b k + 1
+Trail.general_eta {b k : ℕ} (hb : 1 < b) (hk : 0 < k) : η b k ≤ len b k + 1
+Trail.match_test {b p k : ℕ} (hb : 1 < b) (hs : Squarefree b) (hp : Largest b p) (hk : 0 < k) :
+  η b k = len b k + 1 ↔ b ^ len b k * (p - 1) < σ p (b ^ k)
+Trail.sharp : (disagreements 2310 2309).card = len 2310 2309 + 1 ∧ η 2310 2309 = len 2310 2309 + 1
+'Trail.divisor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.maximal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.loss_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.Llt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.listBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.σ_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.σ_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.legendre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.trunc_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.trunc_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.powerBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.remove' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.prefix_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.prefix_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.cutoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.agreement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.conjecture23' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.largest_den' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.anti' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.square_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.gap_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.concatenate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.total_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.largest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.actual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.counter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.example26' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.refutation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.digits_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.asymptotic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.logRatio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.first_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.position' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.count_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.full_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.journal23' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.general_eta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.match_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.two_bad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trail.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Basis 28 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Bounds 19 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Prefix 9 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Square 13 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Chunks 15 9 2 [Quot.sound, Classical.choice, propext]
+CHECK Witness 18 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Limit 9 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 18 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Sharp 10 10 0 [Quot.sound, Classical.choice, propext]

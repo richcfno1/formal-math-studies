@@ -1,0 +1,204 @@
+def Guards.Covers : {V : Type} → {n : ℕ} → SimpleGraph V → ℕ → Guards.Post V n → Prop :=
+fun {V} {n} G k p => ∀ (v : V), ∃ i, G.dist (p i) v ≤ k
+def Guards.Shift : {V : Type} → {n : ℕ} → SimpleGraph V → ℕ → Guards.Post V n → Guards.Post V n → Prop :=
+fun {V} {n} G k p q => ∀ (i : Fin n), G.dist (p i) (q i) ≤ k
+def Guards.Adjacent : {V : Type} → {n : ℕ} → SimpleGraph V → ℕ → Guards.Post V n → Guards.Post V n → Prop :=
+fun {V} {n} G k p q => ∃ f, ∀ (i : Fin n), G.dist (p i) (q (f i)) ≤ k
+def Guards.Responses : {V : Type} → SimpleGraph V → ℕ → {n : ℕ} → Guards.Post V n → List V → Prop :=
+fun {V} G k {n} p x => List.brecOn (motive := fun x => Guards.Post V n → Prop) x (Guards.Responses._f G k) p
+def Guards.Served : {V : Type} → SimpleGraph V → ℕ → {n : ℕ} → Guards.Post V n → List V → Prop :=
+fun {V} G k {n} p x => List.brecOn (motive := fun x => Guards.Post V n → Prop) x (Guards.Served._f G k) p
+def Guards.Static : {V : Type} → SimpleGraph V → ℕ → ℕ → Prop :=
+fun {V} G k n => ∃ p, Guards.Covers G k p
+def Guards.Schedule : {V : Type} → SimpleGraph V → ℕ → ℕ → Prop :=
+fun {V} G k n => ∃ p, ∀ (l : List V), Guards.Served G k p l
+def Guards.Live : {V : Type} → {n : ℕ} → SimpleGraph V → ℕ → (Guards.Post V n → Prop) → Prop :=
+fun {V} {n} G k S => ∀ (p : Guards.Post V n), S p → ∀ (v : V), ∃ q, S q ∧ Guards.Shift G k p q ∧ ∃ i, q i = v
+def Guards.Strategy : {V : Type} → SimpleGraph V → ℕ → ℕ → Prop :=
+fun {V} G k n => ∃ S, (∃ p, S p) ∧ Guards.Live G k S
+def Guards.Family : {V : Type} → SimpleGraph V → ℕ → ℕ → Prop :=
+fun {V} G k n =>
+  ∃ S,
+    (∃ p, S p) ∧
+      ∀ (p : Guards.Post V n), S p → Guards.Covers G k p ∧ ∀ (v : V), ∃ q, S q ∧ Guards.Adjacent G k p q ∧ ∃ i, q i = v
+def Guards.Kept : {V : Type} → SimpleGraph V → ℕ → {n : ℕ} → Guards.Post V n → List V → Prop :=
+fun {V} G k {n} p x => List.brecOn (motive := fun x => Guards.Post V n → Prop) x (Guards.Kept._f G k) p
+def Guards.Guarded : {V : Type} → SimpleGraph V → ℕ → ℕ → Prop :=
+fun {V} G k n => ∃ p, ∀ (l : List V), Guards.Kept G k p l
+def Guards.Pairs : {V : Type} → SimpleGraph V → ℕ → ℕ → Prop :=
+fun {V} G k n =>
+  ∀ (x y : V), ∃ p q, Guards.Covers G k p ∧ Guards.Covers G k q ∧ Guards.Shift G k p q ∧ (∃ i, p i = x) ∧ ∃ i, q i = y
+def Guards.gamma : {V : Type} → [Fintype V] → SimpleGraph V → ℕ → ℕ :=
+fun {V} [Fintype V] G k => Nat.find ⋯
+def Guards.offline : {V : Type} → [Fintype V] → SimpleGraph V → ℕ → ℕ :=
+fun {V} [Fintype V] G k => Nat.find ⋯
+def Guards.online : {V : Type} → [Fintype V] → SimpleGraph V → ℕ → ℕ :=
+fun {V} [Fintype V] G k => Nat.find ⋯
+def Guards.BallCover : {V : Type} → SimpleGraph V → ℕ → Finset V → Prop :=
+fun {V} G k S => ∀ (v : V), ∃ u ∈ S, G.dist u v ≤ k
+def Guards.Separated : {V : Type} → {n : ℕ} → SimpleGraph V → ℕ → Guards.Post V n → Prop :=
+fun {V} {n} G k p => ∀ (i j : Fin n), i ≠ j → 2 * k < G.dist (p i) (p j)
+def Guards.Partition : {V : Type} → {n : ℕ} → SimpleGraph V → ℕ → Guards.Post V n → Prop :=
+fun {V} {n} G k p => Guards.Covers G k p ∧ Guards.Short G k p
+def Guards.Short : {V : Type} → {n : ℕ} → SimpleGraph V → ℕ → Guards.Post V n → Prop :=
+fun {V} {n} G k p => ∀ (i : Fin n) (x y : V), G.dist (p i) x ≤ k → G.dist (p i) y ≤ k → G.dist x y ≤ k
+def Guards.Claim : ({V : Type} → [Fintype V] → SimpleGraph V → ℕ → ℕ) → ℕ → Prop :=
+fun E k =>
+  ∀ {V : Type} [inst : Fintype V] (G : SimpleGraph V),
+    G.IsTree → Guards.gamma G k = E G k → E G k = Guards.gamma G (k / 2)
+def Guards.Conjecture82 : Prop :=
+∀ (k : ℕ), 2 < k → Guards.Claim (@Guards.offline) k
+def Guards.GameConjecture : Prop :=
+∀ (k : ℕ), 2 < k → Guards.Claim (@Guards.online) k
+Guards.counterexample : ¬Guards.Conjecture82
+Guards.game_counterexample : ¬Guards.GameConjecture
+Guards.literal_failure (k : ℕ) (h : 2 ≤ k) : ¬Guards.Claim (@Guards.offline) k
+Guards.online_iff (k : ℕ) : Guards.Claim (@Guards.online) k ↔ k % 2 = 0
+Guards.guarded_iff {V : Type} {G : SimpleGraph V} {k : ℕ} [Fintype V] (h : G.IsTree) :
+  Guards.Guarded G k (Guards.gamma G k) ↔ Guards.gamma G k = Guards.online G k
+Guards.classification {V : Type} {G : SimpleGraph V} {k : ℕ} [Fintype V] (h : G.IsTree)
+  {p : Guards.Post V (Guards.gamma G k)} (s : Guards.Separated G k p) :
+  Guards.gamma G k = Guards.online G k ↔ Guards.Partition G k p
+Guards.partition_iff {V : Type} {G : SimpleGraph V} [Fintype V] (h : G.IsTree) (k : ℕ) :
+  Guards.gamma G k = Guards.online G k ↔ ∃ n p, Guards.Separated G k p ∧ Guards.Partition G k p
+Guards.doubled {V : Type} {G : SimpleGraph V} {k : ℕ} [Fintype V] (h : G.IsTree)
+  (e : Guards.gamma G k = Guards.online G k) : Guards.gamma G (k / 2) ≤ 2 * Guards.gamma G k
+Guards.half_upper {V : Type} {G : SimpleGraph V} [Fintype V] (h : G.Connected) (k : ℕ) :
+  Guards.online G k ≤ Guards.gamma G (k / 2)
+Guards.three {V : Type} {G : SimpleGraph V} {k : ℕ} (h : G.Connected) (d : ∀ (x y : V), G.dist x y ≤ 3 * k)
+  (p : Guards.Post V 3) (a : Guards.Covers G k p) (b : ∀ (i : Fin 3) (y : V), G.dist (p i) y ≤ 2 * k) :
+  Guards.Schedule G k 3
+Guards.Spider.ray (k : ℕ) (e : k % 2 = 1) :
+  Guards.gamma (Guards.Spider.tree 1 k) k = 1 ∧
+    Guards.online (Guards.Spider.tree 1 k) k = 1 ∧ Guards.gamma (Guards.Spider.tree 1 k) (k / 2) = 2
+Guards.Spider.tripod (k : ℕ) (h : 2 ≤ k) :
+  Guards.gamma (Guards.Spider.tree 3 (k + 1)) k = 3 ∧
+    Guards.offline (Guards.Spider.tree 3 (k + 1)) k = 3 ∧
+      Guards.online (Guards.Spider.tree 3 (k + 1)) k = 4 ∧ Guards.gamma (Guards.Spider.tree 3 (k + 1)) (k / 2) = 4
+Guards.Uneven.tree_net (m k : ℕ) : (Guards.Uneven.net m k).IsTree
+Guards.Uneven.unbounded {k : ℕ} (m : ℕ) (h : 2 ≤ k) :
+  Guards.gamma (Guards.Uneven.net m k) k = 3 ∧
+    Guards.offline (Guards.Uneven.net m k) k = 3 ∧ m + 3 ≤ Guards.gamma (Guards.Uneven.net m k) (k / 2)
+Guards.minimum_set {V : Type} [Fintype V] (G : SimpleGraph V) (k : ℕ) :
+  ∃ S, Guards.BallCover G k S ∧ S.card = Guards.gamma G k
+Guards.strategy_iff {V : Type} {G : SimpleGraph V} {k n : ℕ} : Guards.Strategy G k n ↔ Guards.Family G k n
+Guards.source_iff {V : Type} {G : SimpleGraph V} {k n : ℕ} :
+  Guards.Schedule G k n ↔ ∃ p, ∀ (l : List V), Guards.Responses G k p l
+'Guards.triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.closer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.opposite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.live_covers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.live_served' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.schedule_of_strategy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.pairs_of_strategy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.static_of_schedule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.static_of_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.all_strategy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.has_static' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.has_schedule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.has_strategy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.gamma_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.offline_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.online_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.gamma_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.offline_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.online_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.gamma_le_offline' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.offline_le_online' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.gamma_le_online' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.matching' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.pack_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.packing_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.aligned' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.center' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.greedy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.maximum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.far' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.propagate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.crosses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.in_slot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.patrol' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.pair_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.pair_strategy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.arbitrary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.partition_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.half_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.parity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.inject' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.doubled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.rises' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.reaches' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.isTree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.change_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.lipschitz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.diameter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.along' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.ends' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.outer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.half_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.prepare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.rotation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.ray_diam' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.ray' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.first_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Spider.tripod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.restriction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Uneven.reaches_hub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Uneven.joined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Uneven.tree_net' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Uneven.distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Uneven.spread' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Uneven.many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Uneven.apart' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Uneven.cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Uneven.second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Uneven.bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.Uneven.unbounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.live_kept' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.guarded_of_strategy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.pairs_of_guarded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.guarded_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.literal_failure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.online_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.game_counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.reorder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.responses_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.source_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.strategy_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.set_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Guards.minimum_set' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK FourPoint 18 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Guards 35 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Packing 12 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Rotation 15 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Transfer 11 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Equality 11 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Parity 13 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Spider 50 40 5 [Quot.sound, Classical.choice, propext]
+CHECK Arms 28 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Examples 13 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Clipped 29 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Unbounded 28 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Answer 20 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Definitions 16 8 0 [Quot.sound, Classical.choice, propext]

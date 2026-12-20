@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Lattice compiled  f21badfc0124a1e6f958c821d62263742fc3104a865672bda066762eb0733612
+Head compiled  55b895564552e5b51dcd2277ee1de1228d1cadc68d4c300e6c9200c4b24048a2
+Tail compiled  26e63750e3526bd3c6c493b48ce13611bdadf8b47d7b92ee785bb17967170915
+Trace compiled  82eebec43c1fff2125f31c2d49e8888eb6d4734fc564cb3db3e5769dad15e0a2
+Coverage compiled  04259e2303146dbe1b34e3aac682e3059b49e1ed7d61b5adc4a00ba9be125b16
+Blocks compiled  3be4898b0f1c2604451177255147c75f683a6b87f8dec36a9bd57f6d9e7c0eac
+Replay compiled  c12a6924bc2a084ce429ed02e9d565b71888ec28a1d96100a5f6465670b3fb04
+Param compiled  5885036439f3df8f6126d0981088c4b09cc28bb49f53dc25eb1bb22afb54735e
+Lucas compiled  20aabc92497609ca15634af6ebb0fbfd9ca370f6cb20923237fd32ad113b2fd7
+Fibonacci compiled  dc54e40f456d0342839a566614311f6618ec3ce953592d06a024134f938d96fb
+Arms compiled  e1839f80ab65490bcc3bd330a3a3d724bd79c26c1fb1461753195887239a8e1a
+Dekking compiled  4d7c2600efc1b28fa0adafea924de015e349f4222ed40c52ef99e67e9a4b0c2f
+Audit compiled  f486f9bb6edbfdcbbf63d26d23035a558d0a01b1ace9b9e147db07c8b9c7b55e
+119 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Dekking
+replaying Arms
+replaying Fibonacci
+replaying Lucas
+replaying Param
+replaying Replay
+replaying Blocks
+replaying Coverage
+replaying Trace
+replaying Tail
+replaying Head
+replaying Lattice
+PASS: replay exit code 0.

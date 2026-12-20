@@ -1,0 +1,186 @@
+structure Broom.Graph (V : Type) : Type
+number of parameters: 1
+fields:
+  Broom.Graph.N : V → Finset V
+  Broom.Graph.symm : ∀ {x y : V}, y ∈ self.N x → x ∈ self.N y
+  Broom.Graph.loop : ∀ (x : V), x ∉ self.N x
+constructor:
+  Broom.Graph.mk {V : Type} (N : V → Finset V) (symm : ∀ {x y : V}, y ∈ N x → x ∈ N y) (loop : ∀ (x : V), x ∉ N x) :
+    Broom.Graph V
+def Broom.Connected : {V : Type} → Broom.Graph V → Prop :=
+fun {V} G => ∀ (y : V), ∃ r, r y = 0 ∧ ∀ (x : V), x ≠ y → ∃ z ∈ G.N x, r z < r x
+def Broom.deg : {V : Type} → Broom.Graph V → V → ℝ :=
+fun {V} G x => ↑(G.N x).card
+def Broom.survive : {V : Type} → Broom.Graph V → V → ℕ → V → ℝ :=
+fun {V} G y x x_1 => Nat.brecOn (motive := fun x => V → ℝ) x (Broom.survive._f G y) x_1
+def Broom.trunc : {V : Type} → Broom.Graph V → V → V → ℕ → ℝ :=
+fun {V} G x y t => ∑ i ∈ Finset.range t, Broom.survive G y i x
+def Broom.H : {V : Type} → Broom.Graph V → V → V → ℝ :=
+fun {V} G x y => ⨆ t, Broom.trunc G x y t
+def Broom.paths : (V : Type) → [Fintype V] → ℕ → Finset (List V) :=
+fun V [Fintype V] x => Nat.brecOn x (Broom.paths._f V)
+def Broom.prob : {V : Type} → Broom.Graph V → V → List V → ℝ :=
+fun {V} G x x_1 => List.brecOn (motive := fun x => V → ℝ) x_1 (Broom.prob._f G) x
+def Broom.stopped : {V : Type} → V → V → List V → ℕ :=
+fun {V} y x x_1 => List.brecOn (motive := fun x => V → ℕ) x_1 (Broom.stopped._f y) x
+def Broom.mean : {V : Type} → [Fintype V] → Broom.Graph V → V → V → ℕ → ℝ :=
+fun {V} [Fintype V] G x y t => ∑ l ∈ Broom.paths V t, Broom.prob G x l * ↑(Broom.stopped y x l)
+def Broom.lap : {V : Type} → Broom.Graph V → (V → ℝ) → V → ℝ :=
+fun {V} G f x => ∑ z ∈ G.N x, (f x - f z)
+def Broom.graft : {V : Type} →
+  [Fintype V] → Broom.Graph V → V → (W : Type) → [Fintype W] → Bool → Broom.Graph (Broom.Join V W) :=
+fun {V} [Fintype V] G o W [Fintype W] b =>
+  { N := fun x => Finset.filter (Broom.link G o b x) Finset.univ, symm := ⋯, loop := ⋯ }
+def Broom.link : {V W : Type} → Broom.Graph V → V → Bool → Broom.Join V W → Broom.Join V W → Prop :=
+fun {V W} G o b x x_1 =>
+  match x, x_1 with
+  | Sum.inl x, Sum.inl y => y ∈ G.N x
+  | Sum.inl x, Sum.inr none => x = o
+  | Sum.inr none, Sum.inl x => x = o
+  | Sum.inl x, Sum.inr (some val) => b = false ∧ x = o
+  | Sum.inr (some val), Sum.inl x => b = false ∧ x = o
+  | Sum.inr none, Sum.inr (some val) => b = true
+  | Sum.inr (some val), Sum.inr none => b = true
+  | Sum.inr val, Sum.inr val_1 => False
+def Broom.K : {V : Type} →
+  [Fintype V] → Broom.Graph V → V → (W : Type) → [Fintype W] → Bool → Broom.Join V W → Broom.Join V W → ℝ :=
+fun {V} [Fintype V] G o W [Fintype W] b => Broom.H (Broom.graft G o W b)
+def Broom.diff : {V : Type} →
+  [Fintype V] → {W : Type} → [Fintype W] → Broom.Graph V → V → Broom.Join V W → Broom.Join V W → ℝ :=
+fun {V} [Fintype V] {W} [Fintype W] G o x y =>
+  Broom.J (Broom.graft G o W true) x y - Broom.J (Broom.graft G o W false) x y
+def Broom.J : {V : Type} → Broom.Graph V → V → V → ℝ :=
+fun {V} G x y => max (Broom.H G x y) (Broom.H G y x)
+def Broom.HT : {V : Type} → [Fintype V] → Broom.Graph V → ℝ :=
+fun {V} [Fintype V] G => (∑ x, ∑ y, Broom.J G x y) / 2
+def Broom.edge : ℕ → ℕ → ℕ → Prop :=
+fun d i j => i < j ∧ i + 1 = min d j ∨ j < i ∧ j + 1 = min d i
+def Broom.broom : (n : ℕ) → ℕ → Broom.Graph (Fin n) :=
+fun n d => { N := fun x => {y | Broom.edge d ↑x ↑y}, symm := ⋯, loop := ⋯ }
+def Broom.path : (d : ℕ) → Broom.Graph (Fin d) :=
+fun d => Broom.broom d d
+def Broom.unordered : {V : Type} → [Fintype V] → Broom.Graph V → (V → ℕ) → ℝ :=
+fun {V} [Fintype V] G label => ∑ x, ∑ y with label x < label y, max (Broom.H G x y) (Broom.H G y x)
+def Broom.index : ℕ → ℕ → ℝ :=
+fun n d => Broom.unordered (Broom.broom n d) Fin.val
+Broom.gain {V : Type} [Fintype V] {G : Broom.Graph V} (h : Broom.Connected G) (size : 2 ≤ Fintype.card V) (o : V)
+  (W : Type) [Fintype W] (w : 1 ≤ Fintype.card W) :
+  (Broom.amp V - 1) * Broom.amp W ≤ Broom.HT (Broom.graft G o W true) - Broom.HT (Broom.graft G o W false)
+Broom.increment {n d : ℕ} (a : 2 ≤ d) (g : d + 1 < n) :
+  (↑d - 1) * (↑n - ↑d - 1) ≤ Broom.HT (Broom.broom n (d + 1)) - Broom.HT (Broom.broom n d)
+Broom.conjecture (n : ℕ) (_hn : 4 ≤ n) (d e : ℕ) : 2 ≤ d → d < e → e ≤ n - 1 → Broom.index n d < Broom.index n e
+Broom.expectation {V : Type} [Fintype V] {G : Broom.Graph V} (c : Broom.Connected G) (size : 2 ≤ Fintype.card V)
+  (x y : V) : Filter.Tendsto (Broom.mean G x y) Filter.atTop (nhds (Broom.H G x y))
+Broom.literal (n : ℕ) (hn : 4 ≤ n) :
+  ∃ T,
+    (∀ (d : ℕ),
+        2 ≤ d →
+          d < n → ∀ (x y : Fin n), Filter.Tendsto (Broom.mean (Broom.broom n d) x y) Filter.atTop (nhds (T d x y))) ∧
+      ∀ (d e : ℕ),
+        2 ≤ d →
+          d < e →
+            e < n → ∑ x, ∑ y with ↑x < ↑y, max (T d x y) (T d y x) < ∑ x, ∑ y with ↑x < ↑y, max (T e x y) (T e y x)
+'Broom.deg_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.survive_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.trunc_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.trunc_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.trunc_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.converges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.first_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.mass_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.flux' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.at_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.maximum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.graft_connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.graft_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.graft_pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.graft_leaf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.current' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.leaf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.via_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.outside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.inward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.core_lap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.unchanged' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.outbound_D' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.payment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.outbound_L' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.towards_D' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.towards_L' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.from_L' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.leaves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.d_CC' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.d_CD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.d_CL' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.d_DL' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.d_LL' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.block_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.Relabel.tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.Relabel.hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.Relabel.index' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.literal_HT' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.path_connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.graft_broom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.broom_connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.increment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.increase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.monotone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.conjecture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.all_paths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.prob_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.weighted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.total_prob' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.finite_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.expectation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Broom.literal' depends on axioms: [propext, Classical.choice, Quot.sound]
+Broom.K_self {V : Type} [Fintype V] {W : Type} [Fintype W] (G : Broom.Graph V) (o : V) (b : Bool) (t : Broom.Join V W) :
+  Broom.K G o W b t t = 0
+'Broom.K_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+Broom.Relabel.connected {V U : Type} {G : Broom.Graph V} {F : Broom.Graph U} {e : V ≃ U} (r : Broom.Relabel G F e)
+  (c : Broom.Connected G) : Broom.Connected F
+'Broom.Relabel.connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+Broom.Relabel.degree {V U : Type} {G : Broom.Graph V} {F : Broom.Graph U} {e : V ≃ U} (r : Broom.Relabel G F e)
+  (x : V) : Broom.deg G x = Broom.deg F (e x)
+'Broom.Relabel.degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+Broom.Relabel.neighbor {V U : Type} {G : Broom.Graph V} {F : Broom.Graph U} {e : V ≃ U} (r : Broom.Relabel G F e)
+  (x : V) (a : U) (ha : a ∈ F.N (e x)) : ∃ y, ∃ (_ : y ∈ G.N x), e y = a
+'Broom.Relabel.neighbor' depends on axioms: [propext, Classical.choice, Quot.sound]
+Broom.broom_mem {n : ℕ} (x y : Fin n) (d : ℕ) : y ∈ (Broom.broom n d).N x ↔ Broom.edge d ↑x ↑y
+'Broom.broom_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+Broom.d_DD {V : Type} [Fintype V] (G : Broom.Graph V) (o : V) (W : Type) [Fintype W] :
+  Broom.diff G o Broom.D Broom.D = 0
+'Broom.d_DD' depends on axioms: [propext, Classical.choice, Quot.sound]
+Broom.flip {V : Type} [Fintype V] {W : Type} [Fintype W] (G : Broom.Graph V) (o : V) (x y : Broom.Join V W) :
+  Broom.diff G o x y = Broom.diff G o y x
+'Broom.flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+Broom.graft_mem {V : Type} [Fintype V] {W : Type} [Fintype W] {G : Broom.Graph V} {o : V} {b : Bool}
+  {x y : Broom.Join V W} : y ∈ (Broom.graft G o W b).N x ↔ Broom.link G o b x y
+'Broom.graft_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+Broom.max_gain {a b c d u : ℝ} (p : u ≤ c - a) (q : u ≤ d - b) : u ≤ max c d - max a b
+'Broom.max_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+Broom.number {n d : ℕ} (g : d < n) (x : Broom.Slots n d) : (Broom.numbering g) x = Broom.slot g x
+'Broom.number' depends on axioms: [propext, Classical.choice, Quot.sound]
+Broom.on_set {α : Type} [Fintype α] (T : Finset α) (f : α → ℝ) : ∑ z ∈ T, f z = ∑ z, if z ∈ T then f z else 0
+'Broom.on_set' depends on axioms: [propext, Classical.choice, Quot.sound]
+Broom.paths_sum {V : Type} [Fintype V] (t : ℕ) (f : List V → ℝ) :
+  ∑ l ∈ Broom.paths V (t + 1), f l = ∑ z, ∑ l ∈ Broom.paths V t, f (z :: l)
+'Broom.paths_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+Broom.raw {V : Type} [Fintype V] {W : Type} [Fintype W] (G : Broom.Graph V) (o : V) (x y : Broom.Join V W) :
+  Broom.diff G o x y =
+    max (Broom.K G o W true x y) (Broom.K G o W true y x) - max (Broom.K G o W false x y) (Broom.K G o W false y x)
+'Broom.raw' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK RandomWalk 50 26 2 [Quot.sound, Classical.choice, propext]
+CHECK Dirichlet 7 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Graft 52 40 10 [Quot.sound, Classical.choice, propext]
+CHECK Flow 16 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Bridge 12 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Gain 17 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Labels 10 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Monotonicity 86 76 3 [Quot.sound, Classical.choice, propext]
+CHECK Trajectory 46 29 4 [Quot.sound, Classical.choice, propext]

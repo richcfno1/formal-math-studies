@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Basis compiled  878998601a2f74136ce034752ec59b707cc7822489d7d522635341381d2897b3
+Interval compiled  e5a4445a57fba9d2cb1e6760edb8649580bad2c410fe0d44c63c1c4d7dde06ae
+Descent compiled  f04b348061a9eb4ec6a8f39b7d3ee8e8f565c61af6a9c86bc4b60ad22e44b38f
+Binary compiled  29f32d9b7ae69a10005540229c1a5b2b2f1179d70bc136cbb49675621d57af6d
+Order compiled  5a948070123ca8a5984910505eaa52cbcf1b7ea9ea7b6860f03faa5e0c674a3b
+Finite compiled  937795a60de7c8ea40e544c3e9031350ed588e0c1aba082c5196ff2b88e78ed9
+Band compiled  065553f7599768a2a4ef6c6a6e0926128187c0d996c871a4d86269897e62c971
+Cones compiled  7232c7e10d15ecb87eefb63aa1173e01337ac8fe3f64f5f58f9ecf2e034843fc
+Example compiled  698847074427137198347f76a0d9731ae089a830d1fab9c32de57155f246dbf5
+Correction compiled  8916272e4ae268a6f420fecc9674b6ce907c67690b28d1e50e20b88318e22a98
+Audit compiled  67cb9e3421004e82706526b387c5656c63f3592d9ac814f2ac4841bbf44736a7
+116 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Correction
+replaying Example
+replaying Cones
+replaying Band
+replaying Finite
+replaying Order
+replaying Binary
+replaying Descent
+replaying Interval
+replaying Basis
+PASS: replay exit code 0.

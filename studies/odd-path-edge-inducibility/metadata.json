@@ -1,0 +1,76 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "odd-path-edge-inducibility",
+  "title": "Induced paths of odd order and optimal cycle blow-ups",
+  "summary": "Alternating blow-ups of even cycles disprove the proposed edge-inducibility constant for each odd path order k ≥ 9. The construction attains the exact maximum within the specified cycle blow-ups at the indicated budgets.",
+  "kind": "conjecture",
+  "verdict": "disproved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "Y. Wang",
+      "X. Zhao",
+      "M. Lu"
+    ],
+    "venue": "Electronic Journal of Combinatorics 33(2) (2026), P2.17",
+    "reference": "Conjecture 10, p. 4, numbered 1.10 in the preprint",
+    "url": "https://doi.org/10.37236/14422",
+    "doi": "10.37236/14422"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-19",
+    "notes": "Searched for edge inducibility, odd paths, Wang, Zhao and Lu and reviewed the paper’s comparison with arXiv:2509.24064. That counterexample concerns the even-order conjecture. No resolution of the odd-order assertion was found in the indexed results."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "PathGraph",
+      "Cycle",
+      "Smoothing",
+      "ChoiceSet",
+      "Enumeration",
+      "Alternating",
+      "Optimal",
+      "Padding",
+      "Rigidity",
+      "Refutation"
+    ],
+    "entry_file": "lean/Refutation.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "OddPaths.counterexample",
+      "OddPaths.fails",
+      "OddPaths.alternating_best",
+      "OddPaths.alternating_only"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-19"
+  },
+  "tags": [
+    "extremal-graph-theory",
+    "inducibility",
+    "induced-paths"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

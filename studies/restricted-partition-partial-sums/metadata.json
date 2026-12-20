@@ -1,0 +1,81 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "restricted-partition-partial-sums",
+  "title": "Partial sums in restricted partition polynomials",
+  "summary": "The partial-sum test for indexed terms holds in all bases above two and fails in base two for tuples of length at least two. Collecting equal monomials imposes a separate exponent condition.",
+  "kind": "conjecture",
+  "verdict": "disproved-with-nuance",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "Karl Dilcher",
+      "Larry Ericksen"
+    ],
+    "venue": "Journal of Integer Sequences 22 (2019), Article 19.3.2",
+    "reference": "Polynomial Analogues of Restricted b-ary Partition Functions, pp. 19–20, conjecture before Example 24, equations (66) and (70)",
+    "url": "https://cs.uwaterloo.ca/journals/JIS/VOL22/Dilcher/dilcher44.pdf#page=20"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-19",
+    "notes": "Checked the archived source analysis and searched for the authors, restricted b-ary partitions and partial sums. The carry criterion is classical (Dickson, Lemma 22 in the source). No earlier full classification was located. The catalog had no matching study. The search cannot establish priority."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Digits",
+      "Columns",
+      "Orders",
+      "Carry",
+      "AllTests",
+      "ShortTests",
+      "Boundary",
+      "Schedule",
+      "Trap",
+      "Spacing",
+      "Optimal",
+      "Fiber",
+      "Pairs",
+      "Support",
+      "Binary",
+      "Journal"
+    ],
+    "entry_file": "lean/Journal.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "PartialSums.dilcherEricksen",
+      "PartialSums.indexed_iff",
+      "PartialSums.singleEntry",
+      "PartialSums.parameterClassification",
+      "PartialSums.schedule_iff"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-19"
+  },
+  "tags": [
+    "partitions",
+    "polynomials",
+    "digit-sums"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

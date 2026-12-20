@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Basis compiled  092d34f61024303402523c35d78ef52ba7b7865e234a7b100ee382fe69200c67
+Split compiled  a135981dfc6ea405f09564d22e0a05ac10b853091c3f548c0449a1ce16075c47
+Score compiled  8e8e02cdb49f36cb58201b8a04a52f48d66e2690fc29c3ec430798b022f36ccb
+Family compiled  1040f98ab0fa57196bbd41ee89c0d87f3056115708481e84460bf40b1d248f8f
+Counting compiled  4060cd9266007d97b83d4d32cd603ec7b9250d169ae1ba481ee185044e681c03
+BaseRow compiled  a218eea2c6de41f27b5b33aac00519111f6da3fbd76aa5023b29373936866928
+Diagonal compiled  7bff31759acaa9130030f187adca21ee43fad19791bc0d5f81a3ef58c86bca33
+Series compiled  48986219d12d5d805c17cc70fb0af15a0a3f4fd9b1a185dbc2b04b66681574b6
+Edge compiled  c00c0bafec0a478625e98a7d4327d9d3a4beb055b532f4ee080319f84c0b15d6
+Journal compiled  7d341f0e0a4e01fd5020f5f408d47a17d83e4cd692c5d105657a25f9fbe9cebe
+Audit compiled  2542c008fd99bab544ee80044e1308653542be4e28216fdf44eacdf29cd8f250
+64 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Journal
+replaying Edge
+replaying Series
+replaying Diagonal
+replaying BaseRow
+replaying Counting
+replaying Family
+replaying Score
+replaying Split
+replaying Basis
+PASS: replay exit code 0.

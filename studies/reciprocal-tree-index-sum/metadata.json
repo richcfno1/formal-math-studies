@@ -1,0 +1,77 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "reciprocal-tree-index-sum",
+  "title": "Sharp counterexamples for the sum of a tree index and its reciprocal index",
+  "summary": "One positive symmetric weight gives the required opposite path and star extrema at every order, yet both proposed bounds for their sum fail. For this weight the supremum of the excess over the star is 99/10.",
+  "kind": "conjecture",
+  "verdict": "disproved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "Wei Gao"
+    ],
+    "venue": "MATCH Communications in Mathematical and in Computer Chemistry 93 (2025), 535–547",
+    "reference": "The Sum of a Topological Index and Its Reciprocal Index, Conjecture 4.1 on p. 546",
+    "url": "https://match.pmf.kg.ac.rs/electronic_versions/Match93/n2/match93n2_535-547.pdf#page=12",
+    "doi": "10.46793/match.93-2.535G"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked the general conjecture and the definition of the reciprocal index. Searches located particular-function results, including those under a matching constraint, but no earlier resolution for general symmetric functions in the consulted sources."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Definition",
+      "Point",
+      "Root",
+      "Path",
+      "Slack",
+      "Reciprocal",
+      "Cap",
+      "Bounds",
+      "Double",
+      "Gap",
+      "Answer"
+    ],
+    "entry_file": "lean/Answer.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Gao.refute",
+      "Gao.refuteGlobal",
+      "Gao.family",
+      "Gao.premises",
+      "Gao.universal",
+      "Gao.sharp"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "trees",
+    "topological-indices",
+    "extremal-graph-theory"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

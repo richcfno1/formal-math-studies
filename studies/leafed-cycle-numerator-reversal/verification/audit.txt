@@ -1,0 +1,201 @@
+def Leaf.row : ℕ → (ℕ → ℤ) → ℕ → ℤ :=
+fun n x i => if i = 0 then 3 * x 0 - x (n - 1) - x 1 else 2 * x i - x (i - 1) - x (i + 1)
+def Leaf.Points : ℕ → Type :=
+fun n => { x // (∀ (i : ℕ), n ≤ i → x i = x 0) ∧ ∀ i < n, 0 ≤ Leaf.row n x i }
+def Leaf.entries : {n : ℕ} → Leaf.Points n → Fin n → ℕ :=
+fun {n} p i => (Leaf.row n ↑p ↑i).toNat
+def Leaf.mass : {n : ℕ} → (Fin n → ℕ) → ℕ :=
+fun {n} c => ∑ j, c j
+def Leaf.moment : {n : ℕ} → (Fin n → ℕ) → ℕ :=
+fun {n} c => ∑ j, ↑j * c j
+def Leaf.Vectors : ℕ → Type :=
+fun n => { c // n ∣ Leaf.moment c }
+def Leaf.series : (n : ℕ) → ℂ → Leaf.Points n → ℂ :=
+fun n q p => q ^ (↑p 0).toNat
+def Leaf.bin : ℕ → ℂ → ℂ → ℕ → ℂ :=
+fun n z q a => ∏ i ∈ Finset.range n, (1 - q * (z ^ a) ^ i)
+def Leaf.T : ℕ → Polynomial ℤ :=
+fun k => ∏ i ∈ Finset.range k, (1 - Polynomial.X ^ 2 ^ (k - (i + 1))) ^ 2 ^ i
+def Leaf.B : ℕ → Polynomial ℤ :=
+fun k => 1 + Polynomial.X ^ 2 ^ k
+def Leaf.Q : ℕ → ℕ → Polynomial ℤ :=
+fun x x_1 => Nat.brecOn (motive := fun x => ℕ → Polynomial ℤ) x Leaf.Q._f x_1
+def Leaf.S : ℕ → ℕ → Polynomial ℤ :=
+fun k t => ∑ a ∈ Finset.range (2 ^ k), Leaf.Q k a ^ 2 ^ t
+def Leaf.D : ℕ → Polynomial ℤ :=
+fun k => (1 - Polynomial.X ^ 2 ^ k) * Leaf.T k
+def Leaf.numerator : ℕ → Polynomial ℤ :=
+fun k => Classical.choose ⋯
+def Leaf.span : ℕ → ℕ :=
+fun x => Nat.brecOn x Leaf.span._f
+def Leaf.defect : Polynomial ℤ → Polynomial ℤ :=
+fun p => p - Polynomial.reflect (p.natDegree + 1) p
+def Leaf.poly : ℕ → Polynomial ℂ :=
+fun k => Polynomial.map (algebraMap ℤ ℂ) (Leaf.numerator k)
+def Leaf.Represents : ℕ → Polynomial ℂ → Prop :=
+fun k f => ∀ (q : ℂ), ‖q‖ < 1 → HasSum (Leaf.series (2 ^ k) q) (Polynomial.eval q f / (Polynomial.aeval q) (Leaf.D k))
+def Leaf.diff : Polynomial ℂ → Polynomial ℂ :=
+fun f => f - Polynomial.reflect (f.natDegree + 1) f
+def Leaf.printed : ℕ → Polynomial ℂ :=
+fun n => ∑ i ∈ Finset.range (n - 2 + 1), Polynomial.C (↑((n - 2).choose i) * (-1) ^ i) * Polynomial.X ^ (n * i)
+def Leaf.Claim : ℕ → Prop :=
+fun k => ∃ f, Leaf.Represents k f ∧ Leaf.diff f = Leaf.printed (2 ^ k)
+def Leaf.Conjecture71 : Prop :=
+∀ (k : ℕ), 2 ≤ k → Leaf.Claim k
+def Leaf.V : ℕ → Polynomial ℤ :=
+fun x => Nat.brecOn x Leaf.V._f
+def Leaf.full : ℕ → Polynomial ℤ :=
+fun k => Leaf.numerator k * Leaf.V k
+Leaf.recover {n : ℕ} (h : 0 < n) (p : Leaf.Points n) (i : ℕ) (b : i ≤ n) :
+  ↑p i = Leaf.model (Leaf.entries p) (↑p 0) (Leaf.increment p) i
+Leaf.closure {n : ℕ} (h : 0 < n) (p : Leaf.Points n) : ↑n * Leaf.increment p + ↑(Leaf.moment (Leaf.entries p)) = 0
+Leaf.weight {n : ℕ} (h : 0 < n) (p : Leaf.Points n) : ↑p 0 = ↑(Leaf.mass (Leaf.entries p))
+Leaf.injective {n : ℕ} (h : 0 < n) : Function.Injective (Leaf.encode h)
+Leaf.surjective {n : ℕ} (h : 0 < n) : Function.Surjective (Leaf.encode h)
+Leaf.geometric {n : ℕ} (f : Fin n → ℂ) (g : ∀ (i : Fin n), ‖f i‖ < 1) :
+  HasSum (fun c => ∏ i, f i ^ c i) (∏ i, (1 - f i)⁻¹) ∧ Summable fun c => ‖∏ i, f i ^ c i‖
+Leaf.filter_sum {n : ℕ} {z : ℂ} (e : IsPrimitiveRoot z n) (m : ℕ) :
+  ∑ a ∈ Finset.range n, (z ^ m) ^ a = if n ∣ m then ↑n else 0
+Leaf.term_sum {n : ℕ} {z q : ℂ} (h : 0 < n) (e : IsPrimitiveRoot z n) (b : ‖q‖ < 1) (a : ℕ) :
+  HasSum (Leaf.term n z q a) (Leaf.bin n z q a)⁻¹
+Leaf.vectors_sum {n : ℕ} {z q : ℂ} (h : 0 < n) (e : IsPrimitiveRoot z n) (b : ‖q‖ < 1) :
+  HasSum (fun c => q ^ Leaf.mass ↑c) ((∑ a ∈ Finset.range n, (Leaf.bin n z q a)⁻¹) / ↑n)
+Leaf.molien {n : ℕ} {z q : ℂ} (h : 0 < n) (e : IsPrimitiveRoot z n) (b : ‖q‖ < 1) :
+  HasSum (Leaf.series n q) ((∑ a ∈ Finset.range n, (Leaf.bin n z q a)⁻¹) / ↑n)
+Leaf.even_bin {k : ℕ} {z : ℂ} (e : IsPrimitiveRoot z (2 ^ (k + 1))) (q : ℂ) (j : ℕ) :
+  Leaf.bin (2 ^ (k + 1)) z q (2 * j) = Leaf.bin (2 ^ k) (z ^ 2) q j ^ 2
+Leaf.odd_bin {k : ℕ} {z : ℂ} (e : IsPrimitiveRoot z (2 ^ k)) (q : ℂ) (j : ℕ) :
+  Leaf.bin (2 ^ k) z q (2 * j + 1) = 1 - q ^ 2 ^ k
+Leaf.D_step (k : ℕ) : Leaf.D (k + 1) = Leaf.B k * Leaf.D k ^ 2
+Leaf.clearFactor {k : ℕ} {z : ℂ} (e : IsPrimitiveRoot z (2 ^ k)) (q : ℂ) (a : ℕ) :
+  (Polynomial.aeval q) (Leaf.Q k a) * Leaf.bin (2 ^ k) z q a = (Polynomial.aeval q) (Leaf.D k)
+Leaf.precision (k t : ℕ) : 2 ^ (k + t) ∣ Leaf.S k t - 2 ^ k * Leaf.T k ^ 2 ^ t
+Leaf.integral_average (k : ℕ) : 2 ^ k ∣ Leaf.S k 0
+Leaf.average_eval (k : ℕ) (q : ℂ) :
+  ∑ a ∈ Finset.range (2 ^ k), (Polynomial.aeval q) (Leaf.Q k a) = ↑(2 ^ k) * (Polynomial.aeval q) (Leaf.numerator k)
+Leaf.evaluates (k : ℕ) (q : ℂ) (b : ‖q‖ < 1) :
+  ∃ L, HasSum (Leaf.series (2 ^ k) q) L ∧ (Polynomial.aeval q) (Leaf.D k) * L = (Polynomial.aeval q) (Leaf.numerator k)
+Leaf.Q_sign (k a : ℕ) : Leaf.Sound (Leaf.span k) (Leaf.Q k a)
+Leaf.corrected (k : ℕ) :
+  Leaf.numerator (k + 1) - Polynomial.reflect (Leaf.span (k + 1)) (Leaf.numerator (k + 1)) = Leaf.T (k + 1)
+Leaf.span_bound (k : ℕ) : (Leaf.numerator k).natDegree ≤ Leaf.span k
+Leaf.top (k : ℕ) : (Leaf.numerator (k + 1)).coeff (Leaf.span (k + 1)) = 0
+Leaf.next (k : ℕ) : (Leaf.numerator (k + 1)).coeff (Leaf.span (k + 1) - 1) = 1
+Leaf.exact_degree (k : ℕ) : (Leaf.numerator (k + 1)).natDegree + 1 = Leaf.span (k + 1)
+Leaf.defect_coeff (p : Polynomial ℤ) (i : ℕ) (h : i ≤ p.natDegree + 1) :
+  (Leaf.defect p).coeff i = p.coeff i - p.coeff (p.natDegree + 1 - i)
+Leaf.corrected_defect (k : ℕ) : Leaf.defect (Leaf.numerator (k + 1)) = Leaf.T (k + 1)
+Leaf.pole_iff {q : ℂ} (k : ℕ) : (Polynomial.aeval q) (Leaf.D k) = 0 ↔ q ^ 2 ^ k = 1
+Leaf.no_cancel (k : ℕ) (q : ℂ) (e : (Polynomial.aeval q) (Leaf.D k) = 0) : (Polynomial.aeval q) (Leaf.numerator k) ≠ 0
+Leaf.represents (k : ℕ) : Leaf.Represents k (Leaf.poly k)
+Leaf.unique {k : ℕ} {f : Polynomial ℂ} (h : Leaf.Represents k f) : f = Leaf.poly k
+Leaf.degree_complex (k : ℕ) : (Leaf.poly (k + 1)).natDegree + 1 = (k + 1) * 2 ^ k
+Leaf.true_relation (k : ℕ) : Leaf.diff (Leaf.poly (k + 1)) = Polynomial.map (algebraMap ℤ ℂ) (Leaf.T (k + 1))
+Leaf.printed_linear (n : ℕ) (h : 2 ≤ n) : (Leaf.printed n).coeff 1 = 0
+Leaf.actual_linear (k : ℕ) : (Leaf.T (k + 1)).coeff 1 = -2 ^ k
+Leaf.refuted (k : ℕ) (h : 1 ≤ k) : ¬Leaf.Claim k
+Leaf.conjecture : ¬Leaf.Conjecture71
+Leaf.V_relation (k : ℕ) : Leaf.T k * Leaf.V k = (1 - Polynomial.X ^ 2 ^ k) ^ (2 ^ k - 1)
+Leaf.full_defect (k : ℕ) : Leaf.defect (Leaf.full (k + 1)) = (1 - Polynomial.X ^ 2 ^ (k + 1)) ^ (2 ^ (k + 1) - 1)
+Leaf.full_evaluation (k : ℕ) (q : ℂ) (b : ‖q‖ < 1) :
+  HasSum (Leaf.series (2 ^ k) q) ((Polynomial.aeval q) (Leaf.full k) / (1 - q ^ 2 ^ k) ^ 2 ^ k)
+'Leaf.entries_row' depends on axioms: [propext]
+'Leaf.zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.end_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.origin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.closure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.surjective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.geometric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.filter_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.term_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.term_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.vectors_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.molien' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.nz_bin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.even_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.half_turn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.sum_double' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.even_bin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.odd_bin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.T_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.T_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.D_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.Q_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.Q_odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.clearFactor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.S_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.congr_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.precision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.integral_average' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.numerator_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.average_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.evaluates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.span_closed' depends on axioms: [propext]
+'Leaf.span_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.turn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.minus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.plus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.squared' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.T_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.Q_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.Q_even_mirror' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.reflAdd_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.average' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.span_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.mirror_average' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.corrected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.T_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.Q_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.scaled_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.num_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.product_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.square_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.B_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.T_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.Q_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.first_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.num_initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.exact_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.defect_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.corrected_defect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.T_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.pole_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.surviving' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.no_cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.disk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.represents' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.degree_complex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.true_relation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.printed_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.actual_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.refuted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.conjecture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.Reciprocal.mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.Reciprocal.pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.V_reciprocal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.V_relation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.full_defect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Leaf.full_evaluation' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Cone 28 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Inversion 29 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Filter 8 6 0 [Quot.sound, Classical.choice, propext]
+CHECK ConeSum 6 5 0 [Quot.sound, Classical.choice, propext]
+CHECK Dyadic 6 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Clearing 36 26 2 [Quot.sound, Classical.choice, propext]
+CHECK Integral 8 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Mirror 28 20 2 [Quot.sound, Classical.choice, propext]
+CHECK Difference 14 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Degree 16 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Poles 7 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Leafed 22 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Unreduced 24 16 2 [Quot.sound, Classical.choice, propext]

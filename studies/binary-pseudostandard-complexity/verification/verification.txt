@@ -1,0 +1,28 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Closures compiled  893f9baf137d17d648be6fd1a8bf137adea84c196b521fb92960a456eae304ae
+Slots compiled  ae07fe18b9f24526e2f33826b3d5630345bd25c061d5b9ae3690757c6f15a934
+Overlap compiled  9ec2e5cbed206ea75277447d407e07335047550790e77c24c89cc213f2023d91
+Tail compiled  1cfed18f1cf8ac3890a05e8f618a47d8990b970963ad02a55636300358cb8d4f
+Mass compiled  5167e42830a72006b486da3d58c3399da97684761fd2cb68a5f2c1edc596dbed
+Credit compiled  f1a2045021a6193d594be56b9a1bba0488f3c875e6235e42ad6aa405e3084bf4
+Budget compiled  7e64d3370af14996670d9ccdd2433a770ad067fae95ea44d6fdcdcd98756b85b
+Windows compiled  bddabf05507e729c8d992ad4efb29ae0546ccb9da3e03e57f217d76c26edfc82
+Complexity compiled  3ae596a10ba1beb41946927630d5b5335ee5c7352ac92e9d3e71036b96f7f37e
+Directive compiled  d555fe11b56b71cc36cc4365067ef728de272b795eeda11dcc4c138e14bc9555
+Journal compiled  ad96ea0b50cb1bb1ada0bd4a3872b63335560dbc0b7acba44108489a79c779ba
+Audit compiled  bc64c0eda3d1b80953cd29918f656326fee18d5b3e5a95207d446a7a52d280c3
+73 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Journal
+replaying Directive
+replaying Complexity
+replaying Windows
+replaying Budget
+replaying Credit
+replaying Mass
+replaying Tail
+replaying Overlap
+replaying Slots
+replaying Closures
+PASS: replay exit code 0.

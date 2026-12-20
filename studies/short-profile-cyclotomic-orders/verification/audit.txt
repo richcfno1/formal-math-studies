@@ -1,0 +1,215 @@
+@[reducible] def Profile.Parts : Type :=
+List (ℕ × Bool)
+def Profile.top : Profile.Parts → ℕ :=
+fun x =>
+  match x with
+  | [] => 0
+  | (i, snd) :: tail => i
+def Profile.Valid : Profile.Parts → Prop :=
+fun x => List.brecOn x Profile.Valid._f
+def Profile.mass : Profile.Parts → ℕ :=
+fun x => List.brecOn x Profile.mass._f
+def Profile.parts : ℕ → Finset Profile.Parts :=
+fun x => Nat.brecOn x Profile.parts._f
+def Profile.P : ℕ → Profile.Poly :=
+fun n => Profile.series (Profile.parts n)
+def Profile.H : ℕ → Profile.Poly :=
+fun n => 1 + Polynomial.X ^ n + Polynomial.X ^ (2 * n)
+def Profile.E : Profile.Poly :=
+1 + Polynomial.X + Polynomial.X ^ 2
+def Profile.Q : Profile.Poly :=
+1 + Polynomial.X ^ 3 + Polynomial.X ^ 6
+def Profile.ExactOrder : Profile.Poly → Profile.Poly → ℕ → Prop :=
+fun R p j => R ^ j ∣ p ∧ ¬R ^ (j + 1) ∣ p
+def Profile.F : ℕ → ℤ :=
+fun k => ∑ j ∈ Finset.range (k + 1), (3 * ↑j + 1) * Profile.B j
+def Profile.G : ℕ → ℤ :=
+fun k => ∑ j ∈ Finset.range (k + 1), (3 * ↑j + 2) * Profile.F j
+def Profile.D : ℕ → ℤ :=
+fun x =>
+  match x with
+  | 0 => 0
+  | k.succ => 3 * Profile.B k * ↑((k + 2).choose 2)
+def Profile.chain : ℕ → Prop :=
+fun k =>
+  Profile.Q ∣ Profile.P (3 * k) - Profile.P (3 * k + 3) ∧ Profile.Q ∣ Profile.P (3 * k + 3) - Profile.P (3 * k + 6)
+def Profile.ConjectureOne : Prop :=
+(∀ (n : ℕ), Profile.ExactOrder Profile.E (Profile.P n) (n % 3)) ∧
+  (∀ (k : ℕ),
+      1 ≤ k →
+        Profile.E ^ 2 ∣ Profile.P (3 * k) - (-2) ^ (k - 1) * (3 * (1 - Polynomial.X ^ 3) * ↑((k + 1).choose 2) - 2)) ∧
+    ∀ (k : ℕ), Profile.E ^ 2 ∣ Profile.P (3 * k + 1) - Profile.E * ∑ j ∈ Finset.range (k + 1), (3 * ↑j + 1) * (-2) ^ j
+def Profile.ConjectureTwo : Prop :=
+(∀ (n : ℕ), Profile.Q ∣ Profile.P n ∧ ¬Profile.Q ^ 2 ∣ Profile.P n ↔ n % 9 = 7) ∧ ∀ (k : ℕ), Profile.chain k
+def Profile.readAt : Profile.Poly → ℕ → Profile.Bit :=
+fun p j => Polynomial.sum p fun i c => if (i + j) % 18 = 0 then ↑c else 0
+def Profile.test : Profile.Poly → ℕ → Profile.Bit :=
+fun p j => Profile.readAt p j + Profile.readAt p (j + 3) + Profile.readAt p (j + 9) + Profile.readAt p (j + 12)
+def Profile.index : ℕ → ℕ :=
+fun n => if n < 18 then n else 18 + (n - 18) % 252
+def Profile.row : ℕ → ℕ → Profile.Bit :=
+fun n j => if Profile.masks[Profile.index n]! >>> (j % 18) % 2 = 1 then 1 else 0
+Profile.mem_parts {l : Profile.Parts} {n : ℕ} : l ∈ Profile.parts n ↔ Profile.Valid l ∧ Profile.top l ≤ n
+Profile.step (n : ℕ) :
+  Profile.P (n + 3) = Profile.P (n + 2) + (Profile.H (n + 3) - 1) * (Profile.P (n + 2) - Profile.P n)
+Profile.read_step (n j : ℕ) :
+  Profile.readAt (Profile.P (n + 3)) j =
+    Profile.readAt (Profile.P (n + 2)) j +
+      (Profile.readAt (Profile.P (n + 2)) (j + (n + 3)) - Profile.readAt (Profile.P n) (j + (n + 3)) +
+        (Profile.readAt (Profile.P (n + 2)) (j + 2 * (n + 3)) - Profile.readAt (Profile.P n) (j + 2 * (n + 3))))
+Profile.step_table (n : Fin 270) (j : Fin 18) : Profile.checkStep ↑n ↑j
+Profile.signals (n : Fin 270) : Profile.signal (↑n) Profile.witnesses[↑n]!
+Profile.shifts (n : Fin 270) :
+  ↑n % 9 = 0 → Profile.bitTest (↑n) Profile.changes[↑n]! ≠ Profile.bitTest (↑n + 9) Profile.changes[↑n]!
+Profile.read_rows (n j : ℕ) : Profile.readAt (Profile.P n) j = Profile.row n j
+Profile.test_zero {p : Profile.Poly} (h : Profile.Q ∣ p) (j : ℕ) : Profile.test p j = 0
+Profile.test2_zero {p : Profile.Poly} (h : Profile.Q ^ 2 ∣ p) (j : ℕ) :
+  Profile.readAt p j + Profile.readAt p (j + 6) = 0
+Profile.exclude (n : ℕ) (h : n % 9 ≠ 7) : ¬Profile.Q ∣ Profile.P n
+Profile.simple (n : ℕ) (h : n % 9 = 7) : ¬Profile.Q ^ 2 ∣ Profile.P n
+Profile.changes_nine (n : ℕ) (h : n % 9 = 0) : ¬Profile.Q ∣ Profile.P n - Profile.P (n + 9)
+Profile.block (k : ℕ) : Profile.U (9 * k + 3) = Profile.U (9 * k) ∧ Profile.U (9 * k + 6) = Profile.U (9 * k)
+Profile.cycle (k : ℕ) : Profile.U (9 * k + 7) = 0
+Profile.nine_exact (n : ℕ) : Profile.Q ∣ Profile.P n ∧ ¬Profile.Q ^ 2 ∣ Profile.P n ↔ n % 9 = 7
+Profile.corrected (k : ℕ) : Profile.chain k ↔ k % 3 = 0
+Profile.cube_H1 (k : ℕ) : Profile.f (Profile.H (3 * k + 1)) = (3 * ↑k + 1) * Profile.e
+Profile.cube_H2 (k : ℕ) : Profile.f (Profile.H (3 * k + 2)) = -(3 * ↑k + 2) * Profile.q * Profile.e
+Profile.F_ne (k : ℕ) : Profile.F k ≠ 0
+Profile.G_ne (k : ℕ) : Profile.G k ≠ 0
+Profile.first_order (k : ℕ) :
+  Profile.A (3 * k) = ↑(Profile.B k) + ↑(Profile.D k) * (1 - Profile.q ^ 3) ∧
+    Profile.A (3 * k + 1) = ↑(Profile.F k) * Profile.e ∧ Profile.A (3 * k + 2) = 0
+Profile.zero_class (k : ℕ) :
+  Profile.E ^ 2 ∣ Profile.P (3 * k) - (↑(Profile.B k) + ↑(Profile.D k) * (1 - Polynomial.X ^ 3))
+Profile.lifted_value (k : ℕ) : Profile.E ^ 3 ∣ Profile.P (3 * k + 2) - -↑(Profile.G k) * Polynomial.X * Profile.E ^ 2
+Profile.printed_zero (k : ℕ) (hk : 1 ≤ k) :
+  Profile.E ^ 2 ∣ Profile.P (3 * k) - (-2) ^ (k - 1) * (3 * (1 - Polynomial.X ^ 3) * ↑((k + 1).choose 2) - 2)
+Profile.printed_one (k : ℕ) :
+  Profile.E ^ 2 ∣ Profile.P (3 * k + 1) - Profile.E * ∑ j ∈ Finset.range (k + 1), (3 * ↑j + 1) * (-2) ^ j
+Profile.conjecture_one : Profile.ConjectureOne
+Profile.conjecture_two : ¬Profile.ConjectureTwo
+Profile.first_failure : Profile.chain 0 ∧ ¬Profile.chain 1
+Profile.corrected_two :
+  (∀ (n : ℕ), Profile.Q ∣ Profile.P n ∧ ¬Profile.Q ^ 2 ∣ Profile.P n ↔ n % 9 = 7) ∧
+    ∀ (k : ℕ), Profile.chain k ↔ k % 3 = 0
+Profile.parity_period (n j : ℕ) (h : 18 ≤ n) : Profile.readAt (Profile.P (n + 252)) j = Profile.readAt (Profile.P n) j
+Profile.both_orders (n : ℕ) :
+  Profile.ExactOrder Profile.E (Profile.P n) (n % 3) ∧
+    Profile.ExactOrder Profile.Q (Profile.P n) (if n % 9 = 7 then 1 else 0)
+'Profile.mem_parts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.parts_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.split_parts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.attach_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.update' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.read_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.read_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.read_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.read_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.read_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.read_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.read_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.twice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.test_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.test2_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.read_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.step_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.index_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.index_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.index_mod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.row_reduce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.row_direct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.row_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.signals' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.shifts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.bit_reduce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.bit_direct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.signal_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.change_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.small_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.read_h' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.read_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.read_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.read_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.test_read' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.exclude' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.simple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.changes_nine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.Q_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.Q_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.u3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.u9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.H_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.U_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.cycle_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.cycle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.nine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.nine_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.corrected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.second_clause_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.E_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.E_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.e_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.e2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.d_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.d2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.de' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.q_cube' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.cube_H' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.cube_H0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.cube_H1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.cube_H2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.A_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.B_next' depends on axioms: [propext]
+'Profile.F_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.G_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.D_next' depends on axioms: [propext, Quot.sound]
+'Profile.B_sign' depends on axioms: [propext, Quot.sound]
+'Profile.posF_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.posG_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.posF_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.posF_increasing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.posG_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.B_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.F_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.G_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.first_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.zero_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.field_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.field_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.product_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.lifted_H2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.lifted_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.E_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.E_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.extract' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.class0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.exact0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.exact1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.exact2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.three_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.printed_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.printed_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.conjecture_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.conjecture_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.first_failure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.Q_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.corrected_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.parity_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Profile.both_orders' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Partitions 70 46 4 [Quot.sound, Classical.choice, propext]
+CHECK Cube 21 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Parity 19 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Alternating 32 24 2 [Quot.sound, Classical.choice, propext]
+CHECK Table 7 2 0 [Quot.sound, Classical.choice, propext]
+CHECK Second 15 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Witness 31 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Orders 19 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Exclude 19 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Nine 28 23 0 [Quot.sound, Classical.choice, propext]
+CHECK Keith 15 13 0 [Quot.sound, Classical.choice, propext]

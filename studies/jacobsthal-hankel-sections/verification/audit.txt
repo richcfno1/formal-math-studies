@@ -1,0 +1,187 @@
+def Jacob.divisor : Bi :=
+1 - PowerSeries.X ^ 3 - PowerSeries.C (PowerSeries.C 3 * PowerSeries.X) * PowerSeries.X -
+  PowerSeries.C (PowerSeries.X ^ 3)
+def Jacob.series : (ℕ → ℕ → ℚ) → Bi :=
+fun u => PowerSeries.mk fun i => PowerSeries.mk (u i)
+@[irreducible] def Jacob.M : ℕ → ℕ → ℚ :=
+fun i j => M._unary ⟨i, j⟩
+def Jacob.Hankel : (ℕ → ℚ) → (n : ℕ) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ :=
+fun f n => Matrix.of fun i j => f (↑i + ↑j)
+def Jacob.H : (ℕ → ℕ → ℚ) → ℕ → ℚ :=
+fun u n => (Hankel (fun j => u (j + 3) j) n).det
+def Jacob.printed : PowerSeries ℚ :=
+1 - PowerSeries.C 9 * PowerSeries.X - PowerSeries.C 9 * PowerSeries.X ^ 2 - PowerSeries.C 5 * PowerSeries.X ^ 3 +
+              PowerSeries.C 54 * PowerSeries.X ^ 4 -
+            PowerSeries.C 11 * PowerSeries.X ^ 5 -
+          PowerSeries.C 5 * PowerSeries.X ^ 6 -
+        PowerSeries.C 9 * PowerSeries.X ^ 7 -
+      PowerSeries.C 3 * PowerSeries.X ^ 8 +
+    PowerSeries.X ^ 9 +
+  PowerSeries.X ^ 11
+def Jacob.denominator : PowerSeries ℚ :=
+(1 + PowerSeries.X ^ 3) ^ 4
+def Jacob.claimed : PowerSeries ℚ :=
+printed * denominator.invOfUnit 1
+def Jacob.conjecture : Prop :=
+∀ (n : ℕ), H M n = (PowerSeries.coeff n) claimed
+def Jacob.numerator : PowerSeries ℚ :=
+1 - PowerSeries.C 9 * PowerSeries.X - PowerSeries.C 9 * PowerSeries.X ^ 2 - PowerSeries.C 5 * PowerSeries.X ^ 3 +
+              PowerSeries.C 54 * PowerSeries.X ^ 4 -
+            PowerSeries.C 11 * PowerSeries.X ^ 5 -
+          PowerSeries.C 5 * PowerSeries.X ^ 6 -
+        PowerSeries.C 9 * PowerSeries.X ^ 7 -
+      PowerSeries.C 3 * PowerSeries.X ^ 8 +
+    PowerSeries.X ^ 9 -
+  PowerSeries.X ^ 11
+def Jacob.quotient : PowerSeries ℚ :=
+numerator * denominator.invOfUnit 1
+def Jacob.unit3 : PowerSeries ℚ :=
+1 + PowerSeries.X ^ 3
+def Jacob.f1 : PowerSeries ℚ :=
+(1 - PowerSeries.C 6 * PowerSeries.X ^ 3 + PowerSeries.X ^ 6) * (unit3 ^ 3).invOfUnit 1
+def Jacob.f2 : PowerSeries ℚ :=
+-PowerSeries.C 9 * f1 * unit3.invOfUnit 1
+def Jacob.f3 : PowerSeries ℚ :=
+(-PowerSeries.C 9 - PowerSeries.C 2 * PowerSeries.X ^ 3 - PowerSeries.X ^ 6) * (unit3 ^ 3).invOfUnit 1
+def Jacob.answer : ℕ → ℚ :=
+fun n => (-1) ^ n * closed (n % 3) ↑(n / 3)
+def Jacob.closed : ℕ → ℚ → ℚ :=
+fun r x =>
+  if r = 0 then (2 * x + 1) ^ 2 else if r = 1 then 3 * (2 * x + 1) * (2 * x + 2) * (2 * x + 3) / 2 else -(2 * x + 3) ^ 2
+def Jacob.gap : ℕ → ℚ :=
+fun n => (-1) ^ n * gapPoly (n % 3) ↑(n / 3)
+def Jacob.gapPoly : ℕ → ℚ → ℚ :=
+fun r x => if r = 2 then -(x * (x - 1) * (x - 2) / 3) else 0
+Jacob.uniqueSeries : ∃! u, series u * divisor = 1
+Jacob.reduction (n : ℕ) : (lastFive n).det = 108 * (-1) ^ n * (Hankel part n).det
+Jacob.allOrders (u : ℕ → ℕ → ℚ) (hu : series u * divisor = 1) (n : ℕ) : H u n = answer n
+Jacob.firstSplit : f1 * unit3 ^ 3 = 1 - PowerSeries.C 6 * PowerSeries.X ^ 3 + PowerSeries.X ^ 6
+Jacob.secondSplit : f2 * unit3 = -PowerSeries.C 9 * f1
+Jacob.thirdSplit : PowerSeries.X ^ 3 * f3 = f1 - 1
+Jacob.threeSections (u : ℕ → ℕ → ℚ) (hu : series u * divisor = 1) :
+  PowerSeries.mk (H u) = f1 + PowerSeries.X * f2 + PowerSeries.X ^ 2 * f3
+Jacob.corrected (n : ℕ) : H M n = (PowerSeries.coeff n) quotient
+Jacob.test11 : H M 11 = 81 ∧ (PowerSeries.coeff 11) claimed = 83
+Jacob.refutation : ¬conjecture
+Jacob.gapFormula (n : ℕ) : (PowerSeries.coeff n) claimed = answer n + gap n
+Jacob.errors (n : ℕ) : H M n ≠ (PowerSeries.coeff n) claimed ↔ n % 3 = 2 ∧ 11 ≤ n
+'Jacob.pad_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.pad_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.pascal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.pasDen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.maskedDen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.horizontal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.vertical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.diagonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.represents' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.projection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.offset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.offsetCoeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.readCoeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.oneCoeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.equivalence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.actualSeries' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.advance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.mirror' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.lm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.nm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.cscale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.wmul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.lamW' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.nuW' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.tail_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.ortho' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.diagonalTail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.highTail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.nuShift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.nuRec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.rotates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.turn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.lowerFive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.columns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.chebDet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.atHigh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.basic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.basisDet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.jets' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.smallDet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.diffDet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.rawDet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.Pzero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.Pone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.Ptwo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.vstep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.ustep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.Pthree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.Pfour' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.weightOne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.reduceMod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.evalFive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.d3eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.d4eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.d5eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.det0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.det1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.det2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.hankelClosed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.fourth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.shiftAnswer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.clear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.expanded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.early' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.gf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.extract' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.mismatch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.eleven' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.firstSplit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.secondSplit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.auxSplit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.byUnit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.thirdSplit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.splitIdentity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.fourthGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.shiftGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.gapRecurrence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.expandedGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.largeGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.earlyGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.gfGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.gapFormula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.whenGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.uniqueSeries' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.allOrders' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.threeSections' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.corrected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.test11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.refutation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Jacob.errors' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Common 3 0 0 [Quot.sound, Classical.choice, propext]
+CHECK Blocks 13 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Moments 39 30 0 [Quot.sound, Classical.choice, propext]
+CHECK Square 40 34 0 [Quot.sound, Classical.choice, propext]
+CHECK Chebyshev 35 25 3 [Quot.sound, Classical.choice, propext]
+CHECK Grid 33 30 1 [Quot.sound, Classical.choice, propext]
+CHECK Bases 18 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Jets 33 31 0 [Quot.sound, Classical.choice, propext]
+CHECK Series 18 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Reduction 42 39 6 [Quot.sound, Classical.choice, propext]
+CHECK Five 16 13 6 [Quot.sound, Classical.choice, propext]
+CHECK Laplace 4 3 0 [Quot.sound, Classical.choice, propext]
+CHECK Residues 9 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Closed 11 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Generating 22 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Split 18 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Gap 27 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 10 8 0 [Quot.sound, Classical.choice, propext]

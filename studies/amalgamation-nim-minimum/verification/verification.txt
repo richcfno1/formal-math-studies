@@ -1,0 +1,16 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Position compiled  72a6ff4d0ed5a1cabd28e541c4c2b5df6bb5f6b287e12532f09ff1f6d6288894
+Encoding compiled  9d75ea617643f599b6c74410c8ba8c4e855e87cc94f81e8ec166a1a42c003d03
+Certificate compiled  b36775ceb53c5ad04deab694abb45d4d2ca994e6407b4b9e6d72579b2a105e29
+Strategy compiled  8bd19de6816b9e2f1763522c553772324c73b95a2abaf271aa3ab17b9ffe124b
+Minimum compiled  99eab59f10fbb710600bcc25948e91d2abbb504ac48136df2ee5ca40713df5d7
+Audit compiled  1671dd6450ce35f0ef979f8c01723e6284f64bbe222aad0aec17c209d5d612e1
+37 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Minimum
+replaying Strategy
+replaying Certificate
+replaying Encoding
+replaying Position
+PASS: replay exit code 0.

@@ -1,0 +1,32 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Basis compiled  06c8c0308f1b1c98f313fc85ad14f1173b711cc080f0bf94fb70e13631a6fd8e
+Capacity compiled  b26ae6392bcfcb269d0b7bbe8a288a92d811448866fe055139856db6b3db0c00
+Columns compiled  9d48d599a41b5e3f53fc7e371d3f475a5138dc59cb6efc340aa290d971f27e38
+Ideal compiled  44187b2102714156465cfda198c5f0c43dfcff79f04f5e3ff58221e8ff15a019
+Overlap compiled  e05947a4e7377c2c3f9fc574918360bf58e44d93d08ae7c333e005eafe95aa11
+Alignment compiled  0e33f37135951d4ccdebbfa057e395b9048711899eadeb17439e2acd09100041
+Slopes compiled  76ae84635732fb86267f9696278a8442c756842f7f551d9b22980e152680cc67
+Gaps compiled  83deb68495093289a6b20a7b2a3775335ae37993a7924698370385534bc65900
+Runs compiled  19f02177986ced196a4b9a74bd48144e92e5e97d666a9ac674e9dd01af4fc5d4
+Construction compiled  f877ca1bcb695fcfd004c88147bbbb082efa889f107a35eb8df63eb9d6cae453
+Long compiled  c771ca405d9c59d701b273737870771cdd96c3e32e05d2c98b0f45fa32e35b99
+Short compiled  ce4cb992451cf33a9117ebd92a7509190059e561176659146cdd5dab0a00d4a3
+Answer compiled  28a12b74161edee8e919e3771f630fa18f7faefc7439ae272139dffda106852d
+Audit compiled  087ded450e93019d50c5de5bc537eb9ac767713007a0af78cac9df9435ad1a84
+97 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Answer
+replaying Short
+replaying Long
+replaying Construction
+replaying Runs
+replaying Gaps
+replaying Slopes
+replaying Alignment
+replaying Overlap
+replaying Ideal
+replaying Columns
+replaying Capacity
+replaying Basis
+PASS: replay exit code 0.

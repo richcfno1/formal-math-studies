@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Rank compiled  2a3dda9db8cb38e2626d470a701ffb7dafd96b3705287859a7fd5d0adf52f3ee
+Layers compiled  61ee625e7226eae0bbfb4460283b5918a96ab8b1275c102f48e71b361e3e936d
+Budget compiled  9fb696bc2e56cd075d618630d88cd8336b1a67f878f65502e09fd882efe81e63
+Periodic compiled  c421bf6b1a61298474d5cfccba148128b85647afa0a43f75a730a04ae3e4826d
+Sieve compiled  eff3490e5b8483aa4b5e8d6c35233db8480a6bffe2931e2c6dac640345383f25
+Lift compiled  364bea85f87fcf8c2861e1fb7ad6cb5ec503ddce5511842345906ce4ee47b4bf
+Sparse compiled  ea3940c22c255eecaaec6951cd9adb824f1c9e912f69cfc9c54d9d6992afe5a7
+Speed compiled  8464ab1fd01f441729181980a5afa293566fe9da197cad38f1fa2cfdaf2838a2
+Integrality compiled  2f9916368574881e4fe8b43b067387417bdb4d92d5f69c299f1ad2b097428012
+CeraResult compiled  23ce741d82e20e39d1174f1cc8a5398b59470199500e79720e1a1d6472820505
+Exceptional compiled  b995bd64b1426a39d9d6ad602e7458b8df043dda4518f13d2b4215afa036b146
+Saving compiled  a5377bff0aecfe6486bd57c981889d8eabc9bfbaf5f481f5a54fcf112062aefe
+Audit compiled  f799368c36326c729875667d17ca3086212638761658b82174d06ff7dd47390d
+87 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Saving
+replaying Exceptional
+replaying CeraResult
+replaying Integrality
+replaying Speed
+replaying Sparse
+replaying Lift
+replaying Sieve
+replaying Periodic
+replaying Budget
+replaying Layers
+replaying Rank
+PASS: replay exit code 0.

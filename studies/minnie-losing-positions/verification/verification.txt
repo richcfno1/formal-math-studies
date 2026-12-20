@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Position compiled  347177e54c3b6f59167d198d4b1dfad4ff804ff6621c173597be84b35c96a7c2
+Classes compiled  693184b30495185a20a4648beff2a41d080b33afc6f66bf5eb0545675bee5a98
+Ones compiled  9b9d135b75d2403e7b0c3fc8c18d7014fbe23b2250b24e3b461432b7efca3a55
+Twos compiled  6cb10423a9caeb2fd35059a8269973f4079fc5f3dd2123902d43e8162e58e512
+Classification compiled  d6899be4bcd211473178a09877784e4f3a86655484eae08e7519d8b70c707b35
+Conjecture1 compiled  6d5fd508ae5c2ebba2daad83abc50de23ea035ade7e2f8797048c3bc6e03e796
+Threes compiled  e1e3374a78ec10b4d6e5ddddef130d3156ff292a93654f0026a3a0db6c251f1d
+Fours compiled  078b6dd4ef1667c0ab49f5b3df3ea464092a1ad203e8a4082d5d307861dfa11e
+Fives compiled  18fcd821e99955fa3086aba055cc6ecc6b1567e4a129fc6e030bb6643b928a1d
+AllHeaps compiled  c0b813e76bb01868eb6b5c4a3e08832aca4dfafe2f6716f02742d7cd387b5c18
+Audit compiled  837d6b66eaf289ee3eb15c748841ae8e04ebef8cdd21ac491674bc70b1ab80d5
+88 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying AllHeaps
+replaying Fives
+replaying Fours
+replaying Threes
+replaying Conjecture1
+replaying Classification
+replaying Twos
+replaying Ones
+replaying Classes
+replaying Position
+PASS: replay exit code 0.

@@ -1,0 +1,85 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "factorial-zero-digit-agreement",
+  "title": "Digit agreement for factorial trailing-zero counts",
+  "summary": "The leading-digit agreement bound of Conjecture 23 holds, while the squarefree estimate of Conjecture 26 fails. Base 2310 with exponent 2309 witnesses both sharpness of the first result and failure of the second.",
+  "kind": "known-theorem",
+  "verdict": "resolved",
+  "novelty_status": "reproof",
+  "prior_art": [
+    {
+      "citation": "LuminaBench, Digit agreement for factorial trailing zeros (4 December 2026)",
+      "url": "https://github.com/LuminaBench/solved-conjectures/tree/main/solves/factorial-digit-agreement",
+      "note": "Lean proof of Conjecture 23."
+    },
+    {
+      "citation": "wray-lee, oeis-conjectures-lean, JIS_11_6_8.lean at a5c7084",
+      "url": "https://github.com/wray-lee/oeis-conjectures-lean/blob/a5c708416aaf9d3e23eb014c5a456439040bf40c/Proofs/JIS_11_6_8.lean",
+      "note": "Prior refutation of Conjecture 26 with the same base and exponent."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Antonio M. Oller-Marcén",
+      "José María Grau"
+    ],
+    "venue": "Journal of Integer Sequences 14 (2011), Article 11.6.8",
+    "reference": "On the Base-b Expansion of the Number of Trailing Zeros of bᵏ!, Conjectures 23 and 26 on p. 15 and digit convention on p. 4",
+    "url": "https://cs.uwaterloo.ca/journals/JIS/VOL14/Oller/oller3.pdf#page=15"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-19",
+    "notes": "The recorded Lean proofs of both statements predate this study. Web results on factorial digit agreement also identify a public audit of LuminaBench’s Conjecture 23 proof. This is a secondary formal proof. The catalog had no matching study. The search cannot establish priority."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Basis",
+      "Bounds",
+      "Prefix",
+      "Square",
+      "Chunks",
+      "Witness",
+      "Limit",
+      "Journal",
+      "Sharp"
+    ],
+    "entry_file": "lean/Journal.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Trail.journal23",
+      "Trail.refutation",
+      "Trail.sharp",
+      "Trail.counter"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "number-theory",
+    "digits",
+    "factorials",
+    "formalization"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

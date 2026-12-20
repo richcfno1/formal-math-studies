@@ -1,0 +1,192 @@
+def Barry.evalAt : Barry.Series → Barry.Series → Barry.Series :=
+fun P T => PowerSeries.subst T P
+def Barry.rev : (U : Barry.Series) → PowerSeries.constantCoeff U ≠ 0 → Barry.Series :=
+fun U h => (PowerSeries.X * U).substInvOfIsUnit ⋯
+structure Barry.Inverse (U T : Barry.Series) : Prop
+number of parameters: 2
+fields:
+  Barry.Inverse.nz : PowerSeries.constantCoeff U ≠ 0
+  Barry.Inverse.zero : PowerSeries.constantCoeff T = 0
+  Barry.Inverse.forward : Barry.evalAt T (PowerSeries.X * U) = PowerSeries.X
+  Barry.Inverse.backward : Barry.evalAt (PowerSeries.X * U) T = PowerSeries.X
+constructor:
+  Barry.Inverse.mk {U T : Barry.Series} (nz : PowerSeries.constantCoeff U ≠ 0) (zero : PowerSeries.constantCoeff T = 0)
+    (forward : Barry.evalAt T (PowerSeries.X * U) = PowerSeries.X)
+    (backward : Barry.evalAt (PowerSeries.X * U) T = PowerSeries.X) : Barry.Inverse U T
+def Barry.jac : Barry.Series → Barry.Series :=
+fun U => U⁻¹ * PowerSeries.derivative (PowerSeries.X * U)
+def Barry.W : Barry.Series :=
+Barry.rev (PowerSeries.exp ℚ) Barry.exp_nz
+def Barry.J : Barry.Series :=
+Barry.evalAt (PowerSeries.exp ℚ) (-PowerSeries.X)
+def Barry.tree : Barry.Series :=
+Barry.rev Barry.J Barry.J_nz
+def Barry.divide : Barry.Series → Barry.Series → Barry.Series :=
+fun A B => if h : ∃ Q, B * Q = A then h.choose else 0
+def Barry.antecedent : ℕ → Barry.Series :=
+fun m =>
+  Barry.divide (-PowerSeries.X * (1 - Barry.evalAt Barry.W (-PowerSeries.X)) ^ m)
+    (Barry.evalAt Barry.W (-PowerSeries.X))
+def Barry.cat : Barry.Series :=
+(PowerSeries.map (Nat.castRingHom ℚ)) PowerSeries.catalanSeries
+def Barry.V : Barry.Series :=
+(1 + PowerSeries.X)⁻¹ ^ 2
+def Barry.riordanEntry : ℕ → ℕ → ℕ → ℚ :=
+fun m i j => (PowerSeries.coeff i) (Barry.cat * (PowerSeries.X * (Barry.cat ^ m * Barry.cat⁻¹ ^ 2)) ^ j)
+def Barry.g : ℕ → Barry.Series :=
+fun m => PowerSeries.mk fun n => Barry.riordanEntry m (2 * n) n
+def Barry.ballot : ℕ → ℕ → ℚ :=
+fun k n => ↑(k.choose n) - if n = 0 then 0 else ↑(k.choose (n - 1))
+def Barry.central : Barry.Series → Barry.Series :=
+fun A => PowerSeries.mk fun n => (PowerSeries.coeff n) (A ^ n)
+def Barry.primitive : Barry.Series → Barry.Series :=
+fun G => PowerSeries.mk fun n => if n = 0 then 0 else (PowerSeries.coeff n) G / ↑n
+def Barry.integratingFactor : ℚ → Barry.Series → Barry.Series :=
+fun a G => PowerSeries.C a * Barry.evalAt (PowerSeries.exp ℚ) (Barry.primitive G)
+def Barry.antecedentFor : {a : ℚ} → a ≠ 0 → Barry.Series → Barry.Series :=
+fun {a} ha G => Barry.evalAt (Barry.integratingFactor a G) (Barry.rev (Barry.integratingFactor a G) ⋯)
+Barry.change_of_variable {U : Barry.Series} (h : PowerSeries.constantCoeff U ≠ 0) (P : Barry.Series) (n : ℕ) :
+  (PowerSeries.coeff n) P =
+    (PowerSeries.coeff n)
+      (U⁻¹ ^ (n + 1) * PowerSeries.derivative (PowerSeries.X * U) * Barry.evalAt P (PowerSeries.X * U))
+Barry.Inverse.diagonal {U T : Barry.Series} (h : Barry.Inverse U T) (F : Barry.Series) (n : ℕ) :
+  (PowerSeries.coeff n) (Barry.evalAt U T ^ n * Barry.evalAt F T) = (PowerSeries.coeff n) (Barry.jac U * F)
+Barry.Inverse.lagrange {U T : Barry.Series} (h : Barry.Inverse U T) (F : Barry.Series) (n : ℕ) :
+  (PowerSeries.coeff (n + 1)) (Barry.evalAt F T) * (↑n + 1) =
+    (PowerSeries.coeff n) (U⁻¹ ^ (n + 1) * PowerSeries.derivative F)
+Barry.W_equation : Barry.W * Barry.evalAt (PowerSeries.exp ℚ) Barry.W = PowerSeries.X
+Barry.W_unique {F : Barry.Series} (h : PowerSeries.constantCoeff F = 0)
+  (he : F * Barry.evalAt (PowerSeries.exp ℚ) F = PowerSeries.X) : F = Barry.W
+Barry.W_neg_ne : Barry.evalAt Barry.W (-PowerSeries.X) ≠ 0
+Barry.quotient_witness (m : ℕ) :
+  Barry.evalAt Barry.W (-PowerSeries.X) * (Barry.evalAt Barry.J Barry.tree * (1 + Barry.tree) ^ m) =
+    -PowerSeries.X * (1 - Barry.evalAt Barry.W (-PowerSeries.X)) ^ m
+Barry.cat_coeff (n : ℕ) : (PowerSeries.coeff n) Barry.cat = ↑(catalan n)
+Barry.central_entry (m n : ℕ) :
+  (PowerSeries.coeff n) (Barry.g m) = (PowerSeries.coeff n) ((Barry.cat⁻¹ ^ 2) ^ n * (Barry.cat * Barry.cat ^ (m * n)))
+Barry.ballot_coeff (k n : ℕ) : (PowerSeries.coeff n) ((1 - PowerSeries.X) * (1 + PowerSeries.X) ^ k) = Barry.ballot k n
+Barry.printed_identity (m n : ℕ) :
+  ((↑m - 1) * ↑n + 1) * (PowerSeries.coeff n) (Barry.g m) = ((↑m - 2) * ↑n + 1) * ↑((m * n).choose n)
+Barry.printed_formula (m n : ℕ) (h : ¬(m = 0 ∧ n = 1)) :
+  (PowerSeries.coeff n) (Barry.g m) = ((↑m - 2) * ↑n + 1) / ((↑m - 1) * ↑n + 1) * ↑((m * n).choose n)
+Barry.zero_row (n : ℕ) : (PowerSeries.coeff n) (Barry.g 0) = if n = 0 then 1 else if n = 1 then -1 else 0
+Barry.one_row (n : ℕ) : (PowerSeries.coeff n) (Barry.g 1) = 1 - ↑n
+Barry.unit_classification {G : Barry.Series} {a : ℚ} (ha : a ≠ 0) :
+  (∃! A, PowerSeries.constantCoeff A = a ∧ Barry.central A = G) ↔ PowerSeries.constantCoeff G = 1
+Barry.nonunit_classification {A G : Barry.Series} (h : PowerSeries.constantCoeff A = 0) :
+  Barry.central A = G ↔ ∀ (n : ℕ), (PowerSeries.coeff n) G = (PowerSeries.coeff 1) A ^ n
+Barry.transfer (F : Barry.Series) (n : ℕ) :
+  (PowerSeries.coeff n) (Barry.evalAt Barry.J Barry.tree ^ n * Barry.evalAt F Barry.tree) =
+    (PowerSeries.coeff n) ((Barry.cat⁻¹ ^ 2) ^ n * (Barry.cat * Barry.evalAt F (Barry.cat - 1)))
+Barry.shifted_transfer (k n : ℕ) :
+  (PowerSeries.coeff n) ((Barry.cat⁻¹ ^ 2) ^ n * (Barry.cat * Barry.cat ^ k)) =
+      (PowerSeries.coeff n)
+        (Barry.divide (-PowerSeries.X) (Barry.evalAt Barry.W (-PowerSeries.X)) ^ n *
+          (1 - Barry.evalAt Barry.W (-PowerSeries.X)) ^ k) ∧
+    (PowerSeries.coeff n)
+        (Barry.divide (-PowerSeries.X) (Barry.evalAt Barry.W (-PowerSeries.X)) ^ n *
+          (1 - Barry.evalAt Barry.W (-PowerSeries.X)) ^ k) =
+      Barry.ballot k n
+Barry.conjecture14 (m n : ℕ) : (PowerSeries.coeff n) (Barry.g m) = (PowerSeries.coeff n) (Barry.antecedent m ^ n)
+Barry.barry_unique (m : ℕ) {A : Barry.Series} (h : PowerSeries.constantCoeff A = 1) (he : Barry.central A = Barry.g m) :
+  A = Barry.antecedent m
+Barry.barry_classification (m : ℕ) (a : ℚ) :
+  (∃! A, PowerSeries.constantCoeff A = a ∧ Barry.central A = Barry.g m) ↔ a ≠ 0
+'Barry.has' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.ev_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.ev_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.ev_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.ev_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.ev_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.ev_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.ev_X' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.ev_id' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.ev_comp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.ev_cc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.ev_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.cc_XU' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.derivative_XU' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.residue_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.split_series' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.change_of_variable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.linear_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.rev_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.eq_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.mk_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.Inverse.diagonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.Inverse.lagrange' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.exp_nz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.W_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.W_equation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.W_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.negX_cc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.J_cc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.J_nz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.J_derivative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.J_jac' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.tree_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.W_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.W_neg_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.divide_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.quotient_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.antecedent_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.antecedent_cc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.lambert_diagonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.cat_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.cat_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.cat_cc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.cat_nz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.V_cc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.V_nz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.one_X_nz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.V_derivative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.V_jac' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.cat_inv_cc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.V_ev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.cat_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.central_entry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.catalan_diagonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.binomial_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.ballot_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.ballot_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.printed_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.exceptional' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.printed_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.zero_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.one_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.central_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.central_cc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.inverse_central' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.unit_parameters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.unit_ode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.derivative_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.jac_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.central_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.primitive_cc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.primitive_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.factor_cc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.factor_nz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.factor_jac' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.antecedentFor_cc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.antecedentFor_central' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.unit_classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.geometric_of_nonunit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.nonunit_classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.shifted_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.conjecture14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.barry_central' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.barry_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.choose_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.barry_not_geometric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.barry_nonzero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.barry_classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Residue 22 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Lagrange 20 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Catalan 22 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Central 10 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Lambert 23 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Coefficients 16 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Classification 16 13 0 [Quot.sound, Classical.choice, propext]
+CHECK BarryResult 10 10 0 [Quot.sound, Classical.choice, propext]

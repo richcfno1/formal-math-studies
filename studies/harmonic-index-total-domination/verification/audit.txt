@@ -1,0 +1,192 @@
+def Harmonic.Total : {V : Type} → SimpleGraph V → Finset V → Prop :=
+fun {V} G S => ∀ (v : V), ∃ u ∈ S, G.Adj v u
+def Harmonic.Minimum : {V : Type} → SimpleGraph V → ℕ → Prop :=
+fun {V} G t => (∃ S, Harmonic.Total G S ∧ S.card = t) ∧ ∀ (S : Finset V), Harmonic.Total G S → t ≤ S.card
+def Harmonic.proposed : ℕ → ℕ → ℚ :=
+fun n t => (↑n - (3 * ↑t - 1) / 2) * (2 / (↑n - ↑t + 1)) + (↑t - 1) / 2 * (2 / (↑n - ↑t + 2) + 7 / 6)
+def Harmonic.index : {V : Type} → [Fintype V] → SimpleGraph V → ℚ :=
+fun {V} [Fintype V] G => ∑ x, ∑ y ∈ G.neighborFinset x, 1 / (↑(G.degree x) + ↑(G.degree y))
+def Harmonic.Conjectured : Prop :=
+∀ (U : Type) [inst : Fintype U] (T : SimpleGraph U),
+  T.IsTree → ∀ (t : ℕ), Harmonic.Minimum T t → Harmonic.proposed (Fintype.card U) t ≤ Harmonic.index T
+structure Harmonic.Rooted {V : Type} [Fintype V] (G : SimpleGraph V) : Type
+number of parameters: 3
+fields:
+  Harmonic.Rooted.root : V
+  Harmonic.Rooted.tree : G.IsTree
+  Harmonic.Rooted.size : 2 ≤ G.degree self.root
+  Harmonic.Rooted.largest : ∀ (x : V), G.degree x ≤ G.degree self.root
+  Harmonic.Rooted.par : V → V
+  Harmonic.Rooted.back : ∀ (x : V),
+      x ≠ self.root → G.Adj x (self.par x) ∧ G.dist x self.root = G.dist (self.par x) self.root + 1
+constructor:
+  Harmonic.Rooted.mk {V : Type} [Fintype V] {G : SimpleGraph V} (root : V) (tree : G.IsTree) (size : 2 ≤ G.degree root)
+    (largest : ∀ (x : V), G.degree x ≤ G.degree root) (par : V → V)
+    (back : ∀ (x : V), x ≠ root → G.Adj x (par x) ∧ G.dist x root = G.dist (par x) root + 1) : Harmonic.Rooted G
+structure Harmonic.Mark {V : Type} [Fintype V] {G : SimpleGraph V} (R : Harmonic.Rooted G) : Type
+number of parameters: 4
+fields:
+  Harmonic.Mark.a : V → Prop
+  Harmonic.Mark.b : V → Prop
+  Harmonic.Mark.selected : ∀ (x : V), self.a x ↔ ∃ y ∈ R.kids x, self.b y
+  Harmonic.Mark.request : ∀ (x : V), self.b x ↔ ∀ y ∈ R.kids x, ¬self.a y
+constructor:
+  Harmonic.Mark.mk {V : Type} [Fintype V] {G : SimpleGraph V} {R : Harmonic.Rooted G} (a b : V → Prop)
+    (selected : ∀ (x : V), a x ↔ ∃ y ∈ R.kids x, b y) (request : ∀ (x : V), b x ↔ ∀ y ∈ R.kids x, ¬a y) :
+    Harmonic.Mark R
+def Harmonic.Mark.credit : {V : Type} →
+  [inst : Fintype V] → {G : SimpleGraph V} → {R : Harmonic.Rooted G} → Harmonic.Mark R → ℕ → V → ℚ :=
+fun {V} [Fintype V] {G} {R} M d y => if M.a y then Harmonic.mid d + if M.b y then 1 else 0 else Harmonic.top d
+def Harmonic.Mark.surplus : {V : Type} →
+  [inst : Fintype V] → {G : SimpleGraph V} → {R : Harmonic.Rooted G} → Harmonic.Mark R → V → ℚ :=
+fun {V} [Fintype V] {G} {R} M x =>
+  M.down x + Harmonic.rate (G.degree (R.par x)) (G.degree x) - M.credit (G.degree (R.par x)) x - 7 * ↑(M.cost x)
+def Harmonic.Star.tree : (s : ℕ) → SimpleGraph (Harmonic.Star.V s) :=
+fun s => { Adj := fun x y => x = none ∧ y ≠ none ∨ y = none ∧ x ≠ none, symm := ⋯, loopless := ⋯ }
+def Harmonic.Broom.tree : (s : ℕ) → SimpleGraph (Harmonic.Broom.V s) :=
+fun s =>
+  {
+    Adj := fun x x_1 =>
+      match x, x_1 with
+      | Sum.inl val, Sum.inl val_1 => False
+      | Sum.inl val, Sum.inr y => y = 0
+      | Sum.inr x, Sum.inl val => x = 0
+      | Sum.inr x, Sum.inr y => ↑x + 1 = ↑y ∨ ↑y + 1 = ↑x,
+    symm := ⋯, loopless := ⋯ }
+def Harmonic.Works : ℚ → Prop :=
+fun c =>
+  ∀ (U : Type) [inst : Fintype U] (T : SimpleGraph U),
+    T.IsTree → ∀ (t : ℕ), Harmonic.Minimum T t → Harmonic.proposed (Fintype.card U) t - c ≤ Harmonic.index T
+Harmonic.counterexample : ¬Harmonic.Conjectured
+Harmonic.uniform {V : Type} [Fintype V] {G : SimpleGraph V} {t : ℕ} (h : G.IsTree) (p : Harmonic.Minimum G t) :
+  7 * ↑t + 10 - 24 / ↑(Fintype.card V) ≤ 12 * Harmonic.index G
+Harmonic.corrected {V : Type} [Fintype V] {G : SimpleGraph V} {t : ℕ} (h : G.IsTree) (p : Harmonic.Minimum G t) :
+  Harmonic.proposed (Fintype.card V) t - 7 / 12 + 3 / ((↑(Fintype.card V) - 1) * ↑(Fintype.card V)) ≤ Harmonic.index G
+Harmonic.Star.exactGap {s : ℕ} (p : 1 ≤ s) :
+  Harmonic.proposed (Fintype.card (Harmonic.Star.V s)) 2 - Harmonic.index (Harmonic.Star.tree s) =
+    7 / 12 - 3 / (↑s * (↑s + 1))
+Harmonic.starCounter {s : ℕ} (p : 2 ≤ s) :
+  (Harmonic.Star.tree s).IsTree ∧
+    Harmonic.Minimum (Harmonic.Star.tree s) 2 ∧
+      Harmonic.index (Harmonic.Star.tree s) < Harmonic.proposed (Fintype.card (Harmonic.Star.V s)) 2
+Harmonic.Broom.gap (s : ℕ) :
+  Harmonic.proposed (Fintype.card (Harmonic.Broom.V s)) 4 - Harmonic.index (Harmonic.Broom.tree s) =
+    1 / 12 - 1 / ((↑s + 2) * (↑s + 3))
+Harmonic.Broom.counter {s : ℕ} (p : 2 ≤ s) :
+  (Harmonic.Broom.tree s).IsTree ∧
+    Harmonic.Minimum (Harmonic.Broom.tree s) 4 ∧
+      Harmonic.index (Harmonic.Broom.tree s) < Harmonic.proposed (Fintype.card (Harmonic.Broom.V s)) 4
+Harmonic.sharp (c : ℚ) : Harmonic.Works c ↔ 7 / 12 ≤ c
+'Harmonic.triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.closer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.rootExists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Rooted.kid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Rooted.child' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Rooted.up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Rooted.rootNbr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Rooted.notChild' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Rooted.nbr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Rooted.rootCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Rooted.count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Rooted.parLarge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Rooted.collect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.markExists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.totalUpper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.bump_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.parent0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.parent1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.highTop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.lowA' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.lowB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.lowC' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.rootC' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.creditMin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.creditReq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.downMin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.downEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.downPlus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.noMark' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.marked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.leaf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Rooted.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.account' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.save' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.rootRequest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.rootSelected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.rootNeither' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.flagsBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.tokenBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.localSize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.countBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.volReq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.volSelected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Rooted.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.monoGoal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.offset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.needBank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.reqTree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.reqBranch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.noReq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Mark.remaining' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.improved' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.sizes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.compare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.corrected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.degreeTree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Star.edge' depends on axioms: [propext, Quot.sound]
+'Harmonic.Star.center' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Star.leaf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Star.centerD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Star.leafD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Star.connected' depends on axioms: [propext, Quot.sound]
+'Harmonic.Star.isTree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Star.number' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Star.value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Star.exactGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.leaf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.leafD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.n0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.d0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.n1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.d1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.n2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.d2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.n3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.d3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.n4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.d4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.isTree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.number' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.w0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.Broom.counter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.starCounter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Harmonic.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Basis 49 28 0 [Quot.sound, Classical.choice, propext]
+CHECK Mark 31 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Rates 19 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Credit 24 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Account 11 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Tokens 22 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Global 26 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Correction 12 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Stars 19 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Broom 34 29 4 [Quot.sound, Classical.choice, propext]
+CHECK Handle 10 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Answer 6 4 0 [Quot.sound, Classical.choice, propext]

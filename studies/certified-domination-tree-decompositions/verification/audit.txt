@@ -1,0 +1,266 @@
+def Certified.dominates : {V : Type} → SimpleGraph V → Finset V → Prop :=
+fun {V} G D => ∀ v ∉ D, ∃ w ∈ D, G.Adj v w
+def Certified.twoOut : {V : Type} → SimpleGraph V → Finset V → V → Prop :=
+fun {V} G D v => ∃ a b, a ≠ b ∧ G.Adj v a ∧ G.Adj v b ∧ a ∉ D ∧ b ∉ D
+def Certified.certified : {V : Type} → SimpleGraph V → Finset V → Prop :=
+fun {V} G D => Certified.dominates G D ∧ ∀ v ∈ D, (∀ (w : V), G.Adj v w → w ∈ D) ∨ Certified.twoOut G D v
+def Certified.pairing : {V : Type} → SimpleGraph V → Finset V → Prop :=
+fun {V} G D => Certified.dominates G D ∧ ∀ v ∈ D, Certified.twoOut G D v
+def Certified.dd2 : {V : Type} → SimpleGraph V → Prop :=
+fun {V} G => ∃ D, Certified.pairing G D
+def Certified.minimalDD : {V : Type} → SimpleGraph V → Prop :=
+fun {V} G => Certified.dd2 G ∧ ∀ H ≤ G, Certified.dd2 H → G ≤ H
+def Certified.decomposition : {V : Type} → SimpleGraph V → SimpleGraph V → Prop :=
+fun {V} G H => H ≤ G ∧ H.IsAcyclic ∧ Certified.minimalDD H
+def Certified.gamma : {V : Type} → [Fintype V] → SimpleGraph V → ℕ :=
+fun {V} [Fintype V] G => Nat.find ⋯
+def Certified.gammaCer : {V : Type} → [Fintype V] → SimpleGraph V → ℕ :=
+fun {V} [Fintype V] G => Nat.find ⋯
+def Certified.leaf : {V : Type} → SimpleGraph V → V → V → Prop :=
+fun {V} G v c => G.Adj v c ∧ ∀ (w : V), G.Adj v w → w = c
+def Certified.middle : {V : Type} → SimpleGraph V → V → V → V → Prop :=
+fun {V} G v a b => a ≠ b ∧ G.Adj v a ∧ G.Adj v b ∧ ∀ (w : V), G.Adj v w → w = a ∨ w = b
+def Certified.twig : {V : Type} → SimpleGraph V → V → V → Prop :=
+fun {V} G c v => ∃ w, Certified.middle G v c w ∧ Certified.leaf G w v
+def Certified.star : {V : Type} → SimpleGraph V → V → Prop :=
+fun {V} G c => (∃ a b, a ≠ b ∧ G.Adj c a ∧ G.Adj c b) ∧ ∀ (w : V), G.Adj c w → Certified.leaf G w c
+def Certified.oneCentre : {V : Type} → SimpleGraph V → V → Prop :=
+fun {V} G c => (∃ v, G.Adj c v) ∧ ∀ (v : V), G.Adj c v → Certified.twig G c v
+def Certified.endBundle : {V : Type} → SimpleGraph V → V → V → Prop :=
+fun {V} G c q => (∃ v, v ≠ q ∧ G.Adj c v) ∧ ∀ (v : V), v ≠ q → G.Adj c v → Certified.twig G c v
+def Certified.twoCentres : {V : Type} → SimpleGraph V → V → Prop :=
+fun {V} G c => ∃ q d, Certified.middle G q c d ∧ Certified.endBundle G c q ∧ Certified.endBundle G d q
+def Certified.good : {V : Type} → SimpleGraph V → Prop :=
+fun {V} G => ∀ (x : V), ∃ c, G.Reachable x c ∧ (Certified.star G c ∨ Certified.oneCentre G c ∨ Certified.twoCentres G c)
+def Certified.conjecture : {V : Type} → [Fintype V] → SimpleGraph V → Prop :=
+fun {V} [Fintype V] G => Certified.gamma G = Certified.gammaCer G ↔ ∃ H, Certified.decomposition G H ∧ Certified.good H
+def Certified.allReadings : {V : Type} → [Fintype V] → SimpleGraph V → Prop :=
+fun {V} [Fintype V] G =>
+  Certified.gamma G = Certified.gammaCer G ↔
+    (∃ H, Certified.decomposition G H) ∧ ∀ (H : SimpleGraph V), Certified.decomposition G H → Certified.good H
+def Certified.crosses : {V : Type} → SimpleGraph V → Finset V → Prop :=
+fun {V} G D => ∀ ⦃x y : V⦄, G.Adj x y → (x ∈ D ↔ y ∉ D)
+def Certified.hasTip : {V : Type} → SimpleGraph V → V → Prop :=
+fun {V} G x => ∃ z, Certified.leaf G z x
+def Certified.template : {V : Type} → SimpleGraph V → Finset V → Prop :=
+fun {V} G D =>
+  Certified.pairing G D ∧
+    Certified.crosses G D ∧
+      (∀ x ∈ D, ∀ (y : V), G.Adj x y → ¬Certified.leaf G y x → ∃ z, Certified.middle G x y z) ∧
+        ∀ y ∉ D, ∀ (x z : V), G.Adj y x → G.Adj y z → ¬Certified.hasTip G x → ¬Certified.hasTip G z → x = z
+def Certified.opposite : {V : Type} → SimpleGraph V → Finset V → SimpleGraph V :=
+fun {V} G D => { Adj := fun x y => G.Adj x y ∧ (x ∈ D ↔ y ∉ D), symm := ⋯, loopless := ⋯ }
+def Certified.up : {t r : ℕ} → Certified.Node t r → Certified.Node t r :=
+fun {t r} x =>
+  match x with
+  | Certified.Node.o => Certified.Node.o
+  | Certified.Node.p i => Certified.Node.o
+  | Certified.Node.q i => Certified.Node.p i
+  | Certified.Node.a j => Certified.Node.o
+  | Certified.Node.b i => Certified.Node.a i
+  | Certified.Node.s i => Certified.Node.b i
+  | Certified.Node.u i => Certified.Node.s i
+  | Certified.Node.v i => Certified.Node.s i
+def Certified.child : {t r : ℕ} → Certified.Node t r → Certified.Node t r → Prop :=
+fun {t r} x y => x ≠ Certified.Node.o ∧ Certified.up x = y
+def Certified.family : (t r : ℕ) → SimpleGraph (Certified.Node t r) :=
+fun t r => { Adj := fun x y => Certified.child x y ∨ Certified.child y x, symm := ⋯, loopless := ⋯ }
+def Certified.red : {t r : ℕ} → Certified.Node t r → Prop :=
+fun {t r} x =>
+  match x with
+  | Certified.Node.p i => True
+  | Certified.Node.a j => True
+  | Certified.Node.s j => True
+  | x => False
+def Certified.marks : (t r : ℕ) → Finset (Certified.Node t r) :=
+fun t r => {x | Certified.red x}
+def Certified.retained : {t r : ℕ} → Certified.Node t r → Prop :=
+fun {t r} x =>
+  match x with
+  | Certified.Node.s j => False
+  | x => True
+def Certified.forest : (t r : ℕ) → SimpleGraph (Certified.Node t r) :=
+fun t r =>
+  { Adj := fun x y => Certified.child x y ∧ Certified.retained x ∨ Certified.child y x ∧ Certified.retained y,
+    symm := ⋯, loopless := ⋯ }
+def Certified.enumerate : (t r : ℕ) → Certified.Codes t r ≃ Certified.Node t r :=
+fun t r =>
+  {
+    toFun := fun z =>
+      Option.elim z Certified.Node.o
+        (Sum.elim Certified.Node.p
+          (Sum.elim Certified.Node.q
+            (Sum.elim Certified.Node.a
+              (Sum.elim Certified.Node.b (Sum.elim Certified.Node.s (Sum.elim Certified.Node.u Certified.Node.v)))))),
+    invFun := fun x =>
+      match x with
+      | Certified.Node.o => none
+      | Certified.Node.p i => some (Sum.inl i)
+      | Certified.Node.q i => some (Sum.inr (Sum.inl i))
+      | Certified.Node.a i => some (Sum.inr (Sum.inr (Sum.inl i)))
+      | Certified.Node.b i => some (Sum.inr (Sum.inr (Sum.inr (Sum.inl i))))
+      | Certified.Node.s i => some (Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inl i)))))
+      | Certified.Node.u i => some (Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inl i))))))
+      | Certified.Node.v i => some (Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr i)))))),
+    left_inv := ⋯, right_inv := ⋯ }
+def Certified.bit : {V : Type} → Finset V → V → ℕ :=
+fun {V} D x => if x ∈ D then 1 else 0
+def Certified.atHub : {t r : ℕ} → Bool → Certified.Node t r → Prop :=
+fun {t r} full x =>
+  match x with
+  | Certified.Node.o => True
+  | Certified.Node.p i => True
+  | Certified.Node.s j => True
+  | Certified.Node.q i => full = true
+  | x => False
+def Certified.hubset : (t r : ℕ) → Bool → Finset (Certified.Node t r) :=
+fun t r full => {x | Certified.atHub full x}
+def Certified.selected : {V : Type} → SimpleGraph V → V → Prop :=
+fun {V} G x => Certified.hasTip G x ∨ ∀ (w : V), G.Adj x w → ¬Certified.hasTip G w
+def Certified.canonical : {V : Type} → [Fintype V] → SimpleGraph V → Finset V :=
+fun {V} [Fintype V] G => {x | Certified.selected G x}
+def Certified.localRule : {V : Type} → [Fintype V] → SimpleGraph V → V → Prop :=
+fun {V} [Fintype V] G x =>
+  (Certified.selected G x →
+      Certified.twoOut G (Certified.canonical G) x ∧
+        ∀ (y : V), G.Adj x y → ¬Certified.selected G y ∧ (¬Certified.leaf G y x → ∃ z, Certified.middle G x y z)) ∧
+    (¬Certified.selected G x →
+      (∃ y, G.Adj x y) ∧
+        (∀ (y : V), G.Adj x y → Certified.selected G y) ∧
+          ∀ (a b : V), G.Adj x a → G.Adj x b → ¬Certified.hasTip G a → ¬Certified.hasTip G b → a = b)
+def Certified.branch : {V : Type} → SimpleGraph V → V → V → Prop :=
+fun {V} G c z => ∃ y, G.Adj c y ∧ Certified.twig G c y ∧ (z = y ∨ Certified.leaf G z y)
+def Certified.supportRule : {V : Type} → SimpleGraph V → Prop :=
+fun {V} G => ∀ (x y : V), Certified.leaf G y x → Certified.star G x ∨ ∃ z, Certified.middle G x y z
+Certified.template_shape {V : Type} [Fintype V] {G : SimpleGraph V} {D : Finset V} (h : Certified.template G D) :
+  Certified.good G
+Certified.template_unique {V : Type} [Fintype V] {G H : SimpleGraph V} {D E : Finset V} (h : Certified.template G D)
+  (sub : H ≤ G) (p : Certified.pairing H E) : D = E ∧ G = H
+Certified.template_opt {V : Type} [Fintype V] {G : SimpleGraph V} {D : Finset V} (h : Certified.template G D) :
+  Certified.gamma G = D.card
+Certified.necessary {V : Type} [Fintype V] {G : SimpleGraph V} [Nontrivial V] (h : G.IsTree)
+  (eq : Certified.gamma G = Certified.gammaCer G) :
+  ∃ H, Certified.decomposition G H ∧ Certified.good H ∧ Certified.gamma H = Certified.gamma G
+Certified.preserving_criterion {V : Type} [Fintype V] {G : SimpleGraph V} [Nontrivial V] (h : G.IsTree) :
+  Certified.gamma G = Certified.gammaCer G ↔
+    ∃ H D, H ≤ G ∧ Certified.template H D ∧ Certified.gamma H = Certified.gamma G
+Certified.corrected {V : Type} [Fintype V] {G : SimpleGraph V} [Nontrivial V] (h : G.IsTree) :
+  Certified.gamma G = Certified.gammaCer G ↔
+    ∃ H, Certified.decomposition G H ∧ Certified.good H ∧ Certified.gamma H = Certified.gamma G
+Certified.tree (t r : ℕ) : (Certified.family t r).IsTree
+Certified.unique_decomposition {t r : ℕ} (ht : 1 ≤ t) (K : SimpleGraph (Certified.Node t r)) :
+  Certified.decomposition (Certified.family t r) K ↔ K = Certified.forest t r
+Certified.components {t : ℕ} (ht : 1 ≤ t) (r : ℕ) : Certified.template (Certified.forest t r) (Certified.marks t r)
+Certified.forest_value {t : ℕ} (ht : 1 ≤ t) (r : ℕ) : Certified.gamma (Certified.forest t r) = t + 2 * r
+Certified.dom_exact {r : ℕ} (t : ℕ) (hr : 1 ≤ r) : Certified.gamma (Certified.family t r) = t + r + 1
+Certified.cert_exact {t r : ℕ} (ht : 1 ≤ t) (hr : 2 ≤ r) :
+  Certified.gammaCer (Certified.family t r) = min (t + 2 * r) (1 + 2 * t + r)
+Certified.any_decomposition {t r : ℕ} (ht : 1 ≤ t) (K : SimpleGraph (Certified.Node t r))
+  (sub : K ≤ Certified.family t r) (d : Certified.dd2 K) (sr : Certified.supportRule K) : K = Certified.forest t r
+Certified.exact_gap {t r : ℕ} (ht : 1 ≤ t) (hr : 2 ≤ r) :
+  Certified.gammaCer (Certified.family t r) = Certified.gamma (Certified.family t r) + min t (r - 1)
+Certified.refuted {t r : ℕ} (ht : 1 ≤ t) (hr : 2 ≤ r) :
+  (Certified.family t r).IsTree ∧
+    (∃! K, Certified.decomposition (Certified.family t r) K) ∧
+      (∀ (K : SimpleGraph (Certified.Node t r)), Certified.decomposition (Certified.family t r) K → Certified.good K) ∧
+        Certified.gamma (Certified.family t r) < Certified.gammaCer (Certified.family t r) ∧
+          ¬Certified.conjecture (Certified.family t r) ∧ ¬Certified.allReadings (Certified.family t r)
+Certified.arbitrary_gap (k : ℕ) (hk : 1 ≤ k) :
+  Fintype.card (Certified.Node k (k + 1)) = 7 * k + 6 ∧
+    (Certified.family k (k + 1)).IsTree ∧
+      ¬Certified.conjecture (Certified.family k (k + 1)) ∧
+        Certified.gammaCer (Certified.family k (k + 1)) = Certified.gamma (Certified.family k (k + 1)) + k
+'Certified.dom_possible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.cert_possible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.dom_opt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.cert_opt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.dom_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.cert_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.gamma_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.pairing_cert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.leaf_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.leaf_out' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.two_force' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.template_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.template_opt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.leaf_lifts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.template_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.template_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.optimum_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.cut_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.minimal_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.slim' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.unique_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.local_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.no_fork' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.domination_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.preserving_criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.marked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.sum_node' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.size_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.subforest' depends on axioms: [propext, Classical.choice]
+'Certified.spanning' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.atQ' depends on axioms: [propext, Quot.sound]
+'Certified.atU' depends on axioms: [propext, Quot.sound]
+'Certified.atV' depends on axioms: [propext, Quot.sound]
+'Certified.atP' depends on axioms: [propext, Quot.sound]
+'Certified.atA' depends on axioms: [propext, Quot.sound]
+'Certified.atB' depends on axioms: [propext, Quot.sound]
+'Certified.red_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.unique_decomposition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.every_tip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.components' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.forest_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.a_leaf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.short_both' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.long_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.count_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.no_hub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.dom_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.cert_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.hubset_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.hub_dom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.hub_cert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.dom_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.mark_cert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.cert_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.in_canonical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.from_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.mid_not_leaf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.leaf_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.mid_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.twig_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.no_tip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.end_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.bundle_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.propagate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.star_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.branch_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.single_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.double_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.good_template' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.corrected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.ruled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.any_decomposition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.exact_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.refuted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Certified.arbitrary_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Journal 27 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Branch 7 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Template 5 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Prune 8 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Criterion 8 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Family 117 62 8 [Quot.sound, Classical.choice, propext]
+CHECK Local 14 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Tree 4 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Character 9 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Leaves 40 36 12 [Quot.sound, Classical.choice, propext]
+CHECK Forcing 2 2 0 [Quot.sound, Classical.choice, propext]
+CHECK Components 27 23 10 [Quot.sound, Classical.choice, propext]
+CHECK Lower 15 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Upper 34 29 5 [Quot.sound, Classical.choice, propext]
+CHECK Answer 12 11 0 [Quot.sound, Classical.choice, propext]

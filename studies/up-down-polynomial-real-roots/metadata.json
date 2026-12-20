@@ -1,0 +1,77 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "up-down-polynomial-real-roots",
+  "title": "Real roots of up-down polynomials with a single zero block",
+  "summary": "Indices of the form 10ᵈ1ʳ yield a real-rooted polynomial exactly for d ≤ 1 or for d = 2 and r ≥ 3. Infinitely many indices with two zeros give irrational real roots and refute both conjectures.",
+  "kind": "conjecture",
+  "verdict": "disproved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "Vladimir Shevelev"
+    ],
+    "venue": "INTEGERS 12 (2012), A1",
+    "reference": "The Number of Permutations with Prescribed Up-Down Structure as a Function of Two Variables, §11, items 1 and 2 on p. 33",
+    "url": "https://math.colgate.edu/~integers/m1/m1.pdf#page=33"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked the journal statements and searched for rational and real roots of up-down and descent polynomials. Earlier work on integer roots and root moduli and the A203827 record did not provide an answer to these two claims. The search is incomplete."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Signature",
+      "Cut",
+      "Counts",
+      "Index",
+      "Formula",
+      "Right",
+      "Hill",
+      "Barrier",
+      "Witnesses",
+      "Classify",
+      "OddGap",
+      "Splitting",
+      "Shevelev"
+    ],
+    "entry_file": "lean/Shevelev.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Up.conjecture_one",
+      "Up.conjecture_two",
+      "Up.index_classification",
+      "Up.simultaneous",
+      "Up.unbounded"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "permutations",
+    "polynomials",
+    "real-roots"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

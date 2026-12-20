@@ -1,0 +1,179 @@
+@[reducible] def Borders.Word : Type :=
+ℕ → Bool
+def Borders.Period : Borders.Word → ℕ → ℕ → Prop :=
+fun w n d => ∀ (i : ℕ), i + d < n → w i = w (i + d)
+def Borders.periods : Borders.Word → ℕ → Finset ℕ :=
+fun w n => {d ∈ Finset.range n | 0 < d ∧ Borders.Period w n d}
+def Borders.count : Borders.Word → ℕ → ℕ :=
+fun w n => (Borders.periods w n).card
+Borders.mem_periods {w : Borders.Word} {n d : ℕ} : d ∈ Borders.periods w n ↔ 0 < d ∧ d < n ∧ Borders.Period w n d
+def Borders.HasOverlap : Borders.Word → ℕ → Prop :=
+fun w n =>
+  ∃ i k,
+    i + 2 * k + 3 ≤ n ∧
+      w i = w (i + k + 1) ∧ w (i + k + 1) = w (i + 2 * k + 2) ∧ ∀ j < k, w (i + 1 + j) = w (i + k + 2 + j)
+def Borders.Free : Borders.Word → ℕ → Prop :=
+fun w n => ∀ (i d : ℕ), 0 < d → i + 2 * d < n → ¬Borders.Copy w i d
+def Borders.Copy : Borders.Word → ℕ → ℕ → Prop :=
+fun w i d => ∀ j ≤ d, w (i + j) = w (i + d + j)
+Borders.free_iff (w : Borders.Word) (n : ℕ) : Borders.Free w n ↔ ¬Borders.HasOverlap w n
+def Borders.Near : Borders.Word → ℕ → Prop :=
+fun w n => ∀ (i d : ℕ), 0 < d → i + 2 * d < n → Borders.Copy w i d → i = 0 ∧ i + 2 * d + 1 = n
+def Borders.Long : Borders.Word → ℕ → Prop :=
+fun w n => ∃ d ∈ Borders.periods w n, 6 ≤ n - d
+structure Borders.Cut (w : Borders.Word) (n : ℕ) (v : Borders.Word) (m a b : ℕ) : Prop
+number of parameters: 6
+fields:
+  Borders.Cut.left : a ≤ 1
+  Borders.Cut.right : b ≤ 1
+  Borders.Cut.size : n + a + b = 2 * m
+  Borders.Cut.read : ∀ i < n, w i = Borders.crop v a i
+constructor:
+  Borders.Cut.mk {w : Borders.Word} {n : ℕ} {v : Borders.Word} {m a b : ℕ} (left : a ≤ 1) (right : b ≤ 1)
+    (size : n + a + b = 2 * m) (read : ∀ i < n, w i = Borders.crop v a i) : Borders.Cut w n v m a b
+def Borders.mu : Borders.Word → ℕ → Bool :=
+fun v i => if i % 2 = 0 then v (i / 2) else !v (i / 2)
+def Borders.gamma : Borders.Word → Borders.Word :=
+fun w => Borders.crop (Borders.mu w) 1
+def Borders.crop : Borders.Word → ℕ → ℕ → Bool :=
+fun v a i => Borders.mu v (i + a)
+def Borders.A : ℕ → Borders.Word :=
+fun x => Nat.brecOn x Borders.A._f
+def Borders.size : ℕ → ℕ :=
+fun x => Nat.brecOn x Borders.size._f
+def Borders.article : ℕ → Borders.Word :=
+fun p => Borders.A (p - 3)
+def Borders.lengthAt : ℕ → ℕ :=
+fun p => Borders.size (p - 3)
+Borders.seed_digits :
+  List.map Borders.seed (List.range 12) =
+    [false, false, true, false, false, true, true, false, false, true, false, false]
+Borders.article_rec (p : ℕ) (h : 3 ≤ p) :
+  Borders.article (p + 1) = Borders.gamma (Borders.article p) ∧ Borders.lengthAt (p + 1) = 4 * Borders.lengthAt p - 2
+Borders.trims (p : ℕ) :
+  have v := Borders.article p;
+  have n := Borders.lengthAt p;
+  v 0 = v (n - 1) ∧ Borders.mu (Borders.mu v) 0 = v 0 ∧ Borders.mu (Borders.mu v) (4 * n - 1) = v 0
+def Borders.weight : Borders.Word → Borders.Word → ℕ :=
+fun l r =>
+  if Borders.same l r = true then 1
+  else if (Borders.dub l && Borders.dub r) = true then 8 else if (Borders.dub l || Borders.dub r) = true then 4 else 2
+def Borders.offset : Borders.Word → Borders.Word → ℕ :=
+fun l r =>
+  if Borders.same l r = true then if (Borders.dub l || Borders.dub r) = true then 64 else 192
+  else
+    if (Borders.dub l && Borders.dub r) = true then 192
+    else if (Borders.dub l || Borders.dub r) = true then 112 else 128
+def Borders.Bound : Borders.Word → ℕ → Prop :=
+fun w n => 17 * 4 ^ Borders.count w n * Borders.weight w (Borders.rhs w n) + Borders.offset w (Borders.rhs w n) ≤ 96 * n
+Borders.invariant (w : Borders.Word) (n : ℕ) (g : Borders.Near w n) (hn : 6 ≤ n) : Borders.Bound w n
+Borders.construction (t : ℕ) :
+  Borders.Free (Borders.A t) (Borders.size t) ∧
+    Borders.A t 0 = Borders.A t (Borders.size t - 1) ∧ Borders.count (Borders.A t) (Borders.size t) = t + 3
+def Borders.Claim : ℕ → Prop :=
+fun p =>
+  ¬Borders.HasOverlap (Borders.article p) (Borders.lengthAt p) ∧
+    Borders.count (Borders.article p) (Borders.lengthAt p) = p ∧
+      ∀ (w : Borders.Word) (n : ℕ), ¬Borders.HasOverlap w n → Borders.count w n = p → Borders.lengthAt p ≤ n
+Borders.journal (p : ℕ) (hp : 3 ≤ p) : Borders.Claim p
+def Borders.Twin : Borders.Word → Borders.Word → ℕ → Prop :=
+fun w v n => ∃ b, ∀ i < n, w i = (v i ^^ b)
+Borders.full (p : ℕ) (hp : 3 ≤ p) :
+  3 * Borders.lengthAt p = 34 * 4 ^ (p - 3) + 2 ∧
+    (∀ (w : Borders.Word) (n : ℕ), Borders.Near w n → p ≤ Borders.count w n → Borders.lengthAt p ≤ n) ∧
+      ∀ (w : Borders.Word),
+        Borders.Near w (Borders.lengthAt p) ∧ p ≤ Borders.count w (Borders.lengthAt p) ↔
+          Borders.Twin w (Borders.article p) (Borders.lengthAt p)
+Borders.exact_class (p : ℕ) (hp : 3 ≤ p) (w : Borders.Word) :
+  ¬Borders.HasOverlap w (Borders.lengthAt p) ∧ Borders.count w (Borders.lengthAt p) = p ↔
+    Borders.Twin w (Borders.article p) (Borders.lengthAt p)
+'Borders.mem_periods' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.Free.near' does not depend on any axioms
+'Borders.every_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.tally_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.hit_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.count_ends' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.direct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.hit_congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.ends_congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.weight_congr' does not depend on any axioms
+'Borders.offset_congr' does not depend on any axioms
+'Borders.count_congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.near_check' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.free_of_check' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.small_checked' depends on axioms: [propext, Classical.choice]
+'Borders.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.pairs' depends on axioms: [propext, Classical.choice]
+'Borders.check_of_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.firstFive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.suffix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.basic_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.short_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.no3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.double_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.noMiddle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.doubles' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.alignment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.odd_short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.shift_mu' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.decompose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.Cut.at_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.Cut.even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.Cut.descend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.Cut.right_read' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.Cut.elim_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.Cut.elim_odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.Cut.balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.all_steps' depends on axioms: [propext, Classical.choice]
+'Borders.fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.weight_lo' does not depend on any axioms
+'Borders.offset_range' does not depend on any axioms
+'Borders.propagate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.Cut.carry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.invariant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.tight_of_optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.Tight.longer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.alternate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.Free.expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.Free.gamma_preserved' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.gamma_letters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.gamma_extra' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.size_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.size_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.extremal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.exact_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.seed_digits' depends on axioms: [propext, Classical.choice]
+'Borders.construction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.shortest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.Twin.free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.Twin.count_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.Twin.lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.seed_checked' depends on axioms: [propext, Classical.choice]
+'Borders.seed_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.first_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.second_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.classify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.unique_shortest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.free_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.article_rec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.trims' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.journal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Borders.exact_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Words 71 44 2 [Quot.sound, Classical.choice, propext]
+CHECK Local 36 33 0 [Quot.sound, Classical.choice, propext]
+CHECK Ends 26 23 0 [Quot.sound, Classical.choice, propext]
+CHECK Align 60 58 0 [Quot.sound, Classical.choice, propext]
+CHECK Decode 43 35 0 [Quot.sound, Classical.choice, propext]
+CHECK Split 38 34 0 [Quot.sound, Classical.choice, propext]
+CHECK Weights 21 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Lower 24 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Morphism 42 41 0 [Quot.sound, Classical.choice, propext]
+CHECK Optimal 42 31 2 [Quot.sound, Classical.choice, propext]
+CHECK Twins 13 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Classify 18 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 33 29 0 [Quot.sound, Classical.choice, propext]

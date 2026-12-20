@@ -1,0 +1,143 @@
+structure Wu.Valid (B : ℕ → ℕ) : Prop
+number of parameters: 1
+fields:
+  Wu.Valid.zero : B 0 = 0
+  Wu.Valid.inc : StrictMono B
+constructor:
+  Wu.Valid.mk {B : ℕ → ℕ} (zero : B 0 = 0) (inc : StrictMono B) : Wu.Valid B
+def Wu.omitted : (ℕ → ℕ) → ℕ → Prop :=
+fun B y => ∃ i, B i = y
+def Wu.countB : (ℕ → ℕ) → ℕ → ℕ :=
+fun B x => (Finset.filter (Wu.omitted B) (Finset.Icc 1 x)).card
+def Wu.countP : (ℕ → ℕ) → ℕ → ℕ :=
+fun B x => {y ∈ Finset.Icc 1 x | ¬Wu.omitted B y}.card
+structure Wu.Target (B : ℕ → ℕ) (n y : ℕ) : Prop
+number of parameters: 3
+fields:
+  Wu.Target.pos : 0 < y
+  Wu.Target.kept : ¬Wu.omitted B y
+  Wu.Target.index : Wu.countP B y = n
+constructor:
+  Wu.Target.mk {B : ℕ → ℕ} {n y : ℕ} (pos : 0 < y) (kept : ¬Wu.omitted B y) (index : Wu.countP B y = n) :
+    Wu.Target B n y
+def Wu.step : (ℕ → ℕ) → ℕ → ℕ → ℕ :=
+fun B n x => n + Wu.countB B x
+def Wu.walk : (ℕ → ℕ) → ℕ → ℕ → ℕ :=
+fun B n j => (Wu.step B n)^[j] n
+def Wu.done : (ℕ → ℕ) → ℕ → ℕ → Prop :=
+fun B n j => Wu.Target B n (Wu.walk B n j)
+def Wu.first : (ℕ → ℕ) → ℕ → ℕ → Prop :=
+fun B n j => Wu.done B n j ∧ ∀ i < j, ¬Wu.done B n i
+def Wu.gate : (ℕ → ℕ) → ℕ → ℕ → ℕ → ℕ :=
+fun B t y r => y - B (t - r)
+def Wu.radius : (ℕ → ℕ) → ℕ → ℕ → ℕ → ℕ :=
+fun B t y j => (Wu.gate B t y)^[j] 0
+def Wu.stop : ℕ → ℕ :=
+fun i => (i + 2) ^ (i + 1)
+def Wu.stage : ℕ → ℕ :=
+fun n => Nat.find ⋯
+def Wu.sparse : (ℕ → ℕ) → ℕ → ℕ :=
+fun F n => if n = 0 then 0 else Wu.base F (Wu.stage n) + (Wu.stage n + 2) * n
+def Wu.available : (ℕ → ℕ) → Prop :=
+fun B => ∀ (n : ℕ), 1 ≤ n → ∃ y, Wu.Target B n y
+def Wu.witness : (ℕ → ℕ) → ℕ → ℕ :=
+fun F i => Wu.sparse F (Wu.stop i) + 1 - Wu.stop i
+def Wu.Faster : (ℕ → ℕ) → ℕ → Prop :=
+fun B k => ∀ (c : ℕ), ∃ N, ∀ i ≥ N, c * i ^ (k + 1) < B i ^ k
+def Wu.bound : (ℕ → ℕ) → ℕ → Prop :=
+fun B k => ∃ N, ∀ n ≥ N, 1 ≤ n → Wu.done B n (k + 1)
+def Wu.ConvexGaps : (ℕ → ℕ) → Prop :=
+fun B => Monotone (Wu.diff B)
+Wu.rank {B : ℕ → ℕ} (v : Wu.Valid B) (x : ℕ) : B (Wu.countB B x) ≤ x ∧ x < B (Wu.countB B x + 1)
+Wu.omitted_index {B : ℕ → ℕ} (v : Wu.Valid B) (t : ℕ) : Wu.countB B (B t) = t
+Wu.bracket {B : ℕ → ℕ} {y t : ℕ} (v : Wu.Valid B) (h : B t < y) (h' : y < B (t + 1)) :
+  Wu.countB B y = t ∧ Wu.Target B (y - t) y
+Wu.Target.unique {B : ℕ → ℕ} {x y n : ℕ} (h : Wu.Target B n y) (h' : Wu.Target B n x) : x = y
+Wu.converges {B : ℕ → ℕ} {y n : ℕ} (h : Wu.Target B n y) : Wu.done B n (Wu.countB B y)
+Wu.stopping {B : ℕ → ℕ} {y n t : ℕ} (v : Wu.Valid B) (h : Wu.Target B n y) (ht : Wu.countB B y = t) (j : ℕ) :
+  Wu.done B n j ↔ t ≤ Wu.radius B t y j
+Wu.exact_window {B : ℕ → ℕ} {t i : ℕ} (v : Wu.Valid B) {s : ℕ} (hs : 2 ≤ s) (ht : t = s ^ (i + 1))
+  (ht' : B t + 1 < B (t + 1)) (hw : ∀ r ≤ s ^ i, B (t - r) + s * r = B t) : Wu.first B (B t + 1 - t) (i + 2)
+Wu.sparse_gaps (F : ℕ → ℕ) (a : ℕ) : ∃ N, ∀ n ≥ N, Wu.sparse F n + a ≤ Wu.sparse F (n + 1)
+Wu.sparse_available (F : ℕ → ℕ) : Wu.available (Wu.sparse F)
+Wu.universal (F : ℕ → ℕ) :
+  ∃ B a,
+    Wu.Valid B ∧
+      Wu.available B ∧
+        (∀ (i : ℕ), 0 < i → F i ≤ B i) ∧
+          (∀ (c : ℕ), ∃ N, ∀ i ≥ N, B i + c ≤ B (i + 1)) ∧
+            StrictMono a ∧ ∀ (i : ℕ), i + 2 ≤ a i ∧ Wu.first B (a i) (i + 2)
+Wu.refute :
+  ∃ B,
+    Wu.Valid B ∧
+      Wu.available B ∧ (∀ (c : ℕ), ∃ N, ∀ i ≥ N, B i + c ≤ B (i + 1)) ∧ ∀ (k : ℕ), 1 ≤ k → Wu.Faster B k ∧ ¬Wu.bound B k
+Wu.chord {B : ℕ → ℕ} {t : ℕ} (v : Wu.Valid B) (h : Wu.ConvexGaps B) {r : ℕ} (hr : r ≤ t) :
+  r * B t ≤ t * (B t - B (t - r))
+Wu.convex_at {B : ℕ → ℕ} {y n t : ℕ} (v : Wu.Valid B) (h : Wu.ConvexGaps B) (ha : Wu.Target B n y)
+  (ht : Wu.countB B y = t) (k : ℕ) (hb : t ^ (k + 1) ≤ B t ^ k) : Wu.done B n (k + 1)
+Wu.convex_bound {B : ℕ → ℕ} (v : Wu.Valid B) (h : Wu.ConvexGaps B) (ha : Wu.available B) {k : ℕ}
+  (hb : ∃ T, ∀ t ≥ T, t ^ (k + 1) ≤ B t ^ k) : Wu.bound B k
+Wu.convex_wu {B : ℕ → ℕ} (v : Wu.Valid B) (h : Wu.ConvexGaps B) (ha : Wu.available B) {k : ℕ} (hb : Wu.Faster B k) :
+  Wu.bound B k
+'Wu.count_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.count_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.index_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.omitted_index' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.Target.balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.Target.left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.bracket' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.Target.before' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.Target.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.walk_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.walks_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.walk_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.done_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.done_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.first_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.running' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.converges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.radius_next' depends on axioms: [propext, Quot.sound]
+'Wu.error_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.stopping' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.geom_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.geom_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.geom_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.exact_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.exact_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.stop_big' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.stop_inc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.stop_covers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.stage_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.stage_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.stop_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.base_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.sparse_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.sparse_major' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.sparse_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.sparse_double' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.sparse_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.sparse_gaps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.sparse_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.countP_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.target_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.sparse_available' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.witness_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.witness_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.witness_increasing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.universal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.fast_cubic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.refute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.upper_chord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.lower_chord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.chord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.radius_growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.convex_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.convex_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wu.convex_wu' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Complement 46 31 0 [Quot.sound, Classical.choice, propext]
+CHECK Iteration 31 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Window 24 18 2 [Quot.sound, Classical.choice, propext]
+CHECK Stages 40 36 0 [Quot.sound, Classical.choice, propext]
+CHECK Counterexample 30 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Convex 17 15 0 [Quot.sound, Classical.choice, propext]

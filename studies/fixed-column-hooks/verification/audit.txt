@@ -1,0 +1,194 @@
+def ColumnHooks.U : ℕ → ColumnHooks.Series :=
+fun j => 1 - PowerSeries.X ^ j
+def ColumnHooks.E : ℕ → ColumnHooks.Series :=
+fun j => PowerSeries.mk fun i => if j ∣ i then 1 else 0
+def ColumnHooks.poch : ℕ → ℕ → ColumnHooks.Series :=
+fun d n => ∏ i ∈ Finset.range n, ColumnHooks.U (d + i + 1)
+def ColumnHooks.P : ℕ → ColumnHooks.Series :=
+fun n => ∏ i ∈ Finset.range n, ColumnHooks.E (i + 1)
+def ColumnHooks.B : ℕ → ℕ → ColumnHooks.Series :=
+fun d n => ColumnHooks.poch d n * ColumnHooks.P n
+def ColumnHooks.mix : ℕ → ℕ → ℕ → ColumnHooks.Series :=
+fun e d t => ∑ p ∈ Finset.antidiagonal t, PowerSeries.X ^ (e * p.1) * ColumnHooks.P p.1 * ColumnHooks.B d p.2
+def ColumnHooks.segment : ℕ → ℕ → ColumnHooks.Series :=
+fun t n => ∏ i ∈ Finset.range n, ColumnHooks.E (t + i + 1)
+def ColumnHooks.G : ℕ → ColumnHooks.Series :=
+fun t => PowerSeries.mk fun n => (PowerSeries.coeff n) (ColumnHooks.segment t n)
+def ColumnHooks.T : ℕ → ℕ → ColumnHooks.Series :=
+fun d t => ColumnHooks.mix d d t
+def ColumnHooks.L : ℕ → ℕ → ColumnHooks.Series :=
+fun r x => Nat.brecOn x (ColumnHooks.L._f r)
+def ColumnHooks.parts : ℕ → ColumnHooks.Series :=
+fun d => PowerSeries.X ^ d * ColumnHooks.E d * ColumnHooks.G 0
+def ColumnHooks.shifted : ℕ → ℕ → ColumnHooks.Series :=
+fun d t => PowerSeries.X ^ d * ColumnHooks.G t * ColumnHooks.T d t
+def ColumnHooks.hooks : ℕ → ℕ → ColumnHooks.Series :=
+fun d t => PowerSeries.X ^ (t + 1) * ColumnHooks.shifted d t
+def ColumnHooks.column : ℕ → ℕ → ColumnHooks.Series :=
+fun m k =>
+  PowerSeries.X ^ (m + k - 1) * ColumnHooks.G (k - 1) *
+    ∑ l ∈ Finset.Icc 1 k,
+      PowerSeries.X ^ ((m - 1) * (k - l)) * ColumnHooks.poch (m - 1) (l - 1) * ColumnHooks.P (l - 1) *
+        ColumnHooks.P (k - l)
+def ColumnHooks.difference : ℕ → ℕ → ColumnHooks.Series :=
+fun m k => ColumnHooks.parts (m - 1) - ColumnHooks.column m k
+structure ColumnHooks.Hook (d k n : ℕ) : Type
+number of parameters: 3
+fields:
+  ColumnHooks.Hook.top : List ℕ
+  ColumnHooks.Hook.arm : ℕ
+  ColumnHooks.Hook.bot : List ℕ
+  ColumnHooks.Hook.orderTop : ColumnHooks.Down self.top
+  ColumnHooks.Hook.orderBot : ColumnHooks.Down self.bot
+  ColumnHooks.Hook.upper : ∀ a ∈ self.top, d + self.arm < a
+  ColumnHooks.Hook.lower : ∀ a ∈ self.bot, 0 < a ∧ a ≤ d + self.arm + 1
+  ColumnHooks.Hook.cell : self.arm + (ColumnHooks.high d self.bot).length + 1 = k
+  ColumnHooks.Hook.weight : self.top.sum + (d + self.arm + 1) + self.bot.sum = n + k
+constructor:
+  ColumnHooks.Hook.mk {d k n : ℕ} (top : List ℕ) (arm : ℕ) (bot : List ℕ) (orderTop : ColumnHooks.Down top)
+    (orderBot : ColumnHooks.Down bot) (upper : ∀ a ∈ top, d + arm < a) (lower : ∀ a ∈ bot, 0 < a ∧ a ≤ d + arm + 1)
+    (cell : arm + (ColumnHooks.high d bot).length + 1 = k) (weight : top.sum + (d + arm + 1) + bot.sum = n + k) :
+    ColumnHooks.Hook d k n
+structure ColumnHooks.Mark (d n : ℕ) : Type
+number of parameters: 2
+fields:
+  ColumnHooks.Mark.pre : List ℕ
+  ColumnHooks.Mark.post : List ℕ
+  ColumnHooks.Mark.orderPre : ColumnHooks.Down self.pre
+  ColumnHooks.Mark.orderPost : ColumnHooks.Down self.post
+  ColumnHooks.Mark.upper : ∀ a ∈ self.pre, d ≤ a
+  ColumnHooks.Mark.lower : ∀ a ∈ self.post, 0 < a ∧ a ≤ d
+  ColumnHooks.Mark.weight : self.pre.sum + d + self.post.sum = n
+constructor:
+  ColumnHooks.Mark.mk {d n : ℕ} (pre post : List ℕ) (orderPre : ColumnHooks.Down pre)
+    (orderPost : ColumnHooks.Down post) (upper : ∀ a ∈ pre, d ≤ a) (lower : ∀ a ∈ post, 0 < a ∧ a ≤ d)
+    (weight : pre.sum + d + post.sum = n) : ColumnHooks.Mark d n
+def ColumnHooks.eraseHook : {d k n : ℕ} → ColumnHooks.Hook d k n → ColumnHooks.Mark d n :=
+fun {d k n} H =>
+  { pre := H.top ++ ColumnHooks.strip H, post := ColumnHooks.low d H.bot, orderPre := ⋯, orderPost := ⋯, upper := ⋯,
+    lower := ⋯, weight := ⋯ }
+def ColumnHooks.score : {d n : ℕ} → ColumnHooks.Mark d n → ℕ → ℕ :=
+fun {d n} M j => j + (ColumnHooks.low (d + j) M.pre).length + 1
+def ColumnHooks.insertHook : {d k n : ℕ} →
+  (M : ColumnHooks.Mark d n) → (j : ℕ) → ColumnHooks.score M j = k → ColumnHooks.Hook d k n :=
+fun {d k n} M j h =>
+  { top := ColumnHooks.high (d + j) M.pre, arm := j, bot := List.map Nat.succ (ColumnHooks.low (d + j) M.pre) ++ M.post,
+    orderTop := ⋯, orderBot := ⋯, upper := ⋯, lower := ⋯, cell := ⋯, weight := ⋯ }
+def ColumnHooks.missing : {d n : ℕ} → ColumnHooks.Mark d n → Finset ℕ :=
+fun {d n} M => Finset.Icc 1 (n + M.pre.length) \ Finset.image (ColumnHooks.score M) (Finset.range n)
+ColumnHooks.U_E {j : ℕ} (hj : 0 < j) : ColumnHooks.U j * ColumnHooks.E j = 1
+ColumnHooks.poch_inv (n : ℕ) : ColumnHooks.poch 0 n * ColumnHooks.P n = 1
+ColumnHooks.B_step (d n : ℕ) :
+  ColumnHooks.B (d + 1) (n + 1) = ColumnHooks.B d (n + 1) + PowerSeries.X ^ (d + 1) * ColumnHooks.B (d + 1) n
+ColumnHooks.mix_eval (d t : ℕ) : ColumnHooks.mix (d + 1) d t = ColumnHooks.P t
+ColumnHooks.T_expand (d t : ℕ) :
+  ColumnHooks.T (d + 1) t = ∑ p ∈ Finset.antidiagonal t, PowerSeries.X ^ ((d + 1) * p.1) * ColumnHooks.P p.2
+ColumnHooks.segment_stable (t i n : ℕ) (hi : i ≤ n) :
+  (PowerSeries.coeff i) (ColumnHooks.segment t n) = (PowerSeries.coeff i) (ColumnHooks.G t)
+ColumnHooks.G_cut (t : ℕ) : ColumnHooks.G 0 = ColumnHooks.P t * ColumnHooks.G t
+ColumnHooks.gap_factor (r t : ℕ) :
+  ColumnHooks.parts (r + 1) - ColumnHooks.shifted (r + 1) t =
+    PowerSeries.X ^ (2 * (r + 1) + t) * (ColumnHooks.G t * ColumnHooks.L r t)
+ColumnHooks.column_eq (d t : ℕ) : ColumnHooks.column (d + 1) (t + 1) = ColumnHooks.hooks d t
+ColumnHooks.difference_factor (r t : ℕ) :
+  ColumnHooks.difference (r + 2) (t + 1) =
+    PowerSeries.X ^ (r + 1) * (ColumnHooks.E (r + 1) * (ColumnHooks.P t * ColumnHooks.G (t + 1))) +
+      PowerSeries.X ^ (t + 1 + (2 * (r + 1) + t)) * (ColumnHooks.G t * ColumnHooks.L r t)
+ColumnHooks.all_columns {m k : ℕ} (hm : 2 ≤ m) (hk : 1 ≤ k) (n : ℕ) :
+  0 ≤ (PowerSeries.coeff n) (ColumnHooks.difference m k)
+ColumnHooks.conjecture_one {m k : ℕ} (hm : 2 ≤ m) (hk : m ≤ k) (n : ℕ) :
+  0 ≤ (PowerSeries.coeff n) (ColumnHooks.difference m k) ∧
+    (0 < (PowerSeries.coeff n) (ColumnHooks.difference m k) ↔ m - 1 ≤ n)
+ColumnHooks.optimal_shift {m k : ℕ} (hm : 2 ≤ m) (hk : 1 ≤ k) (n : ℕ) :
+  (PowerSeries.coeff (n + k)) (ColumnHooks.column m k) ≤ (PowerSeries.coeff n) (ColumnHooks.parts (m - 1)) ∧
+    ((PowerSeries.coeff n) (ColumnHooks.parts (m - 1)) = (PowerSeries.coeff (n + k)) (ColumnHooks.column m k) ↔
+      n < 2 * (m - 1) + k - 1)
+ColumnHooks.hook_shape {d k n : ℕ} (H : ColumnHooks.Hook d k n) :
+  ColumnHooks.Down (H.top ++ (d + H.arm + 1) :: H.bot) ∧ (H.top ++ (d + H.arm + 1) :: H.bot).sum = n + k
+ColumnHooks.mark_shape {d n : ℕ} (M : ColumnHooks.Mark d n) :
+  ColumnHooks.Down (M.pre ++ d :: M.post) ∧ (M.pre ++ d :: M.post).sum = n
+ColumnHooks.erase_injective {d k n : ℕ} : Function.Injective ColumnHooks.eraseHook
+ColumnHooks.image_iff {d n : ℕ} (M : ColumnHooks.Mark d n) (k : ℕ) :
+  (∃ H, ColumnHooks.eraseHook H = M) ↔ ∃ j, ColumnHooks.score M j = k
+ColumnHooks.missing_count {d n : ℕ} (M : ColumnHooks.Mark d n) : (ColumnHooks.missing M).card = M.pre.length
+ColumnHooks.missing_iff {d k n : ℕ} (M : ColumnHooks.Mark d n) (hk : 1 ≤ k) :
+  k ∈ ColumnHooks.missing M ↔ ¬∃ H, ColumnHooks.eraseHook H = M
+'ColumnHooks.U_E' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.U_cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.P_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.poch_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.B_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.P_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.poch_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.poch_head' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.UP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.poch_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.UB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.B_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.split_U' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.mix_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.mix_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.T_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.T_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.T_expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.Good.mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.Good.full_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.Full.good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.E_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.E_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.P_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.P_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.segment_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.segment_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.G_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.segment_stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.segment_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.G_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.G_head' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.G_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.G_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.E_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.P_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.L_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.tail_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.gap_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.coeff_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.sharp_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.column_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.G_skip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.parts_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.difference_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.all_columns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.strict_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.conjecture_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.optimal_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.mem_high' depends on axioms: [propext]
+'ColumnHooks.mem_low' depends on axioms: [propext]
+'ColumnHooks.cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.split_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.length_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.sum_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.restore' depends on axioms: [propext, Quot.sound]
+'ColumnHooks.hook_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.mark_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.strip_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.strip_restore' depends on axioms: [propext, Quot.sound]
+'ColumnHooks.recover_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.score_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.score_erase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.erase_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.raise_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.erase_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.image_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.score_eventually' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.missing_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColumnHooks.missing_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Factors 29 23 0 [Quot.sound, Classical.choice, propext]
+CHECK Rows 19 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Collapse 14 11 0 [Quot.sound, Classical.choice, propext]
+CHECK EulerTail 33 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Ferrers 73 41 0 [Quot.sound, Classical.choice, propext]
+CHECK Gap 29 20 2 [Quot.sound, Classical.choice, propext]
+CHECK Conjecture 34 32 0 [Quot.sound, Classical.choice, propext]
+CHECK Fibres 27 24 0 [Quot.sound, Classical.choice, propext]

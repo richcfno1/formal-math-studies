@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Petersen compiled  def5af14e086a6c477a8486e0b74bc0a6a56eb2811d2557370164ae4eb573bf7
+Extend compiled  dc96857722b124754752fad1584c8294d1318bece7a894090b9e71a9dbf0f8af
+Parity compiled  71b0f61929efa251c78b0c37f6095d5ed6c2d0e8414fa38c0154db7907c97721
+Templates compiled  13237736aa51a194c05446b470a9d47dae6759b94ed27f2544bebe945fe57b41
+Words compiled  7fcb256637a4df4e933de72a1c07c612901f8cd6bdf3c06758aaa9089a9643ce
+Arithmetic compiled  97afdbe8c98e1dd51b22726841a96ea57081dbf080af7d17ad4795c8440f9acb
+Forbidden compiled  a952253aa3fa356f066e9c4032c0e38bf2b1383b8ee654a359aba7bad7f1e8b3
+Small compiled  34a365f33c52fca95e471796427018151ac9bc6d2dab1f8e06f4e00bcad8d872
+Step compiled  6fab5a241f453937ae483696a4b01468775b97421cdcb0207443208087ef70b9
+Answer compiled  86b3836d23a3a039f9c2867bf93ca6ba24a745117f5e3ff65ae7a1b3522fbc79
+Audit compiled  f2dac0373331482a31e79aa481c039b08623517552846b266e26d26c88e13f9f
+56 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Answer
+replaying Step
+replaying Small
+replaying Forbidden
+replaying Arithmetic
+replaying Words
+replaying Templates
+replaying Parity
+replaying Extend
+replaying Petersen
+PASS: replay exit code 0.

@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Recurrence compiled  d5c485209822a68ec4aa00d23469643f5f1d785ebd142ef32110878f6397532e
+Horner compiled  2d8acd0b147adb49e66bfeca4d10d691806108eb45d4523feffbbf28bf0656ae
+Initial compiled  744d7dace41cb0febab14489eb53cfe941387021e7daf49c84589782b9a3db86
+Dynamics compiled  dc128ae8592d3742510859c27764d97fc5d137837106df99fb5b26cc533e2761
+Differences compiled  5016e88db5026bee8218ea71a18150250622031967d5b4bf75c2cc6fd29bd389
+Seeds compiled  11cb3a599f94e5f83ccca52082d36de1d48f0dbdf9b065ffb6bf4b2736ddf422
+Bounds compiled  0afc11581836ebd92a5fefc0f7ff5eece2b46166e0f1bd683b126054210798ce
+First compiled  473c6302d6c17529f6802585a9b8d376b86ea7ca2db8fd184cff500e822b9298
+Second compiled  35567f25a7bb1e36a741f89180347745903cd0a28fe9d010c09c286ab8c5c711
+Journal compiled  09bfc38ae6c7205c8cb28e7754fc6796a13f68b78b9103c419604c081c90c39d
+Crossing compiled  951296ea8c647f323f467ddfaae07d7f4e0da2b2d1b73520311ec0cc30ee4499
+Phase compiled  5a4b1fc92d3e0610cb7267d55e12b6d93b0acef136b00a152b0d8a833dba1177
+Audit compiled  bfe38c760ca57dd6b5be610663d2b58a49b55e17d144c4299606851e96b19116
+67 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Phase
+replaying Crossing
+replaying Journal
+replaying Second
+replaying First
+replaying Bounds
+replaying Seeds
+replaying Differences
+replaying Dynamics
+replaying Initial
+replaying Horner
+replaying Recurrence
+PASS: replay exit code 0.

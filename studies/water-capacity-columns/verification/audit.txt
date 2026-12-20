@@ -1,0 +1,203 @@
+@[reducible] def Water.Word : ℕ → ℕ → Type :=
+fun n m => Fin n → Fin m
+def Water.height : {n m : ℕ} → Water.Word n m → Fin n → ℕ :=
+fun {n m} f i => ↑(f i) + 1
+def Water.left : {n : ℕ} → Fin n → Finset (Fin n) :=
+fun {n} i => {j | j < i}
+def Water.right : {n : ℕ} → Fin n → Finset (Fin n) :=
+fun {n} i => {j | i < j}
+def Water.depth : {n m : ℕ} → Water.Word n m → Fin n → ℕ :=
+fun {n m} f i => min ((Water.left i).sup (Water.height f)) ((Water.right i).sup (Water.height f)) - Water.height f i
+def Water.high : {n m : ℕ} → Water.Word n m → Fin n → ℕ → Fin n → Prop :=
+fun {n m} f i d j => Water.height f i + d ≤ Water.height f j
+@[reducible] def Water.Weight : ℕ → ℕ → Type :=
+fun n m => Water.Word n m → ℝ
+def Water.Exchangeable : {n m : ℕ} → Water.Weight n m → Prop :=
+fun {n m} w => ∀ (σ : Equiv.Perm (Fin n)) (f : Water.Word n m), w (f ∘ ⇑σ) = w f
+def Water.total : {n m : ℕ} → Water.Weight n m → ℕ → ℝ :=
+fun {n m} w => Water.atCol fun i => ∑ f, w f * ↑(Water.depth f i)
+def Water.tail : {n m : ℕ} → Water.Weight n m → ℕ → ℕ → ℝ :=
+fun {n m} w d => Water.atCol fun i => ∑ f, if d ≤ Water.depth f i then w f else 0
+def Water.g : ℕ → ℕ → ℕ :=
+fun n j => if h : 1 ≤ j ∧ j ≤ n then ∑ f, Water.depth f ⟨j - 1, ⋯⟩ else 0
+def Water.Conjecture : Prop :=
+∀ (n j k : ℕ), 0 < n → 2 ≤ j → j < k → 2 * k ≤ n + 1 → Water.g n j < Water.g n k
+def Water.pattern : {m N : ℕ} → ℕ → ℕ → ℕ → Water.Word (N + 1) m → Prop :=
+fun {m N} d r k f =>
+  (∀ (j : Fin (N + 1)), ↑j < r → ¬Water.high f (Fin.last N) d j) ∧
+    ∀ (j : Fin (N + 1)), ↑j < N → N ≤ ↑j + k → Water.high f (Fin.last N) d j
+def Water.A : {m N : ℕ} → Water.Weight (N + 1) m → ℕ → ℕ → ℕ → ℝ :=
+fun {m N} w d r k => Water.mass w (Water.pattern d r k)
+def Water.delta : (ℕ → ℝ) → ℕ → ℕ → ℝ :=
+fun F x x_1 => Nat.brecOn (motive := fun x => ℕ → ℝ) x (Water.delta._f F) x_1
+structure Water.Profile (N : ℕ) (F : ℕ → ℝ) : Type
+number of parameters: 2
+fields:
+  Water.Profile.a : ℕ → ℕ → ℝ
+  Water.Profile.c : ℝ
+  Water.Profile.base : ∀ i ≤ N, F i = self.c - self.a i 0 - self.a (N - i) 0
+  Water.Profile.split : ∀ (r k : ℕ), r + k < N → self.a r k = self.a (r + 1) k + self.a r (k + 1)
+  Water.Profile.nonneg : ∀ (r k : ℕ), r + k ≤ N → 0 ≤ self.a r k
+constructor:
+  Water.Profile.mk {N : ℕ} {F : ℕ → ℝ} (a : ℕ → ℕ → ℝ) (c : ℝ) (base : ∀ i ≤ N, F i = c - a i 0 - a (N - i) 0)
+    (split : ∀ (r k : ℕ), r + k < N → a r k = a (r + 1) k + a r (k + 1)) (nonneg : ∀ (r k : ℕ), r + k ≤ N → 0 ≤ a r k) :
+    Water.Profile N F
+def Water.Signs : ℕ → (ℕ → ℝ) → Prop :=
+fun N F =>
+  (∀ i ≤ N, F i = F (N - i)) ∧
+    (∀ (i k : ℕ), i + (2 * k + 2) ≤ N → Water.delta F (2 * k + 2) i ≤ 0) ∧
+      ∀ (i k : ℕ),
+        i + (2 * k + 1) ≤ N →
+          (2 * i + (2 * k + 1) < N → 0 ≤ Water.delta F (2 * k + 1) i) ∧
+            (2 * i + (2 * k + 1) = N → Water.delta F (2 * k + 1) i = 0) ∧
+              (N < 2 * i + (2 * k + 1) → Water.delta F (2 * k + 1) i ≤ 0)
+def Water.StrictSigns : ℕ → (ℕ → ℝ) → Prop :=
+fun N F =>
+  (∀ i ≤ N, F i = F (N - i)) ∧
+    (∀ (i k : ℕ), i + (2 * k + 2) ≤ N → Water.delta F (2 * k + 2) i < 0) ∧
+      ∀ (i k : ℕ),
+        i + (2 * k + 1) ≤ N →
+          (2 * i + (2 * k + 1) < N → 0 < Water.delta F (2 * k + 1) i) ∧
+            (2 * i + (2 * k + 1) = N → Water.delta F (2 * k + 1) i = 0) ∧
+              (N < 2 * i + (2 * k + 1) → Water.delta F (2 * k + 1) i < 0)
+def Water.transform : {n m : ℕ} → Water.Weight n m → (ℕ → ℝ) → ℕ → ℝ :=
+fun {n m} w u => Water.atCol fun i => ∑ f, w f * u (Water.depth f i)
+def Water.walls : {n m : ℕ} → Water.Word n m → Fin n → ℕ → ℕ :=
+fun {n m} f i d => ∑ j, if Water.high f i d j then 1 else 0
+def Water.Possible : {N m : ℕ} → Water.Weight (N + 1) m → (ℕ → ℝ) → ℕ → Prop :=
+fun {N m} w u q => ∃ f i j, 0 < w f ∧ j + 1 < m ∧ u j < u (j + 1) ∧ Water.walls f i (j + 1) = q
+def Water.Active : {N m : ℕ} → Water.Weight (N + 1) m → (ℕ → ℝ) → ℕ → Prop :=
+fun {N m} w u r => ∃ q, Water.Possible w u q ∧ 2 ≤ q ∧ r + q ≤ N
+def Water.Peak : ℕ → (ℕ → ℝ) → ℕ → Prop :=
+fun N F i => ∀ j ≤ N, F j ≤ F i
+def Water.fixed : {n m : ℕ} → Water.Word n m → Water.Weight n m :=
+fun {n m} f g => if ∃ σ, g = f ∘ ⇑σ then 1 else 0
+def Water.countOK : {N m : ℕ} → Water.Word (N + 1) m → ℕ → Prop :=
+fun {N m} f q => 2 ≤ q ∧ ∃ i d, 0 < d ∧ d < m ∧ Water.walls f i d = q
+Water.main : Water.Conjecture
+Water.all_columns {n i j : ℕ} (p : 2 ≤ n) (a : 1 ≤ i) (b : i ≤ n) (c : 1 ≤ j) (d : j ≤ n) :
+  Water.g n i < Water.g n j ↔ min (i - 1) (n - i) < min (j - 1) (n - j)
+Water.bridge {n j : ℕ} (a : 1 ≤ j) (b : j ≤ n) : ↑(Water.g n j) = Water.total (fun x => 1) (j - 1)
+Water.uniform {N m : ℕ} (p : 2 ≤ m) : Water.StrictSigns N (Water.total fun x => 1)
+Water.depth_iff {n m d : ℕ} (f : Water.Word n m) (i : Fin n) (h : 0 < d) :
+  d ≤ Water.depth f i ↔ (∃ j < i, Water.high f i d j) ∧ ∃ j > i, Water.high f i d j
+Water.strict_total {N m : ℕ} {w : Water.Weight (N + 1) m} (e : Water.Exchangeable w)
+  (a : ∀ (f : Water.Word (N + 1) m), 0 < w f) (p : 2 ≤ m) : Water.StrictSigns N (Water.total w)
+Water.strict_tail {m N d : ℕ} {w : Water.Weight (N + 1) m} (e : Water.Exchangeable w)
+  (a : ∀ (f : Water.Word (N + 1) m), 0 < w f) (h : 0 < d) (l : d < m) : Water.StrictSigns N (Water.tail w d)
+Water.tail_signs {m N d : ℕ} {w : Water.Weight (N + 1) m} (e : Water.Exchangeable w)
+  (a : ∀ (f : Water.Word (N + 1) m), 0 ≤ w f) (h : 0 < d) : Water.Signs N (Water.tail w d)
+Water.tail_identity {m N : ℕ} {w : Water.Weight (N + 1) m} (a : Water.Exchangeable w) {d : ℕ} (h : 0 < d) (i : ℕ)
+  (hi : i ≤ N) : Water.tail w d i = ∑ f, w f + Water.A w d N 0 - Water.A w d i 0 - Water.A w d (N - i) 0
+Water.recurrence {N m r k : ℕ} {w : Water.Weight (N + 1) m} (a : Water.Exchangeable w) (d : ℕ) (p : r + k < N) :
+  Water.A w d r k = Water.A w d (r + 1) k + Water.A w d r (k + 1)
+Water.Profile.formula {N i k : ℕ} {F : ℕ → ℝ} (P : Water.Profile N F) (h : i + k + 1 ≤ N) :
+  Water.delta F (k + 1) i = (if k % 2 = 0 then P.a i (k + 1) else -P.a i (k + 1)) - P.a (N - (i + k + 1)) (k + 1)
+Water.odd_gap {N : ℕ} {F : ℕ → ℝ} (P : Water.Profile N F) {i k : ℕ} (p : 2 * i + (2 * k + 1) ≤ N) :
+  Water.delta F (2 * k + 1) i = ∑ r ∈ Finset.range (N - (2 * i + (2 * k + 1))), P.a (i + r) (2 * k + 2)
+Water.transform_signs {N m : ℕ} {w : Water.Weight (N + 1) m} (e : Water.Exchangeable w)
+  (a : ∀ (f : Water.Word (N + 1) m), 0 ≤ w f) {u : ℕ → ℝ} (l : Monotone u) : Water.Signs N (Water.transform w u)
+Water.strict_transform {N m : ℕ} {w : Water.Weight (N + 1) m} (e : Water.Exchangeable w)
+  (a : ∀ (f : Water.Word (N + 1) m), 0 < w f) {u : ℕ → ℝ} (l : Monotone u) (p : ∃ j, j + 1 < m ∧ u j < u (j + 1)) :
+  Water.StrictSigns N (Water.transform w u)
+Water.threshold_support {N m d r k : ℕ} {w : Water.Weight (N + 1) m} (e : Water.Exchangeable w)
+  (a : ∀ (f : Water.Word (N + 1) m), 0 ≤ w f) (h : 0 < d) (t : r + k ≤ N) :
+  0 < Water.A w d r k ↔ ∃ f i, 0 < w f ∧ k ≤ Water.walls f i d ∧ r + Water.walls f i d ≤ N
+Water.even_exact {N i k m : ℕ} {w : Water.Weight (N + 1) m} {u : ℕ → ℝ} (e : Water.Exchangeable w)
+  (a : ∀ (f : Water.Word (N + 1) m), 0 ≤ w f) (l : Monotone u) (p : i + (2 * k + 2) ≤ N) :
+  Water.delta (Water.transform w u) (2 * k + 2) i < 0 ↔
+    ∃ q, Water.Possible w u q ∧ 2 * k + 2 ≤ q ∧ min i (N - (i + (2 * k + 2))) + q ≤ N
+Water.odd_exact {N i k m : ℕ} {w : Water.Weight (N + 1) m} {u : ℕ → ℝ} (e : Water.Exchangeable w)
+  (a : ∀ (f : Water.Word (N + 1) m), 0 ≤ w f) (l : Monotone u) (p : 2 * i + (2 * k + 1) < N) :
+  0 < Water.delta (Water.transform w u) (2 * k + 1) i ↔ ∃ q, Water.Possible w u q ∧ 2 * k + 2 ≤ q ∧ i + q ≤ N
+Water.peak_iff {N i m : ℕ} {w : Water.Weight (N + 1) m} {u : ℕ → ℝ} (e : Water.Exchangeable w)
+  (a : ∀ (f : Water.Word (N + 1) m), 0 ≤ w f) (l : Monotone u) (p : i ≤ N) :
+  Water.Peak N (Water.transform w u) i ↔ N ≤ 2 * min i (N - i) + 1 ∨ ¬Water.Active w u (min i (N - i))
+Water.fixed_peak {N m i : ℕ} (f : Water.Word (N + 1) m) (p : i ≤ N) :
+  Water.Peak N (Water.total (Water.fixed f)) i ↔
+    N ≤ 2 * min i (N - i) + 1 ∨ ¬∃ q, Water.countOK f q ∧ min i (N - i) + q ≤ N
+Water.plateau {N m i q : ℕ} (f : Water.Word (N + 1) m) (p : i ≤ N) (b : Water.countOK f q)
+  (c : ∀ (t : ℕ), Water.countOK f t → q ≤ t) :
+  Water.Peak N (Water.total (Water.fixed f)) i ↔ min (N / 2) (N + 1 - q) ≤ min i (N - i)
+'Water.depth_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.depth_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.mass_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.mass_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.mass_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.dry_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.inclusion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.pattern_zero' does not depend on any axioms
+'Water.high_perm' depends on axioms: [Quot.sound]
+'Water.left_event' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.right_event' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.both_event' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.tail_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.untouched' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.pattern_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.Profile.symmetry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.Profile.antitone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.Profile.decreasing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.Profile.formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.Profile.even_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.Profile.odd_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.Profile.signs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.Profile.strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.StrictSigns.grow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.StrictSigns.compare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.tail_signs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.strict_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.odd_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.layers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.layer_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.array_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.array_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.transform_signs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.strict_transform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.total_signs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.strict_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.all_columns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.paper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.walls_perm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.walls_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.mass_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.advance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.finish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.mark_pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.supports' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.threshold_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.available' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.even_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.odd_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.even_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.odd_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.rise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.Signs.nondecreasing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.Signs.reduce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.closer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.peak_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.fixed_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.fixed_exchange' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.fixed_possible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.fixed_active' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.fixed_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Water.plateau' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Words 24 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Differences 60 39 2 [Quot.sound, Classical.choice, propext]
+CHECK Mass 15 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Signs 24 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Canonical 15 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Recurrence 28 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Thresholds 8 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Transforms 21 17 0 [Quot.sound, Classical.choice, propext]
+CHECK WallCount 26 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Columns 20 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Support 12 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Sharp 11 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Plateau 21 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Fixed 15 13 0 [Quot.sound, Classical.choice, propext]

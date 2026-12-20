@@ -1,0 +1,19 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Crucial.Words compiled  f9fdc936de92fb5baef0c5c51a6f1339ad98f2d9edb4ffe9af7b737a68bfea6c
+Crucial.Orientation compiled  0d904d197cf3091ad867e44bb0ae7631c197bf39e4a89e7f81e4e394fb725d94
+Crucial.Projection compiled  e42a9bc8f32a04f168619d6d85eec9c3f0445ecabe38389cb42b088239ac9128
+Crucial.Witness compiled  b3087bee43dc9fccf6365d43d85e47dfe623d447c74494bb86090d8258495927
+Crucial.Finite compiled  7c03b8a08a3e5b61c96113203076fe406240df92fb68f40fe24b471798b8fbfd
+Crucial.Sharp compiled  65ed4aa7d31f3017c47f29586ec3fea22bc2cd91a3538d0a5e9ae330e95ff3b7
+Crucial compiled  8e652dc259a20dd03bfe80065c915e304424efdb8c73776659826cc091fd4f35
+Audit compiled  291a0581f66a0e04758c77aa34cc5a33e5a2f5c8729f34fa096e2935237a2f32
+44 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Crucial
+replaying Crucial.Sharp
+replaying Crucial.Finite
+replaying Crucial.Witness
+replaying Crucial.Projection
+replaying Crucial.Orientation
+replaying Crucial.Words
+PASS: replay exit code 0.

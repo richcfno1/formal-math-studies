@@ -1,0 +1,117 @@
+def Sun.raw : ℕ → ℝ :=
+fun n => ∑ k ∈ Finset.range (n + 1), ↑(n.choose k) * ↑((n + k).choose k) / (2 * ↑k - 1)
+def Sun.R : ℝ → ℕ → ℝ :=
+fun x n => ∑ k ∈ Finset.range (n + 1), ↑(n.choose k) * ↑((n + k).choose k) / (2 * ↑k - 1) * x ^ k
+def Sun.ratio : ℝ → ℕ → ℝ :=
+fun x n => Sun.R x (n + 1) / Sun.R x n
+def Sun.F : ℝ → ℕ → ℝ :=
+fun x n => Sun.R x (n + 1) / (Sun.Z x * Sun.R x n)
+def Sun.U : ℝ → ℕ → ℝ :=
+fun x n => Sun.Z x * Sun.R x n / Sun.R x (n + 1)
+def Sun.D : (ℕ → ℝ) → ℕ → ℝ :=
+fun u n => (↑n + 1) * (↑n + 2) * (u n - u (n + 1))
+def Sun.E : (ℕ → ℝ) → ℕ → ℝ :=
+fun u n => (↑n + 1) * (↑n + 2) * (↑n + 3) * (u n - 2 * u (n + 1) + u (n + 2))
+def Sun.gap : ℝ → ℕ → ℝ :=
+fun x n => Sun.R x n * Sun.R x (n + 2) ^ 3 - Sun.R x (n + 1) ^ 3 * Sun.R x (n + 3)
+def Sun.Poly.Cut : ℕ → ℝ → ℝ → Prop :=
+fun i a b =>
+  ∃ u,
+    a < u ∧ u < b ∧ Sun.gap u i = 0 ∧ (∀ (x : ℝ), 1 ≤ x → x < u → Sun.gap x i < 0) ∧ ∀ (x : ℝ), u < x → 0 < Sun.gap x i
+Sun.journal :
+  (∀ (n : ℕ), 1 ≤ n → 0 < Sun.raw n) ∧
+    ∀ (n : ℕ),
+      4 ≤ n →
+        Sun.raw (n + 1) / Sun.raw n * (Sun.raw (n + 3) / Sun.raw (n + 2)) < (Sun.raw (n + 2) / Sun.raw (n + 1)) ^ 2
+Sun.sharp : (Sun.raw 5 / Sun.raw 4) ^ 2 < Sun.raw 4 / Sun.raw 3 * (Sun.raw 6 / Sun.raw 5)
+Sun.strict_concavity {x : ℝ} (hx : 1 ≤ x) (n : ℕ) (hn : 4 ≤ n) :
+  Sun.ratio x n + Sun.ratio x (n + 2) < 2 * Sun.ratio x (n + 1)
+Sun.strict_log {x : ℝ} (hx : 1 ≤ x) (n : ℕ) (hn : 4 ≤ n) : Sun.ratio x n * Sun.ratio x (n + 2) < Sun.ratio x (n + 1) ^ 2
+Sun.df_bound {x : ℝ} (hx : 1 ≤ x) (n : ℕ) (hn : 12 ≤ n) : 4 / 5 ≤ -Sun.D (Sun.F x) n ∧ -Sun.D (Sun.F x) n ≤ 5 / 2
+Sun.curvature {x : ℝ} (hx : 1 ≤ x) (n : ℕ) (hn : 12 ≤ n) : 1 ≤ -Sun.E (Sun.F x) n ∧ -Sun.E (Sun.F x) n ≤ 9
+Sun.classification :
+  Sun.Poly.Cut 1 5 9 ∧
+    Sun.Poly.Cut 2 2 3 ∧ Sun.Poly.Cut 3 (33 / 32) (17 / 16) ∧ ∀ (x : ℝ), 1 ≤ x → ∀ (n : ℕ), 4 ≤ n → 0 < Sun.gap x n
+Sun.gap_id {x : ℝ} (hx : 1 ≤ x) (n : ℕ) (hn : 1 ≤ n) :
+  Sun.gap x n =
+    (Sun.ratio x (n + 1) ^ 2 - Sun.ratio x n * Sun.ratio x (n + 2)) *
+      (Sun.R x n * Sun.R x (n + 1) ^ 2 * Sun.R x (n + 2))
+'Sun.expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.c_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.g_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.g_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.difference' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.coefficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Poly.val_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Poly.val_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Poly.val_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Poly.val_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Poly.val_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Poly.val_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.R_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Poly.step_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Poly.row_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.zpos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.upos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.normalized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.inverse_D' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.inverse_E' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.product_D' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.product_E' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.drift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.bend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Poly.conc_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Poly.seed_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Poly.conc_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Poly.start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Box.mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Box.add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Box.weaken' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.y_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.b_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.cube_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.JL' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.forces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.gains' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.u_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.v_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.w_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.dv_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.df_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.du_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.df_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.jump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.ev_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.ef_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.eu_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.curvature' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.strict_concavity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.strict_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.gap_id' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.raw_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.journal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Poly.val_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Poly.val_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Poly.low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Poly.low_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Poly.single_cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.Poly.root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.cut1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.cut2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.cut3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Sun.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Recurrence 38 35 0 [Quot.sound, Classical.choice, propext]
+CHECK Horner 66 38 7 [Quot.sound, Classical.choice, propext]
+CHECK Initial 71 67 15 [Quot.sound, Classical.choice, propext]
+CHECK Dynamics 38 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Differences 5 3 0 [Quot.sound, Classical.choice, propext]
+CHECK Seeds 30 28 0 [Quot.sound, Classical.choice, propext]
+CHECK Bounds 18 17 0 [Quot.sound, Classical.choice, propext]
+CHECK First 20 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Second 18 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 24 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Crossing 11 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Phase 23 22 15 [Quot.sound, Classical.choice, propext]

@@ -1,0 +1,262 @@
+def OddGrids.grid : ℤ → ℤ → Finset Point :=
+fun w h => Finset.Ico 0 w ×ˢ Finset.Ico 0 h
+def OddGrids.UnitStep : ℤ → ℤ → Prop :=
+fun x y => y = x + 1 ∨ x = y + 1
+def OddGrids.Diagonal : ℤ → ℤ → Segment → Prop :=
+fun w h e =>
+  e.1 ∈ grid (2 * w) (2 * h) ∧ e.2 ∈ grid (2 * w) (2 * h) ∧ UnitStep e.1.1 e.2.1 ∧ UnitStep e.1.2 e.2.2 ∧ e.1.2 % 2 = 1
+structure OddGrids.Selection (w h : ℤ) (S : Finset Segment) : Prop
+number of parameters: 3
+fields:
+  OddGrids.Selection.unit : ∀ e ∈ S, Diagonal w h e
+  OddGrids.Selection.ends : ∀ e ∈ S, ∀ d ∈ S, e.1 = d.1 ∨ e.1 = d.2 ∨ e.2 = d.1 ∨ e.2 = d.2 → e = d
+  OddGrids.Selection.cells : ∀ e ∈ S, ∀ d ∈ S, cell e = cell d → e = d
+constructor:
+  OddGrids.Selection.mk {w h : ℤ} {S : Finset Segment} (unit : ∀ e ∈ S, Diagonal w h e)
+    (ends : ∀ e ∈ S, ∀ d ∈ S, e.1 = d.1 ∨ e.1 = d.2 ∨ e.2 = d.1 ∨ e.2 = d.2 → e = d)
+    (cells : ∀ e ∈ S, ∀ d ∈ S, cell e = cell d → e = d) : Selection w h S
+def OddGrids.touch : Segment → Segment → Prop :=
+fun e d => ∃ t ∈ Set.Icc 0 1, ∃ z ∈ Set.Icc 0 1, tracePt e t = tracePt d z
+def OddGrids.Packing : ℤ → ℤ → Finset Segment → Prop :=
+fun W H S =>
+  (∀ e ∈ S,
+      e.1 ∈ grid (W + 1) (H + 1) ∧
+        e.2 ∈ grid (W + 1) (H + 1) ∧ UnitStep e.1.1 e.2.1 ∧ UnitStep e.1.2 e.2.2 ∧ e.1.2 % 2 = 1) ∧
+    ∀ e ∈ S, ∀ d ∈ S, touch e d → e = d
+def OddGrids.D : ℤ → ℤ → ℤ → Prop :=
+fun W H n => (∀ (S : Finset Segment), Packing W H S → ↑S.card ≤ n) ∧ ∃ S, Packing W H S ∧ ↑S.card = n
+def OddGrids.T : ℤ → ℤ → ℤ :=
+fun w h => (2 * h - 1) * w + bonus w h
+def OddGrids.bonus : ℤ → ℤ → ℤ :=
+fun w h => ⌊(↑w - 2 * ↑h + 2 * √(↑h ^ 2 - ↑h * ↑w + ↑w ^ 2)) / 3⌋
+structure OddGrids.Node : Type
+number of parameters: 0
+fields:
+  OddGrids.Node.on : Prop
+  OddGrids.Node.enter : Prop
+  OddGrids.Node.leave : Prop
+constructor:
+  OddGrids.Node.mk (on enter leave : Prop) : Node
+def OddGrids.Legal : Node → Node → Prop :=
+fun a b => (a.on ∨ b.on) ∧ ¬(a.hi ∧ b.ho) ∧ ¬(a.ho ∧ b.hi) ∧ ¬(a.dn ∧ b.dn) ∧ ¬(a.up ∧ b.up)
+structure OddGrids.Lines (w h : ℤ) (f : OddGrids.Field) (a c : Port) : Prop
+number of parameters: 5
+fields:
+  OddGrids.Lines.row : ∀ (x y : ℤ), 0 ≤ x → x + 1 < w → 0 ≤ y → y < h → ((f x y).hi ↔ (f (x + 1) y).ho)
+  OddGrids.Lines.col : ∀ (x y : ℤ), 0 ≤ x → x < w → 0 ≤ y → y + 1 < h → ((f x y).up ↔ (f x (y + 1)).dn)
+  OddGrids.Lines.left : ∀ (y : ℤ), 0 ≤ y → y < h → ((f 0 y).ho ↔ a.side y)
+  OddGrids.Lines.bottom : ∀ (x : ℤ), 0 ≤ x → x < w → ((f x 0).dn ↔ a.cap x)
+  OddGrids.Lines.right : ∀ (y : ℤ), 0 ≤ y → y < h → ((f (w - 1) y).hi ↔ c.side (h - 1 - y))
+  OddGrids.Lines.top : ∀ (x : ℤ), 0 ≤ x → x < w → ((f x (h - 1)).up ↔ c.cap (w - 1 - x))
+constructor:
+  OddGrids.Lines.mk {w h : ℤ} {f : OddGrids.Field} {a c : Port}
+    (row : ∀ (x y : ℤ), 0 ≤ x → x + 1 < w → 0 ≤ y → y < h → ((f x y).hi ↔ (f (x + 1) y).ho))
+    (col : ∀ (x y : ℤ), 0 ≤ x → x < w → 0 ≤ y → y + 1 < h → ((f x y).up ↔ (f x (y + 1)).dn))
+    (left : ∀ (y : ℤ), 0 ≤ y → y < h → ((f 0 y).ho ↔ a.side y))
+    (bottom : ∀ (x : ℤ), 0 ≤ x → x < w → ((f x 0).dn ↔ a.cap x))
+    (right : ∀ (y : ℤ), 0 ≤ y → y < h → ((f (w - 1) y).hi ↔ c.side (h - 1 - y)))
+    (top : ∀ (x : ℤ), 0 ≤ x → x < w → ((f x (h - 1)).up ↔ c.cap (w - 1 - x))) : Lines w h f a c
+structure OddGrids.Weave (w h : ℤ) (a b c d : Port) (f g : OddGrids.Field) : Prop
+number of parameters: 8
+fields:
+  OddGrids.Weave.red : Lines w h f a c
+  OddGrids.Weave.blue : Lines w h g b d
+  OddGrids.Weave.valid : ∀ (x y : ℤ), 0 ≤ x → x < w → 0 ≤ y → y < h → Legal (f x y) (g (w - 1 - x) y)
+constructor:
+  OddGrids.Weave.mk {w h : ℤ} {a b c d : Port} {f g : OddGrids.Field} (red : Lines w h f a c) (blue : Lines w h g b d)
+    (valid : ∀ (x y : ℤ), 0 ≤ x → x < w → 0 ≤ y → y < h → Legal (f x y) (g (w - 1 - x) y)) : Weave w h a b c d f g
+def OddGrids.Braided : ℤ → ℤ → ℤ → Finset Segment → Prop :=
+fun w h p S =>
+  Selection w h S ∧
+    (∀ e ∈ S, free e) ∧
+      (∀ (y : ℤ), 0 ≤ y → y < h → rowCount S (2 * y) = 2 * w - p) ∧
+        (∀ (y : ℤ), 0 < y → y < h → rowCount S (2 * y - 1) = p) ∧
+          ∃ r s H f g z,
+            0 ≤ r ∧
+              0 ≤ s ∧
+                p = r + s ∧
+                  h ≤ H ∧
+                    Weave w H (normal r shut) (normal s shut) (normal r shut) (loose z) f g ∧ S = picture w h r s f g
+def OddGrids.rowCount : Finset Segment → ℤ → ℤ :=
+fun E i => ↑{e ∈ E | (cell e).2 = i}.card
+def OddGrids.picture : ℤ → ℤ → ℤ → ℤ → OddGrids.Field → OddGrids.Field → Finset Segment :=
+fun w h r s f g => Finset.image (draw f) (cut w h r) ∪ Finset.image (reflect w ∘ draw g) (cut w h s)
+def OddGrids.Fits : ℤ → ℤ → ℤ → Prop :=
+fun w h p => 4 * (w - p) * (h - p) ≤ p ^ 2
+def OddGrids.RankBound : Prop :=
+∀ {w h r s : ℤ} (R B : Finset Point),
+  0 ≤ r →
+    0 ≤ s →
+      r + s < w →
+        r + s < h →
+          grid w h ⊆ R ∪ B →
+            (∀ c ⊆ R, Increasing c → ↑c.card ≤ r) →
+              (∀ c ⊆ B, Decreasing c → ↑c.card ≤ s) → w * h ≤ (w + h) * (r + s) - r ^ 2 - r * s - s ^ 2
+OddGrids.touches {w h : ℤ} {e d : Segment} (a : Diagonal w h e) (b : Diagonal w h d) :
+  touch e d ↔ (e.1 = d.1 ∨ e.1 = d.2 ∨ e.2 = d.1 ∨ e.2 = d.2) ∨ cell e = cell d
+OddGrids.identical (w h : ℤ) (S : Finset Segment) : Packing (2 * w - 1) (2 * h - 1) S ↔ Selection w h S
+OddGrids.separated {w h : ℤ} {m : Prop} {c : Finset Point} {E : Finset Segment} (sel : Selection w h E)
+  (he : ∀ e ∈ E, red e ↔ m) (hc : c ⊆ live w h E) (hd : Slice m c) : E.card ≤ (grid w h \ c).card
+OddGrids.rankBound : RankBound
+OddGrids.areaBound {w h : ℤ} {E : Finset Segment} (hw : 0 < w) (hh : 0 < h) (sel : Selection w h E) :
+  ∃ p, 0 ≤ p ∧ p ≤ min w h ∧ Fits w h p ∧ ↑E.card ≤ 2 * w * h - p
+OddGrids.possible {r s k l : ℤ} (hr : 0 ≤ r) (hs : 0 ≤ s) (hk : 0 ≤ k) (hl : 0 ≤ l) (hd : 0 ≤ r * s - k * l)
+  (ht : r * s - k * l < k + s ∨ r * s - k * l = 0) : Possible r s k l
+OddGrids.choose {w h r s H : ℤ} {f g : OddGrids.Field} {u v : Port}
+  (W : Weave w H (normal r shut) (normal s shut) u v f g) (hh : h ≤ H) : Selection w h (picture w h r s f g)
+OddGrids.rowSum (w h r s y : ℤ) (f g : OddGrids.Field) :
+  rowCount (picture w h r s f g) y = score w h r y f + score w h s y g
+OddGrids.construct {w h p : ℤ} (hw : 0 < w) (hh : 0 < h) (hp : 0 ≤ p) (hpw : p ≤ w) (hph : p ≤ h) (fits : Fits w h p) :
+  ∃ S, Braided w h p S ∧ ↑S.card = 2 * w * h - p
+OddGrids.optimum {w h : ℤ} (hw : 0 < w) (hh : w ≤ h) :
+  (∀ (S : Finset Segment), Selection w h S → ↑S.card ≤ T w h) ∧ ∃ S, Braided w h (w - bonus w h) S ∧ ↑S.card = T w h
+OddGrids.oddRectangles {w h : ℤ} (hw : 0 < w) (hh : w ≤ h) : Maximum w h (T w h)
+OddGrids.conjecture (W H : ℤ) (hw : 0 < W) (hh : W ≤ H) (ow : W % 2 = 1) (oh : H % 2 = 1) :
+  have w := (W + 1) / 2;
+  have h := (H + 1) / 2;
+  D W H (T w h) ∧ ∃ S, Packing W H S ∧ Braided w h (w - bonus w h) S ∧ ↑S.card = T w h
+OddGrids.allOdd (W H : ℤ) (hw : 0 < W) (hh : 0 < H) (ow : W % 2 = 1) (oh : H % 2 = 1) :
+  D W H (T ((min W H + 1) / 2) ((max W H + 1) / 2))
+'OddGrids.box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.area' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.rank_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.rank_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.rank_choose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.rank_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.inc_choose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.dec_choose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.inc_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.inc_coords' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.inc_lipschitz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.inc_grows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.dec_coords' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.dec_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.dec_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.dec_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.padded_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.padded_lip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.padded_coords' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.red_rises' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.rise_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.rise_label_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.flat_label' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.flat_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.rising_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.flat_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.rankBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.shrink' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.Diagonal.evenY' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.Diagonal.ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.sameSource' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.sameTarget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.localCell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.enters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.Precedes.trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.nonloop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.lost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.restrict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.areaBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.normal_turn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.Legal.swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.Can.mirror' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.Legal.turn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.Lines.turn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.Lines.rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.Can.rotate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.idle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.simple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.baseRed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.baseBlue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.frameRed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.frameBlue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.frameLegal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.bandLegal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.bandRowR' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.bandColR' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.bandRowB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.bandColB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.redLines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.blueLines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.glue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.normalGlue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.peelR' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.peelB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.peelH' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.possible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.cutCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.cutBox' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.incoming' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.beforeInj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.drawUnit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.reflectUnit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.targetDraw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.sourceDraw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.cellDraw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.freeDraw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.freeReflect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.crossed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.unreflect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.sameSquare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.interference' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.disjointCells' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.unlike' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.pictureCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.listed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.pictureStep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.endpoints' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.choose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.tally' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.advanceFlux' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.flow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.evenCell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.oddCell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.sliceSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.scores' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.rowSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.longEnough' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.splitWidth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.construct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.bonus_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.oddRectangles' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.halfway' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.middle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.interior' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.position' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.noInteger' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.sameFloor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.insideCell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.touches' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.identical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.conjecture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.allOrders' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddGrids.allOdd' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Grid 8 3 0 [Quot.sound, Classical.choice, propext]
+CHECK Board 44 28 0 [Quot.sound, Classical.choice, propext]
+CHECK RankCount 10 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Tiles 120 60 0 [Quot.sound, Classical.choice, propext]
+CHECK Cut 18 13 0 [Quot.sound, Classical.choice, propext]
+CHECK RankChains 29 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Band 22 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Draw 69 64 0 [Quot.sound, Classical.choice, propext]
+CHECK Frame 96 92 0 [Quot.sound, Classical.choice, propext]
+CHECK Plain 28 25 0 [Quot.sound, Classical.choice, propext]
+CHECK RankBlue 18 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Joins 81 81 0 [Quot.sound, Classical.choice, propext]
+CHECK Conflicts 37 35 0 [Quot.sound, Classical.choice, propext]
+CHECK HeightCore 32 29 0 [Quot.sound, Classical.choice, propext]
+CHECK Reductions 26 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Picture 15 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Height 17 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Recursion 21 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Flux 17 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Upper 13 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Rows 53 49 0 [Quot.sound, Classical.choice, propext]
+CHECK Lower 27 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 16 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Geometry 29 22 0 [Quot.sound, Classical.choice, propext]
+CHECK AllOrders 17 17 0 [Quot.sound, Classical.choice, propext]

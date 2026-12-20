@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Digraphs compiled  9f74cb91543667728982a308f1ac72820720fada60222ee696a12aa7d158aeeb
+Source compiled  bac1d331cd3ca3bf2f03af54e33c07973a421a6b447abf81b543ef88657cf5c0
+Turns compiled  1e27590b625136f1c9f0adb1ffbb4d05c177831296479485898ed80dd47826f7
+Seed compiled  1694f2c0de31217e2c0d5274d4916f49b96a7563c4634b95e0dedf7edb12ea5a
+Attach compiled  855e1cb219b77fcb34fe4a8fc7d66e265787154c5b05835010242f1f21135ee1
+Extend compiled  09852a469848f52ea095573bffd5b15129ebc232cca8b7eb8e37ff9b9af7b89a
+Strips compiled  b40f0b9ca5c19ab5f1c57bc74b8b8ac4f58f85bb1a0952dd6d20678dd02e295e
+Caps compiled  6e7156bb0e8e113b04ded4c1e3c991a079b79375b70f1d12ee23eb6fd45b1287
+Witness compiled  dfee31e806c3a7e59c755abf1004b85debb7e4b2676317b96751991dc276d964
+CoreGraph compiled  04ad4ae71a9bb7b5bac642e88f15d47a7f8ea12abf0e0236ecfc4e0b58b4f6d4
+Deletions compiled  b28dd998ad35af73701ab9f399197d4a0829176b0252cd4b220f73f1f1a4fe3d
+Minimal compiled  07a61e9dc06b13d7f5a928c3ccb747a48a17079a21b80b515f1d61ba62f8e2a9
+Audit compiled  c84299d76f8e123596e06d8baeb6706c80756b04d06e9c851e6a05f216dff026
+54 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Minimal
+replaying Deletions
+replaying CoreGraph
+replaying Witness
+replaying Caps
+replaying Strips
+replaying Extend
+replaying Attach
+replaying Seed
+replaying Turns
+replaying Source
+replaying Digraphs
+PASS: replay exit code 0.

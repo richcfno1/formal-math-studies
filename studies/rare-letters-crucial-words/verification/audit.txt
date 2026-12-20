@@ -1,0 +1,202 @@
+def Crucial.Run : {n : Nat} → Crucial.Word n → Nat → Nat → Nat → Prop :=
+fun {n} v k i p =>
+  0 < p ∧
+    i + k * p ≤ List.length v ∧
+      ∀ (t : Nat), t < k → ∀ (x : Fin n), Crucial.freq v (i + t * p) p x = Crucial.freq v i p x
+def Crucial.Completion : {n : Nat} → Crucial.Word n → Nat → Fin n → Nat → Prop :=
+fun {n} w k x p => Crucial.Run (x :: List.reverse w) k 0 p
+def Crucial.Free : {n : Nat} → Crucial.Word n → Nat → Prop :=
+fun {n} w k => ∀ (i p : Nat), ¬Crucial.Run (List.reverse w) k i p
+def Crucial.Weak : {n : Nat} → Crucial.Word n → Nat → Prop :=
+fun {n} w k => ∀ (x : Fin n), x ∈ w ∧ ∃ p, Crucial.Completion w k x p
+def Crucial.Strong : {n : Nat} → Crucial.Word n → Nat → Prop :=
+fun {n} w k => Crucial.Weak w k ∧ Crucial.Free w k
+def Crucial.Least : {n : Nat} → Crucial.Word n → Nat → Fin n → Nat → Prop :=
+fun {n} w k x p => Crucial.Completion w k x p ∧ ∀ (q : Nat), Crucial.Completion w k x q → p ≤ q
+def Crucial.Rare : {n : Nat} → Crucial.Word n → Nat → Fin n → Prop :=
+fun {n} w k x => List.count x w < k * k
+structure Crucial.Chain {n : Nat} (w : Crucial.Word n) (k : Nat) (L : Fin 4 → Fin n) (p : Fin 4 → Nat) : Prop
+number of parameters: 5
+fields:
+  Crucial.Chain.inj : ∀ (i j : Fin 4), L i = L j → i = j
+  Crucial.Chain.strict : ∀ (i j : Fin 4), i < j → p i < p j
+  Crucial.Chain.done : ∀ (i : Fin 4), Crucial.Completion w k (L i) (p i)
+  Crucial.Chain.rare : ∀ (i : Fin 4), i < 3 → Crucial.Rare w k (L i)
+constructor:
+  Crucial.Chain.mk {n : Nat} {w : Crucial.Word n} {k : Nat} {L : Fin 4 → Fin n} {p : Fin 4 → Nat}
+    (inj : ∀ (i j : Fin 4), L i = L j → i = j) (strict : ∀ (i j : Fin 4), i < j → p i < p j)
+    (done : ∀ (i : Fin 4), Crucial.Completion w k (L i) (p i)) (rare : ∀ (i : Fin 4), i < 3 → Crucial.Rare w k (L i)) :
+    Crucial.Chain w k L p
+def Crucial.Failure : {n : Nat} → Crucial.Word n → Nat → Prop :=
+fun {n} w k =>
+  ∃ L p,
+    Crucial.Chain w k L p ∧
+      (∀ (i : Fin 4), Crucial.Least w k (L i) (p i)) ∧ ∀ (x : Fin n), ∃ q, Crucial.Least w k x q ∧ q ≤ p 3
+def Crucial.Journal : Bool → Prop :=
+fun regular =>
+  ∀ (k : Nat),
+    2 ≤ k →
+      ∀ (n : Nat) (w : Crucial.Word n),
+        (if regular = true then Crucial.Strong w k else Crucial.Weak w k) → ¬Crucial.Failure w k
+def Crucial.witness : Crucial.Word 4 :=
+have x :=
+  have x :=
+    have x :=
+      have x :=
+        have x := [3, 3, 2, 3, 1, 3];
+        3 :: 2 :: 0 :: 2 :: 0 :: 1 :: x;
+      have x := 0 :: 3 :: 3 :: 2 :: 1 :: 3 :: x;
+      3 :: 3 :: 2 :: 0 :: 1 :: 1 :: x;
+    have x :=
+      have x := 3 :: 1 :: 0 :: 3 :: 2 :: 3 :: x;
+      3 :: 2 :: 2 :: 1 :: 3 :: 0 :: x;
+    have x := 3 :: 2 :: 1 :: 3 :: 3 :: 3 :: x;
+    0 :: 2 :: 0 :: 3 :: 1 :: x;
+  have x :=
+    have x :=
+      have x := 2 :: 3 :: 3 :: 1 :: 3 :: 2 :: x;
+      0 :: 1 :: 3 :: 2 :: 3 :: 1 :: x;
+    have x := 1 :: 0 :: 2 :: 3 :: 3 :: 3 :: x;
+    0 :: 3 :: 1 :: 3 :: 3 :: 2 :: x;
+  have x :=
+    have x := 0 :: 3 :: 1 :: 2 :: 2 :: 3 :: x;
+    3 :: 1 :: 1 :: 3 :: 3 :: 2 :: x;
+  have x := 3 :: 3 :: 0 :: 1 :: 1 :: 3 :: x;
+  3 :: 0 :: 2 :: 1 :: 2 :: x;
+have x :=
+  have x :=
+    have x :=
+      have x := 3 :: 0 :: 2 :: 3 :: 3 :: 2 :: x;
+      3 :: 2 :: 3 :: 0 :: 2 :: 3 :: x;
+    have x := 1 :: 3 :: 3 :: 3 :: 3 :: 3 :: x;
+    3 :: 2 :: 2 :: 1 :: 1 :: 0 :: x;
+  have x :=
+    have x := 1 :: 3 :: 1 :: 0 :: 0 :: 2 :: x;
+    3 :: 3 :: 0 :: 2 :: 3 :: 2 :: x;
+  have x := 3 :: 1 :: 3 :: 2 :: 3 :: 3 :: x;
+  2 :: 0 :: 2 :: 3 :: 0 :: x;
+have x :=
+  have x :=
+    have x := 2 :: 1 :: 0 :: 2 :: 3 :: 1 :: x;
+    1 :: 2 :: 0 :: 3 :: 3 :: 1 :: x;
+  have x := 2 :: 3 :: 3 :: 3 :: 3 :: 3 :: x;
+  3 :: 3 :: 0 :: 1 :: 3 :: 3 :: x;
+have x :=
+  have x := 3 :: 1 :: 2 :: 1 :: 3 :: 2 :: x;
+  1 :: 0 :: 2 :: 2 :: 0 :: 2 :: x;
+have x := 3 :: 3 :: 3 :: 3 :: 1 :: 0 :: x;
+3 :: 3 :: 2 :: 3 :: 3 :: x
+def Crucial.width : Fin 4 → Nat :=
+fun x =>
+  match x with
+  | 0 => 5
+  | 1 => 14
+  | 2 => 26
+  | 3 => 27
+Crucial.journal :
+  List.length Crucial.witness = 188 ∧
+    (∀ (i p : Nat), ¬Crucial.Run Crucial.witness 7 i p) ∧
+      (∀ (x : Fin 4), x ∈ Crucial.witness) ∧
+        (∀ (x : Fin 4) (q : Nat),
+            (∃ i, i + 7 * q = List.length Crucial.witness + 1 ∧ Crucial.Run (Crucial.witness ++ [x]) 7 i q) ↔
+              q = Crucial.width x) ∧
+          (∀ (i j : Fin 4), i < j → Crucial.width i < Crucial.width j) ∧
+            7 * Crucial.width 3 = List.length Crucial.witness + 1 ∧
+              ∀ (i : Fin 4), i < 3 → List.count i Crucial.witness < 7 * 7
+Crucial.refutation (regular : Bool) : ¬Crucial.Journal regular
+Crucial.sharp {n k : Nat} {w : Crucial.Word n} (hk : 2 ≤ k) (hu : k ≤ 8) (h : Crucial.Failure w k) :
+  k = 7 ∧ 188 ≤ List.length w
+Crucial.minimum :
+  Crucial.Strong Crucial.witness 7 ∧
+    Crucial.Failure Crucial.witness 7 ∧
+      ∀ (k : Nat),
+        2 ≤ k →
+          ∀ (n : Nat) (w : Crucial.Word n),
+            Crucial.Failure w k → 7 < k ∨ k = 7 ∧ List.length Crucial.witness ≤ List.length w
+Crucial.Chain.rigid {n : Nat} {w : Crucial.Word n} {k : Nat} {L : Fin 4 → Fin n} {p : Fin 4 → Nat}
+  (h : Crucial.Chain w k L p) (hk : 2 ≤ k) (hu : k ≤ 8) :
+  k = 7 ∧ Crucial.col w L p 0 = Crucial.A ∧ Crucial.col w L p 1 = Crucial.B ∧ Crucial.col w L p 2 = Crucial.C
+Crucial.Chain.last {n : Nat} {w : Crucial.Word n} {L : Fin 4 → Fin n} {p : Fin 4 → Nat} (h : Crucial.Chain w 7 L p) :
+  12 ≤ Crucial.mult w L p 3 3 ∧
+    (Crucial.mult w L p 3 3 = 12 → Crucial.col w L p 3 = { a := 2, b := 6, c := 11, d := 12 })
+'Crucial.cumulative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.Run.rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.free_forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.completion_forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.exclusive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.Chain.tally' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.Chain.ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.Chain.cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.Chain.member' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.Chain.good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.classified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.Chain.rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.Chain.align' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.Chain.last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.Chain.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.runB_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.freeB_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.uniqueB_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.witness_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.witness_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.witness_strong' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.witness_failure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.journal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.refutation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Crucial.minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+Crucial.Chain.diagonal {n : Nat} {w : Crucial.Word n} {k : Nat} {L : Fin 4 → Fin n} {p : Fin 4 → Nat}
+  (h : Crucial.Chain w k L p) (hk : 2 ≤ k) (i : Fin 4) : 0 < Crucial.mult w L p i i
+'Crucial.Chain.diagonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+Crucial.Chain.sep {n : Nat} {w : Crucial.Word n} {k : Nat} {L : Fin 4 → Fin n} {p : Fin 4 → Nat}
+  (h : Crucial.Chain w k L p) (l r : Fin 4) :
+  Crucial.pack (Crucial.smaller l (Crucial.col w L p l)) (Crucial.events k) &&&
+      Crucial.pack (Crucial.larger r (Crucial.col w L p r)) (Crucial.events k) =
+    0
+'Crucial.Chain.sep' depends on axioms: [propext, Classical.choice, Quot.sound]
+Crucial.Chain.total {n : Nat} {w : Crucial.Word n} {k : Nat} {L : Fin 4 → Fin n} {p : Fin 4 → Nat}
+  (h : Crucial.Chain w k L p) (hk : 2 ≤ k) (j : Fin 4) :
+  k * Crucial.mult w L p 3 j ≤ List.count (L j) w + Crucial.delta 3 j
+'Crucial.Chain.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+Crucial.col_get {n : Nat} {w : Crucial.Word n} {L : Fin 4 → Fin n} {p : Fin 4 → Nat} (r i : Fin 4) :
+  (Crucial.col w L p r).get i = Crucial.mult w L p i r
+'Crucial.col_get' depends on axioms: [propext, Classical.choice, Quot.sound]
+Crucial.f2 : Crucial.classify 2 = true
+'Crucial.f2' depends on axioms: [propext, Classical.choice]
+Crucial.f3 : Crucial.classify 3 = true
+'Crucial.f3' depends on axioms: [propext, Classical.choice]
+Crucial.f4 : Crucial.classify 4 = true
+'Crucial.f4' depends on axioms: [propext, Classical.choice]
+Crucial.f5 : Crucial.classify 5 = true
+'Crucial.f5' depends on axioms: [propext, Classical.choice]
+Crucial.f6 : Crucial.classify 6 = true
+'Crucial.f6' depends on axioms: [propext, Classical.choice]
+Crucial.f7 : Crucial.classify 7 = true
+'Crucial.f7' depends on axioms: [propext, Classical.choice]
+Crucial.f8 : Crucial.classify 8 = true
+'Crucial.f8' depends on axioms: [propext, Classical.choice]
+Crucial.four_counts {n : Nat} (w : Crucial.Word n) (L : Fin 4 → Fin n) (hi : ∀ (i j : Fin 4), L i = L j → i = j) :
+  List.count (L 0) w + List.count (L 1) w + List.count (L 2) w + List.count (L 3) w ≤ List.length w
+'Crucial.four_counts' depends on axioms: [propext, Classical.choice, Quot.sound]
+Crucial.freq_mono {n : Nat} (v : Crucial.Word n) (x : Fin n) {a b : Nat} (h : a ≤ b) :
+  Crucial.freq v 0 a x ≤ Crucial.freq v 0 b x
+'Crucial.freq_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+Crucial.freq_reverse {n p i : Nat} {w : Crucial.Word n} (h : i + p ≤ List.length w) (a : Fin n) :
+  Crucial.freq (List.reverse w) i p a = Crucial.freq w (List.length w - i - p) p a
+'Crucial.freq_reverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+Crucial.witness_count :
+  List.count 0 Crucial.witness = 28 ∧
+    List.count 1 Crucial.witness = 35 ∧ List.count 2 Crucial.witness = 42 ∧ List.count 3 Crucial.witness = 83
+'Crucial.witness_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+Crucial.witness_least (x : Fin 4) : Crucial.Least Crucial.witness 7 x (Crucial.width x)
+'Crucial.witness_least' depends on axioms: [propext, Classical.choice, Quot.sound]
+Crucial.witness_length : List.length Crucial.witness = 188
+'Crucial.witness_length' depends on axioms: [propext]
+CHECK Crucial.Words 55 36 0 [Quot.sound, Classical.choice, propext]
+CHECK Crucial.Orientation 21 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Crucial.Projection 123 51 2 [Quot.sound, Classical.choice, propext]
+CHECK Crucial.Witness 33 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Crucial.Finite 19 15 0 [Classical.choice, propext]
+CHECK Crucial.Sharp 26 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Crucial 8 8 0 [Quot.sound, Classical.choice, propext]

@@ -1,0 +1,225 @@
+def Canyon.touch : Cell → Cell → Prop :=
+fun u v => |u.1 - v.1| + |u.2.1 - v.2.1| + |u.2.2 - v.2.2| = 1
+inductive Canyon.Reach : Shape → Cell → Prop
+number of parameters: 1
+constructors:
+Canyon.Reach.root : ∀ {P : Shape}, (0, 0, 0) ∈ P → Reach P (0, 0, 0)
+Canyon.Reach.add : ∀ {P : Shape} {u v : Cell}, Reach P u → v ∈ P → touch u v → Reach P v
+def Canyon.Poly : Shape → Prop :=
+fun P => (0, 0, 0) ∈ P ∧ (∀ w ∈ P, 0 < w.1 ∨ w.1 = 0 ∧ (0 < w.2.1 ∨ w.2.1 = 0 ∧ 0 ≤ w.2.2)) ∧ ∀ w ∈ P, Reach P w
+def Canyon.Rule : ℤ → Shape → Prop :=
+fun cut P =>
+  (∀ (a b c : ℤ), (a, b, c) ∈ P → cut < a → (a - 1, b, c) ∈ P) ∧
+    ∀ (a b c : ℤ),
+      (a, b, c) ∈ P →
+        (∀ (i : ℤ), (i, b, c) ∈ P → i ≤ a) → (∀ (i j : ℤ), (i, j, c) ∈ P → i ≤ a) ∨ ∀ (i k : ℤ), (i, b, k) ∈ P → i ≤ a
+def Canyon.cube : ℕ → Shape :=
+fun n =>
+  have s := Finset.Icc (-↑n) ↑n;
+  s ×ˢ s ×ˢ s
+def Canyon.literalSet : ℤ → ℕ → Finset Shape :=
+fun cut n => {P ∈ Finset.powerset (cube n) | Poly P ∧ Rule cut P ∧ Finset.card P = n}
+def Canyon.full : Shape → Prop :=
+fun P =>
+  ∃ m n, 0 < m ∧ 0 < n ∧ (∀ w ∈ P, 0 ≤ w.2.1 ∧ w.2.1 < ↑m ∧ 0 ≤ w.2.2 ∧ w.2.2 < ↑n) ∧ ∀ i < m, ∀ j < n, (0, ↑i, ↑j) ∈ P
+def Canyon.solidSet : ℕ → Finset Shape :=
+fun n => Finset.filter full (literalSet 0 n)
+def Canyon.actual : ℤ → ℕ → ℝ :=
+fun cut n => ↑(literalSet cut n).card
+def Canyon.pos : Line → Prop :=
+fun x => ∀ j ∈ x, 1 ≤ j
+def Canyon.peak : Line → ℕ :=
+fun x => List.brecOn x peak._f
+def Canyon.rect : ℕ → Finset Pair :=
+fun v => {p ∈ lines v ×ˢ lines v | p.1 ≠ [] ∧ p.2 ≠ [] ∧ peak p.1 = peak p.2 ∧ vol p.1 p.2 = v}
+def Canyon.vol : Line → Line → ℕ :=
+fun x y => (List.map (fun a => cap a y) x).sum
+def Canyon.cost : ℕ → Line → ℕ :=
+fun l x => (List.map (fun j => j + min l j) x).sum
+def Canyon.strips : ℕ → ℕ → Finset Line :=
+fun l n => {x ∈ lines n | cost l x = n}
+def Canyon.model : ℕ → ℝ :=
+fun n => 2 ^ n + gold * phi ^ n + alpha * beta ^ n
+def Canyon.phi : ℝ :=
+(1 + √5) / 2
+def Canyon.gold : ℝ :=
+(10 - 2 * √5) / 5
+def Canyon.quart : ℝ → ℝ :=
+fun x => x ^ 4 - x ^ 3 - x ^ 2 + x - 1
+def Canyon.beta : ℝ :=
+Classical.choose quart_exists
+def Canyon.alpha : ℝ :=
+4 * (s + r) / den
+Canyon.literal_mem {cut : ℤ} {n : ℕ} {P : Shape} : P ∈ literalSet cut n ↔ Poly P ∧ Rule cut P ∧ Finset.card P = n
+Canyon.exact_count (n : ℕ) : (solidSet n).card = (rect n).card
+Canyon.obstruction {cut : ℤ} (c : 0 ≤ cut) {n : ℕ} (g : 1 ≤ n) : 3 * 2 ^ n ≤ 2 * actual cut n + 12
+Canyon.literal_refutation (cut : ℤ) (c : 0 ≤ cut) (A B : ℝ) :
+  ¬Filter.Tendsto (fun n => actual cut n / (2 ^ n + A * phi ^ n + B * beta ^ n)) Filter.atTop (nhds 1)
+Canyon.corrected :
+  Filter.Tendsto (fun n => ↑(solidSet n).card / model n) Filter.atTop (nhds 1) ∧
+    Filter.Tendsto (fun n => (↑(solidSet n).card - 2 ^ n - gold * phi ^ n) / beta ^ n) Filter.atTop (nhds alpha) ∧
+      ∀ (n : ℕ), 1 ≤ n → |↑(solidSet n).card - model n| ≤ 330 * ↑n ^ 4 * 1.5 ^ n
+Canyon.conjecture13 :
+  (∀ (cut : ℤ), 0 ≤ cut → ¬Filter.Tendsto (fun n => ↑(literalSet cut n).card / model n) Filter.atTop (nhds 1)) ∧
+    (∀ (x : ℝ), 0 < x → (x ^ 4 - x ^ 3 - x ^ 2 + x - 1 = 0 ↔ x = beta)) ∧
+      1.51287 < beta ∧
+        beta < 1.51288 ∧
+          0.94695 < alpha ∧
+            alpha < 0.94696 ∧
+              Filter.Tendsto (fun n => (↑(solidSet n).card - 2 ^ n - (10 - 2 * √5) / 5 * ((1 + √5) / 2) ^ n) / beta ^ n)
+                Filter.atTop (nhds alpha)
+'Canyon.cons_inj' does not depend on any axioms
+'Canyon.mem_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.mem_le' depends on axioms: [propext]
+'Canyon.peak_mem' depends on axioms: [propext]
+'Canyon.peak_le_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.len_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.vol_sym' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.cap_full' depends on axioms: [propext, Quot.sound]
+'Canyon.cap_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.side_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.mem_lines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.line_of_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.mem_rect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.cost_eq' depends on axioms: [propext, Quot.sound]
+'Canyon.mem_strips' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.ways_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.split_strips' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.split_ways' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.choices_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.choices_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.choices_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.sum_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.ways0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.ways1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.ways2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.comp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.initials' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.trim_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.cap_extra' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.extra_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.broad_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.single_vol' depends on axioms: [propext, Quot.sound]
+'Canyon.double_vol' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.qpos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.qle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.decline' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.mass_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.family_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.box_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.box_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.geom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.basic_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.trim_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.suppress' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.sized_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.wide_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.cost_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.large_l' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.short_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.small_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.bad_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.recovers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.forms_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.forms_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.forms_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.patch_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.main_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.band_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.leftover_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.reflect_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.thin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.main_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.main_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.quart_fact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.quart_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.root_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.root_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.root_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.coeffs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.beta_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.coarse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.decimal_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.golden' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.rec1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.rec2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.shrink' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.bound1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.deflate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.reduced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.contract' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.bound2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.model_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.basic_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.approx' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.error_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.three_terms' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.asymptotic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.ht_in' depends on axioms: [propext, Classical.choice]
+'Canyon.ht_out' depends on axioms: [propext, Classical.choice]
+'Canyon.ht_peak' depends on axioms: [propext, Classical.choice]
+'Canyon.ht_pos' depends on axioms: [propext, Classical.choice]
+'Canyon.ht_side' depends on axioms: [propext, Classical.choice]
+'Canyon.ht_ext' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.ht_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.stepBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.coord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.literal_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.axis_inj' depends on axioms: [propext]
+'Canyon.wall_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.wall_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.wall_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.axis_zero' depends on axioms: [propext]
+'Canyon.wall_connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.wall_poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.wall_coord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.wall_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.bent_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.bent_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.plane_distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.wall_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.literal_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.mem_pillar' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.mem_build' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.vol_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.bed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.build_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.build_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.build_poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.vertical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.profile_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.profile_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.row_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.col_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.build_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.fill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.project_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.build_onto' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.exact_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.literal_growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.literal_refutation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.corrected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Canyon.conjecture13' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Shapes 64 44 4 [Quot.sound, Classical.choice, propext]
+CHECK Strips 56 52 0 [Quot.sound, Classical.choice, propext]
+CHECK Area 19 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Cells 49 30 0 [Quot.sound, Classical.choice, propext]
+CHECK Mass 21 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Build 45 41 0 [Quot.sound, Classical.choice, propext]
+CHECK Walls 29 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Wide 24 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Profiles 27 23 0 [Quot.sound, Classical.choice, propext]
+CHECK Bad 10 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Solid 34 33 0 [Quot.sound, Classical.choice, propext]
+CHECK Forms 25 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Upper 17 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Roots 24 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Deflate 23 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Asymptotic 18 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Literal 15 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 12 12 0 [Quot.sound, Classical.choice, propext]

@@ -1,0 +1,333 @@
+@[reducible] def Clusteron.State : Type :=
+ℕ → ℤ
+structure Clusteron.Valid (n : ℕ) (h : Clusteron.State) : Prop
+number of parameters: 2
+fields:
+  Clusteron.Valid.bounds : ∀ i < n, 0 ≤ h i ∧ h i < ↑n
+  Clusteron.Valid.ordered : ∀ (i j : ℕ), i ≤ j → j < n → Clusteron.key h j ≤ Clusteron.key h i
+  Clusteron.Valid.drop : ∀ (i j : ℕ), i ≤ j → j < n → h i ≤ h j + 1
+  Clusteron.Valid.varies : ∃ i < n, h i ≠ h 0
+constructor:
+  Clusteron.Valid.mk {n : ℕ} {h : Clusteron.State} (bounds : ∀ i < n, 0 ≤ h i ∧ h i < ↑n)
+    (ordered : ∀ (i j : ℕ), i ≤ j → j < n → Clusteron.key h j ≤ Clusteron.key h i)
+    (drop : ∀ (i j : ℕ), i ≤ j → j < n → h i ≤ h j + 1) (varies : ∃ i < n, h i ≠ h 0) : Clusteron.Valid n h
+structure Clusteron.Resolvent {K : Type} [Field K] (w : ℤ → K) : Prop
+number of parameters: 3
+fields:
+  Clusteron.Resolvent.nz : ∀ (a : ℤ), w a ≠ 0
+  Clusteron.Resolvent.diff : ∀ (a b : ℤ), w a - w b = (↑b - ↑a) * w a * w b
+constructor:
+  Clusteron.Resolvent.mk {K : Type} [Field K] {w : ℤ → K} (nz : ∀ (a : ℤ), w a ≠ 0)
+    (diff : ∀ (a b : ℤ), w a - w b = (↑b - ↑a) * w a * w b) : Clusteron.Resolvent w
+inductive Clusteron.Den : ℤ → (ℤ → Prop) → Clusteron.P → Prop
+number of parameters: 2
+constructors:
+Clusteron.Den.one : ∀ {y : ℤ} {S : ℤ → Prop}, Clusteron.Den y S 1
+Clusteron.Den.lin : ∀ {y : ℤ} {S : ℤ → Prop} (k : ℤ), S k → Clusteron.Den y S (Clusteron.factor (y + k))
+Clusteron.Den.mul : ∀ {y : ℤ} {S : ℤ → Prop} {p q : Clusteron.P},
+  Clusteron.Den y S p → Clusteron.Den y S q → Clusteron.Den y S (p * q)
+def Clusteron.flat : Clusteron.State :=
+fun i => ↑i
+def Clusteron.room : Clusteron.State → ℕ → ℤ :=
+fun h i => 2 * ↑i - h i
+def Clusteron.key : Clusteron.State → ℕ → ℤ :=
+fun h i => h i - ↑i
+def Clusteron.choices : ℕ → Clusteron.State → Finset ℕ :=
+fun n h => {i ∈ Finset.range n | i + 1 < n ∧ Clusteron.room h (i + 1) = Clusteron.room h i + 1}
+def Clusteron.move : Clusteron.State → ℕ → Clusteron.State :=
+fun h k i => if Clusteron.key h i = Clusteron.key h k then if i ≤ k then h i + 1 else h i - 1 else h i
+def Clusteron.block : ℕ → Clusteron.State → ℤ → Finset ℕ :=
+fun n h g => {i ∈ Finset.range n | Clusteron.key h i = g}
+def Clusteron.occupied : ℕ → Clusteron.State → ℤ → Prop :=
+fun n h x => ∃ i < n, Clusteron.room h i = x
+def Clusteron.score : ℕ → Clusteron.State → ℕ → ℕ :=
+fun n h x => Nat.brecOn x (Clusteron.score._f n h)
+def Clusteron.cut : ℕ → Clusteron.State → ℕ :=
+fun n h => {i ∈ Finset.range n | h i = h 0}.card
+def Clusteron.depth : Clusteron.State → ℕ :=
+fun h => (h 0).toNat
+def Clusteron.Shadow : ℕ → Clusteron.State → ℕ → Prop :=
+fun n h r => ∃ x, ∀ i < n, Clusteron.room h i = x + 2 * ↑i + if i < r then 0 else 1
+@[irreducible] def Clusteron.law : ℕ → Clusteron.State → ℕ → ℕ → ℚ :=
+fun n h d r => Clusteron.law._unary n d r h
+def Clusteron.chance : ℕ → Clusteron.State → ℕ → ℚ :=
+fun n h r => ∑ d ∈ Finset.Ico 1 n, Clusteron.law n h d r
+def Clusteron.potential : {K : Type} → [Field K] → (ℤ → K) → ℕ → Clusteron.State → K :=
+fun {K} [Field K] w n h => ∏ i ∈ Finset.range n, w (h i)
+def Clusteron.kernel : {K : Type} → [Field K] → (ℤ → K) → ℕ → ℤ → ℕ → K :=
+fun {K} [Field K] w n d r => w d ^ r * w (d - 1) ^ (n - r)
+def Clusteron.mix : {K : Type} → [inst : Field K] → (ℚ →+* K) → ℕ → Clusteron.State → (ℕ → ℕ → K) → K :=
+fun {K} [Field K] c n h F => ∑ r ∈ Finset.Ico 1 n, ∑ d ∈ Finset.Ico 1 n, c (Clusteron.law n h d r) * F d r
+def Clusteron.factor : ℤ → Clusteron.P :=
+fun k => Polynomial.X + Polynomial.C ↑k
+def Clusteron.lin : ℤ → Clusteron.K :=
+fun k => Clusteron.embed (Clusteron.factor k)
+def Clusteron.w : ℤ → ℤ → Clusteron.K :=
+fun y a => (Clusteron.lin (y + a))⁻¹
+def Clusteron.atom : ℕ → ℤ → ℕ → Clusteron.K :=
+fun n d r => (Clusteron.lin d)⁻¹ ^ r * (Clusteron.lin (d - 1))⁻¹ ^ (n - r)
+def Clusteron.A : ℕ → ℤ → Clusteron.K :=
+fun n y => ∏ i ∈ Finset.range (n - 1), (Clusteron.lin (y + ↑i))⁻¹
+def Clusteron.Tiny : ℤ → (ℤ → Prop) → Clusteron.K → Prop :=
+fun y S x =>
+  ∃ p d, Clusteron.Den y S d ∧ Polynomial.degree p < Polynomial.degree d ∧ x = Clusteron.embed p / Clusteron.embed d
+def Clusteron.Near : ℤ → (ℤ → Prop) → Clusteron.K → Prop :=
+fun y S x => Clusteron.Tiny y S (x - 1)
+def Clusteron.posTail : ℕ → ℤ → ℕ → ℕ → Clusteron.K :=
+fun n y d r => ∑ j ∈ Finset.Ico 1 d, Clusteron.atom n (y + ↑j) r
+def Clusteron.negTail : ℕ → ℤ → ℕ → ℕ → Clusteron.K :=
+fun n y d r => ∑ j ∈ Finset.range (n + 1 - d), Clusteron.atom n (y - ↑n + ↑j + ↑d) r
+def Clusteron.V : ℕ → ℤ → Clusteron.K :=
+fun n y => Clusteron.A n y + ↑(n - 1) * Clusteron.mix Clusteron.scalar n Clusteron.flat (Clusteron.posTail n y)
+def Clusteron.basisPoly : ℕ → ℕ → Clusteron.P :=
+fun m j => (Polynomial.X + 1) ^ (m - j) * Polynomial.X ^ j
+def Clusteron.column : ℕ → (ℕ → ℕ → ℚ) → ℤ → ℕ → Clusteron.K :=
+fun n c y d => ∑ r ∈ Finset.Ico 1 n, Clusteron.scalar (c d r) * Clusteron.atom n (y + ↑d) r
+def Clusteron.normFactor : ℕ → ℕ → ℚ :=
+fun n j => ∏ i ∈ (Finset.range n).erase j, (↑i - ↑j)
+def Clusteron.weight : ℕ → ℕ → ℚ :=
+fun n j => (Clusteron.normFactor n j)⁻¹
+def Clusteron.nodePoly : ℕ → ℤ → ℕ → Clusteron.P :=
+fun n y j => ∏ i ∈ (Finset.range n).erase j, Clusteron.factor (y + ↑i)
+def Clusteron.interp : ℕ → ℤ → Clusteron.P :=
+fun n y =>
+  ∑ j ∈ Finset.range n, Polynomial.C (Clusteron.weight n j * (↑(n - 1) - ↑j) ^ (n - 1)) * Clusteron.nodePoly n y j
+def Clusteron.pointRatio : ℤ → ℕ → ℕ → Clusteron.K :=
+fun y d j => Clusteron.scalar (↑d - ↑j) * (Clusteron.lin (y + ↑d))⁻¹
+def Clusteron.piece : ℕ → ℤ → ℕ → ℕ → Clusteron.K :=
+fun n y j d => Clusteron.pointRatio y d j ^ (n - 1) * (Clusteron.lin (y + ↑j))⁻¹
+def Clusteron.powers : ℕ → ℕ → ℕ → ℕ → ℚ :=
+fun n d j r => (↑d - ↑j) ^ (r - 1) * (↑d - 1 - ↑j) ^ (n - 1 - r)
+def Clusteron.jointFormula : ℕ → ℕ → ℕ → ℚ :=
+fun n d r => ∑ j ∈ Finset.range d, Clusteron.weight n j * Clusteron.powers n d j r
+def Clusteron.inRun : ℕ → Clusteron.State → ℤ → Finset ℕ :=
+fun n h g => {k ∈ Clusteron.choices n h | Clusteron.key h k = g}
+def Clusteron.Balanced : ℕ → Clusteron.State → (Clusteron.State → ℚ) → Prop :=
+fun n h p =>
+  ∃ w,
+    (∀ (g : ℤ), 0 ≤ w g) ∧
+      ∑ k ∈ Clusteron.choices n h, w (Clusteron.key h k) = 1 ∧
+        p h = ∑ k ∈ Clusteron.choices n h, w (Clusteron.key h k) * p (Clusteron.move h k)
+def Clusteron.UniformRule : ℕ → ℕ → (Clusteron.State → ℚ) → Prop :=
+fun n r p =>
+  (∀ (h : Clusteron.State),
+      Clusteron.Valid n h → Clusteron.choices n h = ∅ → p h = if Clusteron.Shadow n h r then 1 else 0) ∧
+    ∀ (h : Clusteron.State),
+      Clusteron.Valid n h →
+        Clusteron.choices n h ≠ ∅ →
+          p h = (∑ k ∈ Clusteron.choices n h, p (Clusteron.move h k)) / ↑(Clusteron.choices n h).card
+Clusteron.flat_rooms (i : ℕ) : Clusteron.room Clusteron.flat i = ↑i
+Clusteron.room_order {n i j : ℕ} {h : Clusteron.State} (v : Clusteron.Valid n h) (hij : i < j) (hj : j < n) :
+  Clusteron.room h i < Clusteron.room h j
+Clusteron.choice_iff {n k : ℕ} {h : Clusteron.State} :
+  k ∈ Clusteron.choices n h ↔ k + 1 < n ∧ Clusteron.key h (k + 1) = Clusteron.key h k
+Clusteron.physical {n k : ℕ} {h : Clusteron.State} (v : Clusteron.Valid n h) (c : k ∈ Clusteron.choices n h) :
+  ∃ L R,
+    L < Clusteron.room h k ∧
+      Clusteron.room h (k + 1) < R ∧
+        ¬Clusteron.occupied n h L ∧
+          ¬Clusteron.occupied n h R ∧
+            (∀ (x : ℤ), L < x → x < R → Clusteron.occupied n h x) ∧
+              ∀ (x : ℤ),
+                Clusteron.occupied n (Clusteron.move h k) x ↔
+                  x = L ∨ x = R ∨ Clusteron.occupied n h x ∧ x ≠ Clusteron.room h k ∧ x ≠ Clusteron.room h (k + 1)
+Clusteron.valid_flat {n : ℕ} (hn : 2 ≤ n) : Clusteron.Valid n Clusteron.flat
+Clusteron.valid_move {n k : ℕ} {h : Clusteron.State} (v : Clusteron.Valid n h) (c : k ∈ Clusteron.choices n h) :
+  Clusteron.Valid n (Clusteron.move h k)
+Clusteron.termination {n k : ℕ} {h : Clusteron.State} (v : Clusteron.Valid n h) (c : k ∈ Clusteron.choices n h) :
+  Clusteron.score n (Clusteron.move h k) n < Clusteron.score n h n
+Clusteron.terminal_shape {n : ℕ} {h : Clusteron.State} (v : Clusteron.Valid n h) (e : Clusteron.choices n h = ∅) :
+  Clusteron.depth h ∈ Finset.Ico 1 n ∧
+    Clusteron.cut n h ∈ Finset.Ico 1 n ∧
+      ∀ i < n, h i = if i < Clusteron.cut n h then ↑(Clusteron.depth h) else ↑(Clusteron.depth h) - 1
+Clusteron.shadow_iff {n r : ℕ} {h : Clusteron.State} (v : Clusteron.Valid n h) (e : Clusteron.choices n h = ∅)
+  (hr : r ∈ Finset.Ico 1 n) : Clusteron.Shadow n h r ↔ Clusteron.cut n h = r
+Clusteron.law.eq_def (n : ℕ) (h : Clusteron.State) (d r : ℕ) :
+  Clusteron.law n h d r =
+    if _hv : Clusteron.Valid n h then
+      if Clusteron.choices n h = ∅ then if d = Clusteron.depth h then if r = Clusteron.cut n h then 1 else 0 else 0
+      else
+        (∑ k ∈ (Clusteron.choices n h).attach, Clusteron.law n (Clusteron.move h ↑k) d r) /
+          ↑(Clusteron.choices n h).card
+    else 0
+Clusteron.law_final {n : ℕ} {h : Clusteron.State} (v : Clusteron.Valid n h) (e : Clusteron.choices n h = ∅) (d r : ℕ) :
+  Clusteron.law n h d r = if d = Clusteron.depth h then if r = Clusteron.cut n h then 1 else 0 else 0
+Clusteron.law_step {n : ℕ} {h : Clusteron.State} (v : Clusteron.Valid n h) (e : Clusteron.choices n h ≠ ∅) (d r : ℕ) :
+  Clusteron.law n h d r =
+    (∑ k ∈ Clusteron.choices n h, Clusteron.law n (Clusteron.move h k) d r) / ↑(Clusteron.choices n h).card
+Clusteron.chance_total {n : ℕ} {h : Clusteron.State} (v : Clusteron.Valid n h) :
+  ∑ r ∈ Finset.Ico 1 n, Clusteron.chance n h r = 1
+Clusteron.chance_nonneg {n : ℕ} {h : Clusteron.State} (v : Clusteron.Valid n h) {r : ℕ} (hr : r ∈ Finset.Ico 1 n) :
+  0 ≤ Clusteron.chance n h r
+Clusteron.chance_final {n r : ℕ} {h : Clusteron.State} (v : Clusteron.Valid n h) (e : Clusteron.choices n h = ∅)
+  (hr : r ∈ Finset.Ico 1 n) : Clusteron.chance n h r = if Clusteron.Shadow n h r then 1 else 0
+Clusteron.chance_step {n : ℕ} {h : Clusteron.State} (v : Clusteron.Valid n h) (e : Clusteron.choices n h ≠ ∅) (r : ℕ) :
+  Clusteron.chance n h r =
+    (∑ k ∈ Clusteron.choices n h, Clusteron.chance n (Clusteron.move h k) r) / ↑(Clusteron.choices n h).card
+Clusteron.uniform_exists {n r : ℕ} (hr : 1 ≤ r) (hrn : r ≤ n - 1) : ∃ p, Clusteron.UniformRule n r p
+Clusteron.conjecture_7_1 {n r : ℕ} (hn : 2 ≤ n) (hr : 1 ≤ r) (hrn : r ≤ n - 1) :
+  Clusteron.chance n Clusteron.flat r = 1 / ↑(n - 1)
+Clusteron.journal {n r : ℕ} (hn : 2 ≤ n) (hr : 1 ≤ r) (hrn : r ≤ n - 1) (p : Clusteron.State → ℚ)
+  (hp : Clusteron.UniformRule n r p) : p Clusteron.flat = 1 / ↑(n - 1)
+Clusteron.exact_law {n d r : ℕ} (hn : 2 ≤ n) (hd : d ∈ Finset.Ico 1 n) (hr : r ∈ Finset.Ico 1 n) :
+  Clusteron.law n Clusteron.flat d r = Clusteron.jointFormula n d r
+Clusteron.run_law {n d r : ℕ} (hn : 2 ≤ n) {h : Clusteron.State} (v : Clusteron.Valid n h) (g : ℤ)
+  (hd : d ∈ Finset.Ico 1 n) (hr : r ∈ Finset.Ico 1 n) :
+  ∑ k ∈ Clusteron.inRun n h g, Clusteron.law n (Clusteron.move h k) d r =
+    ∑ _k ∈ Clusteron.inRun n h g, Clusteron.law n h d r
+Clusteron.extension {n r : ℕ} (hn : 2 ≤ n) (hr : 1 ≤ r) (hrn : r ≤ n - 1) (p : Clusteron.State → ℚ)
+  (done :
+    ∀ (h : Clusteron.State),
+      Clusteron.Valid n h → Clusteron.choices n h = ∅ → p h = if Clusteron.Shadow n h r then 1 else 0)
+  (step : ∀ (h : Clusteron.State), Clusteron.Valid n h → Clusteron.choices n h ≠ ∅ → Clusteron.Balanced n h p) :
+  p Clusteron.flat = 1 / ↑(n - 1)
+'Clusteron.valid_flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.choice_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.room_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.block_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.cut_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.delta_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.move_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.move_ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.move_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.valid_move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.move_block' depends on axioms: [propext]
+'Clusteron.room_key' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.before_run' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.after_run' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.outside_run' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.new_room' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.occupied_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.occupied_shifted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.physical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.score_agree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.score_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.termination' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.no_moves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.terminal_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.shadow_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.law_final' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.law_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.chance_final' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.chance_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.valid_induction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.chance_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.chance_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.chance_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.final_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.left_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.right_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.potential_move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.run_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.run_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.harmonic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.mix_final' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.mix_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.mixture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.mix_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.mix_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.mix_congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.mix_marginal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.embed_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.embed_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.factor_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.lin_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.embed_C' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.lin_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.lin_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.resolvent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.flat_resolution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.A_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.den_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.factor_coprime' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.den_coprime' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.tiny_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.tiny_recip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.tiny_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.tiny_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.tiny_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.tiny_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.tiny_finset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.near_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.near_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.near_times' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.near_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.near_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.ratio_near' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.A_near' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.atom_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.atom_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.join_tails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.tail_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.tiny_mix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.tiny_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.tiny_negTail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.bridge_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.V_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.V_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.V_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.simple_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.basis_independent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.clear_term' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.atom_independent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.collapsed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.conjecture_7_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.zero_column' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.joint_independent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.norm_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.node_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.node_away' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.interp_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.interp_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.interpolation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.node_div' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.partial_fractions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.ratio_repr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.ratio_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.ratio_term' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.piece_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.piece_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.formula_column' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.cumulative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.formula_resolution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.terminal_resolution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.exact_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.valid_resolution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.fixed_run' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.column_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.run_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.run_chance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.chance_weighted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.balanced_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.flat_rooms' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.uniform_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.journal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Clusteron.extension' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Board 39 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Moves 33 33 0 [Quot.sound, Classical.choice, propext]
+CHECK Rooms 54 53 0 [Quot.sound, Classical.choice, propext]
+CHECK Termination 26 20 2 [Quot.sound, Classical.choice, propext]
+CHECK Final 39 36 0 [Quot.sound, Classical.choice, propext]
+CHECK Law 18 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Spectral 20 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Block 22 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Harmonic 9 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Mixture 10 9 0 [Quot.sound, Classical.choice, propext]
+CHECK RatSpace 26 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Denominators 20 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Proper 7 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Vanishing 20 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Tails 15 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Bridge 6 5 0 [Quot.sound, Classical.choice, propext]
+CHECK Potential 6 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Independent 14 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Uniform 4 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Separation 7 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Interpolation 15 11 0 [Quot.sound, Classical.choice, propext]
+CHECK RationalFormula 8 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Coefficients 12 10 0 [Quot.sound, Classical.choice, propext]
+CHECK ExactLaw 7 7 0 [Quot.sound, Classical.choice, propext]
+CHECK RunLaw 7 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Policy 4 3 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 9 8 0 [Quot.sound, Classical.choice, propext]

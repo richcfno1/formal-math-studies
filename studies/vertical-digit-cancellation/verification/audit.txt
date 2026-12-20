@@ -1,0 +1,124 @@
+def Vertical.Digits : ℕ → ℕ → Prop :=
+fun n N => 10 ^ n ≤ 10 * N ∧ N < 10 ^ n
+def Vertical.Mark : ℕ → ℕ → ℕ → ℕ → ℕ → Prop :=
+fun h n N D k =>
+  Vertical.Digits n N ∧
+    Vertical.Digits n D ∧
+      D < N ∧
+        k < n ∧
+          ∃ a b c d,
+            b < 10 ^ k ∧
+              d < 10 ^ k ∧
+                N = (10 * a + h) * 10 ^ k + b ∧
+                  D = (10 * c + h) * 10 ^ k + d ∧ 0 < c * 10 ^ k + d ∧ N * (c * 10 ^ k + d) = D * (a * 10 ^ k + b)
+def Vertical.Samples : ℕ → ℕ → Type :=
+fun h n => { s // Vertical.Mark h n s.1 s.2.1 s.2.2 }
+def Vertical.Multiple : ℕ → ℕ → Type :=
+fun h n => { s // ∃ j, j ≠ (↑s).2.2 ∧ Vertical.Mark h n (↑s).1 (↑s).2.1 j }
+def Vertical.C : ℕ → ℕ → ℕ :=
+fun h n => Nat.card (Vertical.Samples h n)
+def Vertical.R : ℕ → ℕ → ℕ :=
+fun h n => Nat.card (Vertical.Multiple h n)
+def Vertical.inflate : ℕ → ℕ → ℕ → ℕ :=
+fun k h x => (10 * (x / 10 ^ k) + h) * 10 ^ k + x % 10 ^ k
+def Vertical.Sieve.pairs : ℕ → Finset (ℕ × ℕ) :=
+fun K => Vertical.Sieve.box K \ Vertical.Sieve.bad K
+structure Vertical.Valid (m k j u v i s : ℕ) : Prop
+number of parameters: 7
+fields:
+  Vertical.Valid.left : j + 4 ≤ m
+  Vertical.Valid.right : j + 4 ≤ k
+  Vertical.Valid.pair : (u, v) ∈ Vertical.Sieve.pairs (10 ^ j)
+  Vertical.Valid.fst : i < 10 ^ (m - j - 4)
+  Vertical.Valid.snd : s < 10 ^ (k - j - 4)
+constructor:
+  Vertical.Valid.mk {m k j u v i s : ℕ} (left : j + 4 ≤ m) (right : j + 4 ≤ k)
+    (pair : (u, v) ∈ Vertical.Sieve.pairs (10 ^ j)) (fst : i < 10 ^ (m - j - 4)) (snd : s < 10 ^ (k - j - 4)) :
+    Vertical.Valid m k j u v i s
+def Vertical.Upper.Readout : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Bool → Prop :=
+fun k N D p q t w side =>
+  0 < p ∧
+    p * D = q * N ∧ if side = true then 9 * N + p * w = 10 * (t * p) * 10 ^ k else 9 * N = 10 * (t * p) * 10 ^ k + p * w
+Vertical.counterexample {h : ℕ} (hh : 0 < h ∧ h < 10) :
+  ¬(fun n => ↑(Vertical.R h n)) =o[Filter.atTop] fun n => ↑(Vertical.C h n)
+Vertical.transfer (n : ℕ) {h : ℕ} (hh : h < 10) : Vertical.C h n ≤ Vertical.R h (n + 1)
+Vertical.fraction {n h : ℕ} (hn : 37 ≤ n) (hh : 0 < h ∧ h < 10) : Vertical.C h n ≤ 96000000 * 10 ^ 9 * Vertical.R h n
+Vertical.positive {n h : ℕ} (hn : 36 ≤ n) (hh : 0 < h ∧ h < 10) : 0 < Vertical.C h n
+Vertical.lower {n h : ℕ} (hn : 36 ≤ n) (hh : 0 < h ∧ h < 10) : n ^ 2 * 10 ^ n ≤ 1200 * 10 ^ 9 * Vertical.C h n
+Vertical.upper (n : ℕ) {h : ℕ} (hh : 0 < h ∧ h < 10) : Vertical.C h n ≤ 2000 * (n ^ 2 * 10 ^ n)
+Vertical.order {h : ℕ} (hh : 0 < h ∧ h < 10) : (fun n => ↑(Vertical.C h n)) =Θ[Filter.atTop] fun n => ↑n ^ 2 * 10 ^ n
+Vertical.multiple_order {h : ℕ} (hh : 0 < h ∧ h < 10) :
+  (fun n => ↑(Vertical.R h n)) =Θ[Filter.atTop] fun n => ↑n ^ 2 * 10 ^ n
+Vertical.multiple_lower {n h : ℕ} (hn : 37 ≤ n) (hh : 0 < h ∧ h < 10) : n ^ 2 * 10 ^ n ≤ 48000 * 10 ^ 9 * Vertical.R h n
+Vertical.faster {h : ℕ} (hh : 0 < h ∧ h < 10) : ¬(fun n => ↑(Vertical.C h n)) =O[Filter.atTop] fun n => ↑n * 10 ^ n
+Vertical.no_constant {h : ℕ} (hh : 0 < h ∧ h < 10) (κ : ℝ) :
+  ¬Asymptotics.IsEquivalent Filter.atTop (fun n => ↑(Vertical.C h n)) fun n => κ * (↑n * 10 ^ n)
+'Vertical.Digits.pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Digits.shorten' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Digits.lengthen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.split_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Samples.coordinates_inj' depends on axioms: [propext]
+'Vertical.crude' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.inflate_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.inflate_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.inflate_len' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.inflate_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.duplicate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.repeat_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Sieve.pair_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Sieve.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Sieve.telescoping' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Sieve.enough' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Ready.head_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Ready.end_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Ready.fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Ready.leftDigits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Ready.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Ready.row_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Ready.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Ready.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Ready.source' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.residue_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.splitPow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Valid.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Valid.mark' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Valid.decade' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Valid.primitive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Valid.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Lower.widths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Lower.inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Lower.pack_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Lower.cell_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Lower.count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Upper.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Upper.nonzero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Upper.offset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Upper.coordinates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Upper.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Upper.exists_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Upper.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Upper.code_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.Upper.compress' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.subcount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.multiple_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.fraction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.multiple_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.faster' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Vertical.no_constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Digits 26 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Duplicate 20 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Offset 17 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Rows 30 23 0 [Quot.sound, Classical.choice, propext]
+CHECK Sieve 32 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Upper 16 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Config 36 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Recover 6 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Lower 22 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Answer 19 19 0 [Quot.sound, Classical.choice, propext]

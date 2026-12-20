@@ -1,0 +1,17 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Ternary.Fork compiled  d644580426f7b7c28a7264501071ad06c140fda3e4148e0c34caf273cbad5940
+Ternary.Windows compiled  7c1219694c40696c803b22f7377d33aaf804a79f87ddfd342977740f0e24bef2
+Ternary.Powers compiled  6fb4436d92309ac09bc771bcc71aade81fb4a5ddab98e2071ded8a663ee4cd1f
+Ternary.Rows compiled  aebf12b59e324aed2938ac066a29a6efc7feb4d2c972ef541ca321b4fa1d3b37
+Ternary.Collision compiled  002cfa0b1b1fcf0a14f5de55983f3d600cd6d9ce1805bbaac835e3edeebbcf23
+Ternary compiled  3fa8fe6af94ea7f3f5db57f4016de886a5989e24627b8ff5a13a52bbc7853051
+Audit compiled  47d1bb4318de4eb4ac2fa6f876a832ec56fd3f4cacd31ac99af04b123253dd13
+29 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Ternary
+replaying Ternary.Collision
+replaying Ternary.Rows
+replaying Ternary.Powers
+replaying Ternary.Windows
+replaying Ternary.Fork
+PASS: replay exit code 0.

@@ -1,0 +1,209 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Limit.Cap compiled  a8d84a6348dba26e245bee2160c7da3b49c6e2008b28eb969c9aad70038ce8ec
+Limit.Compact compiled  c1ed84f27ffb84fadbdb22a32d572d976a12a07015657c9f90d4324e16b30513
+Limit.Uniform.Core compiled  af07d7f0c5d367c9b0d9c2f8b4e7aec7baf40fbd530fc3f8568ccd0cca6fe615
+Limit.Uniform.Mask compiled  2d962e56b54f6db805a05174dd53b86266d09b1b0146f72e380aba6dca17e2b8
+Limit.Lists compiled  0e8118452a2b7b5298c8fb133c35c9ca930d7261817c6c4be6f2265ab03cf957
+Limit.Uniform.Cert compiled  f5d10a06d9ef9226c243214344588dbeb62df4ed89441c7c7129118ce87bf9d7
+Limit.Definition compiled  45c321a774b6af8aeea01e1d240b83078478194e19d8cd8951c49a02b64241b4
+Limit.Uniform.C6 compiled  692c95a2f2c4dd2f9f72e4f3eeb66d06eb6742f5dd74857cdf2b7dbfc1eb6f6c
+Limit.Uniform.MaskProof compiled  bf4eb2dc4f5e6cc8b47729775715a25725e221f809cc3f05551e0a19daccea79
+Five.Checks compiled  2b18865c3eb482817e6578a3ced55a4ee5ec8b4f3fe1086d5b4711db4382f9ff
+Limit.Uniform.Local compiled  c70e34dbc1bc3fc965750f84aba471b93da381bb9285723fde21b5277c86e9b6
+Five.Bits compiled  6e3ac474782d8684725c526a77854bd319cdee3f4dd00fd6ebdde1ee983620f0
+Five.E45.Data compiled  493c41bf978a50591742325f62357782be9cc4e71df28e2d49d130b8547bbb8d
+Five.E46.Data compiled  1a4c51adb8c914d62d330e0fe9cc9407dd34d221738fae4e4bdd74e5d83c3a7c
+Limit.Uniform.Long compiled  d2fd0412af3da560c1380b6098ed0dec72a7d7ad8fee4ece05b9d4e3b9fe1267
+Five.Marker compiled  9eeaf41e1d9ada76534a98460e23cfbe0a6e13eb35659cc1c5087aaf9d3710fe
+Five.E45.P01 compiled  bc08e7738e2404b7816c2f00a54a7ed1caeb702385c7f984f7d4958452a1930e
+Five.E45.P02 compiled  4da41b247cde9f153d4f8742f590d1fbf31dae8237268a57b71b8f8e0249d172
+Five.E45.P03 compiled  626f9e3d2f8b16741398a296504ec488b7eef5ccfa39b511697a978abd9dd640
+Five.E45.P04 compiled  32f7ba657204efdafc686962c8a4d3f731060d3da975dd687ae793faedb0e757
+Five.E45.P05 compiled  ef11f6ac27aab53290a0b5df9a65750758975cf114709e10a52fb175d927fcfb
+Five.E45.P10 compiled  d5bb2fcb40111da88f88a9a67d11d7f66734c0efda605c79bcd1600178b29d26
+Five.E45.P12 compiled  60f0404225d0fb59553ca3fe44d190b17c1e3bacc7dade73573a509037d45695
+Five.E45.P13 compiled  21e709f9982a96003e439b6c9ff6b590b74408000c44352d127a4d25af0cf662
+Five.E45.P14 compiled  635e35676bb95216d97dca04c521c516fc5ee870dba4e2ada87276e443ed7f30
+Five.E45.P15 compiled  d173b8f04aacee8232010d6f538c9150addb158b427bc4acd8b1612afb3da5a3
+Five.E45.P20 compiled  79534a1452ed8f4b1f6c398e99bb0e952a314600f85e46351842abc8ccea6a04
+Five.E45.P21 compiled  a5378765f84c8b97302fc21e3ff7eaf2e0b5fce0797deac556fda25eaae76f5b
+Five.E45.P23 compiled  75d58c1c59521a0478217cfa0d1147b7d54b4caa2abce6d4b7aef9e3aa8f5f9e
+Five.E45.P24 compiled  f7da091fd59ba5bc453830528641ecca04d40299959d9db12ec55a9eb62ed939
+Five.E45.P25 compiled  834193e250946326e60f08a204a8772d4c152f7def77638f2d3f0b976e91e38d
+Five.E45.P30 compiled  1a8c0daa1f34c17a8a6e4d3a99cee13fe56b65fb21ba9b2030321371f2359511
+Five.E45.P31 compiled  bcdf8f627e7e3f0dd404f318ca86aea2ba49609df479da11adf77004f07c593d
+Five.E45.P32 compiled  0da4b608c4a3c9c40d53c743c89a23861dba28d50792633ee30133d5f80df3c0
+Five.E45.P34 compiled  e59f2ff0dc0449779e320b678015acf8577e04168c16f8b283350ee2fea868aa
+Five.E45.P35 compiled  d0940716568bc10a8b25e571654142d5672566b1d8993d48712303b415b0d086
+Five.E45.P40 compiled  b113653cafe3a5d70791c824c55a7ddb23d35eb1287134674788a148164746c3
+Five.E45.P41 compiled  1080474ec9ad3bc345693c3ad4f37be3a24fd5cac724598b2647d899c3bab050
+Five.E45.P42 compiled  ccc346c968a44eabf6b1c26f9d3e80c5af6adfdceee750a9ea3e51f9ae5c68ec
+Five.E45.P43 compiled  acae82786edc9eed0ee132f6203ed489ea1a47e1fea52f93cd0e86c403212b01
+Five.E45.P45 compiled  af5904d39e917872e62fb45d628c62f6738d8197f5e7cee99fc860a0c2edf6eb
+Five.E45.P50 compiled  54771ff854eae5e587eaba81f78ed239779fda312d84d18246477315f74afbe6
+Five.E45.P51 compiled  14176b73f67052a3762c87a5fe946291d41092ddd9ced108af6d55f95049ecb4
+Five.E45.P52 compiled  515483061b1a801ae86702e2bbc2d29fbc232254880e2119050d8e59a0c6a9c0
+Five.E45.P53 compiled  eb1799f8f1fdcda647787a5291248aa1da18e5d0b2131be2124d31675d17e280
+Five.E45.P54 compiled  c6387b320af1385f606cf318293e8f27ef20165a92ba210455d6c482396d268b
+Five.E46.P01 compiled  066bea2c53bd9f4c7982980b9eaf5526837b281d2996a6f962727523437d21fd
+Five.E46.P02 compiled  95e718f2c840ba352042cca235bfdb0c6bd69adf48943806f2cb3fe755dc6134
+Five.E46.P03 compiled  d6ff95934b9c1c50f2b0734aaee5867826ebf0f775012910674173232045edf4
+Five.E46.P04 compiled  0773fe4c63923e860adacd42890810f24be2fa8e086e25085c46fe059cf16ee0
+Five.E46.P05 compiled  1c1465269ec4a444601c48d498a30a34581255d8b33fb7cb83ec2001f92d8008
+Five.E46.P10 compiled  b1bae2b4529fa13edb64db6030ef04ddfacb7f7314f6db90cd0a2b8c32f3fcf0
+Five.E46.P12 compiled  3f637adb4d7e7a5ad3cfedd702d1d15b616d88045770d44284560f795e077a34
+Five.E46.P13 compiled  a3e19dabc7c1d82c91bf99422411db0ff45da74b36515d45cbe78b0f17bfc7c1
+Five.E46.P14 compiled  871d84be00fe3eaa8fb6f7e5e65fb92b440553c268a69217a341947cbc699324
+Five.E46.P15 compiled  16b41e210cc300c06049f1ad92dd213ad63c16c8ca1fa5fbdf5201b91b04ede2
+Five.E46.P20 compiled  8b5db1865c0dec52bf156cec23d0ed98b57fe78dfd025b6903bcf21613bc9cbc
+Five.E46.P21 compiled  edfdfe48658f8d352da2bb950b5e91b902244996479b0028dad3f8a6d2a51027
+Five.E46.P23 compiled  c5b30857de75c4663cedfbcc398d372d3d363f84249f3ca9cac08e8510521198
+Five.E46.P24 compiled  5567ac110ab5227907088e2b90503c472d0ef6cff57cdfa4d76994318ee09b9e
+Five.E46.P25 compiled  532119424209f303c2363b05b9d5887253e862e99b2335721145bad50d3ed27d
+Five.E46.P30 compiled  402c26c8a32e6ee7981e81af369d90c22e4edfccab7d3f19310e12c6ebe0a4f6
+Five.E46.P31 compiled  774dbc8765a9c2f8b11f34d130958478791f5fe8d2af08bee39826f14265bf89
+Five.E46.P32 compiled  95cdda65770c5de827df182614e8ee83742e9a38cb2f2701704c5c22221c792c
+Five.E46.P34 compiled  a516660ab77ef1b89cb7a59f33547eb142230ac080c52ef030abef8eceb1ba36
+Five.E46.P35 compiled  e5c81886c501cbfa3e6ad6875697f57bc2cd267772ed69a8ca47e1aaff1f1e88
+Five.E46.P40 compiled  9cf546777c45bba972911f5c8180a2f227c3cf0b3c5477d35edf2c792d84fc46
+Five.E46.P41 compiled  ff473b9c04f45a1384fc495d0a370110e7c9acda628edfd8dff910d61f45c769
+Five.E46.P42 compiled  fb16c1e6e2761099aee8434a5ccbdd95225321478c3185b6ad23e0f987658c82
+Five.E46.P43 compiled  c89ffab36fd944b4af4f8f8f0e97ea8a5d9cf749a12b827d3cbc359ed72bf507
+Five.E46.P45 compiled  15d2966003bee907da35a5b50cd048b85b111741085e38532d402df955eb9a0f
+Five.E46.P50 compiled  2b30e6b89d9f99ca62b48d54f1299c06d218730650f71aab7da05edb23f47cab
+Five.E46.P51 compiled  5dc310290fd4878743c7c162026528ac0c4b024e45ed1b018e5fb0ce0fafdf74
+Five.E46.P52 compiled  cbf7ee77663186d8dd51007efc2b4feac0d7d0e09ba3ce44d315ed229e995a6d
+Five.E46.P53 compiled  e297ee2c0edfde4aa49f754af5310e506e23d09cb279f1555b47f41a1b903176
+Five.E46.P54 compiled  2141c5ad65f90c0fd2431f1fa76a2acab90f4f2f227ce0f865ef33ae68b271f8
+Limit.Uniform.Build compiled  486b6df241c3c2a82484b643a3ad287e49c0c69e7583da2f8740d9ea759c53a2
+Five.Statement compiled  33a2392c8542cd6fa86b615b6227cc205d1e294d9315f0132af5732c2b08efec
+Five.E45.Pairs compiled  64dc9ea402747d2169753a58236eac5db18b86522c8f66001ad9bb57d001658d
+Five.E46.Pairs compiled  6a2be2c481fcd2b24cf3fba040a81cd78c9e55c02e46794d857937e0651bd37a
+Limit compiled  64abbf62ad55936ac5263da5863a4b278f7f434f1d3b7ed2b372d06ad8a96d71
+Five.E45.Code compiled  317fe39070e7dd68aa3283e803a6490cfdd8727d0b7329dada522260b68e5599
+Five.E46.Code compiled  f3e11444b3fad6b4305fa773d1223e3ce62b7f8a6723559fa73bf0155a2daba9
+Five.Image compiled  c30252b80be3c79e371e7b74857a3bf6afc5bb709f6ebbf1d57efed539eb0818
+Five.E45.M0 compiled  0c39d3571da9baccac1f74d5d0e072cb12588a6649195cf08effcac5f3273b96
+Five.E45.M1 compiled  faa34224c0fc82cecd47c03682823972744cca375e10f7133ee155f55311a586
+Five.E45.M2 compiled  b2bb6e8477180254ff71e72fb69fd8da5a8acf52caac0deb3c759dfcd83a19b7
+Five.E45.M3 compiled  7a96794ba9c74e125d02b904641db03e8c81fc0d466a410abd52f2107ad02ad7
+Five.E45.M4 compiled  820b03eb1c147bbfeca320759924e5d928640bda941d58443841288ccf998050
+Five.E45.M5 compiled  85b2a6cefee2f8bb8a1f65e2746f8bf82447a1a9c9ab969555bc52f63e35b153
+Five.E46.M0 compiled  e3cfd663d78174901d54af574e10c31e34a9fc502c21215075cb4c72a1610ed1
+Five.E46.M1 compiled  e07702252578a9727dbb7868adb6f3b1eefa5b951331bf18e9ed9ac21a423486
+Five.E46.M2 compiled  efe8b25d53a73ca33dc8e0a14dc9d5e99c89261602b76d9015d7e3e034a85488
+Five.E46.M3 compiled  740be5e08d24e686455970bc607193ceefd1a07472f6e8de81eedd2fd1b79eff
+Five.E46.M4 compiled  7579fa3b5ef8c384c4228dffa31e7dcaf6d09fabb16b9e17ed6a6e38c4894a0b
+Five.E46.M5 compiled  1ddafc0501a2eb40e94fd064d7d8131b3e55886a593ca158e1043dafe417701c
+Five.Long compiled  3b1999b3b5e27dc1455d05fb19ee07133f498781222a775ec86262f453153fb6
+Five.E45.Proof compiled  291ad6837accfe949cbbf4be005546dfbe12f6dd0cba63aeb6b137610be64818
+Five.E46.Proof compiled  9157a11cad959b8d976bebcb911687dfa9a9de6b26341d23661309245a69d3a5
+Five.Result compiled  c1685d5b7e80c006787340bc3664de1ead2c3e54d5068dae9cbb9b5475baa80a
+Five.Paper compiled  e8d77afd1f56ca81faa4d7b5e349ec357660db214f12a3e4b4d47f9762565d67
+Five compiled  4c4ec1598310035e41826e8ba7b3738158cbc291244f7776c7f1e8e9f34e540d
+Audit compiled  495bf4aa2dcea42d7e1a2e17d2be59878fd0d19b36d8c50a108338a3501c304a
+309 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Five
+replaying Five.Paper
+replaying Five.Result
+replaying Five.E46.Proof
+replaying Five.E45.Proof
+replaying Five.Long
+replaying Five.E46.M5
+replaying Five.E46.M4
+replaying Five.E46.M3
+replaying Five.E46.M2
+replaying Five.E46.M1
+replaying Five.E46.M0
+replaying Five.E45.M5
+replaying Five.E45.M4
+replaying Five.E45.M3
+replaying Five.E45.M2
+replaying Five.E45.M1
+replaying Five.E45.M0
+replaying Five.Image
+replaying Five.E46.Code
+replaying Five.E45.Code
+replaying Limit
+replaying Five.E46.Pairs
+replaying Five.E45.Pairs
+replaying Five.Statement
+replaying Limit.Uniform.Build
+replaying Five.E46.P54
+replaying Five.E46.P53
+replaying Five.E46.P52
+replaying Five.E46.P51
+replaying Five.E46.P50
+replaying Five.E46.P45
+replaying Five.E46.P43
+replaying Five.E46.P42
+replaying Five.E46.P41
+replaying Five.E46.P40
+replaying Five.E46.P35
+replaying Five.E46.P34
+replaying Five.E46.P32
+replaying Five.E46.P31
+replaying Five.E46.P30
+replaying Five.E46.P25
+replaying Five.E46.P24
+replaying Five.E46.P23
+replaying Five.E46.P21
+replaying Five.E46.P20
+replaying Five.E46.P15
+replaying Five.E46.P14
+replaying Five.E46.P13
+replaying Five.E46.P12
+replaying Five.E46.P10
+replaying Five.E46.P05
+replaying Five.E46.P04
+replaying Five.E46.P03
+replaying Five.E46.P02
+replaying Five.E46.P01
+replaying Five.E45.P54
+replaying Five.E45.P53
+replaying Five.E45.P52
+replaying Five.E45.P51
+replaying Five.E45.P50
+replaying Five.E45.P45
+replaying Five.E45.P43
+replaying Five.E45.P42
+replaying Five.E45.P41
+replaying Five.E45.P40
+replaying Five.E45.P35
+replaying Five.E45.P34
+replaying Five.E45.P32
+replaying Five.E45.P31
+replaying Five.E45.P30
+replaying Five.E45.P25
+replaying Five.E45.P24
+replaying Five.E45.P23
+replaying Five.E45.P21
+replaying Five.E45.P20
+replaying Five.E45.P15
+replaying Five.E45.P14
+replaying Five.E45.P13
+replaying Five.E45.P12
+replaying Five.E45.P10
+replaying Five.E45.P05
+replaying Five.E45.P04
+replaying Five.E45.P03
+replaying Five.E45.P02
+replaying Five.E45.P01
+replaying Five.Marker
+replaying Limit.Uniform.Long
+replaying Five.E46.Data
+replaying Five.E45.Data
+replaying Five.Bits
+replaying Limit.Uniform.Local
+replaying Five.Checks
+replaying Limit.Uniform.MaskProof
+replaying Limit.Uniform.C6
+replaying Limit.Definition
+replaying Limit.Uniform.Cert
+replaying Limit.Lists
+replaying Limit.Uniform.Mask
+replaying Limit.Uniform.Core
+replaying Limit.Compact
+replaying Limit.Cap
+PASS: replay exit code 0.

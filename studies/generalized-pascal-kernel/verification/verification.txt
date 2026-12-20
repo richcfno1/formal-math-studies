@@ -1,0 +1,32 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Rows compiled  b86d7e46b21f05486459416de3798167f0e947aecb7b25a18c5d6e272a76636d
+Degrees compiled  908cb1cde06c9b4312fe9474fda194ea963bbee04eeeb897db827d5f9ce75f8f
+Pascal compiled  e5751caafeb91273b5933b84631acd13d2bbacc260da84eb3f347a925d44e3cf
+Shift compiled  e136fcdda162b5076b2ea4e8cbd7535c4f8e72156e9dc614676d8cf7ba244f57
+Riordan compiled  f2fe08253f0837a706bc1301472ceac3f96d0211a1b2c9cdae6829d992286415
+Value compiled  470edd3fc69c2786599bf95a2aab6af274c703da8ec58b8555ca54e95954c82a
+Frame compiled  94777011afdb493192920fc075eddad95d8795d9df22bc1fa47a1414ae6818a2
+Flag compiled  f2e9ffe7f49d075371ad750e8be8bda72482d2a77be1195f647f988f9b08b9cd
+Kernel compiled  8878e195d9a180040560a092919c6df3a8705e16541fbec68b96ee1fce077cab
+Journal compiled  610f2750412e386a07a651a684d60c3155752e1740814d4c15ad159c194f6cf7
+Orders compiled  2c04ef70e6c33f77de9494235b439458204ed4e2864e334b4b11aac7734a5165
+Singular compiled  c042f89809be33d8893b08f478c4e18d03061a53821e89c450ff294d1f5d1388
+Ranks compiled  dd22f907def8a19f8084ba53e7f67ad572b8448f643f026c6e2fb35f9d2e426f
+Audit compiled  7818e9d48a11742f8bc289541705eccb6884623bc4bda40eb0365d01559e8cda
+65 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Ranks
+replaying Singular
+replaying Orders
+replaying Journal
+replaying Kernel
+replaying Flag
+replaying Frame
+replaying Value
+replaying Riordan
+replaying Shift
+replaying Pascal
+replaying Degrees
+replaying Rows
+PASS: replay exit code 0.

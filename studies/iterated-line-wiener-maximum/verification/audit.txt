@@ -1,0 +1,151 @@
+structure Ratio.Graph (V : Type) : Type
+number of parameters: 1
+fields:
+  Ratio.Graph.active : V → Prop
+  Ratio.Graph.adj : V → V → Prop
+  Ratio.Graph.symm : ∀ {x y : V}, self.adj x y → self.adj y x
+  Ratio.Graph.ne : ∀ {x y : V}, self.adj x y → x ≠ y
+  Ratio.Graph.live : ∀ {x y : V}, self.adj x y → self.active x
+constructor:
+  Ratio.Graph.mk {V : Type} (active : V → Prop) (adj : V → V → Prop) (symm : ∀ {x y : V}, adj x y → adj y x)
+    (ne : ∀ {x y : V}, adj x y → x ≠ y) (live : ∀ {x y : V}, adj x y → active x) : Graph V
+def Ratio.Full : {V : Type} → Graph V → Prop :=
+fun {V} G => ∀ (x : V), G.active x
+def Ratio.complete : (V : Type) → Graph V :=
+fun V => { active := fun x => True, adj := fun x1 x2 => x1 ≠ x2, symm := ⋯, ne := ⋯, live := ⋯ }
+inductive Ratio.Walk : {V : Type} → Graph V → V → V → ℕ → Prop
+number of parameters: 2
+constructors:
+Ratio.Walk.refl : ∀ {V : Type} {G : Graph V} (u : V), Walk G u u 0
+Ratio.Walk.cons : ∀ {V : Type} {G : Graph V} {u v w : V} {k : ℕ}, G.adj u v → Walk G v w k → Walk G u w (k + 1)
+def Ratio.Connected : {V : Type} → Graph V → Prop :=
+fun {V} G => ∀ (x y : V), G.active x → G.active y → Reach G x y
+def Ratio.d : {V : Type} → Graph V → V → V → ℕ :=
+fun {V} G x y => if h : Reach G x y then Nat.find h else 0
+def Ratio.Edge : {V : Type} → Graph V → Finset V → Prop :=
+fun {V} G e => ∃ x y, G.adj x y ∧ e = {x, y}
+def Ratio.line : {V : Type} → Graph V → Graph (Finset V) :=
+fun {V} G =>
+  { active := Edge G, adj := fun e f => Edge G e ∧ Edge G f ∧ e ≠ f ∧ ∃ x ∈ e, x ∈ f, symm := ⋯, ne := ⋯, live := ⋯ }
+def Ratio.vertices : {V : Type} → [Fintype V] → Graph V → Finset V :=
+fun {V} [Fintype V] G => Finset.filter G.active Finset.univ
+def Ratio.W : {V : Type} → [Fintype V] → Graph V → ℚ :=
+fun {V} [Fintype V] G => ↑(mass G) / 2
+def Ratio.iterMass : ℕ → {V : Type} → [Fintype V] → Graph V → ℕ :=
+fun x x_1 x_2 x_3 => Nat.brecOn (motive := fun x => (x : Type) → Fintype x → Graph x → ℕ) x iterMass._f x_1 x_2 x_3
+def Ratio.R : {V : Type} → [Fintype V] → ℕ → Graph V → ℚ :=
+fun {V} [Fintype V] k G => iterW k G / W G
+def Ratio.unordered : {V : Type} → [Fintype V] → Graph V → (V → ℕ) → ℕ :=
+fun {V} [Fintype V] G label => ∑ x ∈ vertices G, ∑ y ∈ vertices G with label x < label y, d G x y
+def Ratio.literal : ℕ → {V : Type} → [Fintype V] → Graph V → ℕ :=
+fun x x_1 x_2 x_3 => Nat.brecOn (motive := fun x => (x : Type) → Fintype x → Graph x → ℕ) x literal._f x_1 x_2 x_3
+def Ratio.Maximum : Prop :=
+∀ (k : ℕ),
+  2 ≤ k →
+    ∃ n₀,
+      ∀ (V : Type) [inst : Fintype V],
+        n₀ ≤ Fintype.card V → ∀ (G : Graph V), Full G → Connected G → R k G ≤ R k (complete V)
+Ratio.exact_result {V : Type} [Fintype V] (k : ℕ) (hk : 1 ≤ k) (size : 3 ≤ Fintype.card V) (G : Graph V) (a : Full G)
+  (s : Connected G) :
+  ↑(literal k G) / ↑(literal 0 G) ≤ ↑(literal k (complete V)) / ↑(literal 0 (complete V)) ∧
+    (↑(literal k G) / ↑(literal 0 G) = ↑(literal k (complete V)) / ↑(literal 0 (complete V)) ↔
+      ∀ (u v : V), u ≠ v → G.adj u v)
+Ratio.maximum_conjecture : Maximum
+'Ratio.Reach.shortest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.Walk.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.Reach.pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.d_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.d_absent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.mass_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.complete_dist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.Walk.lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.Connected.line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.line_any' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.Walk.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.endpoint_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.Triangle.line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.Bound.next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.Bound.lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.Bound.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.Bound.iterate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.Iso.metric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.Iso.line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.Iso.mass_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.Iso.iter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.Connected.copy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.two_points' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.total_constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.total_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.mass_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.mean_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.mean_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.product_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.ratio_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.maximum_conjecture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.mass_twice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.W_unordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.iter_literal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.ratio_literal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ratio.exact_result' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ratio.Clique.iso {V : Type} {G : Graph V} (e : Clique G) : Iso G (complete V) (Equiv.refl V)
+'Ratio.Clique.iso' depends on axioms: [Quot.sound]
+Ratio.Edge.contains {V : Type} {G : Graph V} {e : Finset V} (a : Edge G e) : ∃ x, x ∈ e
+'Ratio.Edge.contains' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ratio.Edge.live {V : Type} {G : Graph V} {x : V} {e : Finset V} (a : Edge G e) (p : x ∈ e) : G.active x
+'Ratio.Edge.live' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ratio.Edge.within {V : Type} {G : Graph V} {x y : V} {e : Finset V} (a : Edge G e) (p : x ∈ e) (q : y ∈ e) :
+  x = y ∨ G.adj x y
+'Ratio.Edge.within' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ratio.Iso.edge {V : Type} {G H : Graph V} {p : V ≃ V} (a : Iso G H p) {e : Finset V} (he : Edge G e) :
+  Edge H (p.finsetCongr e)
+'Ratio.Iso.edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ratio.Iso.symm {V : Type} {G H : Graph V} {p : V ≃ V} (a : Iso G H p) : Iso H G p.symm
+'Ratio.Iso.symm' depends on axioms: [Quot.sound]
+Ratio.Iso.transfer {V : Type} {G H : Graph V} {p : V ≃ V} (a : Iso G H p) {e f : Finset V} (ef : (line G).adj e f) :
+  (line H).adj (p.finsetCongr e) (p.finsetCongr f)
+'Ratio.Iso.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ratio.Iso.walk {V : Type} {G H : Graph V} {x y : V} {p : V ≃ V} {n : ℕ} (a : Iso G H p) (w : Walk G x y n) :
+  Walk H (p x) (p y) n
+'Ratio.Iso.walk' depends on axioms: [Quot.sound]
+Ratio.Sub.edge {V : Type} {G H : Graph V} {e : Finset V} (b : Ratio.Sub G H) (a : Edge G e) : Edge H e
+'Ratio.Sub.edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ratio.Sub.line {V : Type} {G H : Graph V} (b : Ratio.Sub G H) : Ratio.Sub (line G) (line H)
+'Ratio.Sub.line' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ratio.Sub.top {V : Type} (G : Graph V) : Ratio.Sub G (complete V)
+'Ratio.Sub.top' does not depend on any axioms
+Ratio.Walk.append {V : Type} {G : Graph V} {x y z : V} {n m : ℕ} (p : Walk G x y n) (q : Walk G y z m) :
+  Walk G x z (n + m)
+'Ratio.Walk.append' depends on axioms: [propext]
+Ratio.Walk.one {V : Type} {G : Graph V} {x y : V} (e : G.adj x y) : Walk G x y 1
+'Ratio.Walk.one' does not depend on any axioms
+Ratio.Walk.reach {V : Type} {G : Graph V} {x y : V} {n : ℕ} (p : Walk G x y n) : Reach G x y
+'Ratio.Walk.reach' does not depend on any axioms
+Ratio.Walk.reverse {V : Type} {G : Graph V} {x y : V} {n : ℕ} (p : Walk G x y n) : Walk G y x n
+'Ratio.Walk.reverse' depends on axioms: [propext]
+Ratio.common {V : Type} {G : Graph V} {x : V} {e f : Finset V} (a : Edge G e) (b : Edge G f) (p : x ∈ e) (q : x ∈ f) :
+  ∃ r, Walk (line G) e f r ∧ r ≤ 1
+'Ratio.common' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ratio.complete_connected (V : Type) : Connected (complete V)
+'Ratio.complete_connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ratio.copy_iso {V : Type} (G : Graph V) (p : V ≃ V) : Iso (copy G p) G p
+'Ratio.copy_iso' depends on axioms: [Quot.sound]
+Ratio.d_self {V : Type} (G : Graph V) (x : V) : d G x x = 0
+'Ratio.d_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ratio.line_upper {V : Type} {G : Graph V} {x y : V} {e f : Finset V} (s : Connected G) (a : Edge G e) (b : Edge G f)
+  (p : x ∈ e) (q : y ∈ f) : d (line G) e f ≤ d G x y + 1
+'Ratio.line_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ratio.mean_large {V : Type} [Fintype V] {G : Graph V} {x y : V} (a : Full G) (s : Connected G) (e : x ≠ y) :
+  Fintype.card (V ≃ V) ≤ total G x y
+'Ratio.mean_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ratio.one_for_all {V : Type} {G : Graph V} {x y : V} (a : Full G) (s : Connected G) (e : x ≠ y) (p : V ≃ V) :
+  1 ≤ d (copy G p) x y
+'Ratio.one_for_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ratio.total_value {V : Type} [Fintype V] {x y : V} (G : Graph V) (e : x ≠ y) (u v : V) :
+  total G u v = total G x y * d (complete V) u v
+'Ratio.total_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Metric 70 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Edges 23 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Averaging 20 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Relabel 21 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Maximum 15 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Literal 14 7 0 [Quot.sound, Classical.choice, propext]

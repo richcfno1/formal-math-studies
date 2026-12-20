@@ -1,0 +1,28 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+BinaryWord compiled  903c1d073b4874b889cc66fd86c8e8e776c4ce6dd3a17430b5b3c337a21e5801
+Move compiled  f91cbcfc1345fd5b333f4dacedfed6ca1d2b2d58937f47e3c9bbe8d5030c9dbc
+Boundary compiled  ad5091273b953c44eb97376969b331285246300a498d8a575b4e0bcbdf5824ba
+Enumerator compiled  d3533e24b1f5edc9b975d6a344cc34cd95720938cf960d0cf55175f1f4227b21
+Ranking compiled  6b2aff59c6907fbd629854e36ca645256320f28435c750576470c8c9834b3d74
+Scan compiled  174580b5b8b8ae9ef6e066b195b04e72d76ba6c8f4d7cfac9396738416a79295
+Certificate compiled  fbca89b861abde6002e2e36d02e9108b8ee64eacbbdee531603a1019dbc7d124
+LocalRules compiled  4c745cfb50559890c223def33bdf6623ab478c1824af938e9639bf7454fb69c8
+Potential compiled  4ec339fc449d0161dbff287605e87f58fb64b8f259d3398d2afbb5e4c4ff93dd
+Termination compiled  462f3ec5639a8d71c97a43376a9a0c7f0c5d6e7772e082174f4fdfceda9e8da6
+Question compiled  b28b567485a40895dd712c2149b269b254b9978438169240259cf50f1ff7c194
+Audit compiled  f32dc174ac4e2c06dc3610c0b857280472fd93369e381b88c115b34e2854cdd6
+79 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Question
+replaying Termination
+replaying Potential
+replaying LocalRules
+replaying Certificate
+replaying Scan
+replaying Ranking
+replaying Enumerator
+replaying Boundary
+replaying Move
+replaying BinaryWord
+PASS: replay exit code 0.

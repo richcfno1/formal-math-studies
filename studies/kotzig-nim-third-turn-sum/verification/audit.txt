@@ -1,0 +1,169 @@
+@[irreducible] def ThirdTurn.P : {V : Type} → [DecidableEq V] → (V → V → Prop) → V → Finset V → Prop :=
+fun {V} [DecidableEq V] E x s => ThirdTurn.P._unary E ⟨x, s⟩
+def ThirdTurn.wins : {V : Type} → [DecidableEq V] → (V → V → Prop) → V → Finset V → Prop :=
+fun {V} [DecidableEq V] E y s => y ∈ s ∧ ThirdTurn.P E y (s.erase y)
+def ThirdTurn.start : {V : Type} → [DecidableEq V] → [Fintype V] → (V → V → Prop) → V → Prop :=
+fun {V} [DecidableEq V] [Fintype V] E x => ThirdTurn.P E x (Finset.univ.erase x)
+def ThirdTurn.Eab : ℕ → ℕ → {n : ℕ} → ZMod n → ZMod n → Prop :=
+fun a b {n} x y => y = x + ↑a ∨ y = x + ↑b
+def ThirdTurn.Gamma : ℕ → ℕ → (n : ℕ) → [NeZero n] → Prop :=
+fun a b n [NeZero n] => ThirdTurn.start (ThirdTurn.Eab a b) 0
+structure ThirdTurn.Belt {V : Type} (E : V → V → Prop) (c : ℕ) (w : ThirdTurn.Hue) (F : ℕ → ThirdTurn.Hue → V) : Prop
+number of parameters: 5
+fields:
+  ThirdTurn.Belt.inj : ∀ {i j : ℕ} {r t : ThirdTurn.Hue}, i < c → j < c → F i r = F j t → i = j ∧ r = t
+  ThirdTurn.Belt.seam : ∀ (r : ThirdTurn.Hue), F c r = F 0 (r + w)
+  ThirdTurn.Belt.fwd : ∀ i < c, ∀ (r : ThirdTurn.Hue), E (F i r) (F (i + 1) (r + 1))
+  ThirdTurn.Belt.back : ∀ i < c, ∀ (r : ThirdTurn.Hue), E (F (i + 1) r) (F i (r + 1))
+  ThirdTurn.Belt.home : ∀ (i : ℕ),
+      i + 1 = c → ∀ (r : ThirdTurn.Hue), ThirdTurn.Targets E (F c r) (F i (r + 1)) (F 1 (r + w + 1))
+  ThirdTurn.Belt.mid : ∀ (i : ℕ),
+      i + 2 ≤ c → ∀ (r : ThirdTurn.Hue), ThirdTurn.Targets E (F (i + 1) r) (F i (r + 1)) (F (i + 2) (r + 1))
+constructor:
+  ThirdTurn.Belt.mk {V : Type} {E : V → V → Prop} {c : ℕ} {w : ThirdTurn.Hue} {F : ℕ → ThirdTurn.Hue → V}
+    (inj : ∀ {i j : ℕ} {r t : ThirdTurn.Hue}, i < c → j < c → F i r = F j t → i = j ∧ r = t)
+    (seam : ∀ (r : ThirdTurn.Hue), F c r = F 0 (r + w))
+    (fwd : ∀ i < c, ∀ (r : ThirdTurn.Hue), E (F i r) (F (i + 1) (r + 1)))
+    (back : ∀ i < c, ∀ (r : ThirdTurn.Hue), E (F (i + 1) r) (F i (r + 1)))
+    (home : ∀ (i : ℕ), i + 1 = c → ∀ (r : ThirdTurn.Hue), ThirdTurn.Targets E (F c r) (F i (r + 1)) (F 1 (r + w + 1)))
+    (mid :
+      ∀ (i : ℕ),
+        i + 2 ≤ c → ∀ (r : ThirdTurn.Hue), ThirdTurn.Targets E (F (i + 1) r) (F i (r + 1)) (F (i + 2) (r + 1))) :
+    ThirdTurn.Belt E c w F
+structure ThirdTurn.Circuit {V : Type} (E : V → V → Prop) (c : ℕ) (w : ThirdTurn.Hue) (F G : ℕ → ThirdTurn.Hue → V) :
+  Prop
+number of parameters: 6
+fields:
+  ThirdTurn.Circuit.left : ThirdTurn.Belt E c w F
+  ThirdTurn.Circuit.right : ThirdTurn.Belt E c (-w) G
+  ThirdTurn.Circuit.root : ∀ (r : ThirdTurn.Hue), G 0 r = F 0 r
+  ThirdTurn.Circuit.turn : ∀ i ≤ c, ∀ (r : ThirdTurn.Hue), G (c - i) r = F i (r - w)
+  ThirdTurn.Circuit.exits : ∀ (r : ThirdTurn.Hue), ThirdTurn.Targets E (F 0 r) (F 1 (r + 1)) (G 1 (r + 1))
+constructor:
+  ThirdTurn.Circuit.mk {V : Type} {E : V → V → Prop} {c : ℕ} {w : ThirdTurn.Hue} {F G : ℕ → ThirdTurn.Hue → V}
+    (left : ThirdTurn.Belt E c w F) (right : ThirdTurn.Belt E c (-w) G) (root : ∀ (r : ThirdTurn.Hue), G 0 r = F 0 r)
+    (turn : ∀ i ≤ c, ∀ (r : ThirdTurn.Hue), G (c - i) r = F i (r - w))
+    (exits : ∀ (r : ThirdTurn.Hue), ThirdTurn.Targets E (F 0 r) (F 1 (r + 1)) (G 1 (r + 1))) :
+    ThirdTurn.Circuit E c w F G
+def ThirdTurn.cross : {V : Type} →
+  [DecidableEq V] → (ℕ → ThirdTurn.Hue → V) → ℕ → ThirdTurn.Hue → Bool → Finset V → Finset V :=
+fun {V} [DecidableEq V] F i r right s => (s.erase (F (i + 1) r)).erase (ThirdTurn.edge F i (r + 1) right)
+def ThirdTurn.next : {V : Type} →
+  [DecidableEq V] → (ℕ → ThirdTurn.Hue → V) → ℕ → ThirdTurn.Hue → Bool → Bool → Finset V → Finset V :=
+fun {V} [DecidableEq V] F i r a b s =>
+  have t := ThirdTurn.cross F i r b (ThirdTurn.cross F i (r + 1) a s);
+  (t.erase (F (i + 1) (r + 2))).erase (F (i + 2) r)
+def ThirdTurn.coord : {n : ℕ} → ℕ → ℕ → ℕ → ThirdTurn.Hue → ZMod n :=
+fun {n} a h i r => ↑i * (↑a + ↑h) - ThirdTurn.offset h r
+def ThirdTurn.twist : ℕ → ℕ → ThirdTurn.Hue :=
+fun A B => ↑A - ↑B
+def ThirdTurn.chosen : ℕ → ℕ → Prop :=
+fun A B => (A + B) % 2 = 0 ∨ ThirdTurn.twist A B = 1
+ThirdTurn.options {V : Type} [DecidableEq V] {E : V → V → Prop} {s : Finset V} {x y z : V}
+  (h : ThirdTurn.Targets E x y z) : ThirdTurn.P E x s ↔ ¬ThirdTurn.wins E y s ∧ ¬ThirdTurn.wins E z s
+ThirdTurn.three {V : Type} [DecidableEq V] {E : V → V → Prop} {s : Finset V} {c i : ℕ} {w r : ThirdTurn.Hue}
+  {F : ℕ → ThirdTurn.Hue → V} (L : ThirdTurn.Belt E c w F) (hi : i + 2 ≤ c) (h0 : F i r ∉ s)
+  (h : ∀ (t : ThirdTurn.Hue), F (i + 1) t ∈ s)
+  (k :
+    ∀ (a b : Bool),
+      ThirdTurn.edge F i (r + 1 + 1) a ∈ s →
+        F (i + 2) r ∈ s → ¬ThirdTurn.P E (F (i + 2) r) (ThirdTurn.next F i r a b s)) :
+  ¬ThirdTurn.P E (F i r) s
+ThirdTurn.march {V : Type} [DecidableEq V] {E : V → V → Prop} {c : ℕ} {w r : ThirdTurn.Hue} {F : ℕ → ThirdTurn.Hue → V}
+  {R i : ℕ} {s : Finset V} (L : ThirdTurn.Belt E c w F) (hi : i < R) (hr : R ≤ c) (he : i % 2 = R % 2) (h0 : F i r ∉ s)
+  (h : ThirdTurn.Vacant F i R s) (hb : F R r ∉ s) : ¬ThirdTurn.P E (F i r) s
+ThirdTurn.protect {V : Type} [DecidableEq V] {E : V → V → Prop} {c : ℕ} {F : ℕ → ThirdTurn.Hue → V} {i : ℕ}
+  {s : Finset V} (L : ThirdTurn.Belt E c 1 F) (lo : 2 ≤ i) (hi : i < c) (he : i % 2 = (c - 1) % 2) (h0 : F i 0 ∉ s)
+  (h2 : F i 2 ∉ s) (h : ThirdTurn.Vacant F i c s) (reserved : F 0 2 ∈ s) (guarded : F 1 0 ∉ s) :
+  ¬ThirdTurn.P E (F i 0) s
+ThirdTurn.opening_iff {V : Type} [DecidableEq V] {E : V → V → Prop} {c : ℕ} {w : ThirdTurn.Hue}
+  {F G : ℕ → ThirdTurn.Hue → V} [Fintype V] (D : ThirdTurn.Circuit E c w F G) (hc : 3 ≤ c) (hodd : c % 2 = 1) :
+  ThirdTurn.wins E (F 1 1) (Finset.univ.erase (F 0 0)) ↔ w = 1
+ThirdTurn.circuit {n g c A B : ℕ} (hn : n = 3 * (g * c)) (hg : 0 < g) (hcop : A.Coprime B) (hc : c = A + B) :
+  ThirdTurn.Circuit (ThirdTurn.Eab (g * A) (g * B)) c (ThirdTurn.twist A B) (ThirdTurn.coord (g * A) (g * c))
+    (ThirdTurn.coord (g * B) (g * c))
+ThirdTurn.pairing {a b n : ℕ} [NeZero n] {T : Type} (color : ZMod n → T) {dark light : T} (hd : dark ≠ light)
+  (h0 : color 0 = light) (next : ∀ (y z : ZMod n), ThirdTurn.Eab a b y z → color y = dark → color z = light)
+  (reply : ∀ (y : ZMod n), color y = light → color (y + ↑a) = dark) :
+  ThirdTurn.wins (ThirdTurn.Eab a b) (↑a) (Finset.univ.erase 0)
+ThirdTurn.normalized {n g c A B : ℕ} [NeZero n] (hn : n = 3 * (g * c)) (hg : 0 < g) (hcop : A.Coprime B)
+  (hc : c = A + B) (hl : 2 ≤ c) :
+  ThirdTurn.wins (ThirdTurn.Eab (g * A) (g * B)) (↑(g * A)) (Finset.univ.erase 0) ↔ ThirdTurn.chosen A B
+ThirdTurn.openings {n : ℕ} [NeZero n] (a b : ℕ) (ha : 0 < a) (hb : 0 < b) (hn : n = 3 * (a + b)) :
+  ThirdTurn.wins (ThirdTurn.Eab a b) (↑a) (Finset.univ.erase 0) ↔ ThirdTurn.chosen (a / a.gcd b) (b / a.gcd b)
+ThirdTurn.classification {n : ℕ} [NeZero n] (a b : ℕ) (ha : 0 < a) (hb : 0 < b) (hn : n = 3 * (a + b)) :
+  ThirdTurn.Gamma a b n ↔ (a / a.gcd b + b / a.gcd b) % 2 = 1 ∧ a / a.gcd b % 3 = b / a.gcd b % 3
+ThirdTurn.distinct {n : ℕ} [NeZero n] (a b : ℕ) (ha : 0 < a) (hb : 0 < b) (hn : n = 3 * (a + b)) (hd : a % 3 ≠ b % 3) :
+  ¬ThirdTurn.Gamma a b n
+ThirdTurn.conjecture417 (a d : ℕ) (ha : 0 < a) (hd : ¬3 ∣ d) : ¬ThirdTurn.Gamma a (a + d) (3 * (a + (a + d)))
+'ThirdTurn.options' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.terminal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.jump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.branch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.pair_invariant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.pairing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.antipode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.parity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.paired' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.plus_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.plus_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.one_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.dist_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.dist_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.dist_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.Belt.ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.Belt.off' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.Belt.fromEdge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.Belt.away' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.offer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.cross_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.enter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.three_finish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.next_taken' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.next_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.next_far' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.Vacant.after' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.march' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.landing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.protect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.backward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.winning_opening' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.losing_opening' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.tie_behind' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.tie_ahead' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.tied_opening' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.opening_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.offset_nat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.offset_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.offset_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.offset_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.offset_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.offset_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.origin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.first_vertex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.belt_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.twist_alt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.twist_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.seam' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.forward_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.triple_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.backward_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.reverse_coord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.belt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.circuit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.normalized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.openings' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.losing_reduced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ThirdTurn.conjecture417' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Play 17 11 1 [Quot.sound, Classical.choice, propext]
+CHECK Belt 56 46 0 [Quot.sound, Classical.choice, propext]
+CHECK Pairing 12 10 0 [Quot.sound, Classical.choice, propext]
+CHECK March 29 28 0 [Quot.sound, Classical.choice, propext]
+CHECK Opening 86 78 0 [Quot.sound, Classical.choice, propext]
+CHECK Rows 27 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Result 22 21 0 [Quot.sound, Classical.choice, propext]

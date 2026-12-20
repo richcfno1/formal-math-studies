@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Digits compiled  7672fd6eb00f4bc83f8786d9b7ef30547cc14f93d3c36427e67707c3df94bcd4
+Duplicate compiled  89c1d6d1c079514b3f374490d26a17d5bc14617ad98e50b605bca1b88a35cdb9
+Offset compiled  76e28f14fae9f7414abf353067fc344f1a4e7e002854c0d88bbddfae21fe9ae2
+Rows compiled  3e1eabc170a69ce7640b6e495f391338ecc4e1a878ee0e7753ab9b9050a90453
+Sieve compiled  899ae0a9b50827188e0455f54c09304286d44b44ba31d696012f17dce4a9af89
+Upper compiled  0254e0783d0a61b034e0849a02dd71d4b434f9bccc130c596683c233b8fddecc
+Config compiled  5e2cccfd0726e3e95b8eff79fb55381e9e2fcf5ab96472d18bb3352a4eca3823
+Recover compiled  658e3e4f31a77203bbc55deac86eb8e8893f20d1b05163af68c15ab6d73d61e3
+Lower compiled  5481624ede043a0660fbde54cc0f819429796b58d08674db34596926b19fcae3
+Answer compiled  dd1259892db16d67c7235c64f0e4ea096f2a342b02ab67dbdd685a15cd13cc3d
+Audit compiled  42328e6fd0dab1334eb5ca73414e09097a4f9fce4b571eee7d636a1478eaf65e
+59 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Answer
+replaying Lower
+replaying Recover
+replaying Config
+replaying Upper
+replaying Sieve
+replaying Rows
+replaying Offset
+replaying Duplicate
+replaying Digits
+PASS: replay exit code 0.

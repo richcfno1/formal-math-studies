@@ -1,0 +1,119 @@
+def Roman.OIDR : {V : Type} → SimpleGraph V → (V → ℕ) → Prop :=
+fun {V} G f =>
+  (∀ (v : V), f v ≤ 3) ∧
+    (∀ (v : V), f v = 0 → (∃ w, G.Adj v w ∧ f w = 3) ∨ ∃ u w, u ≠ w ∧ G.Adj v u ∧ G.Adj v w ∧ f u = 2 ∧ f w = 2) ∧
+      (∀ (v : V), f v = 1 → ∃ w, G.Adj v w ∧ (f w = 2 ∨ f w = 3)) ∧ ∀ (v w : V), G.Adj v w → f v = 0 → f w ≠ 0
+def Roman.gamma : {V : Type} → [Fintype V] → SimpleGraph V → ℕ :=
+fun {V} [Fintype V] G => Nat.find ⋯
+def Roman.cycles : {V : Type} → [Fintype V] → SimpleGraph V → Finset (Finset (Sym2 V)) :=
+fun {V} [Fintype V] G => {C | ∃ x p, p.IsCycle ∧ p.edges.toFinset = C}
+def Roman.Cactus : {V : Type} → [Fintype V] → SimpleGraph V → Prop :=
+fun {V} [Fintype V] G => ∀ C ∈ Roman.cycles G, ∀ D ∈ Roman.cycles G, ∀ e ∈ C, e ∈ D → C = D
+def Roman.Bound : {V : Type} → [Fintype V] → SimpleGraph V → Prop :=
+fun {V} [Fintype V] G => 4 * Roman.gamma G ≤ 5 * Fintype.card V + 2 * (Roman.cycles G).card
+def Roman.Conjecture : Prop :=
+∀ (U : Type) [inst : Fintype U] (H : SimpleGraph U), H.Connected → Roman.Cactus H → Roman.Bound H
+def Roman.excess : {V : Type} → [Fintype V] → SimpleGraph V → ℕ :=
+fun {V} [Fintype V] G => G.edgeFinset.card + 1 - Fintype.card V
+def Roman.Plan.label : {V : Type} → [inst : Fintype V] → {G : SimpleGraph V} → Roman.Plan G → Fin 2 → V → ℕ :=
+fun {V} [Fintype V] {G} P i x =>
+  if G.degree x = 1 then if P.chosen i (P.home x) then 2 else 0
+  else if P.chosen i x then 0 else if P.k x = 1 then 2 else 3
+def Roman.Family.graph : (k : ℕ) → SimpleGraph (Roman.Family.V k) :=
+fun k =>
+  {
+    Adj := fun x y =>
+      x ≠ y ∧
+        (x.1 = y.1 ∧ (x.2.2 = false ∧ y.2.2 = false ∨ x.2.1 = y.2.1) ∨
+          x.2 = Roman.Family.tag ∧ y.2 = Roman.Family.tag ∧ (x.1 = 0 ∨ y.1 = 0)),
+    symm := ⋯, loopless := ⋯ }
+Roman.cactusResult {V : Type} [Fintype V] {G : SimpleGraph V} (h : G.Connected) (_p : Roman.Cactus G) :
+  Roman.Bound G ↔ 3 ≤ Fintype.card V
+Roman.literal : ¬Roman.Conjecture
+Roman.allConnected {V : Type} [Fintype V] {G : SimpleGraph V} (h : G.Connected) (n : 3 ≤ Fintype.card V) :
+  4 * Roman.gamma G ≤ 5 * Fintype.card V + 2 * Roman.excess G
+Roman.allCycles {V : Type} [Fintype V] {G : SimpleGraph V} (h : G.Connected) (n : 3 ≤ Fintype.card V) : Roman.Bound G
+Roman.byColor {V : Type} [Fintype V] {G : SimpleGraph V} (P : Roman.Parts G) (H : SimpleGraph V)
+  (c : H.Coloring (Fin 2)) : 4 * Roman.gamma G ≤ 5 * Fintype.card V + 2 * (Roman.chords G H).card
+Roman.classification {V : Type} [Fintype V] {G : SimpleGraph V} (h : G.Connected) : Roman.Bound G ↔ 3 ≤ Fintype.card V
+Roman.excess_le {V : Type} [Fintype V] {G : SimpleGraph V} (h : G.Connected) : Roman.excess G ≤ (Roman.cycles G).card
+Roman.Family.sharp (k : ℕ) :
+  (Roman.Family.graph k).Connected ∧
+    Roman.Cactus (Roman.Family.graph k) ∧
+      Fintype.card (Roman.Family.V k) = 6 * (k + 1) ∧
+        (Roman.cycles (Roman.Family.graph k)).card = k + 1 ∧
+          Roman.excess (Roman.Family.graph k) = k + 1 ∧ Roman.gamma (Roman.Family.graph k) = 8 * (k + 1)
+'Roman.possible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.cycleMem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.tiny' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.tinyCactus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.posDegree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.reaches' does not depend on any axioms
+'Roman.leafAdj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.addPoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.insertCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.matchingStep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.partsExist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Parts.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Parts.member' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Parts.heavy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Parts.empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Parts.fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Parts.more' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Parts.rests' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Parts.partition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Parts.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Plan.range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Plan.high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Plan.support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Plan.separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Plan.valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Plan.groupSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Plan.weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Plan.localBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Plan.sumBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.byColor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.allConnected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.route' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.oneCycle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.excess_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.allCycles' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.positiveAt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.firstBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.secondBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.cactusResult' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.literal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.hub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.leaf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.pendant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.enters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.joined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.within' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.along' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.form' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.cactus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.atMost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.Family.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Definition 20 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Cover 10 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Groups 40 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Labels 33 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Weight 20 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Spanning 13 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Exact 16 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Example 21 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Triangles 10 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Answer 17 17 0 [Quot.sound, Classical.choice, propext]

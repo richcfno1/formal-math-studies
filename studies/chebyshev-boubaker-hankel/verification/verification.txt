@@ -1,0 +1,34 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Common compiled  f93744092f83b3bb497f17e5189e8a8d81ba6f04e6628513ba0886c832c1a49e
+Augment compiled  669e77537ab671b9c51f237e9c8fffb6ffa2a51d1ceb2a491d51a18c1ad7dd34
+Gram compiled  65ae5b6074b8abe01cde2d2a3e622e213eb50eeec7c749d73f8168352e10b884
+Riordan compiled  eecd9c5fd7f2f4a0fd7f42a0d696bcb1ea72f6094896c12150201e909850bc62
+Tail compiled  0716c3a5d2512e63f743363494df1e37381750306cb5250e17a6404d6f6a75d8
+Transfer compiled  34cc25471280876c604b305814c95f0fc0f06c0cc28575b68e04799a84f41caf
+Diagonal compiled  b7c8db19bfae56b29b07f552fbe5109202d5c3d0e354b7e7aa3391fc1c2e8863
+Source compiled  22ecac484a5c04bf721084a9d28d163e18ca39c15dbcfddbd95abf616eacfc9b
+Polynomials compiled  c04ad340ff1ec2fdb903905c96f3023433543611a473b3e7a91f5dd09b955c31
+Band compiled  0c8493eebc3107eb931ee84d0e3944ad944c622e70c2690f30326148dc5c1892
+Boundary compiled  ccc0416cb8cb6b191930ab181628029c7cd33e137d95cd1f668b34ae0e86982e
+Journal compiled  3f20ffc015768a8594ea4c798db1a93e76ef3db0b3325e0fbe3c90d52fa6e808
+Bounds compiled  a6c0d3cc1c516795a94a15347d40d7ef90a743e5e50dfa453325b66d94eb5784
+Periodic compiled  9a0c648ba2489dc0c1d2fead69a5c334ba8392902647ee49800a15e527401ad3
+Audit compiled  a896580af0c4c2844d3daa29773b7c9d662d97c625f2351b3d6ec0fa53402de1
+73 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Periodic
+replaying Bounds
+replaying Journal
+replaying Boundary
+replaying Band
+replaying Polynomials
+replaying Source
+replaying Diagonal
+replaying Transfer
+replaying Tail
+replaying Riordan
+replaying Gram
+replaying Augment
+replaying Common
+PASS: replay exit code 0.

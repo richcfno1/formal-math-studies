@@ -1,0 +1,115 @@
+def Grid.Adj : {n : ℕ} → Grid.V n → Grid.V n → Prop :=
+fun {n} v w => Grid.Step (Grid.X v) (Grid.Y v) (Grid.X w) (Grid.Y w)
+def Grid.Efficient : {n : ℕ} → (Grid.V n → Prop) → Prop :=
+fun {n} S =>
+  (∀ (x : Grid.V n), ¬S x → ∃! y, Grid.Adj x y ∧ S y) ∧
+    ∀ (x : Grid.V n), S x → ∀ (y z : Grid.V n), Grid.Adj x y → S y → Grid.Adj x z → S z → y = z
+@[reducible] def Grid.Auto : ℕ → Type :=
+fun n => { f // ∀ (x y : Grid.V n), Grid.Adj (f x) (f y) ↔ Grid.Adj x y }
+def Grid.Same : {n : ℕ} → Grid.Solution n → Grid.Solution n → Prop :=
+fun {n} A B => ∃ f, ∀ (x : Grid.V n), ↑A x ↔ ↑B (↑f x)
+def Grid.classes : (n : ℕ) → Setoid (Grid.Solution n) :=
+fun n => { r := Grid.Same, iseqv := ⋯ }
+def Grid.count : ℕ → ℕ :=
+fun n => Nat.card (Quotient (Grid.classes n))
+def Grid.extend : {r : ℕ} → (Fin r → Bool) → ℤ → Prop :=
+fun {r} f t => if t < 0 then ¬Grid.bits f (-1 - t) else if t < ↑r then Grid.bits f t else ¬Grid.bits f (2 * ↑r - 1 - t)
+def Grid.Mark : (ℤ → Prop) → ℤ → ℤ → Prop :=
+fun w x y => (x + y) % 4 = 1 ∧ (x % 2 = 1 ↔ w ((x + y) / 4)) ∨ (y - x) % 4 = 2 ∧ (x % 2 = 0 ↔ w ((y - x) / 4))
+def Grid.hit : ℕ → ℕ → ℤ → ℤ → Bool :=
+fun n u x y => if 0 ≤ x ∧ x < ↑n ∧ 0 ≤ y ∧ y < ↑n then u.testBit (x.toNat * n + y.toNat) else false
+def Grid.rule : Bool → Bool → Bool → Bool → Bool → Bool :=
+fun s a b c d =>
+  a && !b && !c && !d || !a && b && !c && !d || !a && !b && c && !d || !a && !b && !c && d || s && !a && !b && !c && !d
+def Grid.valid : ℕ → ℕ → Bool :=
+fun n u =>
+  (List.range n).all fun x =>
+    (List.range n).all fun y =>
+      Grid.rule (Grid.hit n u ↑x ↑y) (Grid.hit n u (↑x - 1) ↑y) (Grid.hit n u (↑x + 1) ↑y) (Grid.hit n u (↑x) (↑y - 1))
+        (Grid.hit n u (↑x) (↑y + 1))
+def Grid.different : ℕ → ℕ → ℕ → Bool :=
+fun n u v =>
+  (List.range 8).all fun d =>
+    (List.range n).any fun t => Grid.hit n u 0 ↑t != Grid.hit n v ↑(Grid.row n d t) ↑(Grid.col n d t)
+def Grid.certify : ℕ → List ℕ → Bool :=
+fun n s =>
+  (List.range s.length).all fun i =>
+    Grid.valid n (s.getD i 0) && (List.range s.length).all fun j => i == j || Grid.different n (s.getD i 0) (s.getD j 0)
+def Grid.Conjecture71 : Prop :=
+∀ (k : ℕ), 1 ≤ k → Grid.count (2 ^ k) = 2 ^ (k - 1)
+Grid.counterexample : ¬Grid.Conjecture71
+Grid.exponential (r : ℕ) (h : 1 ≤ r) : 2 ^ r ≤ 8 * Grid.count (4 * r)
+Grid.eventual (k : ℕ) (h : 5 ≤ k) : 2 ^ (k - 1) < Grid.count (2 ^ k)
+Grid.first : 32 ≤ Grid.count 32
+Grid.eight {n : ℕ} (hn : 2 ≤ n) : Nat.card (Grid.Auto n) ≤ 8
+Grid.good {r : ℕ} (f : Fin r → Bool) : Grid.Efficient (Grid.paint f)
+Grid.distinguish (r : ℕ) : Function.Injective Grid.encode
+Grid.lower_of_certify {n : ℕ} (hn : 2 ≤ n) {s : List ℕ} (h : Grid.certify n s = true) : s.length ≤ Grid.count n
+Grid.atLeast (k : ℕ) (hk : 1 ≤ k) : 2 ^ (k - 1) ≤ Grid.count (2 ^ k)
+'Grid.orbit_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.coords' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.vertex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.diagonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.tri_span' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.tri' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.towards' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.advance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.contract' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.isometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.corner_of_far' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.corner_ext' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.one_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.second_ext' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.determines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.eight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.markA' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.markB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.off' depends on axioms: [propext]
+'Grid.plane' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.exists_mark' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.one_mark' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.read' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.lower_flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.upper_flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.periodic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.bottom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.retained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.distinguish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.labelled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.exponential' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.exponent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.eventual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.at_cell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.single_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.verified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.positions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.lower_of_certify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.lower2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.lower4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.lower8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.lower16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Grid.atLeast' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Grid 24 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Distance 25 23 0 [Quot.sound, Classical.choice, propext]
+CHECK Plane 51 49 0 [Quot.sound, Classical.choice, propext]
+CHECK Corners 18 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Small 14 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Words 23 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Orientation 28 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Edges 14 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Certificates 4 2 0 [Quot.sound, Classical.choice, propext]
+CHECK Construct 13 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Answer 11 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Reading 14 10 0 [Quot.sound, Classical.choice, propext]

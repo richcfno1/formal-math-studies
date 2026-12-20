@@ -1,0 +1,129 @@
+def DigitsRH.S : ℕ → ℕ → ℕ :=
+fun b n => (b.digits n).sum
+def DigitsRH.R : ℕ → ℕ → ℕ :=
+fun b n => Nat.ofDigits b (b.digits n).reverse
+def DigitsRH.ARH : ℕ → ℕ → Prop :=
+fun b n => 0 < n ∧ ∃ a, 0 < a ∧ n = S b n * a + R b (S b n * a)
+def DigitsRH.MRH : ℕ → ℕ → Prop :=
+fun b n => 0 < n ∧ ∃ a, 0 < a ∧ n = S b n * a * R b (S b n * a)
+def DigitsRH.Niven : ℕ → ℕ → Prop :=
+fun b n => 0 < n ∧ S b n ∣ n
+def DigitsRH.Block : ℕ → ℕ → ℕ → ℕ → Prop :=
+fun b k x y => ∃ L, L.length = k ∧ Valid b L ∧ Nat.ofDigits b L = x ∧ Nat.ofDigits b L.reverse = y
+def DigitsRH.Has : ℕ → ℕ → ℕ → ℕ → Prop :=
+fun b k z n => ∃ j u v, 0 < u ∧ v < b ^ j ∧ n = v + b ^ j * (z + b ^ k * u)
+def DigitsRH.Valid : ℕ → List ℕ → Prop :=
+fun b L => ∀ d ∈ L, d < b
+def DigitsRH.contains : ℕ → ℕ → List ℕ → Prop :=
+fun b n L => ∃ A B, b.digits n = A ++ L.reverse ++ B
+DigitsRH.Has.word {b k z n : ℕ} (h : Has b k z n) (hb : 1 < b) {L : List ℕ} (p : Valid b L) (l : L.length = k)
+  (e : Nat.ofDigits b L = z) : ∃ A B, b.digits n = A ++ L ++ B
+DigitsRH.multiplicative {b k z N : ℕ} (hb : 1 < b) (hN : 0 < N) (hz : z < b ^ k) :
+  ∃ n, N ∣ n ∧ Has b k z n ∧ MRH b n ∧ Niven b n
+DigitsRH.tuned {b r k z : ℕ} (hb : 1 < b) (hr : 2 ≤ r) (h : r - 1 ≡ 1 [MOD b]) (hz : z < b ^ k) :
+  ∃ w A D n,
+    Block b w A D ∧
+      A + D < b ^ w ∧ Segment b k z (A + D) w ∧ S b (A + D) = 2 * n ∧ 2 + (r - 1) * (b - 1) + 2 * n ∣ wrap b r w A
+DigitsRH.wrap_props {b r w k z A D n : ℕ} (hb : 1 < b) (hr : 2 ≤ r) (h : Block b w A D) (c : A + D < b ^ w)
+  (sg : Segment b k z (A + D) w) (sm : S b (A + D) = 2 * n) :
+  have T := wrap b r w A + R b (wrap b r w A);
+  b ^ r ∣ T ∧ Has b k z T ∧ S b T = 2 + (r - 1) * (b - 1) + 2 * n
+DigitsRH.repeatARH {b l m x : ℕ} (hb : 1 < b) (hx : 0 < x) (s : S b (x + R b x) ∣ x) (hm : 0 < m)
+  (hl : x + R b x < b ^ l) (e : b ^ l ≡ 1 [MOD m]) : ARH b ((x + R b x) * copies b l m)
+DigitsRH.additive {b N k z : ℕ} (hb : 1 < b) (hN : 0 < N) (hz : z < b ^ k) : ∃ n, N ∣ n ∧ Has b k z n ∧ ARH b n
+DigitsRH.prescribed {b N : ℕ} (hb : 1 < b) (hN : 0 < N) {L : List ℕ} (hL : Valid b L) (q : ℕ) :
+  (∃ a, 0 < a ∧ q < N * a ∧ ARH b (N * a) ∧ contains b (N * a) L) ∧
+    ∃ a, 0 < a ∧ q < N * a ∧ MRH b (N * a) ∧ Niven b (N * a) ∧ contains b (N * a) L
+DigitsRH.questionOne {b N : ℕ} (hb : 1 < b) (hN : 0 < N) :
+  (∃ a, 0 < a ∧ ARH b (N * a)) ∧ (∃ a, 0 < a ∧ MRH b (N * a)) ∧ ∃ a, 0 < a ∧ Niven b (N * a)
+DigitsRH.allIntegers {b : ℕ} (hb : 1 < b) (a : ℤ) :
+  ((∃ m n, a * m = ↑n ∧ ARH b n) ∧ (∃ m n, a * m = ↑n ∧ MRH b n) ∧ ∃ m n, a * m = ↑n ∧ Niven b n) ↔ a ≠ 0
+'DigitsRH.Valid.app' depends on axioms: [propext]
+'DigitsRH.Valid.rev' depends on axioms: [propext]
+'DigitsRH.padded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.pad_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.pad_digits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.S_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.S_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.R_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.S_mod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.Block.rev' depends on axioms: [propext]
+'DigitsRH.Block.lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.Block.sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.Block.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.Block.app' depends on axioms: [propext]
+'DigitsRH.Block.zeros' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.Block.one' depends on axioms: [propext, Quot.sound]
+'DigitsRH.Block.exists_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.Block.exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.Block.canonical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.Segment.zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.join_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.Segment.low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.Segment.high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.Segment.finish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.Has.high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.Has.shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.Has.word' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.collision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.powers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.complement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.Block.comp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.S_complement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.Block.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.unitSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.Block.unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.topDigits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.seedBounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.seed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.revFactor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.product_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.product_has' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.selectWidth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.multiplicative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.liftCore' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.stack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.assemble' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.tune' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.represent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.sizes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.periodFull' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.wrap_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.tuned' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.wrap_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.wrap_reverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.wrap_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.wrap_props' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.copies_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.copies_succ' depends on axioms: [propext]
+'DigitsRH.copies_mul' depends on axioms: [propext]
+'DigitsRH.copies_div' depends on axioms: [propext, Classical.choice]
+'DigitsRH.copies_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.copies_reverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.repeatARH' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.additive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.prescribed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.questionOne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.signed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DigitsRH.allIntegers' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Basis 8 0 0 [Quot.sound, Classical.choice, propext]
+CHECK Blocks 26 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Period 9 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Complement 12 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Words 14 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Copies 25 19 2 [Quot.sound, Classical.choice, propext]
+CHECK Seed 32 32 0 [Quot.sound, Classical.choice, propext]
+CHECK Layers 19 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Product 25 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Tuning 14 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Multiplicative 15 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Choose 11 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Carry 18 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Additive 4 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 7 6 0 [Quot.sound, Classical.choice, propext]

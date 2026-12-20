@@ -1,0 +1,137 @@
+structure Complementary.Pair (a b : ℕ → ℕ) : Prop
+number of parameters: 2
+fields:
+  Complementary.Pair.increaseA : StrictMono a
+  Complementary.Pair.increaseB : StrictMono b
+  Complementary.Pair.initial : b 0 = 1
+  Complementary.Pair.disjoint : ∀ (i j : ℕ), a i ≠ b j
+  Complementary.Pair.cover : ∀ (x : ℕ), 0 < x → (∃ i, a i = x) ∨ ∃ j, b j = x
+  Complementary.Pair.equation : ∀ (n : ℕ), a n = b (2 * n) + b (4 * n) + 1
+constructor:
+  Complementary.Pair.mk {a b : ℕ → ℕ} (increaseA : StrictMono a) (increaseB : StrictMono b) (initial : b 0 = 1)
+    (disjoint : ∀ (i j : ℕ), a i ≠ b j) (cover : ∀ (x : ℕ), 0 < x → (∃ i, a i = x) ∨ ∃ j, b j = x)
+    (equation : ∀ (n : ℕ), a n = b (2 * n) + b (4 * n) + 1) : Complementary.Pair a b
+structure Complementary.Indices (a r : ℕ → ℕ) : Prop
+number of parameters: 2
+fields:
+  Complementary.Indices.increasing : StrictMono r
+  Complementary.Indices.exact_set : ∀ (n : ℕ), (∃ i, r i = n) ↔ a n = 7 * n + 4
+constructor:
+  Complementary.Indices.mk {a r : ℕ → ℕ} (increasing : StrictMono r)
+    (exact_set : ∀ (n : ℕ), (∃ i, r i = n) ↔ a n = 7 * n + 4) : Complementary.Indices a r
+def Complementary.A : ℕ → ℕ :=
+fun n => 7 * n + 3 + (Complementary.bit n).toNat
+def Complementary.B : ℕ → ℕ :=
+fun n =>
+  7 * (n / 6) + if n % 6 < 2 then n % 6 + 1 else if n % 6 = 2 then 4 - (Complementary.bit (n / 6)).toNat else n % 6 + 2
+@[irreducible] def Complementary.bit : ℕ → Bool :=
+WellFounded.Nat.fix (fun x => x) fun n a =>
+  if h : n % 3 = 0 then false else if h : n % 3 = 1 then !a (n / 3) ⋯ else !a (2 * (n / 3) + 1) ⋯
+def Complementary.Gaps : (ℕ → ℕ) → Set ℕ :=
+fun r => Set.range fun n => r (n + 1) - r n
+def Complementary.Recurrent.{u_1} : (K : Type u_1) → [Ring K] → (ℕ → ℕ) → Prop :=
+fun K [Ring K] u => ∃ d N c, ∀ (n : ℕ), N ≤ n → ↑(u (n + d)) = ∑ i, c i * ↑(u (n + ↑i))
+def Complementary.traceAt : ℕ → ℕ → ℕ → Bool :=
+fun a b n => Complementary.bit (a * n + b)
+def Complementary.kernel : ℕ → (ℕ → Bool) → Set (ℕ → Bool) :=
+fun p f => {g | ∃ e, ∃ r < p ^ e, ∀ (n : ℕ), g n = f (p ^ e * n + r)}
+def Complementary.count : ℕ → ℕ → ℕ → ℕ :=
+fun a b N => ∑ i ∈ Finset.range N, (Complementary.bit (a * i + b)).toNat
+def Complementary.error : ℕ → ℕ → ℕ → ℕ :=
+fun a b n => (5 * ↑(Complementary.count a b n) - 2 * ↑n).natAbs
+def Complementary.indicator : (ℕ → ℕ) → ℕ → Bool :=
+fun a n => decide (a n = 7 * n + 4)
+Complementary.nonempty : ∃ a b r, Complementary.Pair a b ∧ Complementary.Indices a r
+Complementary.Pair.unique {a b c d : ℕ → ℕ} (p : Complementary.Pair a b) (q : Complementary.Pair c d) : a = c ∧ b = d
+Complementary.unique_indices {a r s : ℕ → ℕ} (q : Complementary.Indices a r) (v : Complementary.Indices a s) : r = s
+Complementary.mark {a b : ℕ → ℕ} (p : Complementary.Pair a b) (n : ℕ) : a n = 7 * n + 4 ↔ Complementary.bit n = true
+Complementary.gap_set {a b r : ℕ → ℕ} (p : Complementary.Pair a b) (q : Complementary.Indices a r) :
+  Complementary.Gaps r = {1, 2, 3, 4, 5}
+Complementary.affine_rigidity {a b c d : ℕ} (ha : a % 3 ≠ 0) (hc : c % 3 ≠ 0)
+  (eq : Complementary.traceAt a b = Complementary.traceAt c d) : a = c ∧ b = d
+Complementary.no_tail_period {p N : ℕ} (hp : 0 < p) :
+  ¬∀ (n : ℕ), N ≤ n → Complementary.bit (n + p) = Complementary.bit n
+Complementary.recurrent_bounded.{u_1} {K : Type u_1} [Ring K] {u : ℕ → ℕ} [CharZero K] (h : Complementary.Recurrent K u)
+  {C : ℕ} (hu : ∀ (i : ℕ), u i ≤ C) : ∃ i j, i < j ∧ ∀ (t : ℕ), u (i + t) = u (j + t)
+Complementary.conjecture8_indices.{u_1} {a b r : ℕ → ℕ} (K : Type u_1) [Ring K] [CharZero K]
+  (p : Complementary.Pair a b) (q : Complementary.Indices a r) :
+  ¬Complementary.Recurrent K r ∧ Complementary.Gaps r = {1, 2, 3, 4, 5}
+Complementary.printed_gaps {a b : ℕ → ℕ} (p : Complementary.Pair a b) : Complementary.Gaps a = {6, 7, 8}
+Complementary.printed_false {a b : ℕ → ℕ} (p : Complementary.Pair a b) : Complementary.Gaps a ≠ {1, 2, 3, 4, 5}
+Complementary.all_bases {a b : ℕ → ℕ} (p : Complementary.Pair a b) (B : ℕ) (hB : 2 ≤ B) :
+  (Complementary.kernel B (Complementary.indicator a)).Infinite
+Complementary.discrepancy {a : ℕ} (ha : a % 3 ≠ 0) (b n s : ℕ) (hn : n ≤ 3 ^ s) :
+  Complementary.error a b n + 6 ≤ 9 * 2 ^ s
+Complementary.arithmetic {a b : ℕ → ℕ} (p : Complementary.Pair a b) {u : ℕ} (hu : u % 3 ≠ 0) (v N : ℕ) :
+  (5 * ↑(∑ i ∈ Finset.range N, (Complementary.indicator a (u * i + v)).toNat) - 2 * ↑N).natAbs ^ 3 ≤ 6561 * N ^ 2
+'Complementary.zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.digit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.inv_digit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.A_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.B_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.avoid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.equation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.solution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.Pair.le_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.Pair.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.mark' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.bounded_wait' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.next_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.R_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.R_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.enumeration' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.marks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.gap_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.realized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.approx_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.gap_set' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.hit_mod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.zero_mod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.sample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.same_residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.next_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.next_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.lift_digit' depends on axioms: [propext, Classical.choice]
+'Complementary.congruences' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.digit_select' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.affine_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.no_tail_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.product_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.jump_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.kernel_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.kernel_double' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.unit_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.kernel_infinite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.gap_rec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.finite_repeat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.recurrent_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.affine_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.period_of_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.not_recurrent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.count_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.perm_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.decimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.remainder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.discrepancy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.uniform_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.unique_indices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.conjecture8_indices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.printed_gaps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.printed_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.indicator_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.all_bases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Complementary.arithmetic' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Equation 87 77 0 [Quot.sound, Classical.choice, propext]
+CHECK Indices 69 51 4 [Quot.sound, Classical.choice, propext]
+CHECK Rigid 65 64 0 [Quot.sound, Classical.choice, propext]
+CHECK Affine 23 23 0 [Quot.sound, Classical.choice, propext]
+CHECK Discrepancy 54 52 0 [Quot.sound, Classical.choice, propext]
+CHECK Kernel 22 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Recurrence 22 20 0 [Quot.sound, Classical.choice, propext]
+CHECK KM 14 13 0 [Quot.sound, Classical.choice, propext]

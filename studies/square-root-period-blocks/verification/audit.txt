@@ -1,0 +1,204 @@
+structure Center.M : Type
+number of parameters: 0
+fields:
+  Center.M.p : ℤ
+  Center.M.q : ℤ
+  Center.M.r : ℤ
+  Center.M.s : ℤ
+constructor:
+  Center.M.mk (p q r s : ℤ) : Center.M
+def Center.symbol : ℤ → Center.M :=
+fun d => { p := d, q := 1, r := 1, s := 0 }
+def Center.mul : Center.M → Center.M → Center.M :=
+fun A B =>
+  { p := A.p * B.p + A.q * B.r, q := A.p * B.q + A.q * B.s, r := A.r * B.p + A.s * B.r, s := A.r * B.q + A.s * B.s }
+def Center.mat : List ℤ → Center.M :=
+fun x => List.brecOn x Center.mat._f
+def Center.balance : Center.M → ℤ :=
+fun A => A.p - A.q - A.r - A.s
+def Center.copies : List ℤ → ℕ → List ℤ :=
+fun w k => (List.replicate k w).flatten
+def Center.wing : List ℤ → List ℤ :=
+fun w => w ++ [1]
+def Center.inner : List ℤ → ℤ → List ℤ :=
+fun w a => Center.wing w ++ [a - 1] ++ (Center.wing w).reverse
+def Center.period : List ℤ → ℤ → List ℤ :=
+fun w a => Center.inner w a ++ [2 * a]
+def Center.nextQ : ℝ → ℝ :=
+fun x => 1 / (x - ↑⌊x⌋)
+def Center.digit : ℝ → ℕ → ℤ :=
+fun x i => ⌊Center.nextQ^[i] x⌋
+def Center.path : ℝ → List ℤ → ℝ → Prop :=
+fun x x_1 x_2 => List.brecOn (motive := fun x => ℝ → ℝ → Prop) x_1 Center.path._f x x_2
+def Center.occurs : List ℤ → ℤ → ℤ → Prop :=
+fun w a D => ↑a < √↑D ∧ ⌊√↑D⌋ = a ∧ Center.path (Center.nextQ √↑D) (Center.period w a) (Center.nextQ √↑D)
+def Center.showsBlock : ℤ → ℤ → List ℤ → Prop :=
+fun a D p =>
+  ⌊√↑D⌋ = a ∧
+    (∀ (i : ℕ) (hi : i < p.length), Center.digit (√↑D) (i + 1) = p[i]) ∧
+      ∀ (i : ℕ), Center.digit (√↑D) (i + 1 + p.length) = Center.digit (√↑D) (i + 1)
+def Center.exactBlock : ℤ → ℤ → List ℤ → Prop :=
+fun a D p =>
+  Center.showsBlock a D p ∧
+    ∀ (t : ℕ), 0 < t → t < p.length → ¬∀ (i : ℕ), Center.digit (√↑D) (i + 1 + t) = Center.digit (√↑D) (i + 1)
+def Center.initial : Center.M → ℤ → ℤ :=
+fun A n => A.p * n + Center.start A
+def Center.delta : Center.M → ℤ → ℤ :=
+fun A n => 2 * A.r * n + Center.offset A
+def Center.radicand : Center.M → ℤ → ℤ :=
+fun A n => Center.initial A n ^ 2 + Center.delta A n
+def Center.family : List ℤ → Prop :=
+fun v =>
+  ∀ (k : ℕ),
+    0 < k →
+      ∃ p c g h,
+        0 < p ∧
+          0 < g ∧
+            ∀ (n : ℕ),
+              have a := p * ↑n + c;
+              have d := g * ↑n + h;
+              2 ≤ a ∧
+                0 < d ∧
+                  d < 2 * a ∧
+                    0 < a ^ 2 + d ∧
+                      ¬IsSquare (a ^ 2 + d) ∧ Center.exactBlock a (a ^ 2 + d) (Center.period (Center.copies v k) a)
+def Center.conjecture : Prop :=
+∀ (v : List ℤ), Center.good v → v ≠ [] → Center.family v → ∀ x ∈ v, x = 2
+def Center.middle : List ℤ → ℤ → List ℤ :=
+fun w t => w ++ [t] ++ w.reverse
+def Center.shifted : List ℤ → ℤ → ℤ → List ℤ :=
+fun w a c => Center.middle w (a + c) ++ [2 * a]
+Center.period_length (w : List ℤ) (a : ℤ) : (Center.period w a).length = 2 * w.length + 4
+Center.repeat_iff {v : List ℤ} (hv : Center.good v) {k : ℕ} (hk : 0 < k) :
+  Center.balance (Center.mat (Center.copies v k)) = 0 ↔ Center.balance (Center.mat v) = 0
+Center.balanced_iff {A : Center.M} (h : Center.valid A) {a d : ℤ} (ha : 2 ≤ a) :
+  Center.residual (Center.mirror A a) a d = 0 ↔ A.p + A.r = 2 * A.q ∧ d * A.p = 2 * a * A.r + 2 * A.s - A.r
+Center.parameters {A : Center.M} (h : Center.valid A) {a d : ℤ} (hc : A.p + A.r = 2 * A.q)
+  (he : d * A.p = 2 * a * A.r + 2 * A.s - A.r) : ∃! n, a = Center.initial A n ∧ d = Center.delta A n
+Center.digits_injective {x y : ℝ} (hx : Center.live x) (hy : Center.live y) (he : Center.digit x = Center.digit y) :
+  x = y
+Center.loop_iff {x : ℝ} {w : List ℤ} (hw : Center.good w) (hl : 0 < w.length) :
+  Center.path x w x ↔
+    (∀ (i : ℕ) (hi : i < w.length), Center.digit x i = w[i]) ∧
+      ∀ (i : ℕ), Center.digit x (i + w.length) = Center.digit x i
+Center.shows_iff {w : List ℤ} (hw : Center.good w) {a D : ℤ} (ha : 2 ≤ a) :
+  Center.showsBlock a D (Center.period w a) ↔ Center.occurs w a D
+Center.non_square {w : List ℤ} (hw : Center.good w) {a D : ℤ} (ha : 2 ≤ a)
+  (h : Center.showsBlock a D (Center.period w a)) : 0 < D ∧ ¬IsSquare D
+Center.expansion_iff {w : List ℤ} (hw : Center.good w) (hne : w ≠ []) {a D : ℤ} (ha : 2 ≤ a) :
+  Center.showsBlock a D (Center.period w a) ↔
+    Center.balance (Center.mat w) = 0 ∧
+      ∃! n, a = Center.initial (Center.mat (Center.wing w)) n ∧ D = Center.radicand (Center.mat (Center.wing w)) n
+Center.classify {v : List ℤ} (hv : Center.good v) (hne : v ≠ []) {k : ℕ} (hk : 0 < k) {a D : ℤ} (ha : 2 ≤ a) :
+  Center.showsBlock a D (Center.period (Center.copies v k) a) ↔
+    Center.balance (Center.mat v) = 0 ∧
+      ∃! n,
+        a = Center.initial (Center.mat (Center.wing (Center.copies v k))) n ∧
+          D = Center.radicand (Center.mat (Center.wing (Center.copies v k))) n
+Center.exact_of_absent {w : List ℤ} (hw : Center.good w) {a D : ℤ} (ha : 2 ≤ a)
+  (h : Center.showsBlock a D (Center.period w a)) (hd : 2 * a ∉ Center.inner w a) :
+  Center.exactBlock a D (Center.period w a)
+Center.family_iff {v : List ℤ} (hv : Center.good v) (hne : v ≠ []) : Center.family v ↔ Center.balance (Center.mat v) = 0
+Center.singleton {u : ℤ} (hu : 0 < u) : Center.family [u] ↔ u = 2
+Center.pair {u v : ℤ} (hu : 0 < u) (hv : 0 < v) : Center.family [u, v] ↔ u = 2 ∧ v = 2
+Center.mixed_family {m : ℤ} (hm : 0 < m) : Center.family [1, m, 2 * m + 1]
+Center.refutation : ¬Center.conjecture
+Center.small_case : Center.exactBlock 38 1487 [1, 1, 3, 1, 1, 3, 1, 37, 1, 3, 1, 1, 3, 1, 1, 76]
+Center.offset_condition {w : List ℤ} (hw : Center.good w) (hne : w ≠ []) {a c D : ℤ} (ha : 5 + 3 * |c| ≤ a)
+  (h : Center.showsBlock a D (Center.shifted w a c)) :
+  (Center.mat w).r = 2 * (Center.mat w).q + c * (Center.mat w).p ∧ (c = 0 ∨ c = -1)
+Center.center_a {v : List ℤ} (hv : Center.good v) (hne : v ≠ []) {k : ℕ} (hk : 0 < k) {a D : ℤ} (ha : 5 ≤ a)
+  (h : Center.showsBlock a D (Center.shifted (Center.copies v k) a 0)) : (Center.mat v).r = 2 * (Center.mat v).q
+Center.bare_impossible {v : List ℤ} (hv : Center.good v) (hne : v ≠ []) {k : ℕ} (hk : 2 ≤ k) {a D : ℤ} (ha : 8 ≤ a) :
+  ¬Center.showsBlock a D (Center.shifted (Center.copies v k) a (-1))
+'Center.mul_assocM' depends on axioms: [propext]
+'Center.mul_unit' depends on axioms: [propext]
+'Center.unit_mul' depends on axioms: [propext]
+'Center.mat_append' depends on axioms: [propext]
+'Center.tr_mul' depends on axioms: [propext]
+'Center.mat_reverse' depends on axioms: [propext]
+'Center.unimodular' depends on axioms: [propext]
+'Center.app_good' depends on axioms: [propext]
+'Center.bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.rev_good' depends on axioms: [propext]
+'Center.bound_q' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.nonempty_cols' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.copies_step' depends on axioms: [propext]
+'Center.copies_good' depends on axioms: [propext, Quot.sound]
+'Center.copies_length' depends on axioms: [propext]
+'Center.reduce_power' depends on axioms: [propext, Quot.sound]
+'Center.positive_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.repeat_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.period_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.wing_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.inner_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.wing_mat' depends on axioms: [propext]
+'Center.wing_condition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.wing_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.mixed' depends on axioms: [propext]
+'Center.mat_inner' depends on axioms: [propext]
+'Center.symmetric' depends on axioms: [propext, Quot.sound]
+'Center.obstruction' depends on axioms: [propext, Quot.sound]
+'Center.forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.balanced_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.constructed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.between' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.inverse_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.parameters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.characterization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.path_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.path_digit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.forever' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.primitive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.recovered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.quadratic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.cycle_any' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.cycle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.occurs_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.live_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.live_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.live_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.inv_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.stretch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.double_growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.bounded_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.digits_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.loop_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.digits_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.shows_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.exact_of_absent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.non_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.expansion_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.copies_ne' depends on axioms: [propext]
+'Center.classify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.limit_word' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.absent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.make' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.family_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.singleton' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.mixed_family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.refutation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.small_case' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.middle_mat' depends on axioms: [propext]
+'Center.middle_symmetric' depends on axioms: [propext]
+'Center.offset_residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.offset_condition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.center_a' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Center.bare_impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Continuant 73 38 2 [Quot.sound, Classical.choice, propext]
+CHECK Powers 24 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Quotients 32 21 2 [Quot.sound, Classical.choice, propext]
+CHECK Arithmetic 25 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Progression 3 3 0 [Quot.sound, Classical.choice, propext]
+CHECK SquareRoot 6 5 0 [Quot.sound, Classical.choice, propext]
+CHECK Uniqueness 16 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Templates 14 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Strings 29 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Offsets 16 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Bare 10 10 0 [Quot.sound, Classical.choice, propext]

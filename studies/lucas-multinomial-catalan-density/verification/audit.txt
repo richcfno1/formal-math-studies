@@ -1,0 +1,195 @@
+@[reducible] def Cera.Sequence : Type :=
+ℕ → ℤ
+structure Cera.Lucas (P Q : ℤ) (U : Cera.Sequence) : Prop
+number of parameters: 3
+fields:
+  Cera.Lucas.zero : U 0 = 0
+  Cera.Lucas.one : U 1 = 1
+  Cera.Lucas.step : ∀ (n : ℕ), U (n + 2) = P * U (n + 1) - Q * U n
+constructor:
+  Cera.Lucas.mk {P Q : ℤ} {U : Cera.Sequence} (zero : U 0 = 0) (one : U 1 = 1)
+    (step : ∀ (n : ℕ), U (n + 2) = P * U (n + 1) - Q * U n) : Cera.Lucas P Q U
+def Cera.Regular : ℤ → ℤ → Cera.Sequence → Prop :=
+fun P Q U => Cera.Lucas P Q U ∧ P ≠ 0 ∧ Q ≠ 0 ∧ P.gcd Q = 1 ∧ ∀ (n : ℕ), 0 < n → U n ≠ 0
+def Cera.DeltaRegular : ℤ → ℤ → Cera.Sequence → Prop :=
+fun P Q U => Cera.Regular P Q U ∧ P ^ 2 - 4 * Q ≠ 0
+def Cera.Appears : Cera.Sequence → ℕ → Prop :=
+fun U p => ∃ n > 0, p ∣ (U n).natAbs
+def Cera.Ranked : Cera.Sequence → ℕ → Prop :=
+fun U p => ∀ (i : ℕ), ∃ d > 0, ∀ (n : ℕ), p ^ (i + 1) ∣ (U n).natAbs ↔ d ∣ n
+def Cera.Valid : Cera.Sequence → Prop :=
+fun U => ∀ (n : ℕ), 0 < n → U n ≠ 0
+def Cera.fac : Cera.Sequence → ℕ → ℕ :=
+fun U n => ∏ i ∈ Finset.range n, (U (i + 1)).natAbs
+def Cera.v : ℕ → ℕ → ℕ :=
+fun p x => x.factorization p
+def Cera.Ranked.d : {U : Cera.Sequence} → {p : ℕ} → Cera.Ranked U p → ℕ → ℕ :=
+fun {U} {p} hr i => ⋯.choose
+def Cera.hit : ℕ → ℕ → ℕ :=
+fun d n => if d ≤ 2 * (n % d) ∧ n % d + 1 < d then 1 else 0
+def Cera.credit : (ℕ → ℕ) → ℕ → ℕ → Prop :=
+fun D K n => ∃ r, K ≤ ∑ i ∈ Finset.range r, Cera.hit (D i) n
+structure Cera.Tower (D : ℕ → ℕ) : Prop
+number of parameters: 1
+fields:
+  Cera.Tower.pos : ∀ (i : ℕ), 0 < D i
+  Cera.Tower.chain : ∀ (i j : ℕ), i ≤ j → D i ∣ D j
+  Cera.Tower.large : ∀ (j : ℕ), ∃ k > j, 8 * D j ≤ D k
+constructor:
+  Cera.Tower.mk {D : ℕ → ℕ} (pos : ∀ (i : ℕ), 0 < D i) (chain : ∀ (i j : ℕ), i ≤ j → D i ∣ D j)
+    (large : ∀ (j : ℕ), ∃ k > j, 8 * D j ≤ D k) : Cera.Tower D
+def Cera.count : (ℕ → Prop) → ℕ → ℕ :=
+fun P N => {n ∈ Finset.range N | P (n + 1)}.card
+def Cera.DensityOne : (ℕ → Prop) → Prop :=
+fun P => Filter.Tendsto (fun N => ↑(Cera.count P N) / ↑N) Filter.atTop (nhds 1)
+def Cera.Admissible : Cera.Sequence → Prop :=
+fun U => Cera.Valid U ∧ ∀ (p : ℕ), Nat.Prime p → Cera.Appears U p → Cera.Ranked U p
+def Cera.denominator : Cera.Sequence → ℕ → ℕ → ℕ → ℕ :=
+fun U l m n => Cera.fac U n ^ (l + 1) * (U (n + 1)).natAbs ^ l * Cera.fac U m
+def Cera.factorial : Cera.Sequence → ℕ → ℤ :=
+fun U n => ∏ i ∈ Finset.range n, U (i + 1)
+def Cera.lucasnomial : Cera.Sequence → ℕ → ℕ → ℚ :=
+fun U l n => ↑(Cera.factorial U ((l + 1) * n)) / ↑(Cera.factorial U n) ^ (l + 1)
+def Cera.catalan : Cera.Sequence → ℕ → ℕ → ℚ :=
+fun U l n => 1 / ↑(U (n + 1)) ^ l * Cera.lucasnomial U l n
+def Cera.multiple : Cera.Sequence → ℕ → ℕ → ℕ → Prop :=
+fun U l m n => ∃ z, Cera.catalan U l n = ↑(Cera.factorial U m) * ↑z
+def Cera.PowerBound : (ℕ → Prop) → Prop :=
+fun E =>
+  ∃ B, 2 ≤ B ∧ ∃ C, 0 < C ∧ ∀ (r N : ℕ), B ^ (r + 1) ≤ N → ∑ n ∈ Finset.range N, Cera.mark (E n) ≤ C * (3 / 4) ^ r * ↑N
+Cera.Lucas.ranked {P Q : ℤ} {U : Cera.Sequence} {p : ℕ} (h : Cera.Lucas P Q U) (hg : P.gcd Q = 1) (hp : Nat.Prime p)
+  (ha : Cera.Appears U p) : Cera.Ranked U p
+Cera.Ranked.factorial {U : Cera.Sequence} {p n M : ℕ} (hr : Cera.Ranked U p) (hp : Nat.Prime p) (hu : Cera.Valid U)
+  (hm : Cera.fac U n ≤ M) : Cera.v p (Cera.fac U n) = ∑ i ∈ Finset.range M, n / hr.d i
+Cera.Ranked.valuation {U : Cera.Sequence} {p l n w : ℕ} (hr : Cera.Ranked U p) (hp : Nat.Prime p) (hu : Cera.Valid U)
+  (hl : 0 < l) (hw : 0 < w) (h : p ≤ Cera.fac U l + w → Cera.credit hr.d (Cera.fac U l * l + w) n) :
+  (l + 1) * Cera.v p (Cera.fac U n) + l * Cera.v p (U (n + 1)).natAbs + Cera.v p w ≤ Cera.v p (Cera.fac U ((l + 1) * n))
+Cera.Tower.geometric {D : ℕ → ℕ} (h : Cera.Tower D) (i r : ℕ) :
+  ∃ j ≥ i, ∑ n ∈ Finset.range (D j), Cera.misses D i j n ≤ (3 / 4) ^ r * ↑(D j)
+Cera.Tower.frequent {D : ℕ → ℕ} (h : Cera.Tower D) (K : ℕ) {ε : ℝ} (hε : 0 < ε) :
+  ∃ r B, ∀ N ≥ B, ∑ n ∈ Finset.range N, Cera.shortfall D K r n ≤ ε * ↑N
+Cera.Admissible.cover {U : Cera.Sequence} {n l m : ℕ} (h : Cera.Admissible U) (hl : 0 < l)
+  (he : ¬∃ p < Cera.fac U l + Cera.fac U m + 1, Cera.unpaid U l m p n) :
+  Cera.denominator U l m n ∣ Cera.fac U ((l + 1) * n)
+Cera.Valid.multiple_iff {U : Cera.Sequence} (hu : Cera.Valid U) (l m n : ℕ) :
+  Cera.multiple U l m n ↔ Cera.denominator U l m n ∣ Cera.fac U ((l + 1) * n)
+Cera.simultaneous {U : Cera.Sequence} (h : Cera.Admissible U) (L m : ℕ) :
+  Cera.DensityOne fun n => ∀ (l : ℕ), 1 ≤ l → l ≤ L → Cera.multiple U l m n
+Cera.general {U : Cera.Sequence} {l : ℕ} (h : Cera.Admissible U) (hl : 1 ≤ l) :
+  Cera.DensityOne fun n => ∃ z, Cera.catalan U l n = ↑z
+Cera.conjecture28 (P Q : ℤ) (U : Cera.Sequence) (h : Cera.DeltaRegular P Q U) (l : ℕ) (hl : 1 ≤ l) :
+  Filter.Tendsto (fun N => ↑(Cera.count (fun n => ∃ z, Cera.catalan U l n = ↑z) N) / ↑N) Filter.atTop (nhds 1)
+Cera.Lucas.jump {P Q : ℤ} {U : Cera.Sequence} {p : ℕ} (h : Cera.Lucas P Q U) (hp : Nat.Prime p) (hr : Cera.Ranked U p)
+  (j : ℕ) : hr.d (j + 1) ≤ p * hr.d j
+Cera.Tower.windows {D : ℕ → ℕ} {p : ℕ} (h : Cera.Tower D) (hb : Cera.BoundedJump D p) (K r : ℕ) :
+  ∃ i,
+    D i ≤ ((8 * p) ^ (r + 1)) ^ K * D 0 ∧
+      ∀ N ≥ D i, ∑ n ∈ Finset.range N, Cera.shortfall D K i n ≤ 2 * ↑K * (3 / 4) ^ r * ↑N
+Cera.quantitative {P Q : ℤ} {U : Cera.Sequence} (h : Cera.Regular P Q U) (L m : ℕ) :
+  Cera.PowerBound fun n => ∃ l, 1 ≤ l ∧ l ≤ L ∧ ¬Cera.multiple U l m n
+Cera.power_saving {P Q : ℤ} {U : Cera.Sequence} (h : Cera.Regular P Q U) (L m : ℕ) :
+  ∃ t,
+    0 < t ∧
+      ∃ C,
+        0 < C ∧
+          ∀ᶠ (N : ℕ) in Filter.atTop,
+            ↑(Cera.count (fun n => ∃ l, 1 ≤ l ∧ l ≤ L ∧ ¬Cera.multiple U l m n) N) ^ (t + 1) ≤ C * ↑N ^ t
+'Cera.cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Lucas.coprime' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Lucas.back' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Lucas.reduce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Lucas.period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Lucas.adjacent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Lucas.shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.rank_of_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Lucas.ranked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Valid.pos' depends on axioms: [propext]
+'Cera.Valid.fac_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.dvd_fac' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Valid.fac_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.v_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.v_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Valid.v_fac' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Ranked.pos' depends on axioms: [propext, Classical.choice]
+'Cera.Ranked.test' depends on axioms: [propext, Classical.choice]
+'Cera.Ranked.chain' depends on axioms: [propext, Classical.choice]
+'Cera.Ranked.large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Ranked.escape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Ranked.index' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Ranked.factorial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.last_residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.split_layer' depends on axioms: [propext]
+'Cera.surplus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.debt_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Ranked.valuation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.mark_yes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.mark_no' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.mark_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.mark_le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.mark_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.mark_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.misses_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.misses_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.hit_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.hit_kills' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.last_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Ranked.tower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Tower.contract_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Tower.contract' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Tower.geometric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Tower.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Tower.tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Tower.frequent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.sparse_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.sparse.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.sparse.union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.sparse_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Tower.sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.count_comp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.density_of_sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Regular.admissible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Valid.unpaid_sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Valid.den_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Valid.den_v' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Valid.vanish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Admissible.cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Admissible.bad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.abs_factorial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Valid.factorial_nonzero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Valid.multiple_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Admissible.exceptional' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.simultaneous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.general' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.conjecture28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Lucas.addition' depends on axioms: [propext, Quot.sound]
+'Cera.Lucas.lift_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Lucas.lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Lucas.jump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Tower.select' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Tower.short_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Tower.windows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.power_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.PowerBound.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.PowerBound.union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.power_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Tower.power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Regular.unpaid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.Regular.exceptions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.quantitative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.count_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.PowerBound.saving' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cera.power_saving' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Rank 29 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Layers 26 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Budget 27 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Periodic 27 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Sieve 24 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Lift 5 5 0 [Quot.sound, Classical.choice, propext]
+CHECK Sparse 15 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Speed 11 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Integrality 15 12 0 [Quot.sound, Classical.choice, propext]
+CHECK CeraResult 20 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Exceptional 18 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Saving 9 9 0 [Quot.sound, Classical.choice, propext]

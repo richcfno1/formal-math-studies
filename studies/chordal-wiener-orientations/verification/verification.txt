@@ -1,0 +1,22 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Graph compiled  b7085920dc6b7c1010dd44afb76c4d9568d986f0bc2a8eb11d92fc5254b31b00
+Geodesic compiled  dad25b1f5bd1f7093d94ee3ed65bdac96d23693e1d6754df2d9479db8c86a9da
+Zigzag compiled  2e2833eea745fc3b8252bd8f0871b61d51d07ebd6b6794336ad00e7cf51ad064
+Density compiled  0cd8dbe2d3bdc21f73bc1f3daab204111d60cec8a6246c7dcf0118f0a17228cc
+Shape compiled  b65f53f32561bbc7fe1e28e60d3a666e47eb1e57efda566ed2991caf9ef74d27
+Shortcuts compiled  a5811c5e1902b4b29daf8c0a98a8ed40e2a0f0ae09dec11648655c732f11de18
+Counting compiled  5dd0d4295c84327ba7718f249b2aa28ce773f21efe661b62c4b129779bf98f0b
+Refutation compiled  f22af5913923e82c3fb98e9b55d6a9deb487a78e23f0a98abceaaa8adee81ebb
+Audit compiled  d054dadfb7b682441d9fb36ef0e65bb23bb690399634ee29d132cfcbae57c1bf
+64 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Refutation
+replaying Counting
+replaying Shortcuts
+replaying Shape
+replaying Density
+replaying Zigzag
+replaying Geodesic
+replaying Graph
+PASS: replay exit code 0.

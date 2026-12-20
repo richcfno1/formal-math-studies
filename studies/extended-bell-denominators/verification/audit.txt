@@ -1,0 +1,278 @@
+@[reducible] def ExtendedBell.Params : Type :=
+Multiset ℕ
+def ExtendedBell.Q : ExtendedBell.Params → ℕ → ℕ :=
+fun K n => (Multiset.map (fun i => (i + 1).ascFactorial n) K).prod
+def ExtendedBell.den : ExtendedBell.Params → ℕ → ℕ :=
+fun K n => n.factorial * ExtendedBell.Q K n
+def ExtendedBell.hyper : ExtendedBell.Params → PowerSeries ℚ :=
+fun K => PowerSeries.mk fun n => 1 / ↑(ExtendedBell.den K n)
+def ExtendedBell.bellSeries : ExtendedBell.Params → PowerSeries ℚ :=
+fun K => PowerSeries.subst (ExtendedBell.hyper K - 1) (PowerSeries.exp ℚ)
+def ExtendedBell.B : ExtendedBell.Params → ℕ → ℚ :=
+fun K n => ↑(ExtendedBell.den K n) * (PowerSeries.coeff n) (ExtendedBell.bellSeries K)
+def ExtendedBell.ker : ExtendedBell.Params → ℕ → ℕ → ℚ :=
+fun K x y => ↑(ExtendedBell.Q K (x + y)) / (↑(ExtendedBell.Q K x) * ↑(ExtendedBell.Q K y))
+def ExtendedBell.IntegerAt : ℚ → Prop :=
+fun x => ∃ m, x = ↑m
+def ExtendedBell.Whole : (ℕ → ℚ) → Prop :=
+fun f => ∀ (n : ℕ), ExtendedBell.IntegerAt (f n)
+def ExtendedBell.Factorial : (ℕ → ℕ) → Prop :=
+fun U => ∀ (a b : ℕ), U a * U b ∣ U (a + b)
+def ExtendedBell.box : ℕ → ℕ → ℕ :=
+fun m => ExtendedBell.Q (Multiset.range m)
+def ExtendedBell.missing : ExtendedBell.Params → ℕ → ℕ :=
+fun K n => (Multiset.map (fun a => ExtendedBell.box a n) K).prod
+def ExtendedBell.universal : ℕ → ℕ → ℕ :=
+fun w n => ExtendedBell.box (w + 1) n
+def ExtendedBell.corrected : ExtendedBell.Params → ℕ → ℚ :=
+fun K n => ↑(ExtendedBell.universal (Multiset.sum K) n) * ExtendedBell.B K n
+def ExtendedBell.Adaptable : Prop :=
+∃ S,
+  (∀ (w n : ℕ), 0 < S w n) ∧
+    (∀ (K : ExtendedBell.Params), ExtendedBell.Whole fun n => ↑(S (Multiset.sum K) n) * ExtendedBell.B K n) ∧
+      Function.Injective fun K n => ↑(S (Multiset.sum K) n) * ExtendedBell.B K n
+def ExtendedBell.pair : ℕ → ℕ → ExtendedBell.Params :=
+fun a b => a ::ₘ b ::ₘ 0
+def ExtendedBell.todd : ℕ → ℕ :=
+fun w => ∏ p ∈ ExtendedBell.primes w, p ^ (w / (p - 1))
+def ExtendedBell.rep : ℕ → ℕ → ℕ → ℚ :=
+fun a r => ExtendedBell.B (Multiset.replicate r a)
+def ExtendedBell.Natural : Prop :=
+(∀ (K : ExtendedBell.Params), ExtendedBell.Whole (ExtendedBell.B K)) ∧ Function.Injective ExtendedBell.B
+def ExtendedBell.blocks : ExtendedBell.Params → Prop :=
+fun K => ∃ d, (Multiset.map Multiset.range d).sum = K
+def ExtendedBell.preserved : ExtendedBell.Params → ℕ → ℚ :=
+fun K => if ExtendedBell.blocks K then ExtendedBell.B K else ExtendedBell.corrected K
+ExtendedBell.integer_iff (K : ExtendedBell.Params) (n : ℕ) :
+  ExtendedBell.IntegerAt (ExtendedBell.B K n) ↔ ∃ z, ExtendedBell.B K n = ↑z
+ExtendedBell.differential (K : ExtendedBell.Params) :
+  PowerSeries.derivative (ExtendedBell.bellSeries K) =
+    ExtendedBell.bellSeries K * PowerSeries.derivative (ExtendedBell.hyper K)
+ExtendedBell.recursion (K : ExtendedBell.Params) (n : ℕ) :
+  ExtendedBell.B K (n + 1) =
+    ∑ j ∈ Finset.range (n + 1), ↑(n.choose j) * ExtendedBell.ker K j (n - j + 1) * ExtendedBell.B K j
+ExtendedBell.initial (K : ExtendedBell.Params) : ExtendedBell.B K 0 = 1
+ExtendedBell.first (K : ExtendedBell.Params) : ExtendedBell.B K 1 = 1
+ExtendedBell.B_pos (K : ExtendedBell.Params) (n : ℕ) : 0 < ExtendedBell.B K n
+ExtendedBell.second_formula (K : ExtendedBell.Params) :
+  ExtendedBell.B K 2 = 1 + ↑(ExtendedBell.rise K) / ↑(ExtendedBell.Q K 1)
+ExtendedBell.determines {K L : ExtendedBell.Params} (h : ExtendedBell.B K = ExtendedBell.B L) :
+  ExtendedBell.V K = ExtendedBell.V L
+ExtendedBell.curve_inj {K L : ExtendedBell.Params} (h : ExtendedBell.curve K = ExtendedBell.curve L) : K = L
+ExtendedBell.distinct : Function.Injective ExtendedBell.B
+ExtendedBell.count_super {q : ℕ} (h : 0 < q) (m a b : ℕ) :
+  ExtendedBell.count q m a + ExtendedBell.count q m b ≤ ExtendedBell.count q m (a + b)
+ExtendedBell.boxed (m a b : ℕ) : ExtendedBell.box m a * ExtendedBell.box m b ∣ ExtendedBell.box m (a + b)
+ExtendedBell.weighted {S : ℕ → ℕ} (K : ExtendedBell.Params)
+  (h : ExtendedBell.Factorial fun n => ExtendedBell.Q K n * S n) :
+  ExtendedBell.Whole fun n => ↑(S n) * ExtendedBell.B K n
+ExtendedBell.integral {K : ExtendedBell.Params} (h : ExtendedBell.Factorial (ExtendedBell.Q K)) :
+  ExtendedBell.Whole (ExtendedBell.B K)
+ExtendedBell.repeated {K L : ExtendedBell.Params} (h : ExtendedBell.Factorial (ExtendedBell.Q K))
+  (k : ExtendedBell.Factorial (ExtendedBell.Q L)) : ExtendedBell.Factorial (ExtendedBell.Q (K + L))
+ExtendedBell.block (m : ℕ) : ExtendedBell.Whole (ExtendedBell.B (Multiset.range m))
+ExtendedBell.cleared (K : ExtendedBell.Params) :
+  ExtendedBell.Whole fun n => ↑(ExtendedBell.missing K n) * ExtendedBell.B K n
+ExtendedBell.uniform {K : ExtendedBell.Params} {w : ℕ} (h : Multiset.sum K ≤ w) :
+  ExtendedBell.Whole fun n => ↑(ExtendedBell.box w n) * ExtendedBell.B K n
+ExtendedBell.corrected_integral (K : ExtendedBell.Params) : ExtendedBell.Whole (ExtendedBell.corrected K)
+ExtendedBell.corrected_distinct : Function.Injective ExtendedBell.corrected
+ExtendedBell.adaptation : ExtendedBell.Adaptable
+ExtendedBell.obstruction (a r m : ℕ) :
+  ExtendedBell.IntegerAt (↑m * ExtendedBell.B (Multiset.replicate r a) 2) ↔ (a + 1) ^ r ∣ m
+ExtendedBell.repeated_iff (a r : ℕ) : ExtendedBell.Whole (ExtendedBell.B (Multiset.replicate r a)) ↔ a = 0 ∨ r = 0
+ExtendedBell.two : ExtendedBell.B (Multiset.replicate 1 1) 2 = 5 / 2
+ExtendedBell.refuted : ¬ExtendedBell.Natural
+ExtendedBell.pair_iff (a b : ℕ) :
+  ExtendedBell.Whole (ExtendedBell.B (ExtendedBell.pair a b)) ↔ a = 0 ∧ b ≤ 1 ∨ b = 0 ∧ a ≤ 1
+ExtendedBell.exceptional : ExtendedBell.B (ExtendedBell.pair 1 2) 3 = 53 / 3
+ExtendedBell.A061683 : ExtendedBell.Whole (ExtendedBell.B (ExtendedBell.pair 0 1))
+ExtendedBell.minimal_second (w m : ℕ) :
+  (∀ (K : ExtendedBell.Params), Multiset.sum K ≤ w → ExtendedBell.IntegerAt (↑m * ExtendedBell.B K 2)) ↔
+    ExtendedBell.todd w ∣ m
+ExtendedBell.early {p m a : ℕ} [Fact (Nat.Prime p)] (h : a < p) (r : ℕ) (w : m < 2 * (p - a)) :
+  0 ≤ padicValRat p (ExtendedBell.rep a r m)
+ExtendedBell.first_touch {p a r : ℕ} [Fact (Nat.Prime p)] (h : a < p) (g : 0 < r) :
+  padicValRat p (ExtendedBell.rep a r (p - a)) = 0
+ExtendedBell.denominator_prime {p a r : ℕ} [Fact (Nat.Prime p)] (v : 0 < a) (h : 2 * a < p) (g : 2 ≤ r) :
+  padicValRat p (ExtendedBell.rep a r (2 * (p - a))) = 1 - ↑r
+ExtendedBell.multiplier_necessary {p a r : ℕ} [Fact (Nat.Prime p)] (v : 0 < a) (h : 2 * a < p) (g : 2 ≤ r) {m : ℕ}
+  (u : ExtendedBell.IntegerAt (↑m * ExtendedBell.rep a r (2 * (p - a)))) : p ^ (r - 1) ∣ m
+ExtendedBell.no_rescaling {a r : ℕ} (v : 0 < a) (g : 2 ≤ r) (c : ℕ) (hc : 0 < c) (N : ℕ) :
+  ∃ n ≥ N, ¬ExtendedBell.IntegerAt (↑(c ^ n) * ExtendedBell.rep a r n)
+ExtendedBell.unchanged {K : ExtendedBell.Params} (h : ExtendedBell.blocks K) :
+  ExtendedBell.preserved K = ExtendedBell.B K
+ExtendedBell.preserved_integral (K : ExtendedBell.Params) : ExtendedBell.Whole (ExtendedBell.preserved K)
+ExtendedBell.preserved_distinct : Function.Injective ExtendedBell.preserved
+def ExtendedBell.Begins : (ℕ → ℚ) → ℕ → Prop :=
+fun f a => (StrictMono fun i => f (i + a)) ∧ (∀ i < a, f i = 1) ∧ 1 < f a
+ExtendedBell.B_grows {n : ℕ} (K : ExtendedBell.Params) (hn : 0 < n) : ExtendedBell.B K n < ExtendedBell.B K (n + 1)
+ExtendedBell.corrected_grows {n : ℕ} (K : ExtendedBell.Params) (hn : 0 < n) :
+  ExtendedBell.corrected K n < ExtendedBell.corrected K (n + 1)
+ExtendedBell.distinct_range : Function.Injective fun K => Set.range (ExtendedBell.B K)
+ExtendedBell.corrected_range : Function.Injective fun K => Set.range (ExtendedBell.corrected K)
+ExtendedBell.preserved_range : Function.Injective fun K => Set.range (ExtendedBell.preserved K)
+ExtendedBell.adaptation_range :
+  ∃ S,
+    (∀ (w n : ℕ), 0 < S w n) ∧
+      (∀ (K : ExtendedBell.Params), ExtendedBell.Whole fun n => ↑(S (Multiset.sum K) n) * ExtendedBell.B K n) ∧
+        Function.Injective fun K => Set.range fun n => ↑(S (Multiset.sum K) n) * ExtendedBell.B K n
+'ExtendedBell.Q_cons' depends on axioms: [propext, Quot.sound]
+'ExtendedBell.Q_empty' depends on axioms: [propext, Quot.sound]
+'ExtendedBell.Q_add' depends on axioms: [propext, Quot.sound]
+'ExtendedBell.Q_zero' depends on axioms: [propext, Quot.sound]
+'ExtendedBell.Q_pos' depends on axioms: [propext, Quot.sound]
+'ExtendedBell.den_pos' depends on axioms: [propext, Quot.sound]
+'ExtendedBell.start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.differential' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.coeff_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.ker_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.term' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.recursion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.ker_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.ker_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.third' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.B_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.V_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.triangular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.part_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.determines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.curve_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.at_nat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.at_V' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.curve_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.root_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.root_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.linear_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.curve_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.floor_inc' depends on axioms: [propext]
+'ExtendedBell.shift_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.count_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.shift_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.count_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.count_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.count_super' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.box_pos' depends on axioms: [propext, Quot.sound]
+'ExtendedBell.box_succ' depends on axioms: [propext, Quot.sound]
+'ExtendedBell.box_prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.box_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.box_zero' depends on axioms: [propext, Quot.sound]
+'ExtendedBell.box_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.prime_layers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.v_asc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.layers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.boxed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.boxed_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.IntegerAt.nat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.IntegerAt.mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.IntegerAt.add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.IntegerAt.sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.Factorial.combine' depends on axioms: [propext]
+'ExtendedBell.Factorial.box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.adjusted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.weighted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.integral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.repeated' depends on axioms: [propext, Quot.sound]
+'ExtendedBell.missing_cons' depends on axioms: [propext, Quot.sound]
+'ExtendedBell.completed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.cleared' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.divides_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.corrected_integral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.corrected_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.corrected_distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.adaptation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.one_cons' depends on axioms: [propext, Quot.sound]
+'ExtendedBell.rise_cons' depends on axioms: [propext, Quot.sound]
+'ExtendedBell.rise_eq' depends on axioms: [propext, Quot.sound]
+'ExtendedBell.second_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.second_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.repeated_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.repeated_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.arithmetic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.exceptional' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.nonintegral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.sorted_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.pair_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.todd_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.todd_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.cost_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.single_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.total_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.first_divides' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.minimal_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.val_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.val_once' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.val_choose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.Q_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.val_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.entry_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.rep_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.val_entry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.val_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.early_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.early' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.first_touch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.middle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.off_center' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.denominator_prime' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.multiplier_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.no_rescaling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.integer_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.refuted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.blocks.interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.blocks.add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.blocks.ones' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.blocks.A061683' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.blocks.factorial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.A061683' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.unchanged' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.preserved_integral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.identified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.preserved_distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.Q_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.B_grows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.corrected_grows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.corrected_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.tail_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.Begins.tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.Begins.eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.begins_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.B_begins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.corrected_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.corrected_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.distinct_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.corrected_one_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.corrected_two_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.blocks_separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.preserved_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.zero_weight_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.factorial_match' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.corrected_separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.corrected_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ExtendedBell.adaptation_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Hyper 34 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Decode 28 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Distinct 27 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Floor 32 31 0 [Quot.sound, Classical.choice, propext]
+CHECK Box 27 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Weight 22 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Normalizer 16 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Squares 14 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Pairs 20 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Todd 16 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Prime 14 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Collision 22 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Denominators 38 38 0 [Quot.sound, Classical.choice, propext]
+CHECK Sixdeniers 18 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Ranges 45 44 0 [Quot.sound, Classical.choice, propext]

@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Grid compiled  bbcddb644d21486a6626f37718f05a5f62752ad88a55af94b4cf19165bfafc47
+Distance compiled  0cfc7851e921ed7a1f1b2825a41aa83e6579474e6597d43c537c3513ccc6329d
+Plane compiled  b01be59da83e77915af9c9cb869dc6b0ac47b7a9163cdd27e2e5896b48d4a670
+Corners compiled  0a626b6f465262b07eacae9cd9190b7ec94b89835fc599b05e209a0e2004fe32
+Small compiled  e1775e2e3e138417e27ede6b2fd88d91027fc98bde84f7562a2fdfe6a06812d3
+Words compiled  33f20b74a82e5fc46d3b863c99b01f08e0d913dfd57e244efec84ed73128262e
+Orientation compiled  b0eec6864f02fddfe18f16504ef9245b386c4e0717f69d4eb9f4a36b3cbbf73f
+Edges compiled  d15496dd7ab1f5d86bdba1c799f52aea5473e2720ada8a5e5a61f683ed703671
+Certificates compiled  64b8d7a98599b3825a95a39adbbeae594d038f6842572436e0b41707856cca4f
+Construct compiled  4ba01d018eeed701a08f3d03ccf380a770a1b0e5b3e7fb11f247a5045cb04489
+Answer compiled  0e5da62bbfb3afa6542d68990ca122d21307602e3e56cf495188544f6f571bf2
+Reading compiled  fe99f2b159b7de965197d2afcabf76aba0ea25977f334e88711db6610f13521f
+Audit compiled  c9e962477ecda938e1001073d4c9220913997c0cb98c4755dc2096581adb0474
+55 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Reading
+replaying Answer
+replaying Construct
+replaying Certificates
+replaying Edges
+replaying Orientation
+replaying Words
+replaying Small
+replaying Corners
+replaying Plane
+replaying Distance
+replaying Grid
+PASS: replay exit code 0.

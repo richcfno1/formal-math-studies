@@ -1,0 +1,377 @@
+@[reducible] def LimitWords.Stream : Nat → Type :=
+fun n => Nat → Fin n
+def LimitWords.seg : {k : Nat} → (Nat → Fin k) → Nat → Nat → LimitWords.Word k :=
+fun {k} f i r => List.ofFn fun j => f (i + ↑j)
+def LimitWords.Period : {k : Nat} → LimitWords.Word k → Nat → Prop :=
+fun {k} x p => 0 < p ∧ List.take (List.length x - p) x = List.drop p x
+def LimitWords.LeastPeriod : {k : Nat} → LimitWords.Word k → Nat → Prop :=
+fun {k} x p => LimitWords.Period x p ∧ ∀ (q : Nat), LimitWords.Period x q → p ≤ q
+def LimitWords.Dejean : {k : Nat} → LimitWords.Stream k → Prop :=
+fun {k} u => ∀ (i r p : Nat), 0 < r → LimitWords.LeastPeriod (LimitWords.seg u i r) p → (k - 1) * r ≤ k * p
+def LimitWords.OnlyShortest : {k : Nat} → LimitWords.Stream k → Prop :=
+fun {k} u => ∀ (i r p : Nat), 0 < r → LimitWords.LeastPeriod (LimitWords.seg u i r) p → (k - 1) * r = k * p → p = k - 1
+def LimitWords.Conjecture54 : Prop :=
+∀ (k : Nat), 5 ≤ k → ∃ u, LimitWords.Dejean u ∧ LimitWords.OnlyShortest u
+def LimitWords.cap : Nat → Nat → Nat :=
+fun a p => if p % a = 0 ∧ p ≠ a then p / a - 1 else p / a
+def LimitWords.Safe : {n : Nat} → LimitWords.Stream n → Prop :=
+fun {n} w => ∀ (i p : Nat), 0 < p → ¬∀ (j : Nat), j < LimitWords.cap (n - 1) p + 1 → w (i + j) = w (i + p + j)
+def LimitWords.Circles : Nat → Prop :=
+fun n =>
+  ∀ (N : Nat),
+    ∃ m,
+      N ≤ m ∧
+        ∃ w,
+          (∀ (i : Nat), w (i + m) = w i) ∧
+            ∀ (i p : Nat), 0 < p → p < m → ¬∀ (j : Nat), j < LimitWords.cap (n - 1) p + 1 → w (i + j) = w (i + p + j)
+LimitWords.allowed {a p t : Nat} (ha : 0 < a) (hp : 0 < p) : t ≤ LimitWords.cap a p ↔ a * t ≤ p ∧ (a * t = p → p = a)
+'LimitWords.allowed' depends on axioms: [propext, Classical.choice, Quot.sound]
+LimitWords.least_exists {k : Nat} (x : LimitWords.Word k) (hx : 0 < List.length x) : ∃ p, LimitWords.LeastPeriod x p
+'LimitWords.least_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+LimitWords.least_unique {k : Nat} {x : LimitWords.Word k} {p q : Nat} (hp : LimitWords.LeastPeriod x p)
+  (hq : LimitWords.LeastPeriod x q) : p = q
+'LimitWords.least_unique' does not depend on any axioms
+LimitWords.seg_period {k : Nat} (f : Nat → Fin k) (i r p : Nat) :
+  LimitWords.Period (LimitWords.seg f i r) p ↔ 0 < p ∧ ∀ (j : Nat), j + p < r → f (i + j) = f (i + p + j)
+'LimitWords.seg_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+LimitWords.safe_iff {n : Nat} {w : LimitWords.Stream n} (hn : 5 ≤ n) :
+  LimitWords.Safe w ↔ LimitWords.Dejean w ∧ LimitWords.OnlyShortest w
+'LimitWords.safe_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+LimitWords.attained {n : Nat} {w : LimitWords.Stream n} (hn : 5 ≤ n) (ok : LimitWords.Safe w) (start : Nat) :
+  ∃ i, start ≤ i ∧ i ≤ start + 2 ∧ LimitWords.LeastPeriod (LimitWords.seg w i n) (n - 1)
+'LimitWords.attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+LimitWords.all_letters {n : Nat} {w : LimitWords.Stream n} (hn : 5 ≤ n) (ok : LimitWords.Safe w) (start : Nat)
+  (v : Fin n) : ∃ i, start ≤ i ∧ i ≤ start + n ∧ w i = v
+'LimitWords.all_letters' depends on axioms: [propext, Classical.choice, Quot.sound]
+LimitWords.compact {n : Nat} (h : LimitWords.Circles n) : ∃ w, LimitWords.Safe w
+'LimitWords.compact' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.sample_safe {a bits len starts stop b : Nat} {ps : List Uniform.Plane} {u : Uniform.Bits} {s : Uniform.States}
+  (ha : 0 < a) (test : Uniform.sample ps a bits len starts stop = true) (ht : Uniform.Tracks a u s)
+  (hu : ∀ (i : Nat), i < len → u (b + i) = bits.testBit i) {i p : Nat} (hi : i < starts) (hp : 0 < p) (hp' : p < stop) :
+  ¬Uniform.Match (Uniform.read s) (b + i) p (LimitWords.cap a p + 1)
+'Uniform.sample_safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.short {c : Uniform.Config} (h : c.Checked) {u : Uniform.Bits} {s : Uniform.States} (hu : Uniform.Clean u)
+  (ht : Uniform.Tracks c.a (c.expand (c.expand u)) s) (i p : Nat) (hp : 0 < p) (hp' : p < c.limit) :
+  ¬Uniform.Match (Uniform.read s) i p (LimitWords.cap c.a p + 1)
+'Uniform.Config.short' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.long {c : Uniform.Config} (h : c.Checked) (ha : 3 ≤ c.a) {m : Nat} {u : Uniform.Bits}
+  {s : Uniform.States} (hu : Uniform.Loop c.a m u s) (safe : Uniform.Good c.a m s) (i p : Nat) (hp : 0 < p)
+  (hp' : p < c.q * m) (large : c.limit ≤ p) : ¬Uniform.Match (Uniform.read (c.lift u s)) i p (LimitWords.cap c.a p + 1)
+'Uniform.Config.long' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.build {c : Uniform.Config} (h : c.Checked) (ha : 3 ≤ c.a) (k : Nat) :
+  ∃ m,
+    k ≤ m ∧
+      0 < m ∧
+        ∃ u s, Uniform.Clean u ∧ Uniform.Loop c.a m u s ∧ Uniform.Good c.a m s ∧ Uniform.Good c.a (c.q * m) (c.lift u s)
+'Uniform.Config.build' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.all_cases (n : Nat) (lo : 5 ≤ n) (hi : n ≤ 26) : LimitWords.Circles n
+'Uniform.all_cases' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.off {m A h K : Nat} (g : Grid.Clock m A K) (sh : Grid.Shape m A h) (i d v : Nat) (hv : 0 < v) (va : v < A)
+  (hd : d ≤ 5) (E : Grid.Matches g h i (A * d + v) (d + 1)) : False
+'Grid.off' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.aligned {m A h K : Nat} (g : Grid.Clock m A K) (sh : Grid.Shape m A h) (i d : Nat) (hd : 0 < d)
+  (E : Grid.Matches g h i (A * d) (max 2 d)) : h ∣ d
+'Grid.aligned' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.far {m A h K : Nat} (g : Grid.Clock m A K) (sh : Grid.Shape m A h) (i d : Nat) (hd : 0 < d) (dk : d < K)
+  (E : Grid.Matches g h i (A * (h * d)) (h * d)) : False
+'Grid.far' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.clocks (m A h : Nat) (sh : Grid.Shape m A h) (N : Nat) : ∃ K, N ≤ K ∧ Nonempty (Grid.Clock m A K)
+'Grid.clocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.upper (clocks : ∀ (m A h : Nat), Grid.Shape m A h → ∀ (N : Nat), ∃ K, N ≤ K ∧ Nonempty (Grid.Clock m A K))
+  (aligned :
+    ∀ {m A h K : Nat} (g : Grid.Clock m A K),
+      Grid.Shape m A h → ∀ (i d : Nat), 0 < d → Grid.Matches g h i (A * d) (max 2 d) → h ∣ d)
+  (off :
+    ∀ {m A h K : Nat} (g : Grid.Clock m A K),
+      Grid.Shape m A h → ∀ (i d v : Nat), 0 < v → v < A → d ≤ 5 → Grid.Matches g h i (A * d + v) (d + 1) → False)
+  (n : Nat) (hn : 27 ≤ n) : LimitWords.Circles n
+'Grid.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+LimitWords.circles (k : Nat) (hk : 5 ≤ k) : LimitWords.Circles k
+'LimitWords.circles' depends on axioms: [propext, Classical.choice, Quot.sound]
+LimitWords.infinite (k : Nat) (hk : 5 ≤ k) : ∃ w, LimitWords.Safe w
+'LimitWords.infinite' depends on axioms: [propext, Classical.choice, Quot.sound]
+LimitWords.conjecture_5_4 : LimitWords.Conjecture54
+'LimitWords.conjecture_5_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+LimitWords.explicit_result (k : Nat) (hk : 5 ≤ k) :
+  ∃ w,
+    (∀ (i r p : Nat),
+        0 < r →
+          LimitWords.LeastPeriod (LimitWords.seg w i r) p → (k - 1) * r ≤ k * p ∧ ((k - 1) * r = k * p → p = k - 1)) ∧
+      (∀ (b : Nat) (v : Fin k), ∃ i, b ≤ i ∧ i ≤ b + k ∧ w i = v) ∧
+        ∀ (b : Nat), ∃ i, b ≤ i ∧ i ≤ b + 2 ∧ LimitWords.LeastPeriod (LimitWords.seg w i k) (k - 1)
+'LimitWords.explicit_result' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.bit_bound (j i : Nat) : Grid.signal j i ≤ 1
+'Grid.bit_bound' depends on axioms: [propext]
+Grid.col_lt {A : Nat} (i : Nat) (ha : 0 < A) : Grid.col A i < A
+'Grid.col_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.get_color {m A K : Nat} (g : Grid.Clock m A K) {i j : Nat} (ha : 0 < A) (le : j ≤ Grid.col A i) (h : Nat) :
+  Grid.word g h (i + j) = Grid.color g h (i / A / h) (i / A % h) (Grid.col A i - j)
+'Grid.get_color' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.mark_fixed {m A K : Nat} (g : Grid.Clock m A K) {k l x y : Nat} (eq : Grid.mark g k x = Grid.mark g l y)
+  (hx : ¬Grid.zone m x) : x = y
+'Grid.mark_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.mark_info {m A K : Nat} (g : Grid.Clock m A K) (k x : Nat) :
+  Grid.mark g k x / 6 = x / 6 ∧ (Grid.zone m (Grid.mark g k x) ↔ Grid.zone m x)
+'Grid.mark_info' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.mark_inj {m A K : Nat} (g : Grid.Clock m A K) {k x y : Nat} (eq : Grid.mark g k x = Grid.mark g k y) : x = y
+'Grid.mark_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.mark_same {m A K : Nat} (g : Grid.Clock m A K) {k l x : Nat} (hz : Grid.zone m x)
+  (eq : Grid.mark g k x = Grid.mark g l x) : g.c k (x / 6) = g.c l (x / 6)
+'Grid.mark_same' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.mark_small {m A h K : Nat} (g : Grid.Clock m A K) (sh : Grid.Shape m A h) (k : Nat) {x : Nat}
+  (hx : x < A ∨ x + 2 = 2 * h) : Grid.mark g k x < A ∨ Grid.mark g k x + 2 = 2 * h
+'Grid.mark_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.near {m A h K : Nat} (g : Grid.Clock m A K) (sh : Grid.Shape m A h) {i d v : Nat} (hv : 0 < v) (va : v < A)
+  (hd : d ≤ 5) (eq : Grid.word g h i = Grid.word g h (i + (A * d + v))) :
+  0 < d ∧ Grid.Kind m d v (Grid.col A i) (Grid.col A (i + (A * d + v)))
+'Grid.near' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.next_match {m A h K : Nat} {g : Grid.Clock m A K} {i p l : Nat} (e : Grid.Matches g h i p l) (j : Nat)
+  (hj : j < l) : Grid.word g h (i + j) = Grid.word g h (i + j + p)
+'Grid.next_match' does not depend on any axioms
+Grid.no_odd_pair {m A h K : Nat} (g : Grid.Clock m A K) (sh : Grid.Shape m A h) (i d : Nat) (hd : d ≤ 5)
+  (E : Grid.Matches g h i (A * d + 2) (d + 1)) {j : Nat} (jj : j ≤ 1) (dj : 1 ≤ d) (lj : d ≥ 2 → j = 1)
+  (x : Grid.col A (i + j) % 6 = 5) (y : Grid.col A (i + j + (A * d + 2)) % 6 = 3)
+  (yl : Grid.col A (i + j + (A * d + 2)) < 6 * m) (xy : Grid.col A (i + j) = Grid.col A (i + j + (A * d + 2)) + 2) :
+  False
+'Grid.no_odd_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.offset {A : Nat} (i d v : Nat) (hv : v < A) :
+  (i + A * d + v) / A = i / A + d ∧ Grid.col A (i + A * d + v) + v = Grid.col A i ∨
+    (i + A * d + v) / A = i / A + d + 1 ∧ Grid.col A (i + A * d + v) + v = Grid.col A i + A
+'Grid.offset' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.row_step {A : Nat} (i : Nat) (ha : 0 < A) :
+  Grid.col A i = 0 ∧ Grid.col A (i + 1) = A - 1 ∧ (i + 1) / A = i / A + 1 ∨
+    Grid.col A (i + 1) + 1 = Grid.col A i ∧ (i + 1) / A = i / A
+'Grid.row_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.same_row {A i j : Nat} (ha : 0 < A) (le : j ≤ Grid.col A i) :
+  (i + j) / A = i / A ∧ Grid.col A (i + j) + j = Grid.col A i
+'Grid.same_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.shift_col {A : Nat} (i d : Nat) : Grid.col A (i + A * d) = Grid.col A i
+'Grid.shift_col' depends on axioms: [propext]
+Grid.signal_diff (u j s i : Nat) (hs : 0 < s) (sj : s < 9 ^ j) :
+  ∃ t, t < Grid.span u s ∧ (i + t) % 8 ≠ 7 ∧ Grid.signal j (i + t + 2 * Grid.radix u * s) ≠ Grid.signal j (i + t)
+'Grid.signal_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.signal_period (j i t : Nat) : Grid.signal j (i + 9 ^ j * t) = Grid.signal j i
+'Grid.signal_period' depends on axioms: [propext]
+Grid.slot_even {x : Nat} (e : x % 2 = 0) (h r : Nat) : Grid.slot h r x = (x + 2 * r) % (2 * h)
+'Grid.slot_even' depends on axioms: [propext]
+Grid.slot_odd {x : Nat} (o : x % 2 = 1) (h r : Nat) : Grid.slot h r x = x
+'Grid.slot_odd' depends on axioms: [propext]
+Grid.slot_range {m A h : Nat} (sh : Grid.Shape m A h) {r x : Nat} (hr : r < h) (hx : x < A) :
+  (Grid.slot h r x < A ∨ Grid.slot h r x + 2 = 2 * h) ∧
+    Grid.slot h r x % 2 = x % 2 ∧ (x % 2 = 1 ∨ Grid.slot h r x = x + 2 * r ∨ Grid.slot h r x + 2 * h = x + 2 * r)
+'Grid.slot_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.transition {m A K : Nat} (g : Grid.Clock m A K) {k x y : Nat} (eq : Grid.mark g k x = Grid.mark g (k + 1) y) :
+  x = y ∧ ¬Grid.live g k y ∨ Grid.jumps x y ∧ Grid.live g k y
+'Grid.transition' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.two_rows {h R D : Nat} (hd : D < h) :
+  (R + D) / h = R / h ∧ (R + D) % h = R % h + D ∨ (R + D) / h = R / h + 1 ∧ (R + D) % h + h = R % h + D
+'Grid.two_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.word_per {m A h K : Nat} (g : Grid.Clock m A K) (sh : Grid.Shape m A h) (i : Nat) :
+  Grid.word g h (i + A * (h * K)) = Grid.word g h i
+'Grid.word_per' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.word_small {m A h K : Nat} (g : Grid.Clock m A K) (sh : Grid.Shape m A h) (i : Nat) :
+  Grid.word g h i < A ∨ Grid.word g h i + 2 = 2 * h
+'Grid.word_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+LimitWords.Safe.bound {n : Nat} {w : LimitWords.Stream n} (ok : LimitWords.Safe w) (hn : 5 ≤ n) (i r p : Nat)
+  (hp : 0 < p) (pr : p ≤ r) (per : ∀ (j : Nat), j + p < r → w (i + j) = w (i + p + j)) :
+  (n - 1) * r ≤ n * p ∧ ((n - 1) * r = n * p → p = n - 1)
+'LimitWords.Safe.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+LimitWords.cap_le (a p : Nat) : LimitWords.cap a p ≤ p / a
+'LimitWords.cap_le' does not depend on any axioms
+LimitWords.cap_multiple {a d : Nat} (ha : 0 < a) (hd : 0 < d) : LimitWords.cap a (a * d) + 1 = max 2 d
+'LimitWords.cap_multiple' depends on axioms: [propext, Classical.choice, Quot.sound]
+LimitWords.cap_off {a d v : Nat} (hv : 0 < v) (va : v < a) : LimitWords.cap a (a * d + v) = d
+'LimitWords.cap_off' depends on axioms: [propext, Classical.choice, Quot.sound]
+LimitWords.cover {n : Nat} (f : Fin n → Fin n) (h : ∀ (x y : Fin n), ↑x < ↑y → f x ≠ f y) (v : Fin n) : ∃ x, f x = v
+'LimitWords.cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+LimitWords.div_le (a p : Nat) : p / a ≤ LimitWords.cap a p + 1
+'LimitWords.div_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+LimitWords.lower_large (n : Nat) (hn : 5 ≤ n) (w : Nat → Fin n) :
+  ∃ i r p, i + r ≤ n + 2 ∧ 0 < p ∧ p ≤ r ∧ (∀ (j : Nat), j + p < r → w (i + j) = w (i + p + j)) ∧ n * p ≤ (n - 1) * r
+'LimitWords.lower_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+LimitWords.seg_len {k : Nat} (f : Nat → Fin k) (i r : Nat) : List.length (LimitWords.seg f i r) = r
+'LimitWords.seg_len' depends on axioms: [propext]
+LimitWords.within {n : Nat} {w : LimitWords.Stream n} (hn : 5 ≤ n) (ok : LimitWords.Safe w) (i j : Nat) (lt : i < j)
+  (eq : w i = w j) : n - 1 ≤ j - i
+'LimitWords.within' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.Algebra.qpos {c : Uniform.Config} (h : c.Algebra) : 0 < c.q
+'Uniform.Config.Algebra.qpos' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.Algebra.ren_perm {c : Uniform.Config} (h : c.Algebra) : Uniform.Perm c.a c.ren
+'Uniform.Config.Algebra.ren_perm' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.aligned {c : Uniform.Config} (h : c.Checked) (u : Uniform.Bits) (i : Nat) (b : Bool)
+  (eq : ∀ (j : Nat), j < c.q → c.expand u (i + j) = c.block b j) : i % c.q = 0
+'Uniform.Config.aligned' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.base_loop {c : Uniform.Config} (h : c.Algebra) : Uniform.Loop c.a c.m c.base c.start
+'Uniform.Config.base_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.clean_base {c : Uniform.Config} (h : c.Checked) : Uniform.Clean c.base
+'Uniform.Config.clean_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.clean_expand {c : Uniform.Config} (h : c.Checked) {u : Uniform.Bits} (hu : Uniform.Clean u) :
+  Uniform.Clean (c.expand u)
+'Uniform.Config.clean_expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.good_base {c : Uniform.Config} (h : c.Checked) : Uniform.Good c.a c.m c.start
+'Uniform.Config.good_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.good_first {c : Uniform.Config} (h : c.Checked) : Uniform.Good c.a (c.q * c.m) (c.lift c.base c.start)
+'Uniform.Config.good_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.lift_loop {c : Uniform.Config} (h : c.Algebra) {m : Nat} {u : Uniform.Bits} {s : Uniform.States}
+  (hu : Uniform.Loop c.a m u s) : Uniform.Loop c.a (c.q * m) (c.expand u) (c.lift u s)
+'Uniform.Config.lift_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.next_boundary (q i : Nat) (hq : 0 < q) : ∃ r s, s < q ∧ i + s = q * r
+'Uniform.Config.next_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.pack_at {c : Uniform.Config} (h : c.Algebra) (u : Uniform.Bits) (k i : Nat) (hi : i < c.q * k) :
+  (c.pack u k).testBit i = c.expand u i
+'Uniform.Config.pack_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.pair_at {c : Uniform.Config} (h : c.Algebra) (u : Uniform.Bits) (b j : Nat) (hj : j < c.q * 2) :
+  c.expand u (c.q * b + j) = c.expand (Uniform.bitPair (u b) (u (b + 1))) j
+'Uniform.Config.pair_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.pair_test {c : Uniform.Config} (h : c.Checked) (x y : Bool) (ok : (x || y) = true) :
+  ∃ ps, c.pairTest x y ps = true
+'Uniform.Config.pair_test' depends on axioms: [propext, Classical.choice]
+Uniform.Config.result {c : Uniform.Config} (h : c.Checked) (ha : 3 ≤ c.a) : LimitWords.Circles (c.a + 1)
+'Uniform.Config.result' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.room {q a k r j : Nat} (hq : 2 ≤ q) (ha : 3 ≤ a) (hk : k < q)
+  (hp : a + 2 * q ≤ LimitWords.cap a (q * r) + 1) (hj : j < LimitWords.cap a r + 1) :
+  ∃ d, d ≤ j ∧ j - d < a ∧ k + q * d + a ≤ LimitWords.cap a (q * r) + 1
+'Uniform.Config.room' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.sliding {c : Uniform.Config} (h : c.Algebra) (u : Uniform.Bits) (i j : Nat) (hj : j ≤ c.q) :
+  c.expand u (i + j) = c.expand (Uniform.bitPair (u (i / c.q)) (u (i / c.q + 1))) (i % c.q + j)
+'Uniform.Config.sliding' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.sync {c : Uniform.Config} (h : c.Checked) (u : Uniform.Bits) (i p : Nat)
+  (hm : Uniform.Match (c.expand u) i p (2 * c.q)) : p % c.q = 0
+'Uniform.Config.sync' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.tag_at {c : Uniform.Config} (h : c.Algebra) (u : Uniform.Bits) (i j : Nat) (hj : j < c.q) :
+  (c.tag (i % c.q) (u (i / c.q)) (u (i / c.q + 1))).testBit j = c.expand u (i + j)
+'Uniform.Config.tag_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.unlift {c : Uniform.Config} (h : c.Algebra) {u : Uniform.Bits} {s : Uniform.States} (x y : Nat)
+  (e : ∀ (z : Nat), z ≤ c.a → c.lift u s (c.q * x) z = c.lift u s (c.q * y) z) (z : Nat) (hz : z ≤ c.a) : s x z = s y z
+'Uniform.Config.unlift' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Loop.good_of_start {a m : Nat} {s : Uniform.States} {u : Uniform.Bits} (hl : Uniform.Loop a m u s) (pos : 0 < m)
+  (ok :
+    ∀ (i : Nat), i < m → ∀ (p : Nat), 0 < p → p < m → ¬Uniform.Match (Uniform.read s) i p (LimitWords.cap a p + 1)) :
+  Uniform.Good a m s
+'Uniform.Loop.good_of_start' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Perm.comp {a : Nat} {v w : Uniform.State} (hv : Uniform.Perm a v) (hw : Uniform.Perm a w) :
+  Uniform.Perm a fun x => v (w x)
+'Uniform.Perm.comp' does not depend on any axioms
+Uniform.Plane.next {z : Uniform.Plane} {a bits len : Nat} (ok : z.valid a bits len = true) (i : Nat) (hi : i < len) :
+  (z.visible.testBit (i + a) = if bits.testBit i = true then z.hidden.testBit i else z.visible.testBit i) ∧
+    z.hidden.testBit (i + 1) = if bits.testBit i = true then z.visible.testBit i else z.hidden.testBit i
+'Uniform.Plane.next' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Plane.project {z : Uniform.Plane} {a bits len b : Nat} {u : Uniform.Bits} {s : Uniform.States} (ha : 0 < a)
+  (ok : z.valid a bits len = true) (ht : Uniform.Tracks a u s)
+  (hu : ∀ (i : Nat), i < len → u (b + i) = bits.testBit i) :
+  ∃ paint, ∀ (i : Nat), i ≤ len → paint (Uniform.read s (b + i)) = z.visible.testBit i
+'Uniform.Plane.project' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Tracks.advance {a : Nat} {u : Uniform.Bits} {s : Uniform.States} (h : Uniform.Tracks a u s) (i d x : Nat)
+  (lt : x + d < a) : s (i + d) x = s i (x + d)
+'Uniform.Tracks.advance' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Tracks.at_slot {a : Nat} {u : Uniform.Bits} {s : Uniform.States} (h : Uniform.Tracks a u s) (i j : Nat)
+  (lt : j < a) : Uniform.read s (i + j) = s i j
+'Uniform.Tracks.at_slot' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Tracks.equal_bits {a : Nat} {u : Uniform.Bits} {s : Uniform.States} (h : Uniform.Tracks a u s) (ha : 0 < a)
+  {i p t k : Nat} (hm : Uniform.Match (Uniform.read s) i p t) (hk : k + a ≤ t) : Uniform.Match u i p k
+'Uniform.Tracks.equal_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Tracks.equal_states {a : Nat} {u : Uniform.Bits} {s : Uniform.States} (h : Uniform.Tracks a u s) {i p t : Nat}
+  (hm : Uniform.Match (Uniform.read s) i p t) (j : Nat) (hj : j + a ≤ t) (x : Nat) (hx : x ≤ a) :
+  s (i + j) x = s (i + p + j) x
+'Uniform.Tracks.equal_states' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.bit_low (n i : Nat) : (Uniform.low n).testBit i = decide (i < n)
+'Uniform.bit_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.bit_packed {q : Nat} (hq : 0 < q) (f : Nat → Nat) (k i : Nat) :
+  (Uniform.packed q f k).testBit i = (decide (i / q < k) && (f (i / q)).testBit (i % q))
+'Uniform.bit_packed' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked10 : Uniform.config10.Checked
+'Uniform.checked10' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked11 : Uniform.config11.Checked
+'Uniform.checked11' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked12 : Uniform.config12.Checked
+'Uniform.checked12' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked13 : Uniform.config13.Checked
+'Uniform.checked13' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked14 : Uniform.config14.Checked
+'Uniform.checked14' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked15 : Uniform.config15.Checked
+'Uniform.checked15' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked16 : Uniform.config16.Checked
+'Uniform.checked16' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked17 : Uniform.config17.Checked
+'Uniform.checked17' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked18 : Uniform.config18.Checked
+'Uniform.checked18' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked19 : Uniform.config19.Checked
+'Uniform.checked19' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked20 : Uniform.config20.Checked
+'Uniform.checked20' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked21 : Uniform.config21.Checked
+'Uniform.checked21' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked22 : Uniform.config22.Checked
+'Uniform.checked22' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked23 : Uniform.config23.Checked
+'Uniform.checked23' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked24 : Uniform.config24.Checked
+'Uniform.checked24' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked25 : Uniform.config25.Checked
+'Uniform.checked25' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked26 : Uniform.config26.Checked
+'Uniform.checked26' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked5 : Uniform.config5.Checked
+'Uniform.checked5' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked6 : Uniform.config6.Checked
+'Uniform.checked6' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked7 : Uniform.config7.Checked
+'Uniform.checked7' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked8 : Uniform.config8.Checked
+'Uniform.checked8' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.checked9 : Uniform.config9.Checked
+'Uniform.checked9' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.flow_perm {a : Nat} (ha : 0 < a) (u : Uniform.Bits) (i : Nat) : Uniform.Perm a (Uniform.flow a u i)
+'Uniform.flow_perm' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.mem_binary (x : Bool) : x ∈ Uniform.binary
+'Uniform.mem_binary' depends on axioms: [propext]
+Uniform.tau_perm (a : Nat) (ha : 0 < a) (b : Bool) : Uniform.Perm a (Uniform.tau a b)
+'Uniform.tau_perm' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Limit.Cap 16 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Limit.GridSignal 40 30 16 [Quot.sound, Classical.choice, propext]
+CHECK Limit.GridSpec 33 14 0 [propext]
+CHECK Limit.Compact 16 13 6 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.Core 133 70 2 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.Mask 31 3 0 [Classical.choice, propext]
+CHECK Limit.GridClock 114 108 103 [Quot.sound, Classical.choice, propext]
+CHECK Limit.GridSlots 48 39 0 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Lists 31 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.Cert 30 8 0 [Classical.choice, propext]
+CHECK Limit.GridLoc 28 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Definition 43 40 0 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C10 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C11 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C12 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C13 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C14 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C15 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C16 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C17 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C18 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C19 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C20 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C21 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C22 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C23 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C24 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C25 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C26 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C5 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C6 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C7 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C8 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.C9 31 25 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.MaskProof 58 55 14 [Quot.sound, Classical.choice, propext]
+CHECK Limit.GridAdjacent 53 49 17 [Quot.sound, Classical.choice, propext]
+CHECK Limit.GridAligned 58 58 46 [Quot.sound, Classical.choice, propext]
+CHECK Limit.GridFar 62 62 51 [Quot.sound, Classical.choice, propext]
+CHECK Limit.GridNear 37 34 32 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.Local 23 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Limit.GridUpper 40 40 24 [Quot.sound, Classical.choice, propext]
+CHECK Limit.GridOff 24 22 10 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.Long 52 52 0 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform.Build 3 3 0 [Quot.sound, Classical.choice, propext]
+CHECK Limit.Uniform 2 2 0 [Quot.sound, Classical.choice, propext]
+CHECK Limit 5 5 0 [Quot.sound, Classical.choice, propext]

@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Orbit compiled  e381cb4570224a2aea2439715509bec5d727ec81d50fc24cd955457b80775b92
+Test compiled  8fc1430f7aeac47fc2be5e35e3bd0a9acafbfa5787e580bd829831ae282a4bb8
+Border compiled  13cf4ddcb5d50f5575132f9e9eef9c06337572ffda3ebffcd27936598ae97648
+Advance compiled  cafc0ba0068072433941173efb6abab48d704630c500247886542af81d6ea1b7
+Rate compiled  0650469b61061d649ac7d575ba604b470a25d8076d7d11bc6236f36fdd6b417b
+Slope compiled  20530ef18fea343fd60ee04d536db10ae65983d65e7467eea4176b32c641ae3b
+Dual compiled  a4bb9e2be54f9890636332d697aa22d40d5da443a22fae03e85649387e19e015
+Rank compiled  f655003f5529d7af8f4a7b2adc40a5e83d330add6a2b6df2bc77ef2c37a0ba19
+Convergence compiled  42ca65322ae7f931dd26e96d3d25677d086445f8c353f6847ec6283c6d5cc3db
+Prefix compiled  282989d69b1c7f63513188753e6f3cd9307fad3d97440d4e24efafa6ba2a69de
+Witness compiled  192b823a0d69c12a0d2a0584a98cea96c27d17d1c3d9e3bd86eed793253c05cc
+Brown compiled  caaebbd6fa939279ccf0fe4e56a503fc6ae275e5aea78d66b0b931a1c083b6e9
+Audit compiled  8f85ae297dee2d79ba99234debd6c7add4badd5e4213fb25717f91e7b19d9f1e
+104 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Brown
+replaying Witness
+replaying Prefix
+replaying Convergence
+replaying Rank
+replaying Dual
+replaying Slope
+replaying Rate
+replaying Advance
+replaying Border
+replaying Test
+replaying Orbit
+PASS: replay exit code 0.
