@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 1 `proved` · 1 `disproved-with-nuance` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
+| [Counterexamples to the revised neighbor scattering bound](studies/neighbor-isolated-scattering/README.md) | `disproved-with-nuance` | `unverified-novel` | [Z. Wei, W. Fu, Neighbor-isolated scattering number of graphs, Conjecture 2.10 on p. 163 as explicitly restated on p. 165](https://doi.org/10.61091/um126-07) | chatgpt | [Lean](studies/neighbor-isolated-scattering/lean/Source.lean) · [Audit](studies/neighbor-isolated-scattering/verification/audit.txt) · [Notes](studies/neighbor-isolated-scattering/writeup/main.md) |
 <!-- CATALOG:END -->
