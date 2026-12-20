@@ -1,29 +1,109 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 44,
+    "total": 45,
     "by_verdict": {
       "disproved": 10,
       "disproved-with-nuance": 4,
       "nuanced": 2,
-      "proved": 28
+      "proved": 29
     },
     "by_kind": {
       "conjecture": 41,
       "known-theorem": 2,
-      "open-problem": 1
+      "open-problem": 2
     },
     "by_novelty_status": {
       "reproof": 2,
-      "unverified-novel": 42
+      "unverified-novel": 43
     },
     "by_ai_model": {
-      "chatgpt": 44,
+      "chatgpt": 45,
       "claude": 1,
       "gemini": 1
     }
   },
   "studies": [
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "avoiding-eulerian-circuits",
+      "title": "Nonbipartite doubly Eulerian graphs of minimum size",
+      "summary": "For each even n ≥ 14 a nonbipartite graph with n vertices and n+2 edges has a pair of avoiding Eulerian circuits from every start. The edge count is minimal.",
+      "kind": "open-problem",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "Grahame Erskine",
+          "Terry S. Griggs",
+          "Robert Lewis",
+          "James Tuite"
+        ],
+        "venue": "Ars Mathematica Contemporanea 26 (2026), P3.09",
+        "reference": "Mutually avoiding Eulerian circuits, Problem 6.6 on p. 26, with definitions on p. 2",
+        "url": "https://doi.org/10.26493/1855-3974.3220.12a",
+        "doi": "10.26493/1855-3974.3220.12a"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Checked the source analysis and searched for the authors, Problem 6.6 and nonbipartite doubly Eulerian graphs. No prior construction covering every requested order was found. The catalog had no matching study. The search cannot establish priority."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Graph",
+          "Loop",
+          "Theta",
+          "Minimum",
+          "Route",
+          "Euler",
+          "Schedule",
+          "Family",
+          "Mirror",
+          "Witness",
+          "Forced",
+          "Criterion",
+          "AllStarts",
+          "Classification"
+        ],
+        "entry_file": "lean/Witness.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Avoid.main",
+          "Avoid.lower",
+          "Avoid.Lengths.classification"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "graph-theory",
+        "eulerian-circuits",
+        "extremal-combinatorics"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
     {
       "$schema": "../../tools/schema/metadata.schema.json",
       "slug": "broom-hitting-time-monotonicity",

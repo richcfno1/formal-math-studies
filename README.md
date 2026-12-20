@@ -94,10 +94,11 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**44** total · 28 `proved` · 10 `disproved` · 4 `disproved-with-nuance` · 2 `nuanced` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**45** total · 29 `proved` · 10 `disproved` · 4 `disproved-with-nuance` · 2 `nuanced` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
+| [Nonbipartite doubly Eulerian graphs of minimum size](studies/avoiding-eulerian-circuits/README.md) | `proved` | `unverified-novel` | [Grahame Erskine, Terry S. Griggs et al., Mutually avoiding Eulerian circuits, Problem 6.6 on p. 26, with definitions on p. 2](https://doi.org/10.26493/1855-3974.3220.12a) | chatgpt | [Lean](studies/avoiding-eulerian-circuits/lean/Witness.lean) · [Audit](studies/avoiding-eulerian-circuits/verification/audit.txt) · [Notes](studies/avoiding-eulerian-circuits/writeup/main.md) |
 | [Strict monotonicity of the hitting time index of broom graphs](studies/broom-hitting-time-monotonicity/README.md) | `proved` | `unverified-novel` | [A. Petojević, J. L. Palacios et al., Unnumbered monotonicity conjecture at the end of Section 3, p. 13](https://doi.org/10.3390/math14122174) | chatgpt | [Lean](studies/broom-hitting-time-monotonicity/lean/Trajectory.lean) · [Audit](studies/broom-hitting-time-monotonicity/verification/audit.txt) · [Notes](studies/broom-hitting-time-monotonicity/writeup/main.md) |
 | [A counterexample to ISI energy monotonicity for broom-like graphs](studies/broom-isi-energy/README.md) | `disproved` | `unverified-novel` | [F. Jamal, N. Chbili et al., Conjecture 1, p. 8](https://doi.org/10.3390/math13152346) | chatgpt | [Lean](studies/broom-isi-energy/lean/Counterexample.lean) · [Audit](studies/broom-isi-energy/verification/audit.txt) · [Notes](studies/broom-isi-energy/writeup/main.md) |
 | [Counting canyon polycubes with and without a rectangular base](studies/canyon-polycube-asymptotics/README.md) | `disproved-with-nuance` | `unverified-novel` | [C. Carré, N. Debroux et al., Conjecture 13, p. 19](https://cs.uwaterloo.ca/journals/JIS/VOL18/Dubernard/dub4.pdf#page=19) | chatgpt | [Lean](studies/canyon-polycube-asymptotics/lean/Journal.lean) · [Audit](studies/canyon-polycube-asymptotics/verification/audit.txt) · [Notes](studies/canyon-polycube-asymptotics/writeup/main.md) |
