@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 1 `proved` · 1 `disproved-with-nuance` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
+| [Counting canyon polycubes with and without a rectangular base](studies/canyon-polycube-asymptotics/README.md) | `disproved-with-nuance` | `unverified-novel` | [C. Carré, N. Debroux et al., Conjecture 13, p. 19](https://cs.uwaterloo.ca/journals/JIS/VOL18/Dubernard/dub4.pdf#page=19) | chatgpt | [Lean](studies/canyon-polycube-asymptotics/lean/Journal.lean) · [Audit](studies/canyon-polycube-asymptotics/verification/audit.txt) · [Notes](studies/canyon-polycube-asymptotics/writeup/main.md) |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
 <!-- CATALOG:END -->
