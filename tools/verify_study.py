@@ -80,9 +80,41 @@ def run_cmd(args: list[str], cwd: Path, env: dict[str, str]) -> str:
     )
     combined = (proc.stdout or "") + (proc.stderr or "")
     if proc.returncode != 0:
-        print(combined, file=sys.stderr)
+        print(combined, file=sys.stderr, flush=True)
         raise SystemExit(f"Command failed (exit {proc.returncode}): {' '.join(args)}")
     return combined
+
+
+def run_cmd_streaming(args: list[str], cwd: Path, env: dict[str, str]) -> None:
+    resolved = shutil.which(args[0], path=env.get("PATH"))
+    cmd = [resolved if resolved else args[0], *args[1:]]
+    proc = subprocess.run(cmd, cwd=str(cwd), env=env)
+    if proc.returncode != 0:
+        raise SystemExit(f"Command failed (exit {proc.returncode}): {' '.join(args)}")
+
+
+def run_cmd_tee(args: list[str], cwd: Path, env: dict[str, str]) -> str:
+    resolved = shutil.which(args[0], path=env.get("PATH"))
+    cmd = [resolved if resolved else args[0], *args[1:]]
+    lines: list[str] = []
+    with subprocess.Popen(
+        cmd,
+        cwd=str(cwd),
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        encoding="utf-8",
+        errors="replace",
+        bufsize=1,
+    ) as proc:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            print(line, end="", flush=True)
+            lines.append(line)
+        rc = proc.wait()
+    if rc != 0:
+        raise SystemExit(f"Command failed (exit {rc}): {' '.join(args)}")
+    return "".join(lines)
 
 
 def extract_declared_theorems(src: str) -> list[str]:
@@ -284,15 +316,18 @@ def verify_lake(study_dir: Path, meta: dict, env: dict[str, str]) -> None:
             raise SystemExit(f"Forbidden Lean keyword '{hit.group(1)}' in {lf.relative_to(study_dir).as_posix()}")
 
     record(run_cmd(["lake", "env", "lean", "--version"], cwd=lean_dir, env=env).strip())
-    record(run_cmd(["lake", "build"], cwd=lean_dir, env=env))
+    build_out = run_cmd_tee(["lake", "build"], cwd=lean_dir, env=env)
+    for line in build_out.splitlines():
+        log_lines.append(line.rstrip())
     audit_text = run_cmd(["lake", "env", "lean", "-DwarningAsError=true", str(audit_rel)], cwd=lean_dir, env=env)
     audited = check_axioms_output(audit_text, lean_cfg["main_theorems"], allowed)
     record(f"{len(set(audited))} audited declaration(s) checked. Allowed axioms: {', '.join(sorted(allowed))}.")
-    replay = run_cmd(["lake", "env", "leanchecker", "-v", *modules], cwd=lean_dir, env=env)
+    replay = run_cmd_tee(["lake", "env", "leanchecker", "-v", *modules], cwd=lean_dir, env=env)
     replayed = set(re.findall(r"^replaying (\S+)", replay, re.MULTILINE))
     if not set(modules) <= replayed:
         raise SystemExit(f"Missing replayed modules: {sorted(set(modules) - replayed)}")
-    record(replay)
+    for line in replay.splitlines():
+        log_lines.append(line.rstrip())
     record("PASS: replay exit code 0.")
 
     (ver_dir / "audit.txt").write_text(audit_text, encoding="utf-8", newline="\n")
@@ -337,6 +372,7 @@ def main() -> int:
         env.pop(key, None)
     env["LEAN_NUM_THREADS"] = env.get("LEAN_NUM_THREADS", "1")
     env["PYTHONUTF8"] = "1"
+    env["PYTHONUNBUFFERED"] = "1"
 
     lean_bin = resolve_lean_bin()
     if lean_bin is not None:
@@ -351,7 +387,7 @@ def main() -> int:
         custom_script = study_dir / "scripts" / "verify.py"
         if not custom_script.is_file():
             raise SystemExit(f"Custom build_mode specified, but {custom_script} does not exist.")
-        run_cmd([sys.executable, "-B", str(custom_script)], cwd=study_dir, env=env)
+        run_cmd_streaming([sys.executable, "-u", "-B", str(custom_script)], cwd=study_dir, env=env)
         write_sha256sums(study_dir)
         return 0
 
