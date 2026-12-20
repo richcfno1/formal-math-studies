@@ -1,0 +1,294 @@
+def Dispersion.R : Dispersion.Seq → Prop :=
+fun r => r 0 = 1 ∧ StrictMono r ∧ {x | 0 < x ∧ x ∉ Set.range r}.Infinite
+def Dispersion.miss : Dispersion.Seq → ℕ → Prop :=
+fun r x => x ∉ Set.range r
+def Dispersion.star : Dispersion.Seq → ℕ → ℕ :=
+fun r => Nat.nth (Dispersion.miss r)
+def Dispersion.T : Dispersion.Seq → Dispersion.Seq :=
+fun r x => Nat.brecOn x (Dispersion.T._f r)
+def Dispersion.gap : Dispersion.Seq → ℕ → ℕ :=
+fun r i => r (i + 1) - r i - 1
+def Dispersion.area : Dispersion.Seq → ℕ → ℕ :=
+fun d i => ∑ x ∈ Finset.range i, d x
+def Dispersion.Step : Dispersion.Seq → Dispersion.Seq → Prop :=
+fun d e => ∀ (i j : ℕ), i < e j ↔ Dispersion.area d (i + 1) ≤ j + Dispersion.area e j
+structure Dispersion.Rect (d e : Dispersion.Seq) (i j : ℕ) : Prop
+number of parameters: 4
+fields:
+  Dispersion.Rect.left : ∀ x < i, d x ≤ j
+  Dispersion.Rect.right : ∀ y < j, e y ≤ i
+  Dispersion.Rect.cells : ∀ x < i, ∀ y < j, y < d x ↔ e y ≤ x
+  Dispersion.Rect.cut : ∀ x < i, ∀ y < j, d x * e y < (x + 1) * (y + 1)
+  Dispersion.Rect.side : ∀ x < i, d x * i < (x + 1) * (j + 1)
+  Dispersion.Rect.top : ∀ y < j, e y * j < (y + 1) * (i + 1)
+  Dispersion.Rect.total : Dispersion.area d i + Dispersion.area e j = i * j
+constructor:
+  Dispersion.Rect.mk {d e : Dispersion.Seq} {i j : ℕ} (left : ∀ x < i, d x ≤ j) (right : ∀ y < j, e y ≤ i)
+    (cells : ∀ x < i, ∀ y < j, y < d x ↔ e y ≤ x) (cut : ∀ x < i, ∀ y < j, d x * e y < (x + 1) * (y + 1))
+    (side : ∀ x < i, d x * i < (x + 1) * (j + 1)) (top : ∀ y < j, e y * j < (y + 1) * (i + 1))
+    (total : Dispersion.area d i + Dispersion.area e j = i * j) : Dispersion.Rect d e i j
+structure Dispersion.Front (d e : Dispersion.Track) (i j : ℕ) : Prop
+number of parameters: 4
+fields:
+  Dispersion.Front.rect : Dispersion.Rect (Dispersion.settled d) (Dispersion.settled e) i j
+  Dispersion.Front.A : ∀ (m : ℕ), i + j ≤ m → ∀ x < i, d m x = Dispersion.settled d x
+  Dispersion.Front.B : ∀ (m : ℕ), i + j ≤ m → ∀ y < j, e m y = Dispersion.settled e y
+  Dispersion.Front.C : ∀ (m : ℕ), i + j ≤ m → j ≤ d m i
+  Dispersion.Front.D : ∀ (m : ℕ), i + j ≤ m → i ≤ e m j
+constructor:
+  Dispersion.Front.mk {d e : Dispersion.Track} {i j : ℕ}
+    (rect : Dispersion.Rect (Dispersion.settled d) (Dispersion.settled e) i j)
+    (A : ∀ (m : ℕ), i + j ≤ m → ∀ x < i, d m x = Dispersion.settled d x)
+    (B : ∀ (m : ℕ), i + j ≤ m → ∀ y < j, e m y = Dispersion.settled e y) (C : ∀ (m : ℕ), i + j ≤ m → j ≤ d m i)
+    (D : ∀ (m : ℕ), i + j ≤ m → i ≤ e m j) : Dispersion.Front d e i j
+def Dispersion.time : Dispersion.Track → ℕ → ℕ :=
+fun d x => (d 0 0 + 2) * (x + 1)
+def Dispersion.Dual : Dispersion.Seq → Dispersion.Seq → Prop :=
+fun d e => (∀ (x y : ℕ), y < d x ↔ e y ≤ x) ∧ ∀ (x y : ℕ), d x * e y < (x + 1) * (y + 1)
+def Dispersion.down : ℝ → ℕ → ℕ :=
+fun θ x => ⌊(↑x + 1) * θ⌋₊
+def Dispersion.up : ℝ → ℕ → ℕ :=
+fun θ x => ⌈(↑x + 1) * θ⌉₊ - 1
+def Dispersion.rank : ℝ → ℕ → ℕ :=
+fun θ => Dispersion.integrate (Dispersion.down θ)
+def Dispersion.leftRank : ℝ → ℕ → ℕ :=
+fun θ => Dispersion.integrate (Dispersion.up θ)
+def Dispersion.limit : Dispersion.Seq → ℕ → ℕ :=
+fun r => Dispersion.integrate (Dispersion.both r)
+def Dispersion.second : Dispersion.Seq → ℕ → ℕ :=
+fun r => Dispersion.integrate (Dispersion.other r)
+def Dispersion.Conjecture51 : Prop :=
+∀ (c d : ℕ),
+  Dispersion.Fraction c d →
+    ∀ (r : Dispersion.Seq),
+      Dispersion.R r →
+        ∀ (n : ℕ),
+          1 ≤ n →
+            Dispersion.Same r (Dispersion.rank (↑c / ↑d)) n →
+              r (n + 1) ≥ Dispersion.rank (↑c / ↑d) (n + 1) →
+                Dispersion.Same (Dispersion.T r) (Dispersion.T (Dispersion.rank (↑c / ↑d)))
+                  (Dispersion.down (↑c / ↑d) n)
+def Dispersion.Conjecture52 : Prop :=
+∀ (c d : ℕ),
+  Dispersion.Fraction c d →
+    ∀ (r : Dispersion.Seq),
+      Dispersion.R r →
+        ∀ (n : ℕ),
+          1 ≤ n →
+            Dispersion.Same r (Dispersion.rank (↑c / ↑d)) n →
+              r (n + 1) + 2 ≤ Dispersion.rank (↑c / ↑d) (n + 1) →
+                Dispersion.T r (n + 1) + 1 = Dispersion.T (Dispersion.rank (↑c / ↑d)) (n + 1)
+def Dispersion.Conjecture53 : Prop :=
+∀ (c d : ℕ),
+  Dispersion.Fraction c d →
+    ∀ (r : Dispersion.Seq),
+      Dispersion.R r →
+        ∀ (n : ℕ),
+          1 ≤ n →
+            Dispersion.Same r (Dispersion.rank (↑c / ↑d)) n →
+              r (n + 1) + 1 = Dispersion.rank (↑c / ↑d) (n + 1) →
+                Dispersion.T r (n + 1) = Dispersion.T (Dispersion.rank (↑c / ↑d)) (n + 1)
+def Dispersion.Conjecture54 : Prop :=
+∀ (c d : ℕ),
+  Dispersion.Fraction c d →
+    ∀ (n : ℕ),
+      1 ≤ n →
+        ∀ (z : Dispersion.Seq),
+          Dispersion.R z →
+            Dispersion.Same z (Dispersion.T (Dispersion.rank (↑c / ↑d))) (Dispersion.down (↑c / ↑d) n) →
+              (∀ i ≥ Dispersion.down (↑c / ↑d) n, z (i + 1) - z i ≥ z i - z (i - 1)) →
+                Dispersion.Same (Dispersion.T z) (Dispersion.rank (↑c / ↑d)) (n + 1)
+def Dispersion.Conjecture55 : Prop :=
+∀ (r : Dispersion.Seq),
+  Dispersion.R r →
+    ∃ θ,
+      0 < θ ∧
+        (Filter.Tendsto (fun m => Dispersion.T^[2 * m] r) Filter.atTop (nhds (Dispersion.rank θ)) ∨
+          Filter.Tendsto (fun m => Dispersion.T^[2 * m] r) Filter.atTop (nhds (Dispersion.leftRank θ)))
+Dispersion.R.rank_test {r : Dispersion.Seq} (h : Dispersion.R r) (i x : ℕ) : r i < Dispersion.star r x ↔ r i ≤ i + x
+Dispersion.R.crossing {r : Dispersion.Seq} (h : Dispersion.R r) :
+  Dispersion.Step (Dispersion.gap r) (Dispersion.gap (Dispersion.T r))
+Dispersion.Rect.lean_left {d e : Dispersion.Seq} {i j : ℕ} (h : Dispersion.Rect d e i j)
+  (w : Dispersion.area d i ≤ Dispersion.area e j) (x : ℕ) (hx : x < i) : (i + 1) * d x < (x + 1) * (j + 1)
+Dispersion.Rect.extend {d e : Dispersion.Seq} {i j : ℕ} (h : Dispersion.Rect d e i j)
+  (w : Dispersion.area d i ≤ Dispersion.area e j) (a : d i = j) : Dispersion.Rect d e (i + 1) j
+Dispersion.Front.steady {d e : Dispersion.Track} {i j m : ℕ} (h : Dispersion.Front d e i j) (u : Dispersion.Pair d e)
+  (w : Dispersion.area (Dispersion.settled d) i = Dispersion.area (Dispersion.settled e) j) (hm : i + j ≤ m) :
+  j < d m i ↔ j < d (i + j) i
+Dispersion.Front.advance {d e : Dispersion.Track} {i j : ℕ} (h : Dispersion.Front d e i j) (u : Dispersion.Pair d e) :
+  Dispersion.Front d e (i + 1) j ∨ Dispersion.Front d e i (j + 1)
+Dispersion.Pair.front {d e : Dispersion.Track} (u : Dispersion.Pair d e) (m : ℕ) :
+  ∃ i j, i + j = m ∧ Dispersion.Front d e i j
+Dispersion.Front.aspect {d e : Dispersion.Track} {i j : ℕ} (h : Dispersion.Front d e i j)
+  (v : ∀ (m : ℕ), d m 0 = d 0 0) : j < (d 0 0 + 1) * (i + 1)
+Dispersion.Pair.cross {d e : Dispersion.Track} (u : Dispersion.Pair d e) (x y : ℕ) :
+  (y < Dispersion.settled d x ↔ Dispersion.settled e y ≤ x) ∧
+    Dispersion.settled d x * Dispersion.settled e y < (x + 1) * (y + 1)
+Dispersion.Pair.limit {d e : Dispersion.Track} (u : Dispersion.Pair d e) :
+  Dispersion.Step (Dispersion.settled d) (Dispersion.settled e)
+Dispersion.Pair.interpret {d e : Dispersion.Track} (u : Dispersion.Pair d e) :
+  Dispersion.settled d = Dispersion.down (Dispersion.angle d) ∨
+    Dispersion.settled d = Dispersion.up (Dispersion.angle d)
+Dispersion.Dual.step {d e : Dispersion.Seq} (u : Dispersion.Dual d e) : Dispersion.Step d e
+Dispersion.Dual.regular {d e : Dispersion.Seq} (u : Dispersion.Dual d e) : Dispersion.R (Dispersion.integrate d)
+Dispersion.Dual.transpose {d e : Dispersion.Seq} (u : Dispersion.Dual d e) :
+  Dispersion.T (Dispersion.integrate d) = Dispersion.integrate e
+Dispersion.opposite {θ : ℝ} (h : 0 < θ) : Dispersion.Dual (Dispersion.down θ) (Dispersion.up θ⁻¹)
+Dispersion.rank_T {θ : ℝ} (h : 0 < θ) : Dispersion.T (Dispersion.rank θ) = Dispersion.leftRank θ⁻¹
+Dispersion.leftRank_T {θ : ℝ} (h : 0 < θ) : Dispersion.T (Dispersion.leftRank θ) = Dispersion.rank θ⁻¹
+Dispersion.left_limit {θ : ℝ} (h : 0 < θ) :
+  Filter.Tendsto Dispersion.rank (nhdsWithin θ (Set.Iio θ)) (nhds (Dispersion.leftRank θ))
+Dispersion.R.dual {r : Dispersion.Seq} (h : Dispersion.R r) : Dispersion.Dual (Dispersion.both r) (Dispersion.other r)
+Dispersion.R.cycle {r : Dispersion.Seq} (h : Dispersion.R r) :
+  Dispersion.R (Dispersion.limit r) ∧
+    Dispersion.R (Dispersion.second r) ∧
+      Dispersion.T (Dispersion.limit r) = Dispersion.second r ∧ Dispersion.T (Dispersion.second r) = Dispersion.limit r
+Dispersion.R.even_stable {r : Dispersion.Seq} {n m : ℕ} (h : Dispersion.R r) (w : r 1 * n ≤ m) :
+  Dispersion.evens r m n = Dispersion.limit r n
+Dispersion.R.odd_stable {r : Dispersion.Seq} {n m : ℕ} (h : Dispersion.R r) (w : Dispersion.T r 1 * n ≤ m) :
+  Dispersion.odds r m n = Dispersion.second r n
+Dispersion.R.even_tendsto {r : Dispersion.Seq} (h : Dispersion.R r) :
+  Filter.Tendsto (fun m => Dispersion.T^[2 * m] r) Filter.atTop (nhds (Dispersion.limit r))
+Dispersion.R.odd_tendsto {r : Dispersion.Seq} (h : Dispersion.R r) :
+  Filter.Tendsto (fun m => Dispersion.T^[2 * m + 1] r) Filter.atTop (nhds (Dispersion.second r))
+Dispersion.R.shape {r : Dispersion.Seq} (h : Dispersion.R r) :
+  0 < Dispersion.alpha r ∧
+    (Dispersion.limit r = Dispersion.rank (Dispersion.alpha r) ∧
+        Dispersion.second r = Dispersion.leftRank (Dispersion.alpha r)⁻¹ ∨
+      Dispersion.limit r = Dispersion.leftRank (Dispersion.alpha r) ∧
+        Dispersion.second r = Dispersion.rank (Dispersion.alpha r)⁻¹)
+Dispersion.convergence : Dispersion.Conjecture55
+Dispersion.fixed_iff {r : Dispersion.Seq} (h : Dispersion.R r) :
+  Dispersion.T (Dispersion.T r) = r ↔ ∃ θ, 0 < θ ∧ (r = Dispersion.rank θ ∨ r = Dispersion.leftRank θ)
+Dispersion.cutoff {s : Dispersion.Seq} (b : Dispersion.R s)
+  (h : Dispersion.Dual (Dispersion.gap s) (Dispersion.gap (Dispersion.T s))) (n k : ℕ) :
+  Dispersion.T s k < s (n + 1) ↔ k ≤ Dispersion.gap s n
+Dispersion.rigidity {r : Dispersion.Seq} {n : ℕ} {θ : ℝ} (a : Dispersion.R r) (b : 0 < θ)
+  (h : Dispersion.Same r (Dispersion.rank θ) n) (v : Dispersion.rank θ (n + 1) ≤ r (n + 1)) :
+  Dispersion.Same (Dispersion.T r) (Dispersion.T (Dispersion.rank θ)) (Dispersion.down θ n)
+Dispersion.one_short {r : Dispersion.Seq} {n : ℕ} {θ : ℝ} (a : Dispersion.R r) (b : 1 ≤ θ) (hn : 1 ≤ n)
+  (h : Dispersion.Same r (Dispersion.rank θ) n) (v : r (n + 1) + 1 = Dispersion.rank θ (n + 1)) :
+  Dispersion.Same (Dispersion.T r) (Dispersion.T (Dispersion.rank θ)) (n + 1)
+Dispersion.repair {z : Dispersion.Seq} {n : ℕ} {θ : ℝ} (h : 0 < θ) (a : Dispersion.R z)
+  (p : Dispersion.Same z (Dispersion.T (Dispersion.rank θ)) (Dispersion.down θ n)) :
+  Dispersion.Same (Dispersion.T z) (Dispersion.rank θ) (n + 1) ↔ Dispersion.rank θ (n + 1) < z (Dispersion.down θ n + 1)
+Dispersion.conjecture51 : Dispersion.Conjecture51
+Dispersion.conjecture52 : ¬Dispersion.Conjecture52
+Dispersion.conjecture53 : ¬Dispersion.Conjecture53
+Dispersion.conjecture54 : ¬Dispersion.Conjecture54
+'Dispersion.R.inf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.star_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.occ_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.occ_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.occ_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.occ_star' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.separate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.star_gt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.iter_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.transpose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.rank_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.crossing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Step.unbounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.evens' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.odds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.paired' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.area_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.origin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Rect.flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Rect.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Rect.lean_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Rect.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Front.swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Front.start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Front.left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Front.right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Step.monotone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Pair.monoA' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Front.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Front.testA' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Front.testB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Front.steady' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Front.advance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Pair.front' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Step.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Step.round' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Pair.constA' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Pair.constB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Front.aspect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Front.reaches' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Pair.stableA' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Pair.stableB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Pair.cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Pair.limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Pair.interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Pair.sep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Pair.sandwich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Pair.pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Pair.interpret' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.gap_integral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Dual.flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Dual.below' depends on axioms: [propext]
+'Dispersion.Dual.above' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.twice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Dual.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Dual.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Dual.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Step.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Dual.regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.Dual.transpose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.down_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.up_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.opposite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.opposite_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.rank_R' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.leftRank_R' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.rank_T' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.leftRank_T' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.left_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.left_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.dual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.cycle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.even_stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.odd_stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.even_tendsto' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.odd_tendsto' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.convergence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.fixed_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.star_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.agreement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.R.last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.cutoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.rank_dual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.unit_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.one_short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.eventual_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.bracket' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.trial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.ref_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.ref_half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.repair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.conjecture51' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.conjecture52' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.conjecture53' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.convex_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Dispersion.conjecture54' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Orbit 34 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Test 26 20 2 [Quot.sound, Classical.choice, propext]
+CHECK Border 27 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Advance 47 39 0 [Quot.sound, Classical.choice, propext]
+CHECK Rate 26 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Slope 20 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Dual 26 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Rank 10 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Convergence 20 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Prefix 17 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Witness 26 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Brown 29 24 0 [Quot.sound, Classical.choice, propext]
