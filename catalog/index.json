@@ -1,20 +1,20 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 17,
+    "total": 18,
     "by_verdict": {
       "disproved": 4,
       "nuanced": 1,
-      "proved": 12
+      "proved": 13
     },
     "by_kind": {
-      "conjecture": 17
+      "conjecture": 18
     },
     "by_novelty_status": {
-      "unverified-novel": 17
+      "unverified-novel": 18
     },
     "by_ai_model": {
-      "chatgpt": 17,
+      "chatgpt": 18,
       "claude": 1,
       "gemini": 1
     }
@@ -848,6 +848,90 @@
         "combinatorics-on-words",
         "abelian-powers",
         "crucial-words"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "self-complementary-tournament-scores",
+      "title": "Counting self-complementary tournament score sequences",
+      "summary": "The number of distinct self-complementary score sequences has order 2ⁿ/n^(3/4) both for all tournaments and for strongly connected tournaments. Explicit simultaneous bounds hold for n ≥ 4.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "P. K. Stockmeyer"
+        ],
+        "venue": "Journal of Integer Sequences 26 (2023), Article 23.5.2",
+        "reference": "Joint conjecture at the end of Section 6, p. 8",
+        "url": "https://cs.uwaterloo.ca/journals/JIS/VOL26/Stockmeyer/stock14.pdf#page=8"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Searched for Stockmeyer and self-complementary tournament score sequences and reviewed the recorded checks of OEIS A345470 and A351869. Known counts for unrestricted tournaments and related undirected degree-sequence estimates leave the joint claim distinct. No earlier solution appeared in these results."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Target",
+          "AnalBinom",
+          "Landau",
+          "Walk",
+          "AnalMass",
+          "Tournament",
+          "Minimum",
+          "Analysis",
+          "Realization",
+          "Reflection",
+          "Counts",
+          "Excursion",
+          "Factor",
+          "Ticket",
+          "Pivot",
+          "Half",
+          "Point",
+          "Shuffle",
+          "Estimates",
+          "Stockmeyer",
+          "Literal"
+        ],
+        "entry_file": "lean/Literal.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Score.literal",
+          "Score.stockmeyer",
+          "Score.explicit"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "enumerative-combinatorics",
+        "tournaments",
+        "score-sequences",
+        "asymptotics"
       ],
       "related_studies": [],
       "audit_notes": []
