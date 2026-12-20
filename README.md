@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 2 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
+| [Five-letter avoidance of formulas with reversal](studies/five-letter-reversal-avoidance/README.md) | `proved` | `unverified-novel` | [J. Currie, L. Mol et al., A family of formulas with reversal of high avoidability index, unnumbered upper-bound conjecture in §3, p. 9 of arXiv:1611.03535](https://doi.org/10.1142/S0218196717500242) | chatgpt | [Lean](studies/five-letter-reversal-avoidance/lean/Family.lean) · [Audit](studies/five-letter-reversal-avoidance/verification/audit.txt) · [Notes](studies/five-letter-reversal-avoidance/writeup/main.md) |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
 <!-- CATALOG:END -->

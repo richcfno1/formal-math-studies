@@ -1,0 +1,147 @@
+@[reducible] def Reversal.Word : Type :=
+List (Fin 5)
+def Reversal.Starts : (ℕ → Fin 5) → ℕ → Reversal.Word → Prop :=
+fun w i v => ∀ (j : ℕ) (hj : j < List.length v), v[j] = w (i + j)
+def Reversal.Factor : (ℕ → Fin 5) → Reversal.Word → Prop :=
+fun w v => ∃ i, Reversal.Starts w i v
+def Reversal.Occurs : (ℕ → Fin 5) → ℕ → Prop :=
+fun w k =>
+  ∃ v ys,
+    v ≠ [] ∧
+      ys.length = k ∧ (∀ y ∈ ys, y ≠ [] ∧ Reversal.Factor w (List.reverse y)) ∧ Reversal.Factor w (v ++ ys.flatten ++ v)
+def Reversal.FiveAvoidable : ℕ → Prop :=
+fun k => ∃ w, ¬Reversal.Occurs w k
+def Reversal.Oriented : (ℕ → Fin 5) → Prop :=
+fun w => ∀ (i j : ℕ), w i = w (j + 1) → w (i + 1) = w j → False
+def Reversal.Copy : (ℕ → Fin 5) → ℕ → ℕ → ℕ → Prop :=
+fun w x d m => ∀ (i : ℕ), x ≤ i → i < x + m → w i = w (i + d)
+def Reversal.GapFree : (ℕ → Fin 5) → ℕ → Prop :=
+fun w k => ∀ (x m : ℕ), 0 < m → Reversal.Copy w x (m + k) m → False
+def Reversal.SquareFree : (ℕ → Fin 3) → Prop :=
+fun u => ∀ (i q : ℕ), 0 < q → (∀ j < q, u (i + j) = u (i + q + j)) → False
+@[irreducible] def Reversal.bit : ℕ → ℕ :=
+WellFounded.Nat.fix (fun x => x) fun i a =>
+  if h : i = 0 then 0 else if h_1 : i % 2 = 0 then a (i / 2) ⋯ else 1 - a (i / 2) ⋯
+def Reversal.ternary : ℕ → Fin 3 :=
+fun i => ⟨1 + Reversal.bit (i + 1) - Reversal.bit i, ⋯⟩
+structure Reversal.Layout : Type
+number of parameters: 0
+fields:
+  Reversal.Layout.b : ℕ
+  Reversal.Layout.c : ℕ
+  Reversal.Layout.hc : self.c ≤ 2
+  Reversal.Layout.size : 6 ≤ 3 * self.b + 4 * self.c
+constructor:
+  Reversal.Layout.mk (b c : ℕ) (hc : c ≤ 2) (size : 6 ≤ 3 * b + 4 * c) : Reversal.Layout
+def Reversal.width : Reversal.Layout → ℕ :=
+fun L => 3 * L.b + 4 * L.c
+def Reversal.layout : (k : ℕ) → 3 ≤ k → Reversal.Layout :=
+fun k hk => { b := k / 3 + 1 - k % 3, c := k % 3, hc := ⋯, size := ⋯ }
+def Reversal.slot : Reversal.Layout → ℕ → ℕ :=
+fun L t => if t < 3 * L.b then t % 3 else (t - 3 * L.b) % 4
+def Reversal.emit : Fin 3 → ℕ → Fin 5 :=
+fun a r => if _hr : r < 2 then ⟨r, ⋯⟩ else if r = 2 then ⟨↑a + 2, ⋯⟩ else ⟨(↑a + 1) % 3 + 2, ⋯⟩
+def Reversal.code : Reversal.Layout → (ℕ → Fin 3) → ℕ → Fin 5 :=
+fun L u i => Reversal.emit (u (i / Reversal.width L)) (Reversal.slot L (i % Reversal.width L))
+Reversal.no_overlap (i p : ℕ) (hp : 0 < p) (h : ∀ j ≤ p, Reversal.bit (i + j) = Reversal.bit (i + p + j)) : False
+Reversal.source : Reversal.SquareFree Reversal.ternary
+Reversal.at_block (L : Reversal.Layout) (u : ℕ → Fin 3) (a : ℕ) {t : ℕ} (ht : t < Reversal.width L) :
+  Reversal.code L u (t + Reversal.width L * a) = Reversal.emit (u a) (Reversal.slot L t)
+Reversal.cut_equal (L : Reversal.Layout) {a r : ℕ} (ha : 0 < a) (hr : 0 < r) (e : a + r = Reversal.width L)
+  (sa : Reversal.slot L a = 0) (sr : Reversal.slot L r = 0) :
+  Reversal.slot L (a - 1) = Reversal.slot L (Reversal.width L - 1)
+Reversal.mirror_impossible (L : Reversal.Layout) (u : ℕ → Fin 3) (i j : ℕ)
+  (h : Reversal.code L u i = Reversal.code L u (j + 1)) (k : Reversal.code L u (i + 1) = Reversal.code L u j) : False
+Reversal.decode {L : Reversal.Layout} {a b : Fin 3} {p q m : ℕ} (hm : 3 ≤ m)
+  (h : ∀ j < m, Reversal.emit a (Reversal.slot L (p + j)) = Reversal.emit b (Reversal.slot L (q + j)))
+  (cover : 4 ≤ m ∨ p = 0 ∨ q + 3 = Reversal.width L ∨ p = q) : a = b
+Reversal.split_shift {L : Reversal.Layout} {u : ℕ → Fin 3} {x d m : ℕ} (h : Reversal.Copy (Reversal.code L u) x d m)
+  (eq : m + Reversal.width L = d + 3) (hm : 0 < m) :
+  ∃ q r, 0 < q ∧ r + 3 ≤ Reversal.width L ∧ d = Reversal.width L * q + r
+Reversal.marker {L : Reversal.Layout} {u : ℕ → Fin 3} {x d m q r : ℕ} (h : Reversal.Copy (Reversal.code L u) x d m)
+  (hd : d = Reversal.width L * q + r) (j a : ℕ) (ha : 0 < a) (hr : a + r = Reversal.width L) (rp : 0 < r)
+  (lo : x ≤ a + Reversal.width L * j) (hi : Reversal.width L + Reversal.width L * j < x + m) :
+  Reversal.slot L (a - 1) = Reversal.slot L (Reversal.width L - 1)
+Reversal.first_read {L : Reversal.Layout} {u : ℕ → Fin 3} {x d m q r : ℕ} (h : Reversal.Copy (Reversal.code L u) x d m)
+  (hd : d = Reversal.width L * q + r) (j t : ℕ) (e : x = t + Reversal.width L * j) (ht : t + r < Reversal.width L)
+  (hm : r + 3 ≤ m) : u j = u (j + q)
+Reversal.source_square {L : Reversal.Layout} {u : ℕ → Fin 3} {x d m q r : ℕ}
+  (h : Reversal.Copy (Reversal.code L u) x d m) (eq : m + Reversal.width L = d + 3) (hr : r + 3 ≤ Reversal.width L)
+  (hd : d = Reversal.width L * q + r) : ∃ i, ∀ j < q, u (i + j) = u (i + q + j)
+Reversal.transfer (L : Reversal.Layout) {u : ℕ → Fin 3} (hs : Reversal.SquareFree u) {k : ℕ}
+  (hk : Reversal.width L = k + 3) : Reversal.GapFree (Reversal.code L u) k
+Reversal.singleton {w : ℕ → Fin 5} (ho : Reversal.Oriented w) {i : ℕ} {v : Reversal.Word} (hne : v ≠ [])
+  (h : Reversal.Starts w i v) (g : Reversal.Factor w (List.reverse v)) : List.length v = 1
+Reversal.middle_length {w : ℕ → Fin 5} (ho : Reversal.Oriented w) {i : ℕ} {ys : List Reversal.Word}
+  (h : Reversal.Starts w i ys.flatten) (rev : ∀ y ∈ ys, y ≠ [] ∧ Reversal.Factor w (List.reverse y)) :
+  ys.flatten.length = ys.length
+Reversal.avoidance {w : ℕ → Fin 5} {k : ℕ} (ho : Reversal.Oriented w) (hg : Reversal.GapFree w k) : ¬Reversal.Occurs w k
+Reversal.occurrence_of_copy {w : ℕ → Fin 5} {x k m : ℕ} (hm : 0 < m) (h : Reversal.Copy w x (m + k) m) :
+  Reversal.Occurs w k
+Reversal.avoidance_iff {w : ℕ → Fin 5} {k : ℕ} (ho : Reversal.Oriented w) : ¬Reversal.Occurs w k ↔ Reversal.GapFree w k
+Reversal.converse (L : Reversal.Layout) {u : ℕ → Fin 3} {k : ℕ} (e : Reversal.width L = k + 3)
+  (h : ¬Reversal.Occurs (Reversal.code L u) k) : Reversal.SquareFree u
+Reversal.characterization (L : Reversal.Layout) (u : ℕ → Fin 3) {k : ℕ} (e : Reversal.width L = k + 3) :
+  ¬Reversal.Occurs (Reversal.code L u) k ↔ Reversal.SquareFree u
+Reversal.layout_width (k : ℕ) (hk : 3 ≤ k) : Reversal.width (Reversal.layout k hk) = k + 3
+Reversal.ochem_iff (k : ℕ) (hk : 3 ≤ k) (u : ℕ → Fin 3) :
+  ¬Reversal.Occurs (Reversal.code (Reversal.layout k hk) u) k ↔ Reversal.SquareFree u
+Reversal.family (k : ℕ) (hk : 3 ≤ k) : Reversal.FiveAvoidable k
+'Reversal.bit_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.even_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.odd_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.even_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.no_overlap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.source' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.wide' does not depend on any axioms
+'Reversal.pos' does not depend on any axioms
+'Reversal.at_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.slot_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.slot_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.slot_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.slot_adj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.slot_wrap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.circle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.cut_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.aligned' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.same' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.linked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.directed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.mirror_impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.missed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.misread' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.decode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.no_close' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.split_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.local_read' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.marker' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.first_read' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.prefix_read' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.source_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.starts_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.singleton' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.middle_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.avoidance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.piece_length' depends on axioms: [propext]
+'Reversal.piece_start' depends on axioms: [propext]
+'Reversal.divided' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.occurrence_of_copy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.avoidance_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.converse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.characterization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.layout_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.ochem_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reversal.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Source 48 44 0 [Quot.sound, Classical.choice, propext]
+CHECK Layout 69 50 0 [Quot.sound, Classical.choice, propext]
+CHECK Letters 25 23 0 [Quot.sound, Classical.choice, propext]
+CHECK Decode 13 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Gap 22 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Blocks 37 37 0 [Quot.sound, Classical.choice, propext]
+CHECK Transfer 12 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Formula 22 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Slices 10 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Family 18 17 0 [Quot.sound, Classical.choice, propext]
