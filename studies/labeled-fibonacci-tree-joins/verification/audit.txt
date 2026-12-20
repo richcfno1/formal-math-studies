@@ -1,0 +1,255 @@
+@[reducible] def FibTrees.Point : Type :=
+ℤ × ℤ
+def FibTrees.L : Point → Point :=
+fun p => (p.2 - 1, p.1 + p.2 - 1)
+def FibTrees.R : Point → Point :=
+fun p => (p.1 + p.2, p.1 + 2 * p.2)
+def FibTrees.l : Point → Point :=
+fun p => (p.2 - p.1, p.1 + 1)
+def FibTrees.r : Point → Point :=
+fun p => (2 * p.1 - p.2, p.2 - p.1)
+def FibTrees.up : Bool → Point → Point :=
+fun x =>
+  match (motive := Bool → Point → Point) x with
+  | false => l
+  | true => r
+def FibTrees.down : Bool → Point → Point :=
+fun x =>
+  match (motive := Bool → Point → Point) x with
+  | false => L
+  | true => R
+inductive FibTrees.Node : Type
+number of parameters: 0
+constructors:
+FibTrees.Node.u : ℤ → ℤ → Node
+FibTrees.Node.v : ℤ → ℤ → Node
+FibTrees.Node.absent : Node
+def FibTrees.hop : Node → Bool → Node :=
+fun x x_1 =>
+  match x, x_1 with
+  | Node.u a b, false => Node.u (b - 1) (a + (b - 1))
+  | Node.u a b, true => Node.v a b
+  | Node.v z t, false => Node.u (z + t) (t + (z + t))
+  | x, x_2 => Node.absent
+def FibTrees.walk : Node → List Bool → Node :=
+fun x x_1 => List.brecOn (motive := fun x => Node → Node) x_1 walk._f x
+def FibTrees.tree : Point → List Bool → Option (Bool × ℤ) :=
+fun p w => observe (walk (root p) w)
+def FibTrees.Sub : Point → Point → Prop :=
+fun x p => ∃ w, ∀ (v : List Bool), tree p (w ++ v) = tree x v
+inductive FibTrees.Path : Point → Point → Prop
+number of parameters: 0
+constructors:
+FibTrees.Path.root : ∀ (p : Point), Path p p
+FibTrees.Path.more : ∀ (d : Bool) {x p : Point}, Path x p → Path x (up d p)
+def FibTrees.val : Point → ℝ :=
+fun p => ↑p.1 + ↑p.2 * Real.goldenRatio
+def FibTrees.cap : ℝ :=
+1 + 2 * Real.goldenRatio
+def FibTrees.Inside : Point → Prop :=
+fun p => 0 < val p ∧ val p < cap
+def FibTrees.pivot : Point :=
+(0, 1)
+def FibTrees.O : Point :=
+(0, 0)
+def FibTrees.E : Point :=
+(1, 2)
+def FibTrees.height : Point → ℕ :=
+fun p => (p.1 - p.2).natAbs
+def FibTrees.build : Point → List Bool → Point :=
+fun p x => List.brecOn x (build._f p)
+def FibTrees.addr : List Bool → Point :=
+fun w => build pivot w.reverse
+def FibTrees.Common : Point → Point → Point → Prop :=
+fun x y z => FibTrees.Sub x z ∧ FibTrees.Sub y z
+def FibTrees.Least : Point → Point → Point → Prop :=
+fun x y z => Common x y z ∧ ∀ (p : Point), Common x y p → FibTrees.Sub z p
+def FibTrees.Minimal : Point → Point → Point → Prop :=
+fun x y z => Common x y z ∧ ∀ (p : Point), Common x y p → FibTrees.Sub p z → p = z
+def FibTrees.Conjecture : Prop :=
+∀ (x y : Point), ∃ z, Least x y z
+def FibTrees.dual : Point → ℝ :=
+fun p => ↑p.1 + ↑p.2 * (1 - Real.goldenRatio)
+def FibTrees.Band : Point → Prop :=
+fun x => -(Real.goldenRatio + 1) < val x ∧ val x < 0
+def FibTrees.rail : Point → ℕ → Point :=
+fun x x_1 => Nat.brecOn x_1 (rail._f x)
+def FibTrees.gate : Point → ℕ → Point :=
+fun x n => l (rail x n)
+def FibTrees.stem : Point → Point :=
+fun x => R (l x)
+def FibTrees.tailCode : ℕ → List Bool :=
+fun n => List.replicate (2 * n) false ++ [true]
+def FibTrees.A : Point :=
+(-1, 2)
+def FibTrees.B : Point :=
+(-3, 5)
+def FibTrees.C : Point :=
+(18, -10)
+def FibTrees.D : Point :=
+(47, -28)
+def FibTrees.leftRay : Point → ℕ → Point :=
+fun p x => Nat.brecOn x (leftRay._f p)
+def FibTrees.entry : ℕ → Point :=
+fun n => r (leftRay B n)
+def FibTrees.candidate : ℕ → Point :=
+fun n => entry (2 * n + 1)
+FibTrees.sub_walk {p x : Point} : FibTrees.Sub x p ↔ ∃ w, walk (root p) w = root x
+FibTrees.correspondence (x p : Point) : FibTrees.Sub x p ↔ Path x p
+FibTrees.val_L (p : Point) : val (L p) = Real.goldenRatio * (val p - Real.goldenRatio)
+FibTrees.val_R (p : Point) : val (R p) = (Real.goldenRatio + 1) * val p
+FibTrees.directions {p : Point} {d : Bool} (a : Inside (down d p)) :
+  (d = false → Real.goldenRatio < val p) ∧ (d = true → val p < Real.goldenRatio)
+FibTrees.toward (p : Point) (h : Inside p) : Path pivot p
+FibTrees.coding (p : Point) : Inside p ↔ ∃ w, addr w = p
+FibTrees.unique_code : Function.Injective addr
+FibTrees.sub_prefix (u v : List Bool) : FibTrees.Sub (addr u) (addr v) ↔ u <+: v
+FibTrees.sub_refl (p : Point) : FibTrees.Sub p p
+FibTrees.sub_trans {x y z : Point} (a : FibTrees.Sub x y) (b : FibTrees.Sub y z) : FibTrees.Sub x z
+FibTrees.sub_anti {x y : Point} (a : FibTrees.Sub x y) (b : FibTrees.Sub y x) : x = y
+FibTrees.compare_iff {x y : Point} (hx : Inside x) (hy : Inside y) :
+  (∃ p, Common x y p) ↔ FibTrees.Sub x y ∨ FibTrees.Sub y x
+FibTrees.least_iff {x y : Point} (hx : Inside x) (hy : Inside y) :
+  (∃ p, Least x y p) ↔ FibTrees.Sub x y ∨ FibTrees.Sub y x
+FibTrees.obstruction : ¬∃ p, Common (1, 1) (-1, 1) p
+FibTrees.journal : ¬Conjecture
+FibTrees.intervals (x z : Point) : {p | FibTrees.Sub x p ∧ FibTrees.Sub p z}.Finite
+FibTrees.gate_code {x : Point} {v : List Bool} (hv : stem x = addr v) (n : ℕ) : gate x n = addr (v ++ tailCode n)
+FibTrees.description {x : Point} (h : Band x) (p : Point) : Common O x p ↔ ∃! n, FibTrees.Sub (gate x n) p
+FibTrees.all_minimal {x : Point} (h : Band x) : {p | FibTrees.Minimal O x p} = Set.range (gate x)
+FibTrees.many_minima {x : Point} (h : Band x) : {p | FibTrees.Minimal O x p}.Infinite
+FibTrees.no_least {x : Point} (h : Band x) : ¬∃ p, Least O x p
+FibTrees.witness : Band (-1, 0)
+FibTrees.entry_code (j n : ℕ) (h : j ≤ 1) : entry (2 * n + j) = addr (starts j ++ trail n)
+FibTrees.cones_example (p : Point) : Common A B p ↔ ∃! n, FibTrees.Sub (candidate n) p
+FibTrees.exactly : {p | FibTrees.Minimal A B p} = Set.range candidate
+FibTrees.infinitely_many : {p | FibTrees.Minimal A B p}.Infinite
+FibTrees.printed_minima : FibTrees.Minimal A B C ∧ FibTrees.Minimal A B D ∧ ¬FibTrees.Sub C D ∧ ¬FibTrees.Sub D C
+FibTrees.printed_failure : ¬∃ p, Least A B p
+FibTrees.conditional_failure : ¬∀ (x y : Point), (∃ p, Common x y p) → ∃ p, Least x y p
+'FibTrees.down_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.up_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.trans' does not depend on any axioms
+'FibTrees.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.lastStep' does not depend on any axioms
+'FibTrees.walk_append' depends on axioms: [propext, Classical.choice]
+'FibTrees.sub_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.macro_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.path_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.missing' depends on axioms: [propext, Classical.choice]
+'FibTrees.walk_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.correspondence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.cap_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.val_o' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.val_e' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.val_pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.middle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.val_L' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.val_R' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.right_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.left_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.images' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.up_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.preserved' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.directions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.inside_L' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.inside_R' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.eq_pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.path_build' does not depend on any axioms
+'FibTrees.encode' does not depend on any axioms
+'FibTrees.build_append' does not depend on any axioms
+'FibTrees.nonnegative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.toward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.strip_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.built' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.not_pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.same_direction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.build_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.unique_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.coding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.append_code' depends on axioms: [propext]
+'FibTrees.path_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.sub_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.chain_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.common_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.val_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.on_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.on_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.left_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.right_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.anti' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.sub_refl' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.sub_trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.sub_anti' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.compare_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.least_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.addr_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.journal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.dual_L' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.dual_R' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.invariant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.dual_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.primary_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.box_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.intervals' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.r_band' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.rail_band' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.entrance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.stem_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.stem_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.gate_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.path_rail' does not depend on any axioms
+'FibTrees.path_gate' does not depend on any axioms
+'FibTrees.dichotomy' does not depend on any axioms
+'FibTrees.prefix_cancel' depends on axioms: [propext]
+'FibTrees.tail_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.gate_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.gate_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.from_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.gate_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.joint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.common_gate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.description' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.minimal_gate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.all_minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.many_minima' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.no_least' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.address_A' does not depend on any axioms
+'FibTrees.B_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.above_ray' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.core_rec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.core_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.entry_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.trails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.candidate_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.candidate_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.candidate_compare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.ray_path' does not depend on any axioms
+'FibTrees.candidate_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.division' does not depend on any axioms
+'FibTrees.even_out' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.candidates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.cones_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.minimal_candidate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.exactly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.infinitely_many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.printed_minima' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.printed_failure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FibTrees.conditional_failure' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Basis 139 79 11 [Quot.sound, Classical.choice, propext]
+CHECK Interval 30 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Descent 25 18 2 [Quot.sound, Classical.choice, propext]
+CHECK Binary 13 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Order 22 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Finite 9 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Band 32 22 2 [Quot.sound, Classical.choice, propext]
+CHECK Cones 19 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Example 42 27 2 [Quot.sound, Classical.choice, propext]
+CHECK Correction 15 15 0 [Quot.sound, Classical.choice, propext]
