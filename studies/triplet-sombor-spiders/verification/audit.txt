@@ -1,0 +1,257 @@
+def Spider.triples : {V : Type} → [Fintype V] → SimpleGraph V → Finset (Finset V) :=
+fun {V} [Fintype V] G => {S ∈ Finset.powersetCard 3 Finset.univ | (SimpleGraph.induce (↑S) G).Connected}
+def Spider.mass : {V : Type} → [Fintype V] → SimpleGraph V → Finset V → ℝ :=
+fun {V} [Fintype V] G S => √(∑ x ∈ S, ↑(G.degree x) ^ 2)
+def Spider.TSO : {V : Type} → [Fintype V] → SimpleGraph V → ℝ :=
+fun {V} [Fintype V] G => ∑ S ∈ Spider.triples G, Spider.mass G S
+def Spider.F : (n : ℕ) → ℕ → SimpleGraph (Fin n) :=
+fun n D =>
+  { Adj := fun i j => ↑i + 1 = ↑j ∧ ↑j ≤ n - D ∨ ↑j + 1 = ↑i ∧ ↑i ≤ n - D ∨ ↑i = 0 ∧ n - D < ↑j ∨ ↑j = 0 ∧ n - D < ↑i,
+    symm := ⋯, loopless := ⋯ }
+def Spider.Conjecture : Prop :=
+∀ (V : Type) [inst : Fintype V] (G : SimpleGraph V),
+  G.IsTree →
+    6 ≤ Fintype.card V →
+      (¬Nonempty (G ≃g SimpleGraph.pathGraph (Fintype.card V)) →
+          Spider.TSO (Spider.F (Fintype.card V) 3) ≤ Spider.TSO G ∧
+            (Spider.TSO G = Spider.TSO (Spider.F (Fintype.card V) 3) ↔ Nonempty (G ≃g Spider.F (Fintype.card V) 3))) ∧
+        (3 ≤ G.maxDegree →
+          G.maxDegree ≤ Fintype.card V - 3 → Spider.TSO (Spider.F (Fintype.card V) G.maxDegree) ≤ Spider.TSO G)
+def Spider.NoTriangle : {V : Type} → SimpleGraph V → Prop :=
+fun {V} G => ∀ (x y z : V), G.Adj x y → G.Adj y z → ¬G.Adj z x
+def Spider.pairs : {V : Type} → [Fintype V] → SimpleGraph V → V → Finset (Finset V) :=
+fun {V} [Fintype V] G x => Finset.powersetCard 2 (G.neighborFinset x)
+def Spider.centers : {V : Type} → [Fintype V] → SimpleGraph V → Finset ((_ : V) × Finset V) :=
+fun {V} [Fintype V] G => Finset.univ.sigma (Spider.pairs G)
+structure Spider.Rooted {V : Type} (G : SimpleGraph V) : Type
+number of parameters: 2
+fields:
+  Spider.Rooted.root : V
+  Spider.Rooted.tree : G.IsTree
+  Spider.Rooted.par : V → V
+  Spider.Rooted.back : ∀ (x : V),
+      x ≠ self.root → G.Adj x (self.par x) ∧ G.dist x self.root = G.dist (self.par x) self.root + 1
+constructor:
+  Spider.Rooted.mk {V : Type} {G : SimpleGraph V} (root : V) (tree : G.IsTree) (par : V → V)
+    (back : ∀ (x : V), x ≠ root → G.Adj x (par x) ∧ G.dist x root = G.dist (par x) root + 1) : Spider.Rooted G
+def Spider.Rooted.kids : {V : Type} → {G : SimpleGraph V} → [Fintype V] → Spider.Rooted G → V → Finset V :=
+fun {V} {G} [Fintype V] R x => {y ∈ R.tail | R.par y = x}
+def Spider.Rooted.active : {V : Type} → [Fintype V] → {G : SimpleGraph V} → Spider.Rooted G → Finset V :=
+fun {V} [Fintype V] {G} R => {x ∈ G.neighborFinset R.root | 2 ≤ G.degree x}
+def Spider.Rooted.excess : {V : Type} → [Fintype V] → {G : SimpleGraph V} → Spider.Rooted G → ℕ :=
+fun {V} [Fintype V] {G} R => ∑ x ∈ R.tail, R.extra x
+def Spider.Rooted.extra : {V : Type} → [Fintype V] → {G : SimpleGraph V} → Spider.Rooted G → V → ℕ :=
+fun {V} [Fintype V] {G} R x => (R.kids x).card - 1
+def Spider.w : ℕ → ℕ → ℕ → ℝ :=
+fun a b c => √(↑a ^ 2 + ↑b ^ 2 + ↑c ^ 2)
+def Spider.crown : ℕ → ℝ :=
+fun D => ↑((D - 1).choose 2) * Spider.w D 1 1 + (↑D - 1) * Spider.w D 2 1
+def Spider.gain : ℕ → ℝ :=
+fun D => Spider.w 2 D 2 - Spider.base
+def Spider.loss : ℝ :=
+Spider.base - 3
+def Spider.base : ℝ :=
+√12
+def Spider.rate : ℕ → ℕ → ℝ :=
+fun n D => Spider.crown D + (↑n - ↑D - 1) * Spider.base + (Spider.gain D - Spider.loss)
+Spider.answer : Spider.Conjecture
+Spider.fixedTree {V : Type} [Fintype V] {G : SimpleGraph V} (h : G.IsTree) (d : 3 ≤ G.maxDegree)
+  (m : G.maxDegree + 3 ≤ Fintype.card V) :
+  Spider.TSO (Spider.F (Fintype.card V) G.maxDegree) ≤ Spider.TSO G ∧
+    (Spider.TSO G = Spider.TSO (Spider.F (Fintype.card V) G.maxDegree) ↔
+      Nonempty (G ≃g Spider.F (Fintype.card V) G.maxDegree))
+Spider.nonpath {V : Type} [Fintype V] {G : SimpleGraph V} (h : G.IsTree) (s : 6 ≤ Fintype.card V)
+  (p : ¬Nonempty (G ≃g SimpleGraph.pathGraph (Fintype.card V))) :
+  Spider.TSO (Spider.F (Fintype.card V) 3) ≤ Spider.TSO G ∧
+    (Spider.TSO G = Spider.TSO (Spider.F (Fintype.card V) 3) ↔ Nonempty (G ≃g Spider.F (Fintype.card V) 3))
+Spider.rootedBound {V : Type} [Fintype V] {G : SimpleGraph V} (h : G.IsTree) (x : V) (d : 3 ≤ G.degree x)
+  (m : G.degree x + 3 ≤ Fintype.card V) :
+  Spider.TSO (Spider.F (Fintype.card V) (G.degree x)) ≤ Spider.TSO G ∧
+    (Spider.TSO G = Spider.TSO (Spider.F (Fintype.card V) (G.degree x)) ↔
+      Nonempty (G ≃g Spider.F (Fintype.card V) (G.degree x)))
+Spider.Rooted.stability {V : Type} [Fintype V] {G : SimpleGraph V} (R : Spider.Rooted G) (d : 3 ≤ G.degree R.root)
+  (m : G.degree R.root + 2 ≤ Fintype.card V) :
+  Spider.rate (Fintype.card V) (G.degree R.root) +
+        (↑R.active.card - 1) * (Spider.gain (G.degree R.root) - Spider.loss) +
+      2 * ↑R.excess ≤
+    Spider.TSO G
+Spider.Rooted.rigid {V : Type} [Fintype V] {G : SimpleGraph V} (R : Spider.Rooted G) (d : 3 ≤ G.degree R.root)
+  (m : G.degree R.root + 2 ≤ Fintype.card V) (e : Spider.TSO G = Spider.rate (Fintype.card V) (G.degree R.root)) :
+  R.active.card = 1 ∧ ∀ (x : V), x ≠ R.root → G.degree x ≤ 2
+Spider.Rooted.recognize {V : Type} [Fintype V] {G : SimpleGraph V} (R : Spider.Rooted G) (a : R.active.card = 1)
+  (clean : ∀ (x : V), x ≠ R.root → G.degree x ≤ 2) : Nonempty (G ≃g Spider.F (Fintype.card V) (G.degree R.root))
+Spider.admissible {n D : ℕ} (d : 3 ≤ D) (m : D + 3 ≤ n) :
+  (Spider.F n D).IsTree ∧ (Spider.F n D).maxDegree = D ∧ ¬Nonempty (Spider.F n D ≃g SimpleGraph.pathGraph n)
+Spider.value {n D : ℕ} (d : 1 ≤ D) (m : D + 3 ≤ n) : Spider.TSO (Spider.F n D) = Spider.rate n D
+Spider.isoValue {V : Type} [Fintype V] {G : SimpleGraph V} {n D : ℕ} (h : G.IsTree) (d : 1 ≤ D) (m : D + 3 ≤ n)
+  (i : G ≃g Spider.F n D) : Spider.TSO G = Spider.rate n D
+Spider.connectedRoot {V : Type} [Fintype V] {G : SimpleGraph V} (h : G.Connected) (x : V) (d : 3 ≤ G.degree x)
+  (m : G.degree x + 3 ≤ Fintype.card V) :
+  Spider.TSO (Spider.F (Fintype.card V) (G.degree x)) ≤ Spider.TSO G ∧
+    (Spider.TSO G = Spider.TSO (Spider.F (Fintype.card V) (G.degree x)) ↔
+      Nonempty (G ≃g Spider.F (Fintype.card V) (G.degree x)))
+Spider.connectedFixed {V : Type} [Fintype V] {G : SimpleGraph V} (h : G.Connected) (d : 3 ≤ G.maxDegree)
+  (m : G.maxDegree + 3 ≤ Fintype.card V) :
+  Spider.TSO (Spider.F (Fintype.card V) G.maxDegree) ≤ Spider.TSO G ∧
+    (Spider.TSO G = Spider.TSO (Spider.F (Fintype.card V) G.maxDegree) ↔
+      Nonempty (G ≃g Spider.F (Fintype.card V) G.maxDegree))
+Spider.connectedSecond {V : Type} [Fintype V] {G : SimpleGraph V} (h : G.Connected) (s : 6 ≤ Fintype.card V)
+  (p : ¬Nonempty (G ≃g SimpleGraph.pathGraph (Fintype.card V))) :
+  Spider.TSO (Spider.F (Fintype.card V) 3) ≤ Spider.TSO G ∧
+    (Spider.TSO G = Spider.TSO (Spider.F (Fintype.card V) 3) ↔ Nonempty (G ≃g Spider.F (Fintype.card V) 3))
+Spider.cycleValue {V : Type} [Fintype V] {G : SimpleGraph V} (h : G.Connected) (m : 4 ≤ Fintype.card V)
+  (d : ∀ (x : V), G.degree x = 2) : Spider.TSO G = ↑(Fintype.card V) * Spider.base
+Spider.pathValue {V : Type} [Fintype V] {G : SimpleGraph V} {n : ℕ} (m : 6 ≤ n) (i : G ≃g SimpleGraph.pathGraph n) :
+  Spider.TSO G = (↑n - 4) * Spider.base + 6
+Spider.ranking {V : Type} [Fintype V] {G : SimpleGraph V} (h : G.Connected) (s : 6 ≤ Fintype.card V) :
+  have n := Fintype.card V;
+  Spider.TSO (SimpleGraph.pathGraph n) < Spider.TSO (Spider.F n 3) ∧
+    (Spider.TSO G = Spider.TSO (SimpleGraph.pathGraph n) ↔ Nonempty (G ≃g SimpleGraph.pathGraph n)) ∧
+      (Spider.TSO G = Spider.TSO (Spider.F n 3) ↔ Nonempty (G ≃g Spider.F n 3)) ∧
+        (Spider.TSO G = Spider.TSO (SimpleGraph.pathGraph n) ∨ Spider.TSO (Spider.F n 3) ≤ Spider.TSO G)
+Spider.wedges {V : Type} [Fintype V] {G : SimpleGraph V} (f : Spider.NoTriangle G) :
+  Spider.TSO G = ∑ x, ∑ U ∈ Spider.pairs G x, Spider.mass G (insert x U)
+Spider.strict {V : Type} {G T : SimpleGraph V} [Fintype V] (a : T < G) (t : T.IsTree) (s : 3 ≤ Fintype.card V) :
+  Spider.TSO T < Spider.TSO G
+Spider.gap {n : ℕ} (m : 6 ≤ n) : Spider.TSO (SimpleGraph.pathGraph n) < Spider.TSO (Spider.F n 3)
+'Spider.onThree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.onCenter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.firstStep' does not depend on any axioms
+'Spider.fromHub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.within' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.hub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.off' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.obtainPair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.wedges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.closer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.rootAt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.kid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.child' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.rootNbr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.notChild' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.nbr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.rootCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.collect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.degreePos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.sizeTail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.anti' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.nextUp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.tailCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.monoW' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.baseBounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.lossBounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.gainBounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.leafPremium' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.branchPay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.choosePay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.tailBase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.separate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.pairLower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.pairExact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.onActive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.climb' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.activePos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.rootSplit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.rootLow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.rootSharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.bonusPos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.surplus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.edgeLow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.branchLow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.outsideRoot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.localLow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.localSharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.clean_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.activeSize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.bill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.creditTotal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.splitTSO' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.F_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.degreeTree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Model.centerNbr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Model.reach' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Model.centerD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Model.otherD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Model.modelTree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.isoValue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.maximum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.onTip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.onSpine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.tipEnd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.ancestor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.level' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.spineStep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.along' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.tipCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.depth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.label' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.bijection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.maps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.Rooted.recognize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.smallTree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.valueThree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.trivialW' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.crownLarge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.compare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.starBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.rootedBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.fixedTree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.nonpath' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.pathDegrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.admissible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.forest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.tripleMono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.incident' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.gainDegree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.connectedRoot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.connectedFixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.pathValue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.cycleDegrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.cycleTriangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.cycleValue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.connectedSecond' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.answer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spider.ranking' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Triples 12 5 0 [Quot.sound, Classical.choice, propext]
+CHECK Connected 4 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Wedge 6 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Root 47 31 0 [Quot.sound, Classical.choice, propext]
+CHECK Weights 24 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Divide 7 5 0 [Quot.sound, Classical.choice, propext]
+CHECK Origin 14 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Budget 31 28 0 [Quot.sound, Classical.choice, propext]
+CHECK Stability 16 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Model 51 50 0 [Quot.sound, Classical.choice, propext]
+CHECK Value 19 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Spine 27 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Recognition 24 23 0 [Quot.sound, Classical.choice, propext]
+CHECK Compare 15 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Trees 20 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Spanning 14 13 0 [Quot.sound, Classical.choice, propext]
+CHECK AllGraphs 12 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Cycles 15 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Answer 4 3 0 [Quot.sound, Classical.choice, propext]
