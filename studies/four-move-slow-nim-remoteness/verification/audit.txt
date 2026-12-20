@@ -1,0 +1,175 @@
+inductive Slow.Step : ℕ → List ℕ → List ℕ → Prop
+number of parameters: 0
+constructors:
+Slow.Step.nil : Slow.Step 0 [] []
+Slow.Step.skip : ∀ {k : ℕ} {x y : List ℕ} (a : ℕ), Slow.Step k x y → Slow.Step k (a :: x) (a :: y)
+Slow.Step.take : ∀ {k : ℕ} {x y : List ℕ} (a : ℕ), Slow.Step k x y → Slow.Step (k + 1) ((a + 1) :: x) (a :: y)
+def Slow.Move : ℕ → List ℕ → List ℕ → Prop :=
+fun k x y => 0 < k ∧ Slow.Step k x y
+def Slow.Selected : ℕ → List ℕ → List ℕ → Prop :=
+fun k x y => ∃ b, b.length = y.length ∧ (∀ a ∈ b, a ≤ 1) ∧ b.sum = k ∧ List.zipWith (fun x1 x2 => x1 + x2) y b = x
+Slow.exact_move {x y : List ℕ} {k : ℕ} (p : 0 < k) : Slow.Move k x y ↔ Slow.Selected k x y
+def Slow.Below : List ℕ → List ℕ → Prop :=
+fun y x => List.Forall₂ (fun x1 x2 => x1 ≤ x2) y x
+Slow.live.eq_1 (k : ℕ) (x✝ : List ℕ) : Slow.live k 0 x✝ = True
+Slow.live.eq_2 (k : ℕ) (x✝ : List ℕ) (r : ℕ) :
+  Slow.live k r.succ x✝ =
+    (Slow.live k r x✝ ∧
+      (∃ y, Slow.Move k x✝ y ∧ Slow.live k r y) ∧
+        ∀ (y : List ℕ), Slow.Move k x✝ y → Slow.live k r y → ∃ z, Slow.Move k y z ∧ Slow.live k r z)
+Slow.round_rule {x : List ℕ} {k r : ℕ} : Slow.live k (r + 1) x ↔ Slow.live k r x ∧ ¬Slow.sink k r x ∧ ¬Slow.prior k r x
+def Slow.sink : ℕ → ℕ → List ℕ → Prop :=
+fun k r x => Slow.live k r x ∧ ∀ (y : List ℕ), Slow.Move k x y → ¬Slow.live k r y
+def Slow.prior : ℕ → ℕ → List ℕ → Prop :=
+fun k r x => Slow.live k r x ∧ ∃ y, Slow.Move k x y ∧ Slow.sink k r y
+def Slow.Smith : ℕ → ℕ → List ℕ → Prop :=
+fun k m x => if m % 2 = 0 then Slow.sink k (m / 2) x else Slow.prior k (m / 2) x
+def Slow.remoteness : ℕ → List ℕ → ℕ :=
+fun k x => Nat.find ⋯
+Slow.labelled {x : List ℕ} {k m : ℕ} : Slow.remoteness k x = m ↔ Slow.Smith k m x
+def Slow.Critical : ℕ → ℕ → List ℕ → Prop :=
+fun k m x => Slow.remoteness k x = m ∧ ∀ (y : List ℕ), Slow.Below y x → Slow.remoteness k y = m → y = x
+def Slow.Claim : Prop :=
+∀ (n k m : ℕ),
+  0 < k →
+    k < n → ∀ (x : List ℕ), x.length = n → Slow.Critical k m x → k * m ≤ x.sum ∧ x.sum < k * (m + 1) ∧ ∀ a ∈ x, a ≤ m
+Slow.layer.eq_1 (k : ℕ) (x✝ : List ℕ) : Slow.layer k 0 x✝ = True
+Slow.layer.eq_2 (k : ℕ) (x✝ : List ℕ) (d : ℕ) :
+  Slow.layer k d.succ x✝ = ∀ (y : List ℕ), Slow.Move k x✝ y → ¬Slow.layer k d y
+def Slow.evenSeen : ℕ → ℕ → List ℕ → Prop :=
+fun k r x => 0 < r ∧ Slow.layer k (2 * r - 1) x
+def Slow.oddFree : ℕ → ℕ → List ℕ → Prop :=
+fun k r x => Slow.layer k (2 * r) x
+Slow.survival {k r : ℕ} (x : List ℕ) : Slow.live k r x ↔ Slow.oddFree k r x ∧ ¬Slow.evenSeen k r x
+Slow.truncate {x : List ℕ} {k m : ℕ} (h : Slow.remoteness k x = m) : Slow.remoteness k (List.map (min m) x) = m
+Slow.bounds {x : List ℕ} {k m : ℕ} (p : 0 < k) (h : Slow.Critical k m x) :
+  k * m ≤ x.sum ∧ x.sum ≤ k * m + (k - 1) * m ∧ ∀ a ∈ x, a ≤ m
+def Slow.box : List ℕ :=
+[17, 17, 10, 9, 8, 6, 5]
+def Slow.caps : List ℕ → List ℕ :=
+fun bs => bs ++ [1, 1, 1, 1]
+Slow.address.eq_1 (x✝ : List ℕ) : Slow.address [] x✝ = x✝.sum
+Slow.address.eq_2 (b : ℕ) (bs : List ℕ) (v : ℕ) (xs : List ℕ) :
+  Slow.address (b :: bs) (v :: xs) = v + (b + 1) * Slow.address bs xs
+Slow.sweep.eq_1 (t x✝ x✝¹ : ℕ) : Slow.sweep t [] x✝ x✝¹ = t <<< (x✝ * x✝¹)
+Slow.sweep.eq_2 (t x✝ head : ℕ) (tail : List ℕ) : Slow.sweep t (head :: tail) x✝ 0 = t
+Slow.sweep.eq_3 (t x✝ b : ℕ) (bs : List ℕ) (k : ℕ) :
+  Slow.sweep t (b :: bs) x✝ k.succ =
+    have d := x✝ * (b + 1);
+    Slow.sweep t bs d (k + 1) ||| Slow.stepPre x✝ b (Slow.width bs) (Slow.sweep t bs d k)
+Slow.iteration.eq_1 (bs : List ℕ) : Slow.iteration bs 0 = Slow.fill (Slow.width bs)
+Slow.iteration.eq_2 (bs : List ℕ) (i : ℕ) :
+  Slow.iteration bs i.succ =
+    Slow.fill (Slow.width bs) ^^^ Slow.sweep (Slow.iteration bs i) bs 1 4 &&& Slow.fill (Slow.width bs)
+def Slow.check : List ℕ → Prop :=
+fun bs => Slow.iteration bs 19 ^^^ Slow.iteration bs 17 = 1 <<< (Slow.width bs - 1)
+Slow.iteration_spec {x bs : List ℕ} {d : ℕ} (h : Slow.Below x (Slow.caps bs)) :
+  (Slow.iteration bs d).testBit (Slow.address bs x) = true ↔ Slow.layer 4 d x
+Slow.bitmap : Slow.check Slow.box
+def Slow.witness : List ℕ :=
+[1, 1, 1, 1, 5, 6, 8, 9, 10, 17, 17]
+Slow.unique_below {x : List ℕ} (h : Slow.Below x Slow.witness) : Slow.remoteness 4 x = 18 ↔ x = Slow.witness
+Slow.example_critical : Slow.Critical 4 18 Slow.witness
+Slow.refute : ¬Slow.Claim
+Slow.counterexamples (r : ℕ) :
+  (Slow.family r).length = r + 11 ∧ Slow.Critical 4 18 (Slow.family r) ∧ (Slow.family r).sum = 4 * (18 + 1)
+'Slow.Step.spend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.Step.length' depends on axioms: [propext]
+'Slow.Step.zero' does not depend on any axioms
+'Slow.Step.ident' does not depend on any axioms
+'Slow.round_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.earlier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.live_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.exists_label' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.in_round' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.unique_label' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.labelled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.selection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.exact_move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.even_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.free_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.expanding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.shrinking' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.sinks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.predecessors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.survival' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.even_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.odd_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.descend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.Same.symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.Same.shorter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.Same.respond' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.same_layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.lift_below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.coupled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.coupled_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.beyond' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.truncate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.fill_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.scaled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.tile_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.tile_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.mask_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.take_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.below_self' does not depend on any axioms
+'Slow.downward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.sum_bound' depends on axioms: [propext]
+'Slow.same_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.binary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.width_step' depends on axioms: [propext]
+'Slow.address_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.last_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.sweep_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.iteration_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Slow.segment : ℕ → ℕ → ℕ :=
+fun t x => Nat.brecOn x (Slow.segment._f t)
+'Slow.segment_spec' depends on axioms: [propext, Classical.choice]
+'Slow.chain' depends on axioms: [propext, Classical.choice]
+'Slow.finish' depends on axioms: [propext, Classical.choice]
+'Slow.certified0' depends on axioms: [propext, Classical.choice]
+'Slow.range4' depends on axioms: [propext, Classical.choice]
+'Slow.certified4' depends on axioms: [propext, Classical.choice]
+'Slow.range8' depends on axioms: [propext, Classical.choice]
+'Slow.certified8' depends on axioms: [propext, Classical.choice]
+'Slow.range12' depends on axioms: [propext, Classical.choice]
+'Slow.certified12' depends on axioms: [propext, Classical.choice]
+'Slow.range17' depends on axioms: [propext, Classical.choice]
+'Slow.certified17' depends on axioms: [propext, Classical.choice]
+'Slow.range19' depends on axioms: [propext, Classical.choice]
+'Slow.certified19' depends on axioms: [propext, Classical.choice]
+'Slow.maskDifference' depends on axioms: [propext, Classical.choice]
+'Slow.bitmap' depends on axioms: [propext, Classical.choice]
+'Slow.difference' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.isolation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.Step.snoc' does not depend on any axioms
+'Slow.Step.snoc_take' does not depend on any axioms
+'Slow.Step.reverse' depends on axioms: [propext]
+'Slow.reverse_layer' depends on axioms: [propext]
+'Slow.reverse_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.unique_below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.example_critical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.refute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.empty_layer' depends on axioms: [propext]
+'Slow.empty_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.empty_critical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.counterexamples' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.height_after' depends on axioms: [propext, Quot.sound]
+'Slow.few_tokens' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slow.bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Rules 65 38 2 [Quot.sound, Classical.choice, propext]
+CHECK Engine 25 0 0 [Classical.choice, propext]
+CHECK Layers 42 34 2 [Quot.sound, Classical.choice, propext]
+CHECK Certificate 51 36 4 [Quot.sound, Classical.choice, propext]
+CHECK Masks 29 28 2 [Quot.sound, Classical.choice, propext]
+CHECK Bounds 38 37 0 [Quot.sound, Classical.choice, propext]
+CHECK Address 46 38 5 [Quot.sound, Classical.choice, propext]
+CHECK Sweep 24 21 5 [Quot.sound, Classical.choice, propext]
+CHECK Witness 14 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Results 18 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Selection 4 3 0 [Quot.sound, Classical.choice, propext]
