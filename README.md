@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 2 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
+| [Singleton three-rainbow domination of P(6k,k)](studies/singleton-three-rainbow-petersen/README.md) | `proved` | `unverified-novel` | [R. Erveš, J. Žerovnik, On 3-Rainbow Domination Number of Generalized Petersen Graphs P(6k,k), Conjecture 1 on p. 10](https://mdpi-res.com/d_attachment/symmetry/symmetry-13-01860/article_deploy/symmetry-13-01860.pdf#page=10) | chatgpt | [Lean](studies/singleton-three-rainbow-petersen/lean/Answer.lean) · [Audit](studies/singleton-three-rainbow-petersen/verification/audit.txt) · [Notes](studies/singleton-three-rainbow-petersen/writeup/main.md) |
 <!-- CATALOG:END -->

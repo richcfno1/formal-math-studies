@@ -1,0 +1,151 @@
+@[reducible] def Singleton.Ink : Type :=
+Fin 4
+def Singleton.covered : Singleton.Ink → Singleton.Ink → Singleton.Ink → Singleton.Ink → Prop :=
+fun x a b c => x ≠ 0 ∨ (a = 1 ∨ b = 1 ∨ c = 1) ∧ (a = 2 ∨ b = 2 ∨ c = 2) ∧ (a = 3 ∨ b = 3 ∨ c = 3)
+def Singleton.Period : ℕ → Singleton.Word → Prop :=
+fun k x => ∀ (i : ℤ), x (i + 6 * ↑k) = x i
+def Singleton.Dominating : ℕ → Singleton.Word → Singleton.Word → Prop :=
+fun k u v =>
+  Singleton.Period k u ∧
+    Singleton.Period k v ∧
+      ∀ (i : ℤ),
+        Singleton.covered (u i) (u (i - 1)) (u (i + 1)) (v i) ∧ Singleton.covered (v i) (v (i - ↑k)) (v (i + ↑k)) (u i)
+def Singleton.weight : ℕ → Singleton.Word → Singleton.Word → ℕ :=
+fun k u v => ∑ i ∈ Finset.range (6 * k), (Singleton.mass (u ↑i) + Singleton.mass (v ↑i))
+def Singleton.Attains : ℕ → ℕ → Prop :=
+fun k m => ∃ u v, Singleton.Dominating k u v ∧ Singleton.weight k u v = m
+def Singleton.Minimum : ℕ → ℕ → Prop :=
+fun k m => Singleton.Attains k m ∧ ∀ (r : ℕ), Singleton.Attains k r → m ≤ r
+def Singleton.Conjecture1 : Prop :=
+∀ (k : ℕ), k % 6 = 3 → ∃ m, Singleton.Minimum k m ∧ 6 * k + 3 ≤ m ∧ m ≤ 6 * k + 6
+def Singleton.inside : Singleton.Col → Prop :=
+fun c => ∀ (j : Fin 6), Singleton.covered (c.y j) (Singleton.rev c.y j) (Singleton.rot c.y j) (c.x j)
+def Singleton.outside : Singleton.Row → Singleton.Col → Singleton.Row → Prop :=
+fun a c b => ∀ (j : Fin 6), Singleton.covered (c.x j) (a j) (b j) (c.y j)
+def Singleton.Twist : ℕ → (ℤ → Singleton.Col) → Prop :=
+fun k F => ∀ (i : ℤ), F (i + ↑k) = Singleton.turn (F i)
+def Singleton.Legal : ℕ → (ℤ → Singleton.Col) → Prop :=
+fun k F => Singleton.Twist k F ∧ ∀ (i : ℤ), Singleton.okay (F (i - 1)) (F i) (F (i + 1))
+Singleton.solution : Singleton.Conjecture1
+Singleton.columns {k m : ℕ} :
+  Singleton.Attains k m ↔ ∃ g, Singleton.Legal k g ∧ Singleton.window k (fun i => Singleton.cost (g i)) 0 = m
+Singleton.follow {k : ℕ} {F : ℤ → Singleton.Col} {s : Bool} {t e : ℤ} (h : Singleton.Legal k F) (w : Singleton.Small F)
+  (b : Singleton.Good F 0) (d : Singleton.Direction e) (x : F 0 = Singleton.tile s t)
+  (y : F 1 = Singleton.tile s (t + e)) (i : ℕ) (g : Singleton.Good F ↑i) : Singleton.Tracks F s t e ↑i
+Singleton.cluster {k : ℕ} {F : ℤ → Singleton.Col} (m : k % 6 = 3) (h : Singleton.Legal k F) :
+  ∃ i, 33 ≤ Singleton.window 5 (fun j => Singleton.cost (F j)) i
+Singleton.smallUpper : Singleton.Attains 3 22
+Singleton.construction {k : ℕ} (hk : 4 ≤ k) (m : k % 6 = 3) : Singleton.Attains k (6 * k + 6)
+Singleton.lower {k w : ℕ} (m : k % 6 = 3) (a : Singleton.Attains k w) : 6 * k + 3 ≤ w
+Singleton.upper {k : ℕ} (m : k % 6 = 3) : ∃ w, Singleton.Attains k w ∧ w ≤ 6 * k + 6
+Singleton.eighteen : ∃ r, Singleton.Minimum 3 r ∧ 21 ≤ r ∧ r ≤ 22
+'Singleton.rot_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.turn_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.six' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.rev_rot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.rot_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.turn_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.panelTwist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.onGraph' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.columns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.mass_bounds' depends on axioms: [propext]
+'Singleton.mass_pos' depends on axioms: [propext]
+'Singleton.covered_pos' depends on axioms: [propext]
+'Singleton.covered_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.covered_triple' depends on axioms: [propext]
+'Singleton.unique' depends on axioms: [propext]
+'Singleton.cost_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.inside_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.outer_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.face' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.outer_zero' depends on axioms: [propext, Quot.sound]
+'Singleton.differing' depends on axioms: [propext, Quot.sound]
+'Singleton.fits_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.sameTile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.congrIdx' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.idx_fin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.asTile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.turn_tile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.sizeX' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.sizeY' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.tile_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.complement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.rows_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.library' depends on axioms: [propext, Quot.sound]
+'Singleton.goodTile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.perfect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.hit_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.full' depends on axioms: [propext]
+'Singleton.simultaneous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.separate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.strongWeak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.strongStrong' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.weakWeak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.catalogue' depends on axioms: [propext]
+'Singleton.nextCompat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.allCompat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.eligible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.adj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.neighbors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.aligned' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.extension' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.twoHits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.reverse_out' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.weakDifferent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.oneGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.twoGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.threeGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.slide' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.same' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.shift' depends on axioms: [propext]
+'Singleton.budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.findPair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.pairReady' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.follow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.noReturn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.square' depends on axioms: [propext]
+'Singleton.rv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.rt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.sides' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.localBlock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.minSpoke' depends on axioms: [propext]
+'Singleton.charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.parity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.spokeSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.tax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.smallCase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.rollStep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.extendTwist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.reduceLegal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.packStep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.standard' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.packLegal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.construction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.smallUpper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.cluster' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.eighteen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Singleton.solution' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Basis 51 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Capacity 40 39 0 [Quot.sound, Classical.choice, propext]
+CHECK Columns 24 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Ideal 34 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Overlap 37 33 0 [Quot.sound, Classical.choice, propext]
+CHECK Alignment 7 5 0 [Quot.sound, Classical.choice, propext]
+CHECK Slopes 26 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Gaps 12 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Runs 19 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Construction 99 92 0 [Quot.sound, Classical.choice, propext]
+CHECK Long 54 53 0 [Quot.sound, Classical.choice, propext]
+CHECK Short 34 31 0 [Quot.sound, Classical.choice, propext]
+CHECK Answer 14 14 0 [Quot.sound, Classical.choice, propext]
