@@ -1,0 +1,82 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "harmonic-index-total-domination",
+  "title": "The sharp error in a harmonic-index bound for trees",
+  "summary": "The proposed lower bound fails on stars and on a family with total domination number four. Stars realize the largest error at each order, and the least uniform correction is 7/12.",
+  "kind": "conjecture",
+  "verdict": "disproved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "Roslan Hasni",
+      "Fateme Movahedi",
+      "Hailiza Kamarulhaili",
+      "Mohammad Hadi Akhbari"
+    ],
+    "venue": "Ars Combinatoria 159 (2024), 179–186",
+    "reference": "Sharp Upper Bound for Harmonic Index of Trees with Given Total Domination Number, Conjecture 1 and (3) on p. 185",
+    "url": "https://combinatorialpress.com/article/ars/sharp-upper-bound-for-harmonic-index-of-trees-with-given-total-domination-number.pdf#page=7",
+    "doi": "10.61091/ars159-15"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked the lower-bound conjecture separately from the preceding upper-bound comparison. Searches for harmonic index, total domination and counterexamples on trees found no earlier resolution in the consulted records."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Basis",
+      "Mark",
+      "Rates",
+      "Credit",
+      "Account",
+      "Tokens",
+      "Global",
+      "Correction",
+      "Stars",
+      "Broom",
+      "Handle",
+      "Answer"
+    ],
+    "entry_file": "lean/Answer.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Harmonic.counterexample",
+      "Harmonic.sharp",
+      "Harmonic.uniform",
+      "Harmonic.corrected",
+      "Harmonic.Star.exactGap",
+      "Harmonic.Broom.counter"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "trees",
+    "harmonic-index",
+    "total-domination",
+    "extremal-graph-theory"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
