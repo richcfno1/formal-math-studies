@@ -1,18 +1,20 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
+      "disproved": 1,
       "proved": 1
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 1,
+      "open-problem": 1
     },
     "by_novelty_status": {
-      "unverified-novel": 1
+      "unverified-novel": 2
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
@@ -256,6 +258,88 @@
         "circular-words",
         "avoidability",
         "dejean-theorem"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "ternary-shuffle-square-distance",
+      "title": "Linear deletion distance to shuffle squares in ternary words",
+      "summary": "The worst-case deletion distance g(n,3) is Θ(n), giving a negative answer to the question whether it is o(n).",
+      "kind": "open-problem",
+      "verdict": "disproved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "Ayush Basu",
+          "Andrzej Ruciński"
+        ],
+        "venue": "Ars Mathematica Contemporanea 25 (2025), P3.08",
+        "reference": "How far are ternary words from shuffle squares?, §4.3, Problem 4.1, first question on p. 8",
+        "url": "https://doi.org/10.26493/1855-3974.3211.86d",
+        "doi": "10.26493/1855-3974.3211.86d"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Reviewed the search record for Bukh–Zhou and work on nest-free graphs and checked web results on ternary twins, Basu–Ruciński and linear deletion distance. No prior linear lower bound for the ternary problem was located. The catalog had no matching study. The search cannot establish priority."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Masks",
+          "Codes",
+          "Slots",
+          "Sync",
+          "Chain",
+          "Faults",
+          "Regular",
+          "Sparse",
+          "Packing",
+          "Records",
+          "Decode",
+          "Ample",
+          "Runs",
+          "TwinsDef",
+          "Collapse",
+          "Bridge",
+          "Distance",
+          "Twins"
+        ],
+        "entry_file": "lean/Twins.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Twins.theta",
+          "Twins.problem41_false",
+          "Twins.linear"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "combinatorics-on-words",
+        "subsequences",
+        "extremal-combinatorics"
       ],
       "related_studies": [],
       "audit_notes": []
