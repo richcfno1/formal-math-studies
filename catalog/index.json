@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 109,
+    "total": 110,
     "by_verdict": {
-      "disproved": 29,
+      "disproved": 30,
       "disproved-with-nuance": 12,
       "nuanced": 6,
       "proved": 61,
       "resolved": 1
     },
     "by_kind": {
-      "conjecture": 97,
+      "conjecture": 98,
       "known-theorem": 6,
       "open-problem": 6
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 8,
-      "unverified-novel": 100
+      "unverified-novel": 101
     },
     "by_ai_model": {
-      "chatgpt": 109,
+      "chatgpt": 110,
       "claude": 1,
       "gemini": 1
     }
@@ -584,6 +584,80 @@
         "line-graphs",
         "directed-graphs",
         "forbidden-subgraphs"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "binary-expression-complexity",
+      "title": "A density obstruction to Campbell’s binary expression bound",
+      "summary": "With leaves 1 and 2, almost every positive integer n has complexity above (801/800)log₂ n. A counting argument refutes the proposed Brauer-type bound and asymptotic equivalence.",
+      "kind": "conjecture",
+      "verdict": "disproved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "John M. Campbell"
+        ],
+        "venue": "INTEGERS 24 (2024), A94",
+        "reference": "A Binary Version of the Mahler–Popken Complexity Function, Definition 1 on p. 2 and Conjecture 1 on p. 8",
+        "url": "https://doi.org/10.5281/zenodo.13992586",
+        "doi": "10.5281/zenodo.13992586"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Reviewed the MathDB record and searched for Campbell's binary bound and recent integer-complexity estimates. Konyagin and Oganesyan treat expressions using only ones. No prior binary refutation was found. The catalog had no matching study. The search cannot establish priority."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Leaves",
+          "Slack",
+          "Trace",
+          "Reduction",
+          "Coding",
+          "Sparsity",
+          "Blocks",
+          "Ratio",
+          "Density",
+          "Campbell"
+        ],
+        "entry_file": "lean/Campbell.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Campbell.refutation",
+          "Campbell.few_predicted",
+          "Campbell.binary_density",
+          "Campbell.alphabet_gap"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "integer-complexity",
+        "combinatorics",
+        "asymptotics"
       ],
       "related_studies": [],
       "audit_notes": []

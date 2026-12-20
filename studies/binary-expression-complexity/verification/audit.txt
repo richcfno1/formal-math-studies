@@ -1,0 +1,169 @@
+inductive Campbell.Form : ℕ → ℕ → ℕ → Prop
+number of parameters: 1
+constructors:
+Campbell.Form.leaf : ∀ {b x : ℕ}, 1 ≤ x → x ≤ b → Campbell.Form b x 1
+Campbell.Form.add : ∀ {b x y i j : ℕ}, Campbell.Form b x i → Campbell.Form b y j → Campbell.Form b (x + y) (i + j)
+Campbell.Form.mul : ∀ {b x y i j : ℕ}, Campbell.Form b x i → Campbell.Form b y j → Campbell.Form b (x * y) (i + j)
+def Campbell.cost : ℕ → ℕ → ℕ :=
+fun b n => if h : ∃ c, Campbell.Form b n c then Nat.find h else 0
+structure Campbell.Safe (b d : ℕ) : Prop
+number of parameters: 2
+fields:
+  Campbell.Safe.two : 2 ≤ b
+  Campbell.Safe.pos : 0 < d
+  Campbell.Safe.loss : b * 5 ^ d ≤ 6 ^ d
+  Campbell.Safe.below : ∀ (x : ℕ), 0 < x → x < b → b * x ^ d ≤ b ^ d
+constructor:
+  Campbell.Safe.mk {b d : ℕ} (two : 2 ≤ b) (pos : 0 < d) (loss : b * 5 ^ d ≤ 6 ^ d)
+    (below : ∀ (x : ℕ), 0 < x → x < b → b * x ^ d ≤ b ^ d) : Campbell.Safe b d
+def Campbell.degree : ℕ → ℕ :=
+fun b => b * (b + 5)
+def Campbell.Budget : ℕ → ℕ → ℕ → ℕ → ℕ → Prop :=
+fun b d n c r => b ^ r * n ^ d ≤ (b ^ c) ^ d
+inductive Campbell.Trace : ℕ → Type
+number of parameters: 1
+constructors:
+Campbell.Trace.atom : {b : ℕ} → ℕ → Fin b → Campbell.Trace b
+Campbell.Trace.op : {b : ℕ} → ℕ → Bool → Campbell.Trace b → Campbell.Trace b → Campbell.Trace b
+def Campbell.Trace.value : {b : ℕ} → Campbell.Trace b → ℕ :=
+fun {b} x => Campbell.Trace.brecOn x Campbell.Trace.value._f
+def Campbell.Trace.nodes : {b : ℕ} → Campbell.Trace b → ℕ :=
+fun {b} x => Campbell.Trace.brecOn x Campbell.Trace.nodes._f
+def Campbell.Trace.mass : {b : ℕ} → Campbell.Trace b → ℕ :=
+fun {b} x => Campbell.Trace.brecOn x Campbell.Trace.mass._f
+def Campbell.Reduced : ℕ → ℕ → ℕ → ℕ → Prop :=
+fun b d n c => (∃ k ≤ c, n = b ^ k) ∨ ∃ t r, t.value = n ∧ t.mass ≤ c ∧ t.nodes + 1 ≤ 4 * r ∧ Campbell.Budget b d n c r
+def Campbell.code : {b : ℕ} → 2 ≤ b → Campbell.Trace b → List (Fin b) :=
+fun {b} hb x => Campbell.Trace.brecOn x (Campbell.code._f hb)
+def Campbell.Short : ℕ → ℕ → ℕ → Prop :=
+fun b d n => Campbell.cost b n ≤ Nat.log b n + Nat.log b n / (100 * d)
+def Campbell.exceptions : ℕ → ℕ → ℕ → Finset ℕ :=
+fun b d N => Finset.filter (Campbell.Short b d) (Finset.Icc 1 N)
+def Campbell.ratio : ℕ → ℕ → ℝ :=
+fun b n => ↑(Campbell.cost b n) / (Real.log ↑n / Real.log ↑b)
+def Campbell.factor : ℕ → ℝ :=
+fun d => ↑(200 * d + 1) / (200 * ↑d)
+def Campbell.lowRatio : ℕ → ℕ → ℕ → Finset ℕ :=
+fun b d N => {n ∈ Finset.Icc 1 N | Campbell.ratio b n ≤ Campbell.factor d}
+def Campbell.conjecture_one : Prop :=
+∀ (r s n : ℕ),
+  1 ≤ r → ¬(r = 1 ∧ s = 0) → 2 ^ (r * s) ≤ n → n < 2 ^ (r * (s + 1)) → Campbell.cost 2 n ≤ (r + 1) * s + 2 ^ r - 2
+def Campbell.predicted : ℕ → ℕ → Finset ℕ :=
+fun r s => {n ∈ Finset.Ico (2 ^ (r * s)) (2 ^ (r * (s + 1))) | Campbell.cost 2 n ≤ (r + 1) * s + 2 ^ r - 2}
+Campbell.optimal {b n : ℕ} (hb : 1 ≤ b) (hn : 0 < n) : Campbell.Form b n (Campbell.cost b n)
+Campbell.Form.cost_le {b n c : ℕ} (e : Campbell.Form b n c) : Campbell.cost b n ≤ c
+Campbell.Form.upper {b n c : ℕ} (e : Campbell.Form b n c) (hb : 2 ≤ b) : n ≤ b ^ c
+Campbell.cost_pow {b n : ℕ} (hb : 2 ≤ b) (hn : 0 < n) : Campbell.cost b (b ^ n) = n
+Campbell.safe_general {b : ℕ} (hb : 2 ≤ b) : Campbell.Safe b (Campbell.degree b)
+Campbell.safe_two : Campbell.Safe 2 4
+Campbell.reduction {b d n c : ℕ} (e : Campbell.Form b n c) (hd : Campbell.Safe b d) : Campbell.Reduced b d n c
+Campbell.description {b d n c : ℕ} (e : Campbell.Form b n c) (hd : Campbell.Safe b d) {m : ℕ} (hn : b ^ m ≤ n) :
+  ∃ t r, t.value = n ∧ t.mass ≤ c ∧ t.nodes ≤ 4 * r + 1 ∧ r + m * d ≤ c * d
+Campbell.code_prefix {b : ℕ} (hb : 2 ≤ b) {t w : Campbell.Trace b} {u v : List (Fin b)}
+  (h : Campbell.code hb t ++ u = Campbell.code hb w ++ v) : t = w ∧ u = v
+Campbell.code_length {b : ℕ} (hb : 2 ≤ b) (t : Campbell.Trace b) :
+  2 * (Campbell.code hb t).length ≤ t.mass + 8 * t.nodes
+Campbell.code_count {b K : ℕ} (hb : 2 ≤ b) (S : Finset ℕ)
+  (h : ∀ n ∈ S, ∃ t, t.value = n ∧ (Campbell.code hb t).length ≤ K) : S.card ≤ b ^ K
+Campbell.sparse {b d M : ℕ} (hd : Campbell.Safe b d) (hM : 50 ≤ M) (S : Finset ℕ)
+  (hS : ∀ n ∈ S, 0 < n ∧ Nat.log b n ≤ M ∧ Campbell.Short b d n) : S.card ≤ b ^ (3 * M / 4)
+Campbell.exception_bound {b d n : ℕ} (hd : Campbell.Safe b d) (hN : b ^ 50 ≤ n) :
+  (Campbell.exceptions b d n).card ≤ b ^ (3 * Nat.log b n / 4)
+Campbell.power_saving {b d n : ℕ} (hd : Campbell.Safe b d) (hN : b ^ 50 ≤ n) :
+  (Campbell.exceptions b d n).card ^ 4 ≤ n ^ 3
+Campbell.easy_count {b d m : ℕ} (hd : Campbell.Safe b d) (hm : 50 ≤ m) : (Campbell.easy b d m).card ≤ b ^ (3 * m / 4)
+Campbell.hard_exists {b d m : ℕ} (hd : Campbell.Safe b d) (hm : 50 ≤ m) :
+  ∃ n, b ^ m ≤ n ∧ n < b ^ (m + 1) ∧ m + m / (100 * d) < Campbell.cost b n
+Campbell.defeats {b d M r s : ℕ} (hd : Campbell.Safe b d) (h : 200 * d ≤ r) (hM : M ≤ s) (hs : 0 < s) :
+  ∃ n, b ^ (r * s) ≤ n ∧ n < b ^ (r * (s + 1)) ∧ (r + 1) * s + M < Campbell.cost b n
+Campbell.large_ratio {b d n : ℕ} (hd : Campbell.Safe b d) (hN : b ^ (200 * d + 1) ≤ n) (h : ¬Campbell.Short b d n) :
+  Campbell.factor d < Campbell.ratio b n
+Campbell.no_asymptotic {b d : ℕ} (hd : Campbell.Safe b d) : ¬Filter.Tendsto (Campbell.ratio b) Filter.atTop (nhds 1)
+Campbell.density_zero {b d : ℕ} (hd : Campbell.Safe b d) :
+  Filter.Tendsto (fun N => ↑(Campbell.lowRatio b d N).card / ↑N) Filter.atTop (nhds 0)
+Campbell.alphabet_gap {b : ℕ} (hb : 2 ≤ b) :
+  ∃ a,
+    1 < a ∧
+      Filter.Tendsto (fun N => ↑{n ∈ Finset.Icc 1 N | Campbell.ratio b n ≤ a}.card / ↑N) Filter.atTop (nhds 0) ∧
+        ¬Filter.Tendsto (Campbell.ratio b) Filter.atTop (nhds 1)
+Campbell.against (r s : ℕ) (hr : 800 ≤ r) (hs : 2 ^ r ≤ s) :
+  ∃ n, 2 ^ (r * s) ≤ n ∧ n < 2 ^ (r * (s + 1)) ∧ (r + 1) * s + 2 ^ r - 2 < Campbell.cost 2 n
+Campbell.refutation : ¬Campbell.conjecture_one
+Campbell.few_predicted (r s : ℕ) (hr : 800 ≤ r) (hs : 2 ^ r ≤ s) : (Campbell.predicted r s).card ≤ 2 ^ (3 * r * s / 4)
+Campbell.binary_exception (N : ℕ) (hN : 2 ^ 50 ≤ N) : (Campbell.exceptions 2 4 N).card ^ 4 ≤ N ^ 3
+Campbell.binary_density :
+  Filter.Tendsto (fun N => ↑{n ∈ Finset.Icc 1 N | Campbell.ratio 2 n ≤ 801 / 800}.card / ↑N) Filter.atTop (nhds 0)
+Campbell.binary_no_limit : ¬Filter.Tendsto (Campbell.ratio 2) Filter.atTop (nhds 1)
+'Campbell.Form.pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.all_ones' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.Form.cost_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.Form.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.powers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.cost_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.loss_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.safe_general' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.safe_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.Budget.mul' depends on axioms: [propext]
+'Campbell.Budget.weaken' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.Budget.bump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.Budget.base' depends on axioms: [propext]
+'Campbell.Budget.leaf' depends on axioms: [propext]
+'Campbell.rank_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.Trace.shift_eval' depends on axioms: [propext]
+'Campbell.Trace.shift_mass' depends on axioms: [propext]
+'Campbell.Trace.shift_nodes' does not depend on any axioms
+'Campbell.Reduced.weaken' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.Reduced.leaf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.Reduced.describe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.Reduced.power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.Reduced.product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.Reduced.sum_many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.Reduced.sum_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.Reduced.sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.description' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.high_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.unary_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.offset_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.flag_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.code_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.code_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.pad_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.code_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.short_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.exception_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.power_saving' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.density_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.log_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.easy_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.hard_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.not_short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.defeats' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.factor_gt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.integer_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.ratio_gt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.large_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.no_asymptotic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.low_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.low_density_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.density_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.alphabet_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.against' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.refutation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.few_predicted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.binary_exception' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.binary_density' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Campbell.binary_no_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Leaves 32 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Slack 25 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Trace 74 37 2 [Quot.sound, Classical.choice, propext]
+CHECK Reduction 16 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Coding 43 31 2 [Quot.sound, Classical.choice, propext]
+CHECK Sparsity 13 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Blocks 16 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Ratio 17 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Density 9 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Campbell 12 10 0 [Quot.sound, Classical.choice, propext]

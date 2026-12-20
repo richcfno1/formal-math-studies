@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Leaves compiled  111dbcacbdd93b65465bcb3ce2863571d53d53576b88b5ba4bacb388025f7e8c
+Slack compiled  9d97379c0615918756d430886b5c86263c63228622a6469f2a8e069793a38d46
+Trace compiled  df84fb3eb2f3642e54c29dddd42778389f5fba13dae825fb6fe6d374d0da89eb
+Reduction compiled  6f8b7b3eacb3daa798491f7aec974fb32a1aa7b218899e7a5a0c798bdc2097e9
+Coding compiled  101fa1bdcc3476737eb519ebc44fe59bb5b3adf96cd0c1a0c59d6971d03fd0de
+Sparsity compiled  39f2fd7c4bef311aa8fd5c5eddf87bdac4f3cc5a40643a5a0af1604e5f1ae55d
+Blocks compiled  b455c6409991151fb677441bc0488498891fde895698800139b06febf188b937
+Ratio compiled  472eb711128107e46ba4e93588fee3e5197f2f54791e82f843d08d65859bab06
+Density compiled  f0ac15648eaf363aea5ce87466dc74805c63f9dbab3b5688123637c36b8545fa
+Campbell compiled  1cf92f61ee2e2e892dd06d14a7f5ff71b4f7c5a99c6db21b80a0d04cd8ccfe2d
+Audit compiled  d097739ea64c920402f53d6c038f45e190f649b09c0ee30f2124811f7c506b30
+63 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Campbell
+replaying Density
+replaying Ratio
+replaying Blocks
+replaying Sparsity
+replaying Coding
+replaying Reduction
+replaying Trace
+replaying Slack
+replaying Leaves
+PASS: replay exit code 0.
