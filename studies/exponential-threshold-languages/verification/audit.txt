@@ -1,0 +1,704 @@
+def Original.Period : {k : Nat} → Original.Word k → Nat → Prop :=
+fun {k} x p => 0 < p ∧ List.take (List.length x - p) x = List.drop p x
+def Original.LeastPeriod : {k : Nat} → Original.Word k → Nat → Prop :=
+fun {k} x p => Original.Period x p ∧ ∀ (q : Nat), Original.Period x q → p ≤ q
+def Original.Factor : {k : Nat} → Original.Word k → Original.Word k → Prop :=
+fun {k} x w => ∃ left right, w = left ++ x ++ right
+def Original.LinearFree : {k : Nat} → Original.Test → Original.Word k → Prop :=
+fun {k} T w =>
+  ∀ (x : Original.Word k),
+    Original.Factor x w → 0 < List.length x → ∀ (p : Nat), Original.LeastPeriod x p → T (List.length x) p
+def Growth.endpoint : Nat → Nat → Nat → Prop :=
+fun n r p => (n - 1) * r ≤ n * p
+def Growth.ThresholdWord : (n : Nat) → Nat → Original.Word n → Prop :=
+fun n N w => List.length w = N ∧ Original.LinearFree (Growth.endpoint n) w
+def Growth.Exponential : Nat → Prop :=
+fun n =>
+  ∃ D,
+    0 < D ∧
+      ∀ (N : Nat),
+        ∃ f,
+          (∀ (i : Fin (2 ^ (N / D))), Growth.ThresholdWord n N (f i)) ∧ ∀ (i j : Fin (2 ^ (N / D))), f i = f j → i = j
+def Growth.Ochem : Prop :=
+∀ (n : Nat), 5 ≤ n → Growth.Exponential n
+def Growth.Scheme : Nat → Nat → Prop :=
+fun n D =>
+  ∀ (N b : Nat),
+    D * b ≤ N →
+      ∃ f,
+        (∀ (z : Growth.Input) (i r p : Nat),
+            i + r ≤ N →
+              0 < p → p ≤ r → (∀ (j : Nat), j + p < r → f z (i + j) = f z (i + p + j)) → Growth.endpoint n r p) ∧
+          ∀ (z w : Growth.Input), (∀ (i : Nat), i < N → f z i = f w i) → ∀ (j : Nat), j < b → z j = w j
+Growth.journal (n : Nat) (hn : 5 ≤ n) :
+  ∃ D,
+    0 < D ∧
+      ∀ (N : Nat),
+        ∃ f,
+          (∀ (i : Fin (2 ^ (N / D))),
+              (f i).length = N ∧
+                ∀ (x : Original.Word n),
+                  Original.Factor x (f i) →
+                    0 < List.length x → ∀ (p : Nat), Original.LeastPeriod x p → (n - 1) * List.length x ≤ n * p) ∧
+            ∀ (i j : Fin (2 ^ (N / D))), f i = f j → i = j
+'Original.least_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Original.least_unique' does not depend on any axioms
+'Original.linear_word_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Growth.exponential' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Growth.Choice.encode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Growth.Choice.reveal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Growth.Small.same_boundaries' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Growth.Small.usable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Growth.Large.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Growth.Large.read' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Growth.Large.large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Growth.letters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Growth.ochem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Growth.journal' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.aligned {m A h K : Nat} (g : Grid.Clock m A K) (sh : Grid.Shape m A h) (i d : Nat) (hd : 0 < d)
+  (E : Grid.Matches g h i (A * d) (d + 1)) : h ∣ d
+'Grid.aligned' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.atClock {m A h K : Nat} (g : Grid.Clock m A K) (sh : Grid.Shape m A h) (i r p : Nat) (hr : r ≤ A * (h * K))
+  (hp : 0 < p) (_hpr : p ≤ r) (eq : ∀ (j : Nat), j + p < r → Grid.letter g h (i + j) = Grid.letter g h (i + p + j)) :
+  A * r ≤ (A + 1) * p
+'Grid.atClock' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.bit_bound (j i : Nat) : Grid.signal j i ≤ 1
+'Grid.bit_bound' depends on axioms: [propext]
+Grid.col_lt {A : Nat} (i : Nat) (ha : 0 < A) : Grid.col A i < A
+'Grid.col_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.far {m A h K : Nat} (g : Grid.Clock m A K) (sh : Grid.Shape m A h) (i d : Nat) (hd : 0 < d) (dk : d < K)
+  (E : Grid.Matches g h i (A * (h * d)) (h * d + 1)) : False
+'Grid.far' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.get_color {m A K : Nat} (g : Grid.Clock m A K) {i j : Nat} (ha : 0 < A) (le : j ≤ Grid.col A i) (h : Nat) :
+  Grid.word g h (i + j) = Grid.color g h (i / A / h) (i / A % h) (Grid.col A i - j)
+'Grid.get_color' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.mark_fixed {m A K : Nat} (g : Grid.Clock m A K) {k l x y : Nat} (eq : Grid.mark g k x = Grid.mark g l y)
+  (hx : ¬Grid.zone m x) : x = y
+'Grid.mark_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.mark_info {m A K : Nat} (g : Grid.Clock m A K) (k x : Nat) :
+  Grid.mark g k x / 6 = x / 6 ∧ (Grid.zone m (Grid.mark g k x) ↔ Grid.zone m x)
+'Grid.mark_info' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.mark_inj {m A K : Nat} (g : Grid.Clock m A K) {k x y : Nat} (eq : Grid.mark g k x = Grid.mark g k y) : x = y
+'Grid.mark_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.mark_same {m A K : Nat} (g : Grid.Clock m A K) {k l x : Nat} (hz : Grid.zone m x)
+  (eq : Grid.mark g k x = Grid.mark g l x) : g.c k (x / 6) = g.c l (x / 6)
+'Grid.mark_same' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.mark_small {m A h K : Nat} (g : Grid.Clock m A K) (sh : Grid.Shape m A h) (k : Nat) {x : Nat}
+  (hx : x < A ∨ x + 2 = 2 * h) : Grid.mark g k x < A ∨ Grid.mark g k x + 2 = 2 * h
+'Grid.mark_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.near {m A h K : Nat} (g : Grid.Clock m A K) (sh : Grid.Shape m A h) {i d v : Nat} (hv : 0 < v) (va : v < A)
+  (hd : d ≤ 5) (eq : Grid.word g h i = Grid.word g h (i + (A * d + v))) :
+  0 < d ∧ Grid.Kind m d v (Grid.col A i) (Grid.col A (i + (A * d + v)))
+'Grid.near' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.next_match {m A h K : Nat} {g : Grid.Clock m A K} {i p l : Nat} (e : Grid.Matches g h i p l) (j : Nat)
+  (hj : j < l) : Grid.word g h (i + j) = Grid.word g h (i + j + p)
+'Grid.next_match' does not depend on any axioms
+Grid.no_odd_pair {m A h K : Nat} (g : Grid.Clock m A K) (sh : Grid.Shape m A h) (i d : Nat) (hd : d ≤ 5)
+  (E : Grid.Matches g h i (A * d + 2) (d + 1)) {j : Nat} (jj : j ≤ 1) (dj : 1 ≤ d) (lj : d ≥ 2 → j = 1)
+  (x : Grid.col A (i + j) % 6 = 5) (y : Grid.col A (i + j + (A * d + 2)) % 6 = 3)
+  (yl : Grid.col A (i + j + (A * d + 2)) < 6 * m) (xy : Grid.col A (i + j) = Grid.col A (i + j + (A * d + 2)) + 2) :
+  False
+'Grid.no_odd_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.off {m A h K : Nat} (g : Grid.Clock m A K) (sh : Grid.Shape m A h) (i d v : Nat) (hv : 0 < v) (va : v < A)
+  (hd : d ≤ 5) (E : Grid.Matches g h i (A * d + v) (d + 1)) : False
+'Grid.off' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.offset {A : Nat} (i d v : Nat) (hv : v < A) :
+  (i + A * d + v) / A = i / A + d ∧ Grid.col A (i + A * d + v) + v = Grid.col A i ∨
+    (i + A * d + v) / A = i / A + d + 1 ∧ Grid.col A (i + A * d + v) + v = Grid.col A i + A
+'Grid.offset' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.row_step {A : Nat} (i : Nat) (ha : 0 < A) :
+  Grid.col A i = 0 ∧ Grid.col A (i + 1) = A - 1 ∧ (i + 1) / A = i / A + 1 ∨
+    Grid.col A (i + 1) + 1 = Grid.col A i ∧ (i + 1) / A = i / A
+'Grid.row_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.same_row {A i j : Nat} (ha : 0 < A) (le : j ≤ Grid.col A i) :
+  (i + j) / A = i / A ∧ Grid.col A (i + j) + j = Grid.col A i
+'Grid.same_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.shift_col {A : Nat} (i d : Nat) : Grid.col A (i + A * d) = Grid.col A i
+'Grid.shift_col' depends on axioms: [propext]
+Grid.signal_diff (u j s i : Nat) (hs : 0 < s) (sj : s < 9 ^ j) :
+  ∃ t, t < Grid.span u s ∧ (i + t) % 8 ≠ 7 ∧ Grid.signal j (i + t + 2 * Grid.radix u * s) ≠ Grid.signal j (i + t)
+'Grid.signal_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.signal_period (j i t : Nat) : Grid.signal j (i + 9 ^ j * t) = Grid.signal j i
+'Grid.signal_period' depends on axioms: [propext]
+Grid.slot_even {x : Nat} (e : x % 2 = 0) (h r : Nat) : Grid.slot h r x = (x + 2 * r) % (2 * h)
+'Grid.slot_even' depends on axioms: [propext]
+Grid.slot_odd {x : Nat} (o : x % 2 = 1) (h r : Nat) : Grid.slot h r x = x
+'Grid.slot_odd' depends on axioms: [propext]
+Grid.slot_range {m A h : Nat} (sh : Grid.Shape m A h) {r x : Nat} (hr : r < h) (hx : x < A) :
+  (Grid.slot h r x < A ∨ Grid.slot h r x + 2 = 2 * h) ∧
+    Grid.slot h r x % 2 = x % 2 ∧ (x % 2 = 1 ∨ Grid.slot h r x = x + 2 * r ∨ Grid.slot h r x + 2 * h = x + 2 * r)
+'Grid.slot_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.transition {m A K : Nat} (g : Grid.Clock m A K) {k x y : Nat} (eq : Grid.mark g k x = Grid.mark g (k + 1) y) :
+  x = y ∧ ¬Grid.live g k y ∨ Grid.jumps x y ∧ Grid.live g k y
+'Grid.transition' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.two_rows {h R D : Nat} (hd : D < h) :
+  (R + D) / h = R / h ∧ (R + D) % h = R % h + D ∨ (R + D) / h = R / h + 1 ∧ (R + D) % h + h = R % h + D
+'Grid.two_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.word_per {m A h K : Nat} (g : Grid.Clock m A K) (sh : Grid.Shape m A h) (i : Nat) :
+  Grid.word g h (i + A * (h * K)) = Grid.word g h i
+'Grid.word_per' depends on axioms: [propext, Classical.choice, Quot.sound]
+Grid.word_small {m A h K : Nat} (g : Grid.Clock m A K) (sh : Grid.Shape m A h) (i : Nat) :
+  Grid.word g h i < A ∨ Grid.word g h i + 2 = 2 * h
+'Grid.word_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+Growth.Choice.count_mono {T : Nat} {u : Uniform.Bits} (z : Growth.Input) (K : Nat) (hT : 5 ≤ T) (law : Variable.Law u)
+  {i j : Nat} (h : i ≤ j) : Growth.Choice.count z K T u i ≤ Growth.Choice.count z K T u j
+'Growth.Choice.count_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+Growth.Choice.increasing {T : Nat} (z : Growth.Input) (K : Nat) (hT : 5 ≤ T) {a b : Nat} (h : a ≤ b) :
+  Growth.Choice.meter z K T a ≤ Growth.Choice.meter z K T b
+'Growth.Choice.increasing' depends on axioms: [propext, Classical.choice, Quot.sound]
+Growth.Choice.moves {u : Uniform.Bits} (law : Variable.Law u) (i : Nat) :
+  Variable.next u i ≤ Variable.next u (i + 1) ∧ (u i = true → Variable.next u i = Variable.next u (i + 1))
+'Growth.Choice.moves' depends on axioms: [propext, Classical.choice, Quot.sound]
+Growth.Choice.near (u : Uniform.Bits) (i : Nat) : i ≤ Variable.next u i ∧ Variable.next u i ≤ i + 2
+'Growth.Choice.near' depends on axioms: [propext, Classical.choice, Quot.sound]
+Growth.Choice.periodic {T K : Nat} {u : Uniform.Bits} (z : Growth.Input) (hT : 0 < T)
+  (per : ∀ (i : Nat), u (i + T * K) = u i) (i : Nat) :
+  Growth.Choice.count z K T u (i + T * K) = Growth.Choice.count z K T u i + K
+'Growth.Choice.periodic' depends on axioms: [propext, Classical.choice, Quot.sound]
+Growth.Choice.small (z : Growth.Input) (K T a : Nat) : Growth.Choice.bump z K T a ≤ 3
+'Growth.Choice.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+Growth.Choice.sparse {T H : Nat} (z : Growth.Input) (K : Nat) (hT : H + 5 ≤ T) (u : Uniform.Bits) (i j : Nat)
+  (limit : j ≤ i + H) : Growth.Choice.count z K T u j ≤ Growth.Choice.count z K T u i + 1
+'Growth.Choice.sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+Growth.Large.bit_bound (z : Bool) : z.toNat ≤ 1
+'Growth.Large.bit_bound' does not depend on any axioms
+Growth.Large.payload_repeats {K : Nat} (div : K % 8 = 0) (z : Growth.Input) (k : Nat) :
+  Growth.Large.payload K z (k + K) = Growth.Large.payload K z k
+'Growth.Large.payload_repeats' depends on axioms: [propext, Classical.choice, Quot.sound]
+Growth.Large.payload_step (K : Nat) (z : Growth.Input) (k : Nat) :
+  Growth.Large.payload K z (k + 1) = Growth.Large.payload K z k ∨
+    Growth.Large.payload K z (k + 1) = (Growth.Large.payload K z k + 1) % 4
+'Growth.Large.payload_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+Growth.Large.scheme {m A K h : Nat} (g : Grid.Clock m A K) (div : K % 8 = 0) (sh : Grid.Shape (m + 2) A h) (N b : Nat)
+  (room : N ≤ K) (enough : 2 * (A * h) * b ≤ N) :
+  ∃ f,
+    (∀ (z : Growth.Input) (i r p : Nat),
+        i + r ≤ N →
+          0 < p → p ≤ r → (∀ (j : Nat), j + p < r → f z (i + j) = f z (i + p + j)) → Growth.endpoint (A + 1) r p) ∧
+      ∀ (z w : Growth.Input), (∀ (i : Nat), i < N → f z i = f w i) → ∀ (j : Nat), j < b → z j = w j
+'Growth.Large.scheme' depends on axioms: [propext, Classical.choice, Quot.sound]
+Growth.Small.decode {a N : Nat} {v w : Uniform.Bits} {f g : Uniform.States} (tf : Uniform.Tracks a v f)
+  (tg : Uniform.Tracks a w g) (ha : 0 < a) (eq : ∀ (i : Nat), i < N → Uniform.read f i = Uniform.read g i) (i : Nat)
+  (hi : i + a < N) : v i = w i
+'Growth.Small.decode' depends on axioms: [propext, Classical.choice, Quot.sound]
+Growth.Small.end_le {c : Variable.Table} {u : Uniform.Bits} {m k : Nat} (P : Variable.Plan c.q m k c.H u) (x : Nat) :
+  P.B x ≤ (c.q + 1) * x
+'Growth.Small.end_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+Growth.Small.local_step {c : Variable.Table} (h : c.Ready) : Growth.Small.Universal ⋯
+'Growth.Small.local_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+Growth.Small.middle {c : Variable.Table} (h : c.Mini) : Growth.Exponential (c.a + 1)
+'Growth.Small.middle' depends on axioms: [propext, Classical.choice, Quot.sound]
+Growth.Small.nearby_step {c : Variable.Table} (h : c.Mini) : Growth.Small.Universal ⋯
+'Growth.Small.nearby_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+Growth.Small.return_bit {s : Uniform.States} {a : Nat} {v : Uniform.Bits} (tr : Uniform.Tracks a v s) (ha : 0 < a)
+  (i : Nat) : Uniform.read s (i + a) = Uniform.read s i ↔ v i = false
+'Growth.Small.return_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+Growth.Small.small {c : Variable.Table} (h : c.Ready) (hd : c.d = c.a) (he : c.e = 1) : Growth.Exponential (c.a + 1)
+'Growth.Small.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+Growth.mono (n : Nat) : Original.AcceptsLargerPeriod (Growth.endpoint n)
+'Growth.mono' does not depend on any axioms
+Growth.ochem : Growth.Ochem
+Intermediate.cofinite {P : Nat → Prop} {q d B : Nat} (hq : 2 ≤ q) (hb : 0 < B) (hB : d * q ≤ B) (initial : P B)
+  (step : ∀ (m k : Nat), P m → d * k ≤ m → P (q * m + k)) : ∃ N, ∀ (m : Nat), N ≤ m → P m
+'Intermediate.cofinite' depends on axioms: [propext, Classical.choice, Quot.sound]
+Intermediate.interval {P : Nat → Prop} {q d B : Nat} (hq : 2 ≤ q) (hB : d * q ≤ B) (initial : P B)
+  (step : ∀ (m k : Nat), P m → d * k ≤ m → P (q * m + k)) (j t : Nat) (ht : t ≤ j * q ^ j) : P (B * q ^ j + t)
+'Intermediate.interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+Original.any_turn {k m : Nat} (f : Nat → Fin k) (per : Original.Repeats f m) (i : Nat) :
+  Original.Conjugate (Original.seg f 0 m) (Original.seg f i m)
+'Original.any_turn' depends on axioms: [propext, Classical.choice, Quot.sound]
+Original.circle_length_iff {k : Nat} {T : Original.Test} (hk : 0 < k) (mono : Original.AcceptsLargerPeriod T)
+  (m : Nat) :
+  Original.CircleLength k m T ↔
+    ∃ f,
+      (∀ (i : Nat), f (i + m) = f i) ∧
+        ∀ (i r p : Nat), r ≤ m → 0 < p → p ≤ r → (∀ (j : Nat), j + p < r → f (i + j) = f (i + p + j)) → T r p
+'Original.circle_length_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+Original.circular_word_iff {k m : Nat} {T : Original.Test} (mono : Original.AcceptsLargerPeriod T) (f : Nat → Fin k)
+  (per : Original.Repeats f m) :
+  Original.CircularFree T (Original.seg f 0 m) ↔ ∀ (i r : Nat), r ≤ m → Original.Pass T f i r
+'Original.circular_word_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+Original.eventually_iff {P Q : Nat → Prop} (same : ∀ (m : Nat), P m ↔ Q m) :
+  (∃ N, ∀ (m : Nat), N < m → P m) ↔ ∃ N, ∀ (m : Nat), N ≤ m → Q m
+'Original.eventually_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+Original.factors {k : Nat} (f : Nat → Fin k) (i m : Nat) (x : Original.Word k) :
+  Original.Factor x (Original.seg f i m) ↔ ∃ j r, j + r ≤ m ∧ x = Original.seg f (i + j) r
+'Original.factors' depends on axioms: [propext, Classical.choice, Quot.sound]
+Original.least_test_iff {k : Nat} {T : Original.Test} (mono : Original.AcceptsLargerPeriod T) (x : Original.Word k)
+  (hx : 0 < List.length x) :
+  (∀ (p : Nat), Original.LeastPeriod x p → T (List.length x) p) ↔
+    ∀ (p : Nat), p ≤ List.length x → Original.Period x p → T (List.length x) p
+'Original.least_test_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+Original.linear_length_iff {k : Nat} {T : Original.Test} (hk : 0 < k) (mono : Original.AcceptsLargerPeriod T)
+  (m : Nat) :
+  Original.LinearLength k m T ↔
+    ∃ f, ∀ (i r p : Nat), i + r ≤ m → 0 < p → p ≤ r → (∀ (j : Nat), j + p < r → f (i + j) = f (i + p + j)) → T r p
+'Original.linear_length_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+Original.often_iff {P Q : Nat → Prop} (same : ∀ (m : Nat), P m ↔ Q m) :
+  (∀ (N : Nat), ∃ m, N < m ∧ P m) ↔ ∀ (N : Nat), ∃ m, N ≤ m ∧ Q m
+'Original.often_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+Original.pass_iff {k : Nat} {T : Original.Test} (mono : Original.AcceptsLargerPeriod T) (f : Nat → Fin k) (i r : Nat) :
+  Original.Pass T f i r ↔
+    0 < List.length (Original.seg f i r) →
+      ∀ (p : Nat), Original.LeastPeriod (Original.seg f i r) p → T (List.length (Original.seg f i r)) p
+'Original.pass_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+Original.repeat_spec {k : Nat} (hk : 0 < k) (w : Original.Word k) :
+  Original.Repeats (Original.repeatWord hk w) (List.length w) ∧
+    Original.seg (Original.repeatWord hk w) 0 (List.length w) = w
+'Original.repeat_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+Original.seg_cat {k : Nat} (f : Nat → Fin k) (i r s : Nat) :
+  Original.seg f i (r + s) = Original.seg f i r ++ Original.seg f (i + r) s
+'Original.seg_cat' depends on axioms: [propext, Classical.choice, Quot.sound]
+Original.seg_len {k : Nat} (f : Nat → Fin k) (i r : Nat) : List.length (Original.seg f i r) = r
+'Original.seg_len' depends on axioms: [propext]
+Original.seg_period {k : Nat} (f : Nat → Fin k) (i r p : Nat) :
+  Original.Period (Original.seg f i r) p ↔ 0 < p ∧ ∀ (j : Nat), j + p < r → f (i + j) = f (i + p + j)
+'Original.seg_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+Original.split_at {k : Nat} (f : Nat → Fin k) (i m : Nat) (u v : Original.Word k) (h : Original.seg f i m = u ++ v) :
+  u = Original.seg f i (List.length u) ∧ v = Original.seg f (i + List.length u) (List.length v)
+'Original.split_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+Original.turns {k m : Nat} (f : Nat → Fin k) (per : Original.Repeats f m) (z : Original.Word k) :
+  Original.Conjugate (Original.seg f 0 m) z ↔ ∃ i, i ≤ m ∧ z = Original.seg f i m
+'Original.turns' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.Algebra.qpos {c : Uniform.Config} (h : c.Algebra) : 0 < c.q
+'Uniform.Config.Algebra.qpos' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.Algebra.ren_perm {c : Uniform.Config} (h : c.Algebra) : Uniform.Perm c.a c.ren
+'Uniform.Config.Algebra.ren_perm' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.aligned {c : Uniform.Config} (h : c.Checked) (u : Uniform.Bits) (i : Nat) (b : Bool)
+  (eq : ∀ (j : Nat), j < c.q → c.expand u (i + j) = c.block b j) : i % c.q = 0
+'Uniform.Config.aligned' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.base_loop {c : Uniform.Config} (h : c.Algebra) : Uniform.Loop c.a c.m c.base c.start
+'Uniform.Config.base_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.clean_base {c : Uniform.Config} (h : c.Checked) : Uniform.Clean c.base
+'Uniform.Config.clean_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.clean_expand {c : Uniform.Config} (h : c.Checked) {u : Uniform.Bits} (hu : Uniform.Clean u) :
+  Uniform.Clean (c.expand u)
+'Uniform.Config.clean_expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.good_base {c : Uniform.Config} (h : c.Checked) : Uniform.Good c.a c.m c.start
+'Uniform.Config.good_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.good_first {c : Uniform.Config} (h : c.Checked) : Uniform.Good c.a (c.q * c.m) (c.lift c.base c.start)
+'Uniform.Config.good_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.lift_loop {c : Uniform.Config} (h : c.Algebra) {m : Nat} {u : Uniform.Bits} {s : Uniform.States}
+  (hu : Uniform.Loop c.a m u s) : Uniform.Loop c.a (c.q * m) (c.expand u) (c.lift u s)
+'Uniform.Config.lift_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.long {c : Uniform.Config} (h : c.Checked) (ha : 2 ≤ c.a) {m : Nat} {u : Uniform.Bits}
+  {s : Uniform.States} (hu : Uniform.Loop c.a m u s) (safe : Uniform.Good c.a m s) (i p : Nat) (hp : 0 < p)
+  (hp' : p < c.q * m) (large : c.limit ≤ p) : ¬Uniform.Match (Uniform.read (c.lift u s)) i p (p / c.a + 1)
+'Uniform.Config.long' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.next_boundary (q i : Nat) (hq : 0 < q) : ∃ r s, s < q ∧ i + s = q * r
+'Uniform.Config.next_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.pack_at {c : Uniform.Config} (h : c.Algebra) (u : Uniform.Bits) (k i : Nat) (hi : i < c.q * k) :
+  (c.pack u k).testBit i = c.expand u i
+'Uniform.Config.pack_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.pair_at {c : Uniform.Config} (h : c.Algebra) (u : Uniform.Bits) (b j : Nat) (hj : j < c.q * 2) :
+  c.expand u (c.q * b + j) = c.expand (Uniform.bitPair (u b) (u (b + 1))) j
+'Uniform.Config.pair_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.pair_test {c : Uniform.Config} (h : c.Checked) (x y : Bool) (ok : (x || y) = true) :
+  ∃ ps, c.pairTest x y ps = true
+'Uniform.Config.pair_test' depends on axioms: [propext, Classical.choice]
+Uniform.Config.room {q a k r j : Nat} (hq : 0 < q) (ha : 2 ≤ a) (hk : k < q) (hp : a + 2 * q ≤ q * r / a + 1)
+  (hj : j < r / a + 1) : ∃ d, d ≤ j ∧ j - d < a ∧ k + q * d + a ≤ q * r / a + 1
+'Uniform.Config.room' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.short {c : Uniform.Config} (h : c.Checked) {u : Uniform.Bits} {s : Uniform.States} (hu : Uniform.Clean u)
+  (ht : Uniform.Tracks c.a (c.expand (c.expand u)) s) (i p : Nat) (hp : 0 < p) (hp' : p < c.limit) :
+  ¬Uniform.Match (Uniform.read s) i p (p / c.a + 1)
+'Uniform.Config.short' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.sliding {c : Uniform.Config} (h : c.Algebra) (u : Uniform.Bits) (i j : Nat) (hj : j ≤ c.q) :
+  c.expand u (i + j) = c.expand (Uniform.bitPair (u (i / c.q)) (u (i / c.q + 1))) (i % c.q + j)
+'Uniform.Config.sliding' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.sync {c : Uniform.Config} (h : c.Checked) (u : Uniform.Bits) (i p : Nat)
+  (hm : Uniform.Match (c.expand u) i p (2 * c.q)) : p % c.q = 0
+'Uniform.Config.sync' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.tag_at {c : Uniform.Config} (h : c.Algebra) (u : Uniform.Bits) (i j : Nat) (hj : j < c.q) :
+  (c.tag (i % c.q) (u (i / c.q)) (u (i / c.q + 1))).testBit j = c.expand u (i + j)
+'Uniform.Config.tag_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Config.unlift {c : Uniform.Config} (h : c.Algebra) {u : Uniform.Bits} {s : Uniform.States} (x y : Nat)
+  (e : ∀ (z : Nat), z ≤ c.a → c.lift u s (c.q * x) z = c.lift u s (c.q * y) z) (z : Nat) (hz : z ≤ c.a) : s x z = s y z
+'Uniform.Config.unlift' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Loop.good_of_start {a m : Nat} {s : Uniform.States} {u : Uniform.Bits} (hl : Uniform.Loop a m u s) (pos : 0 < m)
+  (ok : ∀ (i : Nat), i < m → ∀ (p : Nat), 0 < p → p < m → ¬Uniform.Match (Uniform.read s) i p (p / a + 1)) :
+  Uniform.Good a m s
+'Uniform.Loop.good_of_start' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Perm.comp {a : Nat} {v w : Uniform.State} (hv : Uniform.Perm a v) (hw : Uniform.Perm a w) :
+  Uniform.Perm a fun x => v (w x)
+'Uniform.Perm.comp' does not depend on any axioms
+Uniform.Plane.next {z : Uniform.Plane} {a bits len : Nat} (ok : z.valid a bits len = true) (i : Nat) (hi : i < len) :
+  (z.visible.testBit (i + a) = if bits.testBit i = true then z.hidden.testBit i else z.visible.testBit i) ∧
+    z.hidden.testBit (i + 1) = if bits.testBit i = true then z.visible.testBit i else z.hidden.testBit i
+'Uniform.Plane.next' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Plane.project {z : Uniform.Plane} {a bits len b : Nat} {u : Uniform.Bits} {s : Uniform.States} (ha : 0 < a)
+  (ok : z.valid a bits len = true) (ht : Uniform.Tracks a u s)
+  (hu : ∀ (i : Nat), i < len → u (b + i) = bits.testBit i) :
+  ∃ paint, ∀ (i : Nat), i ≤ len → paint (Uniform.read s (b + i)) = z.visible.testBit i
+'Uniform.Plane.project' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Tracks.advance {a : Nat} {u : Uniform.Bits} {s : Uniform.States} (h : Uniform.Tracks a u s) (i d x : Nat)
+  (lt : x + d < a) : s (i + d) x = s i (x + d)
+'Uniform.Tracks.advance' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Tracks.at_slot {a : Nat} {u : Uniform.Bits} {s : Uniform.States} (h : Uniform.Tracks a u s) (i j : Nat)
+  (lt : j < a) : Uniform.read s (i + j) = s i j
+'Uniform.Tracks.at_slot' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Tracks.equal_bits {a : Nat} {u : Uniform.Bits} {s : Uniform.States} (h : Uniform.Tracks a u s) (ha : 0 < a)
+  {i p t k : Nat} (hm : Uniform.Match (Uniform.read s) i p t) (hk : k + a ≤ t) : Uniform.Match u i p k
+'Uniform.Tracks.equal_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.Tracks.equal_states {a : Nat} {u : Uniform.Bits} {s : Uniform.States} (h : Uniform.Tracks a u s) {i p t : Nat}
+  (hm : Uniform.Match (Uniform.read s) i p t) (j : Nat) (hj : j + a ≤ t) (x : Nat) (hx : x ≤ a) :
+  s (i + j) x = s (i + p + j) x
+'Uniform.Tracks.equal_states' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.bit_low (n i : Nat) : (Uniform.low n).testBit i = decide (i < n)
+'Uniform.bit_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.bit_packed {q : Nat} (hq : 0 < q) (f : Nat → Nat) (k i : Nat) :
+  (Uniform.packed q f k).testBit i = (decide (i / q < k) && (f (i / q)).testBit (i % q))
+'Uniform.bit_packed' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.flow_perm {a : Nat} (ha : 0 < a) (u : Uniform.Bits) (i : Nat) : Uniform.Perm a (Uniform.flow a u i)
+'Uniform.flow_perm' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.mem_binary (x : Bool) : x ∈ Uniform.binary
+'Uniform.mem_binary' depends on axioms: [propext]
+Uniform.sample_safe {a bits len starts stop b : Nat} {ps : List Uniform.Plane} {u : Uniform.Bits} {s : Uniform.States}
+  (ha : 0 < a) (test : Uniform.sample ps a bits len starts stop = true) (ht : Uniform.Tracks a u s)
+  (hu : ∀ (i : Nat), i < len → u (b + i) = bits.testBit i) {i p : Nat} (hi : i < starts) (hp : 0 < p) (hp' : p < stop) :
+  ¬Uniform.Match (Uniform.read s) (b + i) p (p / a + 1)
+'Uniform.sample_safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+Uniform.tau_perm (a : Nat) (ha : 0 < a) (b : Bool) : Uniform.Perm a (Uniform.tau a b)
+'Uniform.tau_perm' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Kind.size (q : Nat) (b : Variable.Kind) : q ≤ Variable.Kind.len q b ∧ Variable.Kind.len q b ≤ q + 1
+'Variable.Kind.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Plan.at_loc {q m k H : Nat} {u : Uniform.Bits} (P : Variable.Plan q m k H u) (hq : 0 < q) (i : Nat) :
+  P.B (P.loc hq i) ≤ i ∧ i < P.B (P.loc hq i + 1)
+'Variable.Plan.at_loc' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Plan.interval {q m k H : Nat} {u : Uniform.Bits} (P : Variable.Plan q m k H u) (hq : 0 < q) (i : Nat) :
+  ∃ x, P.B x ≤ i ∧ i < P.B (x + 1)
+'Variable.Plan.interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Plan.lt {q m k H : Nat} {u : Uniform.Bits} (P : Variable.Plan q m k H u) (hq : 0 < q) {x y : Nat} (h : x < y) :
+  P.B x < P.B y
+'Variable.Plan.lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Plan.mono {q m k H : Nat} {u : Uniform.Bits} (P : Variable.Plan q m k H u) {x y : Nat} (h : x ≤ y) :
+  P.B x ≤ P.B y
+'Variable.Plan.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Plan.unique {q m k H : Nat} {u : Uniform.Bits} (P : Variable.Plan q m k H u) (hq : 0 < q) {x i : Nat}
+  (lo : P.B x ≤ i) (hi : i < P.B (x + 1)) : P.loc hq i = x
+'Variable.Plan.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Sheet.safe {a d e bitsB size b r stop : Nat} {z : Variable.Sheet} {u : Uniform.Bits} {s : Uniform.States}
+  (ha : 0 < a) (test : z.valid a d e stop = true) (fit : r + size ≤ z.len) (ht : Uniform.Tracks a u s)
+  (hu : ∀ (j : Nat), j < size → u (b + j) = (z.bits >>> r).testBit j) (p : Nat) (hp : 0 < p) (lt : p < stop)
+  (cover : bitsB + p + e * p / d ≤ size) (active : z.mask.testBit (r + bitsB) = true) :
+  ¬Uniform.Match (Uniform.read s) (b + bitsB) p (e * p / d + 1)
+'Variable.Sheet.safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.Checked.cross {c : Variable.Table} (h : c.Checked) (b : Variable.Kind) (x : Nat) (hx : x ≤ c.a) :
+  Uniform.tau c.a b.bit (c.ren x) = c.ren (Uniform.flow c.a (c.bits b) (Variable.Kind.len c.q b) x)
+'Variable.Table.Checked.cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.boundary {c : Variable.Table} {m k : Nat} {u : Uniform.Bits} (h : c.Checked)
+  (P : Variable.Plan c.q m k c.H u) (s : Uniform.States) (x z : Nat) :
+  Variable.Table.liftV h P s (P.B x) z = s x (c.ren z)
+'Variable.Table.boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.check_hit {c : Variable.Table} {f : Variable.Table.Paint} {m : Nat} {u : Uniform.Bits}
+  {s : Uniform.States} {b g : Variable.Kind} {i j r v D : Nat} (h : c.Checked) (ha : 16 ≤ c.a)
+  (tr : Uniform.Loop c.a m u s) (law : Variable.Law u) (off : c.Offset f b g i j r) (hi : D ≤ 2 * c.a + 6)
+  (eq : ∀ (x : Nat), x < c.a → s v (c.proj b i x) = s (v + D) (c.proj g j x)) : (c.checkMove f b g).testBit r = true
+'Variable.Table.check_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.contexts {c : Variable.Table} {m k : Nat} {u : Uniform.Bits} (h : c.Checked)
+  (P : Variable.Plan c.q m k c.H u) (base : Variable.Law u) (size : c.H ≤ c.q) :
+  c.GoodContext (Variable.Table.expandV h P)
+'Variable.Table.contexts' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.drift {a m : Nat} {u : Uniform.Bits} {s : Uniform.States} (ha : 16 ≤ a) (tr : Uniform.Loop a m u s)
+  (law : Variable.Law u) (i D x y : Nat) (hi : D ≤ 2 * a + 6) (hx : x ≤ a) (hy : y ≤ a) (he : s i x = s (i + D) y) :
+  ∃ t, t ≤ 6 ∧ (x + 3) % (a + 1) = (y + D + t) % (a + 1)
+'Variable.Table.drift' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.drift_hit {c : Variable.Table} {f : Variable.Table.Paint} {m : Nat} {u : Uniform.Bits}
+  {s : Uniform.States} {b g : Variable.Kind} {i j r v D : Nat} (h : c.Checked) (ha : 16 ≤ c.a)
+  (tr : Uniform.Loop c.a m u s) (law : Variable.Law u) (off : c.Offset f b g i j r) (hi : D ≤ 2 * c.a + 6)
+  (eq : ∀ (x : Nat), x < c.a → s v (c.proj b i x) = s (v + D) (c.proj g j x)) : (c.driftMask f b g).testBit r = true
+'Variable.Table.drift_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.emit_at {c : Variable.Table} {m k : Nat} {u : Uniform.Bits} (h : c.Checked)
+  (P : Variable.Plan c.q m k c.H u) (f : Nat → Variable.Kind) (x K : Nat)
+  (src : ∀ (i : Nat), i < K → P.sym (x + i) = f i) (j : Nat) (hj : j < c.q * K) :
+  Variable.Table.expandV h P (P.B x + j) = (c.emit f K).testBit j
+'Variable.Table.emit_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.eval {c : Variable.Table} {m k : Nat} {u : Uniform.Bits} (h : c.Checked)
+  (P : Variable.Plan c.q m k c.H u) (x j : Nat) (lt : j < Variable.Kind.len c.q (P.sym x)) :
+  Variable.Table.expandV h P (P.B x + j) = c.bits (P.sym x) j
+'Variable.Table.eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.evalS {c : Variable.Table} {m k : Nat} {u : Uniform.Bits} (h : c.Checked)
+  (P : Variable.Plan c.q m k c.H u) (s : Uniform.States) (x j z : Nat) (lt : j < Variable.Kind.len c.q (P.sym x)) :
+  Variable.Table.liftV h P s (P.B x + j) z = s x (c.ren (Uniform.flow c.a (c.bits (P.sym x)) j z))
+'Variable.Table.evalS' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.follow {c : Variable.Table} {m k : Nat} {u : Uniform.Bits} (h : c.Checked)
+  (P : Variable.Plan c.q m k c.H u) (base : Variable.Law u) {x y i p t : Nat}
+  (hm : Uniform.Match (Variable.Table.expandV h P) i p t) (left : i ≤ P.B x) (st : P.B y = P.B x + p) (l : Nat)
+  (fit : P.B (x + l) + 1 ≤ i + t) : P.B (y + l) = P.B (x + l) + p
+'Variable.Table.follow' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.getSheet {ss : List Variable.Sheet} (n : Nat)
+  (nonempty : 0 < (ss.getD n { bits := 0, len := 0, mask := 0, ps := [] }).len) :
+  ss.getD n { bits := 0, len := 0, mask := 0, ps := [] } ∈ ss
+'Variable.Table.getSheet' depends on axioms: [propext, Classical.choice]
+Variable.Table.initial {c : Variable.Table} (h : c.Ready) : c.Works (c.q * c.m)
+'Variable.Table.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.lawV {c : Variable.Table} {m k : Nat} {u : Uniform.Bits} (h : c.Checked)
+  (P : Variable.Plan c.q m k c.H u) (base : Variable.Law u) : Variable.Law (Variable.Table.expandV h P)
+'Variable.Table.lawV' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.long {c : Variable.Table} {m k : Nat} {u : Uniform.Bits} (h : c.Checked)
+  (P : Variable.Plan c.q m k c.H u) {s : Uniform.States} (base : Variable.Law u) (tr : Uniform.Loop c.a m u s)
+  (safe : c.Safe m s) (i p : Nat) (hp : 0 < p) (pm : p < c.q * m + k) (lg : c.stop ≤ p) (mpos : 0 < m) :
+  ¬Uniform.Match (Uniform.read (Variable.Table.liftV h P s)) i p (c.e * p / c.d + 1)
+'Variable.Table.long' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.loop {c : Variable.Table} {m k : Nat} {u : Uniform.Bits} (h : c.Checked)
+  (P : Variable.Plan c.q m k c.H u) {s : Uniform.States} (base : Uniform.Loop c.a m u s) :
+  Uniform.Loop c.a (c.q * m + k) (Variable.Table.expandV h P) (Variable.Table.liftV h P s)
+'Variable.Table.loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.medium {c : Variable.Table} {m k : Nat} {u : Uniform.Bits} (h : c.Checked)
+  (P : Variable.Plan c.q m k c.H u) {s : Uniform.States} (hs : c.Separation) (tr : Uniform.Loop c.a m u s)
+  (law : Variable.Law u) (good : c.Safe m s) (i p : Nat) (le : c.cutoff ≤ p) (sm : p < c.stop)
+  (half : 2 * p ≤ c.q * m + k) : ¬Uniform.Match (Uniform.read (Variable.Table.liftV h P s)) i p (c.e * p / c.d + 1)
+'Variable.Table.medium' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.mem (b : Variable.Kind) : b ∈ Variable.Table.kinds
+'Variable.Table.mem' depends on axioms: [propext]
+Variable.Table.mini_init {c : Variable.Table} (h : c.Mini) : c.Works c.m
+'Variable.Table.mini_init' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.mini_step {c : Variable.Table} (h : c.Mini) (m k : Nat) (good : c.Works m) (hk : (c.H + 2) * k ≤ m) :
+  c.Works (c.q * m + k)
+'Variable.Table.mini_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.move_hit {c : Variable.Table} {f : Variable.Table.Paint} {m : Nat} {u : Uniform.Bits}
+  {s : Uniform.States} {b g : Variable.Kind} {i j r v D : Nat} (h : c.Checked) (ha : 16 ≤ c.a)
+  (size : c.width + 1 ≤ 4096) (hd : c.d = c.a) (he : c.e = 1) (tr : Uniform.Loop c.a m u s) (safe : c.Safe m s)
+  (off : c.Offset f b g i j r) (pos : 0 < D) (hi : D ≤ 2 * c.a + 6) (hm : D < m)
+  (eq : ∀ (x : Nat), x < c.a → s v (c.proj b i x) = s (v + D) (c.proj g j x)) (z : Nat) (hz : z + 2 < c.a) :
+  (c.moving f b g z).testBit r = true
+'Variable.Table.move_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.no_three {m : Nat} {u : Uniform.Bits} {s : Uniform.States} {c : Variable.Table} (ha : 16 ≤ c.a)
+  (hd : c.d = c.a) (he : c.e = 1) (tr : Uniform.Loop c.a m u s) (safe : c.Safe m s) (i D x : Nat) (hD : 0 < D)
+  (hi : D ≤ 2 * c.a + 6) (hm : D < m) (hx : x + 2 < c.a) (eq : ∀ (j : Nat), j < 3 → s i (x + j) = s (i + D) (x + j)) :
+  False
+'Variable.Table.no_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.offset {c : Variable.Table} {f : Variable.Table.Paint} (h : c.Checked) (data : c.colors f = true)
+  (sz : c.width + 1 ≤ 4096) (b g : Variable.Kind) {i j : Nat} (hi : i < Variable.Kind.len c.q b)
+  (hj : j < Variable.Kind.len c.q g) : ∃ r, c.Offset f b g i j r
+'Variable.Table.offset' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.one_mark {c : Variable.Table} {m k : Nat} {u : Uniform.Bits} (P : Variable.Plan c.q m k c.H u)
+  (x : Nat) : ∃ e, e ≤ c.H ∧ ∀ (i : Nat), i < c.H → P.sym (x + i) = Variable.Table.pick (u (x + i)) (decide (i = e))
+'Variable.Table.one_mark' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.pair {c : Variable.Table} {m k : Nat} {u : Uniform.Bits} (h : c.Checked)
+  (P : Variable.Plan c.q m k c.H u) (x j : Nat) (lt : j < Variable.Kind.len c.q (P.sym x) + c.q) :
+  Variable.Table.expandV h P (P.B x + j) = (c.packedPair (P.sym x) (P.sym (x + 1))).testBit j
+'Variable.Table.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.pair_high (c : Variable.Table) (b t : Variable.Kind) (j : Nat) :
+  (c.packedPair b t).testBit (Variable.Kind.len c.q b + j) = c.bits t j
+'Variable.Table.pair_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.pair_low (c : Variable.Table) (b t : Variable.Kind) (j : Nat) (lt : j < Variable.Kind.len c.q b) :
+  (c.packedPair b t).testBit j = c.bits b j
+'Variable.Table.pair_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.proj_perm {c : Variable.Table} (h : c.Checked) (b : Variable.Kind) (i : Nat) :
+  Uniform.Perm c.a (c.proj b i)
+'Variable.Table.proj_perm' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.project_bit {c : Variable.Table} {f : Variable.Table.Paint} (h : c.Checked) (data : c.colors f = true)
+  (b : Variable.Kind) (z : Nat) (hz : z ≤ c.a) (i : Nat) (hi : i < Variable.Kind.len c.q b) (x : Nat) (hx : x < c.a) :
+  (f b z).visible.testBit (i + x) = (c.proj b i x == z)
+'Variable.Table.project_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.recognize {c : Variable.Table} {m k : Nat} {u : Uniform.Bits} (h : c.Checked)
+  (P : Variable.Plan c.q m k c.H u) (base : Variable.Law u) (r : Variable.Kind) (i : Nat)
+  (he : ∀ (j : Nat), j < Variable.Kind.len c.q r → Variable.Table.expandV h P (i + j) = c.bits r j) :
+  ∃ x, P.B x = i ∧ P.sym x = r
+'Variable.Table.recognize' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.separated {c : Variable.Table} {m : Nat} {u : Uniform.Bits} {s : Uniform.States} {b g : Variable.Kind}
+  {i j v D : Nat} (h : c.Checked) (hs : c.Separation) (tr : Uniform.Loop c.a m u s) (law : Variable.Law u)
+  (safe : c.Safe m s) (pos : 0 < D) (hi : D ≤ 2 * c.a + 6) (hm : D < m) (ip : i < Variable.Kind.len c.q b)
+  (jp : j < Variable.Kind.len c.q g) (eq : ∀ (x : Nat), x < c.a → s v (c.proj b i x) = s (v + D) (c.proj g j x)) : False
+'Variable.Table.separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.shortV {c : Variable.Table} {m k : Nat} {u : Uniform.Bits} (h : c.Checked)
+  (P : Variable.Plan c.q m k c.H u) {s : Uniform.States} (tr : Uniform.Loop c.a m u s) (loc : c.Local)
+  (ctx : c.GoodContext u) (i p : Nat) (hp : 0 < p) (small : p < c.stop) :
+  ¬Uniform.Match (Uniform.read (Variable.Table.liftV h P s)) i p (c.e * p / c.d + 1)
+'Variable.Table.shortV' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.shorter {c : Variable.Table} {m k : Nat} {u : Uniform.Bits} (h : c.Checked)
+  (P : Variable.Plan c.q m k c.H u) {s : Uniform.States} (tr : Uniform.Loop c.a m u s) (loc : c.Nearby)
+  (ctx : c.GoodContext u) (i p : Nat) (hp : 0 < p) (small : p < c.cutoff) :
+  ¬Uniform.Match (Uniform.read (Variable.Table.liftV h P s)) i p (c.e * p / c.d + 1)
+'Variable.Table.shorter' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.step {c : Variable.Table} (h : c.Ready) (m k : Nat) (good : c.Works m) (hk : (c.H + 2) * k ≤ m) :
+  c.Works (c.q * m + k)
+'Variable.Table.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.Table.unliftV {c : Variable.Table} {m k : Nat} {u : Uniform.Bits} (h : c.Checked)
+  (P : Variable.Plan c.q m k c.H u) (s : Uniform.States) {x y : Nat}
+  (eq : ∀ (z : Nat), z ≤ c.a → Variable.Table.liftV h P s (P.B x) z = Variable.Table.liftV h P s (P.B y) z) (j : Nat)
+  (hj : j ≤ c.a) : s x j = s y j
+'Variable.Table.unliftV' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V10.ready : Variable.V10.C.Ready
+'Variable.V10.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V11.ready : Variable.V11.C.Ready
+'Variable.V11.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V12.ready : Variable.V12.C.Ready
+'Variable.V12.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V13.ready : Variable.V13.C.Ready
+'Variable.V13.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V14.ready : Variable.V14.C.Ready
+'Variable.V14.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V15.ready : Variable.V15.C.Ready
+'Variable.V15.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V16.ready : Variable.V16.C.Ready
+'Variable.V16.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V17.ready : Variable.V17.C.Mini
+'Variable.V17.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V18.ready : Variable.V18.C.Mini
+'Variable.V18.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V19.ready : Variable.V19.C.Mini
+'Variable.V19.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V20.ready : Variable.V20.C.Mini
+'Variable.V20.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V21.ready : Variable.V21.C.Mini
+'Variable.V21.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V22.ready : Variable.V22.C.Mini
+'Variable.V22.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V23.ready : Variable.V23.C.Mini
+'Variable.V23.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V24.ready : Variable.V24.C.Mini
+'Variable.V24.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V25.ready : Variable.V25.C.Mini
+'Variable.V25.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V26.ready : Variable.V26.C.Mini
+'Variable.V26.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V27.ready : Variable.V27.C.Mini
+'Variable.V27.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V28.ready : Variable.V28.C.Mini
+'Variable.V28.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V29.ready : Variable.V29.C.Mini
+'Variable.V29.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V30.ready : Variable.V30.C.Mini
+'Variable.V30.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V31.ready : Variable.V31.C.Mini
+'Variable.V31.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V32.ready : Variable.V32.C.Mini
+'Variable.V32.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V33.ready : Variable.V33.C.Mini
+'Variable.V33.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V34.ready : Variable.V34.C.Mini
+'Variable.V34.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V35.ready : Variable.V35.C.Mini
+'Variable.V35.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V36.ready : Variable.V36.C.Mini
+'Variable.V36.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V37.ready : Variable.V37.C.Mini
+'Variable.V37.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V38.ready : Variable.V38.C.Mini
+'Variable.V38.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V39.ready : Variable.V39.C.Mini
+'Variable.V39.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V40.ready : Variable.V40.C.Mini
+'Variable.V40.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V41.ready : Variable.V41.C.Mini
+'Variable.V41.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V42.ready : Variable.V42.C.Mini
+'Variable.V42.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V43.ready : Variable.V43.C.Mini
+'Variable.V43.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V44.ready : Variable.V44.C.Mini
+'Variable.V44.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V5.ready : Variable.V5.C.Ready
+'Variable.V5.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V6.ready : Variable.V6.C.Ready
+'Variable.V6.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V7.ready : Variable.V7.C.Ready
+'Variable.V7.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V8.ready : Variable.V8.C.Ready
+'Variable.V8.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.V9.ready : Variable.V9.C.Ready
+'Variable.V9.ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.blow_bit {w i : Nat} (z k : Nat) (hi : i < 2 ^ k * w) : (Variable.blow w z k).testBit i = z.testBit (i % w)
+'Variable.blow_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.pair_index {w x y : Nat} (hx : x < w) (hy : y < w + 1) : ∃ i, i < (w + 1) * w ∧ i % w = x ∧ i % (w + 1) = y
+'Variable.pair_index' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.run_hit {z : Nat} (i k f : Nat) (all : ∀ (j : Nat), j ≤ k → z.testBit (i + j) = true) :
+  (Variable.runMask z k f).testBit i = true
+'Variable.run_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.sector {n x y d t : Nat} (hn : 24 ≤ n) (ht : t ≤ 6) (eq : (x + 3) % n = (y + d + t) % n) :
+  ∃ u, u < 4 ∧ (8 * x / n + 1) % 8 = (8 * y / n + 8 * d / n + u) % 8
+'Variable.sector' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.spread_hit {i j k fuel z : Nat} (hj : j ≤ k) (hk : k < 2 ^ fuel) (hit : z.testBit (i + j) = true) :
+  (Uniform.spread z k fuel).testBit i = true
+'Variable.spread_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.strip_preserves {width i b c : Nat} (hit : (Variable.blow width b (width.log2 + 1)).testBit i = true)
+  (sub : ∀ (j : Nat), b.testBit j = true → c.testBit j = true) :
+  (Variable.blow width c (width.log2 + 1)).testBit i = true
+'Variable.strip_preserves' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.trim_partial {b : Uniform.Plane} {a r bits len size : Nat} (fit : r + size ≤ len)
+  (ok : b.valid a bits len = true) : (Variable.trim b r).valid a (bits >>> r) size = true
+'Variable.trim_partial' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.trim_valid {b : Uniform.Plane} {a r bits len : Nat} (ok : b.valid a bits len = true) :
+  (Variable.trim b r).valid a (bits >>> r) (len - r) = true
+'Variable.trim_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+Variable.union_hit {n j l : Nat} {f : Nat → Nat} (hj : j < n) (hit : (f j).testBit l = true) :
+  (Variable.unionMask n f).testBit l = true
+'Variable.union_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Circular.GridSignal 40 30 16 [Quot.sound, Classical.choice, propext]
+CHECK Circular.GridSpec 33 14 0 [propext]
+CHECK Circular.Uniform.Core 133 70 2 [Quot.sound, Classical.choice, propext]
+CHECK Circular.Uniform.Mask 31 3 0 [Classical.choice, propext]
+CHECK Growth.FiniteWords 60 42 0 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Lengths 16 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Circular.GridClock 108 102 95 [Quot.sound, Classical.choice, propext]
+CHECK Circular.GridSlots 48 39 0 [Quot.sound, Classical.choice, propext]
+CHECK Circular.Uniform.Cert 30 8 0 [Classical.choice, propext]
+CHECK Growth.Statement 8 2 0 [Quot.sound, Classical.choice, propext]
+CHECK Circular.GridLoc 28 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Circular.Uniform.MaskProof 58 55 14 [Quot.sound, Classical.choice, propext]
+CHECK Circular.GridAdjacent 53 49 17 [Quot.sound, Classical.choice, propext]
+CHECK Circular.GridAligned 58 58 46 [Quot.sound, Classical.choice, propext]
+CHECK Circular.GridFar 62 62 51 [Quot.sound, Classical.choice, propext]
+CHECK Circular.GridNear 37 34 32 [Quot.sound, Classical.choice, propext]
+CHECK Circular.Uniform.Local 23 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Circular.GridOff 24 22 10 [Quot.sound, Classical.choice, propext]
+CHECK Circular.Uniform.Long 53 53 0 [Quot.sound, Classical.choice, propext]
+CHECK Circular.GridUpper 39 38 24 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Plan 116 66 13 [Quot.sound, Classical.choice, propext]
+CHECK Growth.Large 69 66 0 [Quot.sound, Classical.choice, propext]
+CHECK Growth.Choice 64 59 0 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Blocks 86 53 0 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Compression 57 55 7 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Drift 69 69 56 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Sheet 40 22 7 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Local 68 45 4 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.PairIndex 45 34 2 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Variable 28 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Sector 8 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V10 54 44 40 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V11 63 50 46 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V12 66 52 48 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V13 72 56 52 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V14 78 60 56 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V15 102 76 72 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V16 141 102 98 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V5 45 38 34 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V6 45 38 34 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V7 48 40 36 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V8 48 40 36 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V9 51 42 38 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Offsets 60 36 0 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Separate 45 39 4 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Medium 58 45 0 [Quot.sound, Classical.choice, propext]
+CHECK Growth.Small 49 48 0 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V17 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V18 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V19 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V20 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V21 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V22 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V23 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V24 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V25 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V26 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V27 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V28 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V29 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V30 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V31 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V32 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V33 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V34 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V35 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V36 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V37 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V38 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V39 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V40 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V41 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V42 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V43 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Intermediate.Data.V44 69 60 55 [Quot.sound, Classical.choice, propext]
+CHECK Growth 5 5 0 [Quot.sound, Classical.choice, propext]
