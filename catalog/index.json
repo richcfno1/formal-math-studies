@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
-      "proved": 1
+      "proved": 2
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 2
     },
     "by_novelty_status": {
-      "unverified-novel": 1
+      "unverified-novel": 2
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
@@ -256,6 +256,78 @@
         "circular-words",
         "avoidability",
         "dejean-theorem"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "tak-penult-density",
+      "title": "Minimum token density of penults in Impartial Tak",
+      "summary": "A boundary-sensitive lower bound and an explicit construction show that the minimum fraction of occupied squares in a penult tends to one third.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "Boris Alexeev",
+          "Paul Ellis",
+          "Michael Richter",
+          "Thotsaporn Aek Thanatipanonda"
+        ],
+        "venue": "INTEGERS 25 (2025), G1",
+        "reference": "The Penults of Tak: Adventures in Impartial, Normal-Play, Positional Games, Conjecture 3 on p. 12",
+        "url": "https://math.colgate.edu/~integers/zg1/zg1.pdf#page=12",
+        "doi": "10.5281/zenodo.15283760"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-20",
+        "notes": "Checked the definitions and conjecture and searched for the minimum penult density in Impartial Tak. The published upper bound addresses one direction. No earlier proof of the matching lower bound surfaced in the search."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Game",
+          "Cover",
+          "Grid",
+          "Stripes",
+          "Density"
+        ],
+        "entry_file": "lean/Density.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Penults.conjecture3",
+          "Penults.density",
+          "Penults.sharpened",
+          "Penults.no_unit_penult"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "combinatorial-games",
+        "grid-graphs",
+        "asymptotics"
       ],
       "related_studies": [],
       "audit_notes": []

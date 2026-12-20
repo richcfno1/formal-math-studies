@@ -1,0 +1,168 @@
+structure Penults.Board (V : Type) : Type
+number of parameters: 1
+fields:
+  Penults.Board.adj : V → V → Prop
+  Penults.Board.symm : ∀ {a b : V}, self.adj a b → self.adj b a
+  Penults.Board.rim : Finset V
+  Penults.Board.opp : V → V → Prop
+  Penults.Board.ends : ∀ {a b : V}, self.opp a b → a ∈ self.rim ∧ b ∈ self.rim
+constructor:
+  Penults.Board.mk {V : Type} (adj : V → V → Prop) (symm : ∀ {a b : V}, adj a b → adj b a) (rim : Finset V)
+    (opp : V → V → Prop) (ends : ∀ {a b : V}, opp a b → a ∈ rim ∧ b ∈ rim) : Penults.Board V
+inductive Penults.Path : {V : Type} → Penults.Board V → Finset V → V → V → Prop
+number of parameters: 4
+constructors:
+Penults.Path.start : ∀ {V : Type} {G : Penults.Board V} {T : Finset V} {a : V}, a ∈ T → Penults.Path G T a a
+Penults.Path.step : ∀ {V : Type} {G : Penults.Board V} {T : Finset V} {a b c : V},
+  Penults.Path G T a b → G.adj b c → c ∈ T → Penults.Path G T a c
+def Penults.Win : {V : Type} → Penults.Board V → Finset V → Prop :=
+fun {V} G T => ∃ a b, G.opp a b ∧ Penults.Path G T a b
+def Penults.Move : {V : Type} → [DecidableEq V] → Penults.Board V → Finset V → Finset V → Prop :=
+fun {V} [DecidableEq V] G T U => ¬Penults.Win G T ∧ ∃ x ∉ T, U = insert x T
+def Penults.Terminal : {V : Type} → [DecidableEq V] → Penults.Board V → Finset V → Prop :=
+fun {V} [DecidableEq V] G T => ¬∃ U, Penults.Move G T U
+def Penults.Ult : {V : Type} → [DecidableEq V] → Penults.Board V → Finset V → Prop :=
+fun {V} [DecidableEq V] G T => ¬Penults.Terminal G T ∧ ∃ U, Penults.Move G T U ∧ Penults.Terminal G U
+def Penults.Penult : {V : Type} → [DecidableEq V] → Penults.Board V → Finset V → Prop :=
+fun {V} [DecidableEq V] G T => ¬Penults.Terminal G T ∧ ∀ (U : Finset V), Penults.Move G T U → Penults.Ult G U
+def Penults.Safe : {V : Type} → [DecidableEq V] → Penults.Board V → Finset V → Prop :=
+fun {V} [DecidableEq V] G T => ¬Penults.Win G T ∧ ∀ (x : V), ¬Penults.Win G (insert x T)
+def Penults.neighbors : {V : Type} → [Fintype V] → Penults.Board V → V → Finset V :=
+fun {V} [Fintype V] G x => Finset.filter (G.adj x) Finset.univ
+def Penults.cover : {V : Type} → [Fintype V] → Penults.Board V → Finset V → Finset V :=
+fun {V} [Fintype V] G Y => {x | x ∈ G.rim ∨ ∃ y ∈ Y, G.adj y x}
+structure Penults.Degree {V : Type} [Fintype V] [DecidableEq V] (G : Penults.Board V) (d c : ℕ) : Prop
+number of parameters: 6
+fields:
+  Penults.Degree.interior : ∀ x ∉ G.rim, (Penults.neighbors G x).card ≤ d + 1
+  Penults.Degree.boundary : ∀ x ∈ G.rim, (Penults.neighbors G x \ G.rim).card ≤ c
+constructor:
+  Penults.Degree.mk {V : Type} [Fintype V] [DecidableEq V] {G : Penults.Board V} {d c : ℕ}
+    (interior : ∀ x ∉ G.rim, (Penults.neighbors G x).card ≤ d + 1)
+    (boundary : ∀ x ∈ G.rim, (Penults.neighbors G x \ G.rim).card ≤ c) : Penults.Degree G d c
+structure Penults.Budget {V : Type} [Fintype V] [DecidableEq V] (G : Penults.Board V) (T Y : Finset V) (d c : ℕ) : Prop
+number of parameters: 8
+fields:
+  Penults.Budget.inside : Y ⊆ T
+  Penults.Budget.seen : Y ⊆ Penults.cover G Y
+  Penults.Budget.cost : (Penults.cover G Y).card + d * (Y ∩ G.rim).card ≤ G.rim.card + d * Y.card + c * (Y ∩ G.rim).card
+constructor:
+  Penults.Budget.mk {V : Type} [Fintype V] [DecidableEq V] {G : Penults.Board V} {T Y : Finset V} {d c : ℕ}
+    (inside : Y ⊆ T) (seen : Y ⊆ Penults.cover G Y)
+    (cost : (Penults.cover G Y).card + d * (Y ∩ G.rim).card ≤ G.rim.card + d * Y.card + c * (Y ∩ G.rim).card) :
+    Penults.Budget G T Y d c
+@[reducible] def Penults.Cell : ℕ → Type :=
+fun n => Fin n × Fin n
+def Penults.Adj : {n : ℕ} → Penults.Cell n → Penults.Cell n → Prop :=
+fun {n} p q => p.1 = q.1 ∧ (↑p.2 + 1 = ↑q.2 ∨ ↑q.2 + 1 = ↑p.2) ∨ p.2 = q.2 ∧ (↑p.1 + 1 = ↑q.1 ∨ ↑q.1 + 1 = ↑p.1)
+def Penults.Opp : {n : ℕ} → Penults.Cell n → Penults.Cell n → Prop :=
+fun {n} p q => ↑p.1 = 0 ∧ ↑q.1 + 1 = n ∨ ↑p.2 = 0 ∧ ↑q.2 + 1 = n
+def Penults.middle : (n : ℕ) → Finset (Fin n) :=
+fun n => {a | 0 < ↑a ∧ ↑a + 1 < n}
+def Penults.grid : (n : ℕ) → Penults.Board (Penults.Cell n) :=
+fun n =>
+  { adj := Penults.Adj, symm := ⋯, rim := (Penults.middle n ×ˢ Penults.middle n)ᶜ, opp := Penults.Opp, ends := ⋯ }
+def Penults.Stripe : {n : ℕ} → Penults.Cell n → Prop :=
+fun {n} p => ↑p.2 % 3 = 0 ∧ if ↑p.2 % 6 = 0 then ↑p.1 + 2 < n else 2 ≤ ↑p.1
+def Penults.seed : (n : ℕ) → Finset (Penults.Cell n) :=
+fun n => Finset.filter Penults.Stripe Finset.univ
+def Penults.Near : {n : ℕ} → ℕ → Penults.Cell n → Prop :=
+fun {n} r p => ↑p.2 ≤ r + 1 ∧ r ≤ ↑p.2 + 1 ∧ if r % 6 = 0 then ↑p.1 + 1 < n else 0 < ↑p.1
+def Penults.sizes : ℕ → Set ℕ :=
+fun n => {m | ∃ T, Penults.Penult (Penults.grid n) T ∧ T.card = m}
+def Penults.L : ℕ → ℕ :=
+fun n => sInf (Penults.sizes n)
+def Penults.Conjecture3 : Prop :=
+∃ a b, ∀ (n : ℕ), 1 ≤ n → ↑n ^ 2 / 3 + a * ↑n + b ≤ ↑(Penults.L n)
+Penults.terminal_iff {V : Type} {G : Penults.Board V} {T : Finset V} [DecidableEq V] [Fintype V]
+  (full : Penults.Win G Finset.univ) : Penults.Terminal G T ↔ Penults.Win G T
+Penults.Penult.safe {V : Type} {G : Penults.Board V} {T : Finset V} [DecidableEq V] [Fintype V] (p : Penults.Penult G T)
+  (full : Penults.Win G Finset.univ) : Penults.Safe G T
+Penults.Penult.reply {V : Type} {G : Penults.Board V} {T : Finset V} {a : V} [DecidableEq V] [Fintype V]
+  (p : Penults.Penult G T) (full : Penults.Win G Finset.univ) (hx : a ∉ T) :
+  ∃ b ∉ insert a T, Penults.Win G (insert b (insert a T))
+Penults.extend {V : Type} {G : Penults.Board V} {S : Finset V} [DecidableEq V] [Fintype V]
+  (full : Penults.Win G Finset.univ) (h : Penults.Safe G S) : ∃ T, S ⊆ T ∧ Penults.Penult G T
+Penults.closed_budget {V : Type} [Fintype V] {G : Penults.Board V} {d c : ℕ} [DecidableEq V] (g : Penults.Degree G d c)
+  (T : Finset V) : ∃ Y, Penults.Budget G T Y d c ∧ ∀ x ∈ T, x ∈ Penults.cover G Y → x ∈ Y
+Penults.trace_path {V : Type} [Fintype V] {G : Penults.Board V} {Y T : Finset V} {x y a b : V} [DecidableEq V]
+  (h : ∀ z ∈ T, z ∈ Penults.cover G Y → z ∈ Y) (e : x ∉ Penults.cover G Y) (m : a ∈ G.rim)
+  (p : Penults.Path G (insert y (insert x T)) a b) :
+  Penults.Path G (insert y T) a y ∨ b ∈ Y ∧ Penults.Path G (insert y T) a b
+Penults.Penult.dominates {V : Type} [Fintype V] {G : Penults.Board V} {Y T : Finset V} {x : V} [DecidableEq V]
+  (p : Penults.Penult G T) (full : Penults.Win G Finset.univ) (h : ∀ z ∈ T, z ∈ Penults.cover G Y → z ∈ Y) (m : x ∉ T) :
+  x ∈ Penults.cover G Y
+Penults.graph_bound {V : Type} [Fintype V] {G : Penults.Board V} {T : Finset V} {d c : ℕ} [DecidableEq V]
+  (g : Penults.Degree G d c) (hd : 1 ≤ d) (p : Penults.Penult G T) (full : Penults.Win G Finset.univ) :
+  Fintype.card V + d * (T ∩ G.rim).card ≤ G.rim.card + d * T.card + c * (T ∩ G.rim).card
+Penults.grid_degree {n : ℕ} : Penults.Degree (Penults.grid n) 3 1
+Penults.grid_full {n : ℕ} (hn : 0 < n) : Penults.Win (Penults.grid n) Finset.univ
+Penults.lower {n : ℕ} {T : Finset (Penults.Cell n)} (hn : 2 ≤ n) (p : Penults.Penult (Penults.grid n) T) :
+  n ^ 2 + 4 + 2 * (T ∩ (Penults.grid n).rim).card ≤ 3 * T.card + 4 * n
+Penults.exists_penult {n : ℕ} (hn : 2 ≤ n) : ∃ T, Penults.Penult (Penults.grid n) T
+Penults.no_unit_penult : ¬∃ T, Penults.Penult (Penults.grid 1) T
+Penults.seed_safe {n : ℕ} (hn : 4 ≤ n) : Penults.Safe (Penults.grid n) (Penults.seed n)
+Penults.bridge {n : ℕ} {T : Finset (Penults.Cell n)} {x y : Fin n} (hx : 2 ≤ ↑x) (hx' : ↑x + 2 < n) (hy : ↑y % 3 = 0)
+  (hy' : ↑y + 3 < n) (s : Penults.seed n ⊆ T) (u : (x, ⟨↑y + 1, ⋯⟩) ∈ T) (v : (x, ⟨↑y + 2, ⋯⟩) ∈ T) :
+  Penults.Win (Penults.grid n) T
+Penults.seed_extension {n : ℕ} (hn : 4 ≤ n) :
+  ∃ T, Penults.Penult (Penults.grid n) T ∧ T.card ≤ n * ((n + 2) / 3) + 6 * n
+Penults.least {n : ℕ} (hn : 2 ≤ n) : ∃ T, Penults.Penult (Penults.grid n) T ∧ T.card = Penults.L n
+Penults.minimum_lower {n : ℕ} (hn : 2 ≤ n) : n ^ 2 + 4 ≤ 3 * Penults.L n + 4 * n
+Penults.minimum_upper {n : ℕ} (hn : 4 ≤ n) : Penults.L n ≤ n * ((n + 2) / 3) + 6 * n
+Penults.upper_linear {n : ℕ} (hn : 4 ≤ n) : 3 * Penults.L n ≤ n ^ 2 + 20 * n
+Penults.sharpened {n : ℕ} (hn : 2 ≤ n) : ↑n ^ 2 / 3 + -4 / 3 * ↑n + 4 / 3 ≤ ↑(Penults.L n)
+Penults.conjecture3 : Penults.Conjecture3
+Penults.density : Filter.Tendsto (fun n => ↑(Penults.L n) / ↑n ^ 2) Filter.atTop (nhds (1 / 3))
+'Penults.Path.left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.Path.right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.Path.join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.Path.reverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.terminal_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.Penult.safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.Penult.reply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.mem_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.neighbor_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.cover_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.Budget.grow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.closed_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.trace_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.Penult.dominates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.graph_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.grid_adj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.grid_opp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.rim_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.grid_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.middle_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.rim_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.row_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.grid_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.empty_safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.exists_penult' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.no_unit_penult' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.Stripe.near' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.Stripe.adjacent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.stripe_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.seed_safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.omit_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.stripe_region' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.fringe_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.last_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.spaced_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.seed_extension' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.unit_convention' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.least' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.minimum_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.minimum_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.upper_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.sharpened' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.conjecture3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Penults.density' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Game 47 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Cover 38 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Grid 69 63 0 [Quot.sound, Classical.choice, propext]
+CHECK Stripes 75 69 0 [Quot.sound, Classical.choice, propext]
+CHECK Density 18 15 0 [Quot.sound, Classical.choice, propext]
