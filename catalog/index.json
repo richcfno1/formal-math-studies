@@ -1,25 +1,25 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 59,
+    "total": 60,
     "by_verdict": {
       "disproved": 15,
       "disproved-with-nuance": 4,
       "nuanced": 4,
-      "proved": 36
+      "proved": 37
     },
     "by_kind": {
       "conjecture": 52,
-      "known-theorem": 4,
+      "known-theorem": 5,
       "open-problem": 3
     },
     "by_novelty_status": {
       "prior-art-found": 1,
-      "reproof": 4,
+      "reproof": 5,
       "unverified-novel": 54
     },
     "by_ai_model": {
-      "chatgpt": 59,
+      "chatgpt": 60,
       "claude": 1,
       "gemini": 1
     }
@@ -417,6 +417,85 @@
         "enumerative-combinatorics",
         "polycubes",
         "asymptotics"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "central-antecedents-lambert",
+      "title": "Lambert W and the classification of central antecedents",
+      "summary": "Barry’s Catalan–Riordan central coefficients agree with the Lambert W formula. A full classification over the rational formal series gives one antecedent per prescribed nonzero constant whenever the target has constant term one.",
+      "kind": "known-theorem",
+      "verdict": "proved",
+      "novelty_status": "reproof",
+      "prior_art": [
+        {
+          "citation": "ProbXiv, solution record for On the Central Antecedents of Integer (and Other) Sequences, 17 August 2026",
+          "url": "https://probxiv.com/problems/on-the-central-antecedents-of-integer-and-other-sequences",
+          "note": "Prior Lagrange–Bürmann proof of the Lambert W identity."
+        }
+      ],
+      "source": {
+        "authors": [
+          "Paul Barry"
+        ],
+        "venue": "Journal of Integer Sequences 23 (2020), Article 20.8.3",
+        "reference": "On the Central Antecedents of Integer (and Other) Sequences, Conjecture 14 on p. 12",
+        "url": "https://cs.uwaterloo.ca/journals/JIS/VOL23/Barry/barry444.pdf#page=12"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Checked the journal reference and indexed ProbXiv record of a prior Lagrange-inversion solution. The record frames the standard case m ≥ 2. This study also handles small parameters and classifies all preimages. No priority claim is made."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Residue",
+          "Lagrange",
+          "Catalan",
+          "Central",
+          "Lambert",
+          "Coefficients",
+          "Classification",
+          "BarryResult"
+        ],
+        "entry_file": "lean/BarryResult.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Barry.conjecture14",
+          "Barry.shifted_transfer",
+          "Barry.printed_formula",
+          "Barry.unit_classification",
+          "Barry.nonunit_classification",
+          "Barry.barry_classification"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "power-series",
+        "riordan-arrays",
+        "lagrange-inversion"
       ],
       "related_studies": [],
       "audit_notes": []
