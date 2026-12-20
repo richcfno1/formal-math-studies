@@ -1,18 +1,19 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
+      "disproved": 1,
       "proved": 1
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 2
     },
     "by_novelty_status": {
-      "unverified-novel": 1
+      "unverified-novel": 2
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
@@ -256,6 +257,87 @@
         "circular-words",
         "avoidability",
         "dejean-theorem"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "tagiuri-histogram-weights",
+      "title": "Extremal weights in Tagiuri index histograms",
+      "summary": "Distinct positive histogram weights are unbounded in two one-parameter families. One construction attains the exact maximum for a fully paired product and another uses a single substitution per copy.",
+      "kind": "conjecture",
+      "verdict": "disproved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [
+        {
+          "citation": "Russell Jay Hendel, Proof of the Tagiuri Histogram Conjecture, The Fibonacci Quarterly 57 (2019), Theorem 15.1",
+          "url": "https://www.fq.math.ca/Papers1/57-5/hendel.pdf#page=10",
+          "note": "A conditional result requiring additional bounds on three auxiliary counts."
+        }
+      ],
+      "source": {
+        "authors": [
+          "Russell Jay Hendel"
+        ],
+        "venue": "The Fibonacci Quarterly 56 (2018), 142–152",
+        "reference": "Towards Formulating a Tagiuri Generating Method Conjecture, Conjecture 5.1 on p. 148",
+        "url": "https://www.fq.math.ca/Papers1/56-2/hendel01202018Mar1218.pdf#page=7"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-20",
+        "notes": "Compared the 2018 question to the 2019 paper bearing the title Proof of the Tagiuri Histogram Conjecture. Theorem 15.1 there assumes additional bounded counts. Searches for the unconditional statement, TGM, TGIWS and histogram counterexamples located no earlier full disproof among the records checked."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Basis",
+          "Histogram",
+          "Bound",
+          "Match",
+          "Strips",
+          "Construction",
+          "Optimal",
+          "Journal",
+          "Triangle",
+          "Single",
+          "Nested"
+        ],
+        "entry_file": "lean/Journal.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Tagiuri.journal",
+          "Tagiuri.sharp",
+          "Tagiuri.bridge",
+          "Tagiuri.nested",
+          "Tagiuri.no_bound"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "fibonacci-numbers",
+        "combinatorics",
+        "extremal-combinatorics"
       ],
       "related_studies": [],
       "audit_notes": []
