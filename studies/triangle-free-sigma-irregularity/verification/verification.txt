@@ -1,0 +1,20 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Pairs compiled  c7aa56f19855f39043eeb9850acb22b2bfef3c195be0d9ae9e057b280cdc94d6
+Rounding compiled  ffd51a0704417c1c117441e94c7256bd51ce46990597d8b290b4b6d4804631e6
+Sides compiled  7ca4075db348e1d12437bdf614b49a9e5bca9203cd76dc519417be90baa495f3
+Stability compiled  5d6d9ef968ba6ce907cabf3e77e99a1f5532adce6d85475d513a1cdada31467c
+Models compiled  c02c68109d240aeece01ed3ec9cc9349c72bd2600c4085a198382be5c344ce20
+Extrema compiled  86cf94ed2a3bdfa7aeb039ba1ddacecd247ba9a673f4c83546418ab3d35cd0c2
+Literal compiled  8d38f75219489fbb53521014c1a462cb2ff34684c75e7615f70485ab52dac48a
+Audit compiled  57e9be0b481dd54a1cd1a57991b599b6c571a0d2d8d4e6b13cbc0683840bea18
+59 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Literal
+replaying Extrema
+replaying Models
+replaying Stability
+replaying Sides
+replaying Rounding
+replaying Pairs
+PASS: replay exit code 0.
