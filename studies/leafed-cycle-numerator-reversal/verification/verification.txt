@@ -1,0 +1,32 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Cone compiled  64a461cfc28fb0e3031e564249f33d4cbb397ba5e4acd55482b7733983eb2e5f
+Inversion compiled  c6ce1b60eb8bbd22d46945828e57bc5393f0471c79627378d059ee0fa1721017
+Filter compiled  3226292d2de98bdd06d8808d85874f70420b6860c6bafef2403c49a20185c30c
+ConeSum compiled  f6f9ce812be1803baad882feda7ab9e1a7b9ee074fa801b7c22f67d285413133
+Dyadic compiled  c2b0d7de21b026eb197c2154f05d9849ad58d4a489209b9c1b589f34ff6664f0
+Clearing compiled  6fe409e0a0a955fe0d65b9f105284b337e935ae4532df976ff38c25404885cec
+Integral compiled  12ef6fa21a08c1ada0abd1296e48dcb0ba3a5bb2966cb2b0f9f10b095b9a8492
+Mirror compiled  085b137eb5c1f40a695f8168476240d46a5aeaf0d3cce6282076de2bc749944f
+Difference compiled  f4e04459ef24c176f979aa4c9611631a5ae318fe152ff2c834291b222e63d1eb
+Degree compiled  4f7e9c5b540b1fcc027e2a0749e7e2f10eee6d409067f607c5561f61dcf24065
+Poles compiled  8bfa0d39800d20a1d07e4b708e4edc8fcd9aa6429174516e6bc1ab98b6e95b5e
+Leafed compiled  99a97f29580ef2128022932ab311a14d0c020203d8f0a54088d83fc7f5751557
+Unreduced compiled  ae06946444ec00c0c563aa81308c356e144b423869677e1718a922e4ce9ce148
+Audit compiled  99c113566df5b7b02418cc54bc8e1e72a60dbd2a7185b69b9cd38913dfce9254
+87 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Unreduced
+replaying Leafed
+replaying Poles
+replaying Degree
+replaying Difference
+replaying Mirror
+replaying Integral
+replaying Clearing
+replaying Dyadic
+replaying ConeSum
+replaying Filter
+replaying Inversion
+replaying Cone
+PASS: replay exit code 0.
