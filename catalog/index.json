@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 121,
+    "total": 122,
     "by_verdict": {
       "disproved": 31,
       "disproved-with-nuance": 15,
       "nuanced": 7,
-      "proved": 66,
+      "proved": 67,
       "resolved": 2
     },
     "by_kind": {
-      "conjecture": 108,
+      "conjecture": 109,
       "known-theorem": 7,
       "open-problem": 6
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 9,
-      "unverified-novel": 111
+      "unverified-novel": 112
     },
     "by_ai_model": {
-      "chatgpt": 121,
+      "chatgpt": 122,
       "claude": 1,
       "gemini": 1
     }
@@ -5493,6 +5493,79 @@
         "abelian-powers",
         "crucial-words",
         "extremal-combinatorics"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "minnie-losing-positions",
+      "title": "Losing positions in Minnie for arbitrary numbers of heaps",
+      "summary": "The first player wins whenever the two smallest heaps have sizes at least four and six respectively. A classification of losing positions also covers arbitrary finite multisets of positive heap sizes.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "T. Mullen",
+          "R. Nowakowski"
+        ],
+        "venue": "INTEGERS 20 (2020), G8",
+        "reference": "The Self-Referential Impartial Game Minnie, Conjecture 1 on p. 10 and rules on p. 2",
+        "url": "https://math.colgate.edu/~integers/ug8/ug8.pdf#page=10"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Reviewed the thesis and journal comparison and searched for Mullen–Nowakowski, losing positions and Minnie. The thesis states the same conjecture. ALBUS has different move rules. No earlier solution was identified. The catalog had no matching study. The search cannot establish priority."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Position",
+          "Classes",
+          "Ones",
+          "Twos",
+          "Classification",
+          "Conjecture1",
+          "Threes",
+          "Fours",
+          "Fives",
+          "AllHeaps"
+        ],
+        "entry_file": "lean/Conjecture1.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Minnie.conjecture1",
+          "Minnie.unique_reduction",
+          "Minnie.all_heaps"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "combinatorial-game-theory",
+        "impartial-games",
+        "parity"
       ],
       "related_studies": [],
       "audit_notes": []

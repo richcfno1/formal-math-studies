@@ -1,0 +1,175 @@
+@[reducible] def Minnie.Pos : Type :=
+Multiset ℕ
+def Minnie.AtLeast : ℕ → Minnie.Pos → Prop :=
+fun a X => ∀ x ∈ X, a ≤ x
+def Minnie.Uniform : ℕ → Minnie.Pos → Prop :=
+fun a X => ∀ x ∈ X, x = a
+def Minnie.put : ℕ → Minnie.Pos → Minnie.Pos :=
+fun a X => if a = 0 then X else a ::ₘ X
+def Minnie.Move : Minnie.Pos → Minnie.Pos → Prop :=
+fun H J => ∃ a b X, H = a ::ₘ X ∧ b < a ∧ Minnie.AtLeast (a - b) X ∧ J = Minnie.put b X
+@[irreducible] def Minnie.N : Minnie.Pos → Prop :=
+WellFounded.Nat.fix (fun x => Multiset.sum x) fun H a => ∃ J, ∃ (_h : Minnie.Move H J), ¬a J ⋯
+def Minnie.P : Minnie.Pos → Prop :=
+fun H => ¬Minnie.N H
+def Minnie.halves : Minnie.Pos → ℕ :=
+fun X => (Multiset.map (fun a => a / 2) X).sum
+def Minnie.allEven : Minnie.Pos → Prop :=
+fun X => ∀ a ∈ X, a % 2 = 0
+def Minnie.TypeTwo : Minnie.Pos → Prop :=
+fun X => Minnie.halves X % 2 = 1 ↔ Minnie.allEven X
+def Minnie.Hypothesis : Minnie.Pos → Prop :=
+fun H => ∃ a b X, H = a ::ₘ b ::ₘ X ∧ a ≤ b ∧ Minnie.AtLeast b X ∧ 3 < a ∧ 5 < b
+def Minnie.target : Minnie.Pos → ℕ :=
+fun X => if Multiset.sum X % 2 = 1 then 1 else if Minnie.TypeTwo X then 2 else 3
+def Minnie.Triple : Minnie.Pos → Prop :=
+fun X => Multiset.sum X % 2 = 0 ∧ (3 ∈ X ∧ Minnie.TypeTwo X ∨ 3 ∉ X ∧ 5 ∉ X ∧ ¬Minnie.Uniform 4 X ∧ ¬Minnie.TypeTwo X)
+def Minnie.steps : ℕ → ℕ :=
+fun a => a / 4 - if a % 4 = 1 then 1 else 2
+def Minnie.depth : Minnie.Pos → ℕ :=
+fun X => (Multiset.map Minnie.steps X).sum
+def Minnie.Regular : Minnie.Pos → Prop :=
+fun X => ∀ a ∈ X, a = 5 ∨ 8 ≤ a
+def Minnie.Quint : Minnie.Pos → Prop :=
+fun X => Multiset.sum X % 2 = 0 ∧ ¬Minnie.TypeTwo X ∧ 5 ∈ X ∧ Minnie.Regular X ∧ Minnie.depth X % 2 = 0
+def Minnie.Core : Minnie.Pos → Prop :=
+fun H =>
+  (∃ X, H = 2 ::ₘ X ∧ Minnie.AtLeast 2 X ∧ Multiset.sum X % 2 = 0 ∧ 3 ∉ X ∧ Minnie.TypeTwo X) ∨
+    (∃ X, H = 3 ::ₘ X ∧ Minnie.AtLeast 3 X ∧ Minnie.Triple X) ∨
+      (∃ X, H = 4 ::ₘ X ∧ Minnie.Uniform 4 X ∧ Multiset.card X % 2 = 1) ∨ ∃ X, H = 5 ::ₘ X ∧ Minnie.Quint X
+def Minnie.Losing : Minnie.Pos → Prop :=
+fun H => H = 0 ∨ Minnie.Core H ∨ ∃ X, H = 1 ::ₘ X ∧ Multiset.sum X % 2 = 1 ∧ ¬Minnie.Core X
+Minnie.Move.smaller {H J : Minnie.Pos} (h : Minnie.Move H J) : Multiset.sum J < Multiset.sum H
+Minnie.win_iff {H : Minnie.Pos} : Minnie.N H ↔ ∃ J, Minnie.Move H J ∧ Minnie.P J
+Minnie.lose_iff {H : Minnie.Pos} : Minnie.P H ↔ ∀ (J : Minnie.Pos), Minnie.Move H J → Minnie.N J
+Minnie.toggle (b : ℕ) (X : Minnie.Pos) : Minnie.TypeTwo ((b + 2) ::ₘ X) ↔ ¬Minnie.TypeTwo (Minnie.put b X)
+Minnie.oneWin {n : ℕ} {X : Minnie.Pos} (ih : Minnie.Earlier n) (l : 1 + Multiset.sum X = n) (h : Minnie.AtLeast 1 X)
+  (e : Multiset.sum X % 2 = 0) : Minnie.N (1 ::ₘ X)
+Minnie.oneLose {n : ℕ} {X : Minnie.Pos} (ih : Minnie.Earlier n) (l : 1 + Multiset.sum X = n)
+  (h : Multiset.sum X % 2 = 1) (p : Minnie.N X) : Minnie.P (1 ::ₘ X)
+Minnie.oddTail {n a : ℕ} {X : Minnie.Pos} (ih : Minnie.Earlier n) (l : a + Multiset.sum X = n) (ha : 2 ≤ a)
+  (h : Minnie.AtLeast a X) (e : Multiset.sum X % 2 = 1) : Minnie.N (a ::ₘ X)
+Minnie.fours {n : ℕ} {X : Minnie.Pos} (ih : Minnie.Earlier n) (l : 3 + Multiset.sum X = n) (h : Minnie.Uniform 4 X) :
+  Minnie.N (3 ::ₘ X)
+Minnie.twoWin {n : ℕ} {X : Minnie.Pos} (ih : Minnie.Earlier n) (l : 2 + Multiset.sum X = n) (h : Minnie.AtLeast 2 X)
+  (e : Multiset.sum X % 2 = 0) (t : 3 ∈ X ∨ ¬Minnie.TypeTwo X) : Minnie.N (2 ::ₘ X)
+Minnie.twoLose {n : ℕ} {X : Minnie.Pos} (ih : Minnie.Earlier n) (l : 2 + Multiset.sum X = n) (h : Minnie.AtLeast 2 X)
+  (u : 3 ∉ X) (e : Multiset.sum X % 2 = 0) (t : Minnie.TypeTwo X) : Minnie.P (2 ::ₘ X)
+Minnie.threeLose {n : ℕ} {X : Minnie.Pos} (ih : Minnie.Earlier n) (l : 3 + Multiset.sum X = n) (h : Minnie.AtLeast 6 X)
+  (e : Multiset.sum X % 2 = 0) (t : ¬Minnie.TypeTwo X) (p : Minnie.N X) : Minnie.P (3 ::ₘ X)
+Minnie.large {n a : ℕ} {X : Minnie.Pos} (ih : Minnie.Earlier n) (l : a + Multiset.sum X = n) (ha : 4 ≤ a)
+  (h : Minnie.AtLeast a X) (g : Minnie.AtLeast 6 X) : Minnie.N (a ::ₘ X)
+Minnie.twoTail {n : ℕ} {X : Minnie.Pos} (ih : Minnie.Earlier n) (l : Multiset.sum X = n) (h : Minnie.AtLeast 2 X)
+  (u : 3 ∉ X) (e : Multiset.sum X % 2 = 0) (t : Minnie.TypeTwo X) : Minnie.N X
+Minnie.classify (n : ℕ) : Minnie.Results n
+Minnie.one_iff {X : Minnie.Pos} (h : Minnie.AtLeast 1 X) : Minnie.P (1 ::ₘ X) ↔ Multiset.sum X % 2 = 1 ∧ Minnie.N X
+Minnie.two_iff {X : Minnie.Pos} (h : Minnie.AtLeast 2 X) :
+  Minnie.P (2 ::ₘ X) ↔ Multiset.sum X % 2 = 0 ∧ 3 ∉ X ∧ Minnie.TypeTwo X
+Minnie.conjecture1 (H : Multiset ℕ) (h : Minnie.Hypothesis H) : Minnie.N H
+Minnie.winning_move {a : ℕ} {X : Minnie.Pos} (d : 4 ≤ a) (h : Minnie.AtLeast a X) (f : Minnie.AtLeast 6 X) (e : X ≠ 0) :
+  Minnie.Move (a ::ₘ X) (Minnie.target X ::ₘ X) ∧ Minnie.P (Minnie.target X ::ₘ X)
+Minnie.unique_reduction {a b : ℕ} {X : Minnie.Pos} (d : 4 ≤ a) (h : Minnie.AtLeast a X) (f : Minnie.AtLeast 6 X)
+  (e : X ≠ 0) (l : b < a) : Minnie.P (Minnie.put b X) ↔ b = Minnie.target X
+Minnie.three_iff {X : Minnie.Pos} (l : Minnie.AtLeast 3 X) : Minnie.P (3 ::ₘ X) ↔ Minnie.Triple X
+Minnie.four_iff {X : Minnie.Pos} (l : Minnie.AtLeast 4 X) :
+  Minnie.P (4 ::ₘ X) ↔ Minnie.Uniform 4 X ∧ Multiset.card X % 2 = 1
+Minnie.five_iff {X : Minnie.Pos} (l : Minnie.AtLeast 5 X) : Minnie.P (5 ::ₘ X) ↔ Minnie.Quint X
+Minnie.all_heaps (H : Multiset ℕ) (l : Minnie.AtLeast 1 H) : Minnie.P H ↔ Minnie.Losing H
+'Minnie.floor_nil' depends on axioms: [propext, Quot.sound]
+'Minnie.floor_cons' depends on axioms: [propext, Quot.sound]
+'Minnie.uniform_cons' depends on axioms: [propext, Quot.sound]
+'Minnie.AtLeast.mono' depends on axioms: [propext]
+'Minnie.Uniform.bound' depends on axioms: [propext]
+'Minnie.split_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.put_zero' depends on axioms: [Quot.sound]
+'Minnie.put_pos' depends on axioms: [propext, Quot.sound]
+'Minnie.put_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.put_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.Move.smaller' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.Move.valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.win_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.lose_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.P_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.win_by' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.Move.erase' depends on axioms: [propext, Quot.sound]
+'Minnie.Move.reduce' depends on axioms: [propext, Quot.sound]
+'Minnie.Move.keep' depends on axioms: [propext, Quot.sound]
+'Minnie.Move.other' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.move_cases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.win_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.halves_zero' depends on axioms: [propext, Quot.sound]
+'Minnie.halves_cons' depends on axioms: [propext, Quot.sound]
+'Minnie.even_cons' depends on axioms: [propext, Quot.sound]
+'Minnie.even_nil' depends on axioms: [propext, Quot.sound]
+'Minnie.not_nil' depends on axioms: [propext, Quot.sound]
+'Minnie.toggle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.toggle_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.same_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.five_halves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.some_not_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.descend_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.no_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.oneLose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.oddTail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.fours_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.fours' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.remove_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.oneWin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.twos_other' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.twoLose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.take_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.twoWin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.threeLose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.twoTail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.classify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.one_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.odd_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.two_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.large_win' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.conjecture1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.rest_win' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.winning_move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.unique_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.strip_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.floor_34' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.get_big' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.three_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.Triple.tailN' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.three_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.three_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.three_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.uniform_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.four_others' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.four_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.no_small' depends on axioms: [propext]
+'Minnie.four_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.depth_cons' depends on axioms: [propext, Quot.sound]
+'Minnie.regular_cons' depends on axioms: [propext, Quot.sound]
+'Minnie.Regular.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.steps_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.next_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.next_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.some_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.has_six' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.has_seven' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.five_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.Quint.tailN' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.five_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.five_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.five_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.Core.sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.P.core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.positive_without_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.odd_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Minnie.all_heaps' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Position 46 38 0 [Quot.sound, Classical.choice, propext]
+CHECK Classes 51 41 0 [Quot.sound, Classical.choice, propext]
+CHECK Ones 44 44 0 [Quot.sound, Classical.choice, propext]
+CHECK Twos 24 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Classification 34 34 0 [Quot.sound, Classical.choice, propext]
+CHECK Conjecture1 26 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Threes 42 40 0 [Quot.sound, Classical.choice, propext]
+CHECK Fours 14 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Fives 61 56 0 [Quot.sound, Classical.choice, propext]
+CHECK AllHeaps 11 9 0 [Quot.sound, Classical.choice, propext]
