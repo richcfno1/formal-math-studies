@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 1 `proved` · 1 `disproved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
+| [Real roots of up-down polynomials with a single zero block](studies/up-down-polynomial-real-roots/README.md) | `disproved` | `unverified-novel` | [Vladimir Shevelev, The Number of Permutations with Prescribed Up-Down Structure as a Function of Two Variables, §11, items 1 and 2 on p. 33](https://math.colgate.edu/~integers/m1/m1.pdf#page=33) | chatgpt | [Lean](studies/up-down-polynomial-real-roots/lean/Shevelev.lean) · [Audit](studies/up-down-polynomial-real-roots/verification/audit.txt) · [Notes](studies/up-down-polynomial-real-roots/writeup/main.md) |
 <!-- CATALOG:END -->
