@@ -1,0 +1,24 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Expression compiled  0c4ab51b43581d0180d88ed2d125b23456845095327c4da8505ddbc844df8562
+Certificates compiled  79877ccb7b93b26907b3bc5718a3625378e72ed3f3ed6e2dacf9b3763b760faa
+Weight compiled  b14c6c3f491d4cae7509f8fe9ac6c163bfa035201a328ac578f99bd2900c7b99
+Packing compiled  d32267f47a2ddd2edd96c67514c7e72f6c87fbe7a7b83ed5bc358d22f652087c
+Cubic compiled  d1a4e56358abfe16509c95c8693e5735e037900d69ec3e4d23ff9fc2db12ff5e
+Blocks compiled  6502d064d9f6fb2529667d1b0824d96d4428b4fc8480648b087935aa0ea66357
+Compress compiled  8cebb7dbb90b231d30e68a94bd80814888686fa05aae1f50565c77d7cb6346d1
+Stability compiled  869b1fdbb1169ba233968bda13b8cee03dcb18d1d51576167f427438b3c7427c
+Zhang compiled  4d2b56c2de3329d6aae3e5130a27649cb494badb7adb143a86631f5edac1e488
+Audit compiled  882a7a51ff888f82bd282019b6c61843b74a6666ce889eafe7c210aa408324eb
+69 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Zhang
+replaying Stability
+replaying Compress
+replaying Blocks
+replaying Cubic
+replaying Packing
+replaying Weight
+replaying Certificates
+replaying Expression
+PASS: replay exit code 0.
