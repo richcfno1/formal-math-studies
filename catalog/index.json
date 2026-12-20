@@ -1,21 +1,21 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 22,
+    "total": 23,
     "by_verdict": {
       "disproved": 5,
-      "disproved-with-nuance": 2,
+      "disproved-with-nuance": 3,
       "nuanced": 1,
       "proved": 14
     },
     "by_kind": {
-      "conjecture": 22
+      "conjecture": 23
     },
     "by_novelty_status": {
-      "unverified-novel": 22
+      "unverified-novel": 23
     },
     "by_ai_model": {
-      "chatgpt": 22,
+      "chatgpt": 23,
       "claude": 1,
       "gemini": 1
     }
@@ -164,6 +164,93 @@
         "spectral-graph-theory",
         "graph-energy",
         "eigenvalues"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "canyon-polycube-asymptotics",
+      "title": "Counting canyon polycubes with and without a rectangular base",
+      "summary": "The two printed geometric rules admit enough planar polycubes to contradict the proposed leading asymptotic. For solid columns on a full rectangular base the proof gives a three-term expansion with an exact third coefficient.",
+      "kind": "conjecture",
+      "verdict": "disproved-with-nuance",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "C. Carré",
+          "N. Debroux",
+          "M. Deneufchâtel",
+          "J.-Ph. Dubernard",
+          "C. Hillairet",
+          "J.-G. Luque",
+          "O. Mallet"
+        ],
+        "venue": "Journal of Integer Sequences 18 (2015), Article 15.11.4",
+        "reference": "Conjecture 13, p. 19",
+        "url": "https://cs.uwaterloo.ca/journals/JIS/VOL18/Dubernard/dub4.pdf#page=19"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Checked the study’s comparison with OEIS A239257 and searched for canyon polycubes and the proposed enumeration. No earlier resolution of either model was found. Agreement with reported small counts alone cannot determine an intended geometric definition."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Shapes",
+          "Strips",
+          "Area",
+          "Cells",
+          "Mass",
+          "Build",
+          "Walls",
+          "Wide",
+          "Profiles",
+          "Bad",
+          "Solid",
+          "Forms",
+          "Upper",
+          "Roots",
+          "Deflate",
+          "Asymptotic",
+          "Literal",
+          "Journal"
+        ],
+        "entry_file": "lean/Journal.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Canyon.conjecture13",
+          "Canyon.literal_refutation",
+          "Canyon.corrected",
+          "Canyon.exact_count"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "enumerative-combinatorics",
+        "polycubes",
+        "asymptotics"
       ],
       "related_studies": [],
       "audit_notes": []
