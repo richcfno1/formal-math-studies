@@ -1,0 +1,32 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Signature compiled  e48198b969efbe6dcdb376596f4f6fc60b1cad04a0ba444db2048cfad0566e46
+Cut compiled  ab6b74c86790ff3cd66d835712e9c8cf5df06c594cb2e9431de78441d47a39f5
+Counts compiled  84e5ad67dc99baa201ccd314bff43d21fb36fc7d9576d4477ba3881dcd1800f0
+Index compiled  769872bf24b764faf3c4b45808957e28af9d9fecacbdd424386c8140d0a931bb
+Formula compiled  b1e85d9d97049c774d081415f46f7cacfce4776b0e5d9b736fd1cce2f47f5be8
+Right compiled  a250ecb0f1fdc65d7a5078f9a38b0051838cfc174dd502ae3ff395cce945f1b1
+Hill compiled  a4fe1a1668d2bc4f0e1153f22eb1860f41c290851c4caba6b863c4330829ea29
+Barrier compiled  4196c7f13814568467deffce482b5552ebfca763d02426fad03db4829e317af9
+Witnesses compiled  9b3b22cf1617f920cfb816aa4071d88be7edd8773635329236014a3ff24d5ef9
+Classify compiled  32763c09b5ff3a98bb3deec388ab1dd844ae0b90d1ddea43de501c303580eb0c
+OddGap compiled  c8a007d73b7c9e3f065c727f37ba37dc80fd3109b4956c67d69f4923ba15ef29
+Splitting compiled  3d9c0b383e45ff36907914ad38066401aeb5d5aaafdc081096211ccbc513828a
+Shevelev compiled  55faebd336dbd9cb8fa8599a82bb4d743df8a06bfaa862f10d285e8c6d13317d
+Audit compiled  f22ed6bd44f1ae72f7186fba4b62a2ae5e0b96cdba01f9432f45daaea73d14b2
+83 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Shevelev
+replaying Splitting
+replaying OddGap
+replaying Classify
+replaying Witnesses
+replaying Barrier
+replaying Hill
+replaying Right
+replaying Formula
+replaying Index
+replaying Counts
+replaying Cut
+replaying Signature
+PASS: replay exit code 0.

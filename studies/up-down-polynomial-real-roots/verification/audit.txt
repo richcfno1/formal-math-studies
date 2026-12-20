@@ -1,0 +1,207 @@
+def Up.Uses : Finset ℕ → List ℕ → Prop :=
+fun S w => w.Nodup ∧ w.toFinset = S
+def Up.Matches : List ℕ → (ℕ → Prop) → Prop :=
+fun w b => ∀ (i : ℕ) (h : i + 1 < w.length), w[i + 1] < w[i] ↔ b i
+def Up.perms : Finset ℕ → (ℕ → Prop) → Finset (List ℕ) :=
+fun S b => {w ∈ (S.sort fun x1 x2 => x1 ≤ x2).permutations.toFinset | Up.Matches w b}
+def Up.IsUp : ℕ → Polynomial ℝ → Prop :=
+fun k P =>
+  ∀ (n : ℕ),
+    0 < n → k < 2 ^ (n - 1) → Polynomial.eval (↑n) P = ↑(Up.perms (Finset.range n) fun i => k.testBit i = true).card
+def Up.TwoZeros : ℕ → Prop :=
+fun k => ∃ i j t, i < j ∧ j < t ∧ k.testBit t = true ∧ k.testBit j = false ∧ k.testBit i = false
+def Up.First : Prop :=
+∀ (k : ℕ) (P : Polynomial ℝ), Up.IsUp k P → ∀ (x : ℝ), Polynomial.eval x P = 0 → ∃ q, x = ↑q
+def Up.Second : Prop :=
+∀ (k : ℕ) (P : Polynomial ℝ), 0 < k → Up.IsUp k P → (P.Splits ↔ ¬Up.TwoZeros k)
+def Up.index : ℕ → ℕ → ℕ :=
+fun r d => 2 ^ (r + d) ||| 2 ^ r - 1
+def Up.strip : ℕ → Polynomial ℝ :=
+fun r => ∏ i ∈ Finset.range r, (Polynomial.X - Polynomial.C (↑i + 1))
+def Up.tail : ℕ → ℕ → Polynomial ℝ :=
+fun r d => ∏ i ∈ Finset.range d, (Polynomial.X - Polynomial.C (↑r + 1 + ↑i))
+def Up.height : ℕ → ℕ → ℝ :=
+fun r d => (↑r + ↑d + 1) * ↑d.factorial
+def Up.core : ℕ → ℕ → Polynomial ℝ :=
+fun r d => Polynomial.X * Up.tail r d - Polynomial.C (Up.height r d)
+def Up.poly : ℕ → ℕ → Polynomial ℝ :=
+fun r d => Polynomial.C (1 / (↑r.factorial * Up.height r d)) * Up.strip r * Up.core r d
+def Up.value : ℕ → ℕ → ℝ → ℝ :=
+fun r d x => x * ∏ i ∈ Finset.range d, (x - (↑r + 1 + ↑i))
+def Up.hill : ℕ → ℕ → ℝ → ℝ :=
+fun r d x => x * ∏ i ∈ Finset.range d, (↑r + 1 + ↑i - x)
+def Up.Alone : ℕ → ℕ → Prop :=
+fun r d => ∀ (x : ℝ), Up.value r d x = Up.height r d ↔ x = ↑r + ↑d + 1
+def Up.Pair : ℕ → ℕ → ℝ → ℝ → Prop :=
+fun r d u v => ∀ (x : ℝ), Up.value r d x = Up.height r d ↔ x = u ∨ x = v ∨ x = ↑r + ↑d + 1
+Up.free_mem {S : Finset ℕ} {w : List ℕ} {r m : ℕ} (hr : r < m) (hm : m < S.card) :
+  w ∈ Up.free S r m ↔
+    Up.Uses S w ∧ (Up.Matches (List.take m w) fun x => x < r) ∧ Up.Matches (List.drop m w) fun x => False
+Up.fiber_card {S T : Finset ℕ} {r m : ℕ} (hr : r < m) (hm : m < S.card) (ht : T ∈ Finset.powersetCard m S) :
+  {w ∈ Up.free S r m | (List.take m w).toFinset = T}.card = (Up.perms T fun x => x < r).card
+Up.cut {S : Finset ℕ} {r m : ℕ} (hr : r < m) (hm : m < S.card)
+  (h : ∀ (T : Finset ℕ), T.card = m → (Up.perms T fun x => x < r).card = (m - 1).choose r) :
+  (Up.perms S fun i => i < r ∨ i + 1 = m).card + (Up.perms S fun x => x < r).card = S.card.choose m * (m - 1).choose r
+Up.initial {S : Finset ℕ} {r : ℕ} (hr : r < S.card) : (Up.perms S fun x => x < r).card = (S.card - 1).choose r
+Up.one_gap {S : Finset ℕ} {r m : ℕ} (hr : r < m) (hm : m < S.card) :
+  (Up.perms S fun i => i < r ∨ i + 1 = m).card + (S.card - 1).choose r = S.card.choose m * (m - 1).choose r
+Up.bit (r d i : ℕ) : (Up.index r d).testBit i = true ↔ i < r ∨ i + 1 = r + d + 1
+Up.size (r d : ℕ) : 2 ^ (r + d) ≤ Up.index r d ∧ Up.index r d < 2 ^ (r + d + 1)
+Up.holes (r d : ℕ) : Up.TwoZeros (Up.index r d) ↔ 2 ≤ d
+Up.count_index {r d n : ℕ} (hn : r + d + 1 < n) :
+  (Up.perms (Finset.range n) fun i => (Up.index r d).testBit i = true).card + (n - 1).choose r =
+    n.choose (r + d + 1) * (r + d).choose r
+Up.family (r d : ℕ) : Up.IsUp (Up.index r d) (Up.poly r d)
+Up.root_iff (r d : ℕ) (x : ℝ) :
+  Polynomial.eval x (Up.poly r d) = 0 ↔ (∃ i < r, x = ↑i + 1) ∨ Up.value r d x = Up.height r d
+Up.at_top (r d : ℕ) : Up.value r d (↑r + ↑d + 1) = Up.height r d
+Up.right_unique {r d : ℕ} {x : ℝ} (h : ↑r + 1 ≤ x) (e : Up.value r d x = Up.height r d) : x = ↑r + ↑d + 1
+Up.integral {x : ℝ} {r d : ℕ} (e : Up.value r d x = Up.height r d) : IsIntegral ℤ x
+Up.irrational_between {r d : ℕ} {x : ℝ} {a : ℤ} (e : Up.value r d x = Up.height r d) (l : ↑a < x) (u : x < ↑a + 1) :
+  Irrational x
+Up.tangent {r : ℕ} {x y : ℝ} (d : ℕ) (px : 0 < x) (hx : x < ↑r + 1) (py : 0 < y) (hy : y < ↑r + 1) (xy : x ≠ y) :
+  Real.log (Up.hill r d x) - Real.log (Up.hill r d y) < (x - y) * Up.slope r d y
+Up.no_three {r d : ℕ} {x y z : ℝ} (a : 0 < x) (b : x < y) (c : y < z) (e : z < ↑r + 1)
+  (l : Up.hill r d x = Up.hill r d y) (h : Up.hill r d z = Up.hill r d y) : False
+Up.low {r : ℕ} {x : ℝ} (hr : r ≤ 1) (d : ℕ) (p : 0 < x) (q : x < ↑r + 1) : Up.hill r d x < Up.height r d
+Up.small {x : ℝ} (p : 0 < x) (q : x < 2 + 1) (d : ℕ) (g : Even d) (t : 0 < d) (l : d < 10) :
+  Up.hill 2 d x < Up.height 2 d
+Up.middle {d : ℕ} (h : 10 ≤ d) : Up.height 2 d < Up.hill 2 d (1 / 2)
+Up.ridge {r d : ℕ} (hr : 3 ≤ r) (hd : 2 ≤ d) (x : ℝ) (g : x = 1 ∨ x = ↑r - 1) :
+  Up.height r d ≤ Up.hill r d x ∧ (Up.height r d = Up.hill r d x → r = 3 ∧ d = 2)
+Up.negative_unit (r d : ℕ) (hd : 1 ≤ d) :
+  Up.height r d ≤ -Up.hill r d (-1) ∧ (Up.height r d = -Up.hill r d (-1) ↔ r = 0 ∨ d = 1)
+Up.alone {r d : ℕ} (h : Even d) (g : d = 0 ∨ r ≤ 1 ∨ r = 2 ∧ d < 10) : Up.Alone r d
+Up.threshold {d : ℕ} (h : Even d) (hd : 10 ≤ d) :
+  ∃ x y, 0 < x ∧ x < 1 / 2 ∧ 1 / 2 < y ∧ y < 1 ∧ Up.Pair 2 d x y ∧ Irrational x ∧ Irrational y
+Up.large {r d : ℕ} (h : Even d) (hd : 2 ≤ d) (hr : 3 ≤ r) (g : ¬(r = 3 ∧ d = 2)) :
+  ∃ x y, 0 < x ∧ x < 1 ∧ ↑r - 1 < y ∧ y < ↑r ∧ Up.Pair r d x y ∧ Irrational x ∧ Irrational y
+Up.boundary : Up.Pair 3 2 1 2
+Up.odd_gap {d : ℕ} (r : ℕ) (h : Odd d) :
+  ∃ x,
+    -1 ≤ x ∧
+      x < 0 ∧
+        (x = -1 ↔ r = 0 ∨ d = 1) ∧
+          (x ≠ -1 → Irrational x) ∧ ∀ (y : ℝ), Up.value r d y = Up.height r d ↔ y = x ∨ y = ↑r + ↑d + 1
+Up.three_split {r : ℕ} (hr : 3 ≤ r) : (Up.core r 2).Splits
+Up.not_two_split {r : ℕ} (hr : r < 3) : ¬(Up.core r 2).Splits
+Up.long_gap {d : ℕ} (r : ℕ) (hd : 3 ≤ d) : ¬(Up.core r d).Splits
+Up.classification (r d : ℕ) : (Up.poly r d).Splits ↔ d ≤ 1 ∨ d = 2 ∧ 3 ≤ r
+Up.unique {k : ℕ} {P Q : Polynomial ℝ} (h : Up.IsUp k P) (g : Up.IsUp k Q) : P = Q
+Up.index_classification {r d : ℕ} {P : Polynomial ℝ} (h : Up.IsUp (Up.index r d) P) : P.Splits ↔ d ≤ 1 ∨ d = 2 ∧ 3 ≤ r
+Up.quadratic (r : ℕ) :
+  Up.core r 2 =
+    (Polynomial.X - Polynomial.C (↑r + 3)) * (Polynomial.X ^ 2 - Polynomial.C ↑r * Polynomial.X + Polynomial.C 2)
+Up.simultaneous (r : ℕ) (hr : 4 ≤ r) :
+  0 < Up.index r 2 ∧
+    Up.TwoZeros (Up.index r 2) ∧
+      Up.IsUp (Up.index r 2) (Up.poly r 2) ∧
+        (Up.poly r 2).Splits ∧
+          ∃ x y,
+            0 < x ∧
+              x < 1 ∧
+                ↑r - 1 < y ∧
+                  y < ↑r ∧
+                    Irrational x ∧
+                      Irrational y ∧ Polynomial.eval x (Up.poly r 2) = 0 ∧ Polynomial.eval y (Up.poly r 2) = 0
+Up.unbounded (B : ℕ) :
+  ∃ k, B < k ∧ Up.TwoZeros k ∧ ∃ P, Up.IsUp k P ∧ P.Splits ∧ ∃ x, Irrational x ∧ Polynomial.eval x P = 0
+Up.conjecture_one : ¬Up.First
+Up.conjecture_two : ¬Up.Second
+'Up.Uses.length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.Uses.mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.mem_perms' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.uses_sort' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.Uses.split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.Uses.join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.sorted_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.free_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.fiber_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.one_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.holes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.count_index' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.height_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.falling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.strip_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.product_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.core_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.root_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.core_monic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.split_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.run_factorial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.run_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.run_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.run_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.run_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.at_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.right_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.value_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.integral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.irrational_between' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.left_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.continuous_hill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.log_hill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.log_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.no_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.hill_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.hill_bound'' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.right_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.first_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.barrier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.height_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.height_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.propagate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.middle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.ridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.negative_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.even_location' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.alone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.two_known' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.two_cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.neg_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.odd_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.one_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.two_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.three_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.measure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.not_two_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.long_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.index_classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.quadratic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.simultaneous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.unbounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.conjecture_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Up.conjecture_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Signature 26 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Cut 26 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Counts 17 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Index 35 29 0 [Quot.sound, Classical.choice, propext]
+CHECK Formula 23 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Right 14 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Hill 27 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Barrier 8 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Witnesses 10 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Classify 10 8 0 [Quot.sound, Classical.choice, propext]
+CHECK OddGap 3 3 0 [Quot.sound, Classical.choice, propext]
+CHECK Splitting 22 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Shevelev 14 14 0 [Quot.sound, Classical.choice, propext]
