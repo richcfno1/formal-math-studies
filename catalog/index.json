@@ -1,23 +1,113 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
-      "proved": 1
+      "proved": 2
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 2
     },
     "by_novelty_status": {
-      "unverified-novel": 1
+      "unverified-novel": 2
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
   },
   "studies": [
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "extension-critical-prefix-normal-words",
+      "title": "Vanishing proportion of extension-critical prefix normal words",
+      "summary": "Among binary prefix normal words of length n, the proportion that lose prefix normality when a one is appended tends to zero. It is at most 20n^(−1/8) for all sufficiently large n.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [
+        {
+          "citation": "P. Balister and S. Gerke, The asymptotic number of prefix normal words, TCS 784 (2019), 75–80",
+          "url": "https://doi.org/10.1016/j.tcs.2019.03.036",
+          "note": "The bias construction informs a self-contained weaker density estimate here."
+        }
+      ],
+      "source": {
+        "authors": [
+          "P. Burcsi",
+          "G. Fici",
+          "Zs. Lipták",
+          "F. Ruskey",
+          "J. Sawada"
+        ],
+        "venue": "Theoretical Computer Science 659 (2017), 1–13",
+        "reference": "On prefix normal words and prefix normal forms, §4.4, conjecture after Lemma 22, p. 13 of arXiv:1611.09017",
+        "url": "https://doi.org/10.1016/j.tcs.2016.10.015",
+        "doi": "10.1016/j.tcs.2016.10.015"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Reviewed the author-version comparison and web results on extension-critical prefix normal words. Balister–Gerke estimate total counts. No earlier proof of convergence for the individual lengths was identified. Citation coverage was incomplete. The catalog had no matching study. The search cannot establish priority."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Word",
+          "Average",
+          "Swap",
+          "Harris",
+          "Monotone",
+          "Exchange",
+          "Pivot",
+          "Product",
+          "Moment",
+          "Short",
+          "Bias",
+          "Long",
+          "Contrast",
+          "Failures",
+          "Density",
+          "Scale",
+          "Limit"
+        ],
+        "entry_file": "lean/Limit.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "PN.limit_zero",
+          "PN.eighth_power",
+          "PN.density"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "combinatorics-on-words",
+        "asymptotics",
+        "probability"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
     {
       "$schema": "../../tools/schema/metadata.schema.json",
       "slug": "intermediate-circular-threshold",

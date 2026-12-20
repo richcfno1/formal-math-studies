@@ -1,0 +1,213 @@
+@[reducible] def PN.Word : ℕ → Type :=
+fun n => Fin n → Bool
+def PN.digit : Bool → ℕ :=
+fun b => if b = true then 1 else 0
+def PN.seg : (n : ℕ) → ℕ → ℕ → Finset (Fin n) :=
+fun n s k => {i | s ≤ ↑i ∧ ↑i < s + k}
+def PN.ones : {n : ℕ} → PN.Word n → ℕ → ℕ → ℕ :=
+fun {n} w s k => ∑ i ∈ PN.seg n s k, PN.digit (w i)
+def PN.Normal : {n : ℕ} → PN.Word n → Prop :=
+fun {n} w => ∀ (s k : ℕ), s + k ≤ n → PN.ones w s k ≤ PN.ones w 0 k
+def PN.appendOne : {n : ℕ} → PN.Word n → PN.Word (n + 1) :=
+fun {n} w => Fin.snoc w true
+def PN.Critical : {n : ℕ} → PN.Word n → Prop :=
+fun {n} w => PN.Normal w ∧ ¬PN.Normal (PN.appendOne w)
+def PN.pnw : ℕ → ℕ :=
+fun n => (Finset.filter PN.Normal Finset.univ).card
+def PN.ecrit : ℕ → ℕ :=
+fun n => (Finset.filter PN.Critical Finset.univ).card
+def PN.scale : ℕ → ℕ :=
+fun n => Nat.findGreatest (fun k => k ^ 168 ≤ n) n
+def PN.avg : {n : ℕ} → (PN.Word n → ℝ) → ℝ :=
+fun {n} f => (∑ x, f x) / 2 ^ n
+def PN.flag : Prop → ℝ :=
+fun p => if p then 1 else 0
+def PN.prob : {n : ℕ} → (PN.Word n → Prop) → ℝ :=
+fun {n} A => PN.avg fun w => PN.flag (A w)
+def PN.tail : (n : ℕ) → ℕ → Finset (Fin n) :=
+fun n L => PN.seg n (n - L) L
+def PN.High : {n : ℕ} → ℕ → ℕ → ℕ → PN.Word n → Prop :=
+fun {n} s k t w => t ≤ PN.ones w s k
+def PN.Short : {n : ℕ} → ℕ → PN.Word n → Prop :=
+fun {n} L w => PN.Normal w ∧ ∃ k < L, PN.ones w (n - k) k = PN.ones w 0 (k + 1)
+def PN.Long : {n : ℕ} → ℕ → PN.Word n → Prop :=
+fun {n} L w => PN.Normal w ∧ ∃ k, L ≤ k ∧ k + k ≤ n ∧ PN.ones w (n - k) k = PN.ones w 0 k
+def PN.flip : {n : ℕ} → Fin n → PN.Word n → PN.Word n :=
+fun {n} j w i => if i = j then !w i else w i
+def PN.piv : {n : ℕ} → Finset (Fin n) → PN.Word n → ℝ :=
+fun {n} I w => ∑ i ∈ I, PN.flag ¬PN.Normal (PN.flip i w)
+def PN.sign : Bool → ℝ :=
+fun b => if b = true then 1 else -1
+def PN.S : {n : ℕ} → Finset (Fin n) → PN.Word n → ℝ :=
+fun {n} I w => ∑ i ∈ I, PN.sign (w i)
+def PN.W : {n : ℕ} → (Fin n → ℝ) → PN.Word n → ℝ :=
+fun {n} μ w => ∏ i, (1 + μ i * PN.sign (w i))
+def PN.Z : {n : ℕ} → (Fin n → ℝ) → PN.Word n → ℝ :=
+fun {n} θ w => ∑ i, θ i * PN.sign (w i)
+def PN.bias : {n : ℕ} → ℝ → Fin n → ℝ :=
+fun {n} D i => min 1 (D / √(↑↑i + 1))
+PN.separated {n : ℕ} {w : PN.Word n} : PN.Normal w ↔ ∀ (s k : ℕ), k ≤ s → s + k ≤ n → PN.ones w s k ≤ PN.ones w 0 k
+PN.witness {n : ℕ} {w : PN.Word n} (h : PN.Critical w) :
+  ∃ i, i + i < n ∧ PN.ones w (n - i) i = PN.ones w 0 i ∧ PN.ones w 0 (i + 1) = PN.ones w 0 i
+PN.independent {n : ℕ} {A B : PN.Word n → Prop} {s t : Finset (Fin n)} (d : Disjoint s t) (f : PN.Depends s A)
+  (g : PN.Depends t B) : (PN.prob fun w => A w ∧ B w) = PN.prob A * PN.prob B
+PN.harris {n : ℕ} {s : Finset (Fin n)} {A B : PN.Word n → Prop} (f : PN.Down s A) (g : PN.Up s B) (d : PN.Depends s B) :
+  (PN.prob fun w => A w ∧ B w) ≤ PN.prob A * PN.prob B
+PN.normal_down {n L : ℕ} (hL : L + L ≤ n) : PN.Down (PN.tail n L) PN.Normal
+PN.exchange_prob {n s k : ℕ} (h : s + k + k ≤ n) (t : ℕ) : PN.prob (PN.High s k t) = PN.prob (PN.High (n - k) k t)
+PN.low_prob {n k b : ℕ} (h : b * (k + 1) + k ≤ n) (t : ℕ) :
+  PN.prob (PN.Low k t b) ≤ Real.exp (-↑b * (1 / 2 * PN.prob (PN.High (n - k) k t)))
+PN.short_est {n L b : ℕ} {ε : ℝ} (h : b * L + L ≤ n) (hl : L + L ≤ n)
+  (hb : Real.exp (-↑b * (1 / 2 * ε)) ≤ PN.prob PN.Normal * ε) : PN.prob (PN.Short L) ≤ ↑L ^ 2 * (PN.prob PN.Normal * ε)
+PN.pivot_mean {n L : ℕ} (hL : L + L ≤ n) :
+  (PN.avg fun w => PN.flag (PN.Normal w) * PN.piv (PN.tail n L) w) =
+    PN.avg fun w => PN.flag (PN.Normal w) * -PN.S (PN.tail n L) w
+PN.long_point {n L : ℕ} (hL : L + L ≤ n) (w : PN.Word n) :
+  ↑L * PN.flag (PN.Long L w) ≤
+    2 * (PN.flag (PN.Normal w) * PN.piv (PN.tail n L) w) + PN.flag (PN.Long L w) * PN.S (PN.tail n L) w
+PN.moment {n : ℕ} {μ θ : Fin n → ℝ} (ha : ∀ (i : Fin n), |μ i| ≤ 1) (ht : ∀ (i : Fin n), |θ i| ≤ 1) :
+  (PN.avg fun w => PN.W μ w * Real.exp (PN.Z θ w)) ≤ Real.exp (∑ i, (μ i * θ i + θ i ^ 2))
+PN.long_est {n L : ℕ} (hL : L + L ≤ n) (hl : 0 < L) {r : ℝ} (hr : 0 < r) (hr1 : r ≤ 1) (hbig : 1 ≤ ↑L * r ^ 2)
+  (hp : Real.exp (-↑L * r ^ 2) ≤ PN.prob PN.Normal) : PN.prob (PN.Long L) ≤ 9 * r * PN.prob PN.Normal
+PN.bias_square {D : ℝ} (hD : 0 ≤ D) (n : ℕ) : ∑ i, PN.bias D i ^ 2 ≤ D ^ 2 * (1 + Real.log ↑n)
+PN.weighted_bound {n s k : ℕ} (hs : k ≤ s) (hn : s + k ≤ n) {T : ℝ} (ht : 0 ≤ T) (large : (100 * T) ^ 2 < ↑k) :
+  (PN.avg fun w =>
+      PN.W (PN.bias (100 * T)) w * Real.exp (PN.Z (PN.contrast (PN.seg n 0 k) (PN.seg n s k) (T / √↑k)) w)) ≤
+    Real.exp (-3 * T ^ 2)
+PN.fault_est (n s k : ℕ) {T : ℝ} (ht : 0 ≤ T) :
+  (PN.avg fun w => PN.W (PN.bias (100 * T)) w * PN.flag (PN.Fault s k w)) ≤ Real.exp (-3 * T ^ 2)
+PN.failure_est (n : ℕ) {T : ℝ} (ht : 0 ≤ T) :
+  (PN.avg fun w => PN.W (PN.bias (100 * T)) w * PN.flag ¬PN.Normal w) ≤ (↑n + 1) ^ 2 * Real.exp (-3 * T ^ 2)
+PN.density (n : ℕ) {T : ℝ} (ht : 20000 ≤ T) (hn : ↑n ≤ Real.exp T) : Real.exp (-2 * T ^ 4) ≤ PN.prob PN.Normal
+PN.numeric {n T : ℕ} (ht : 20000 ≤ T) (fit : T ^ 168 ≤ n) (hn : ↑n ≤ Real.exp ↑T) :
+  PN.prob PN.Critical ≤ 10 / ↑T ^ 21 * PN.prob PN.Normal
+PN.pnw_pos (n : ℕ) : 0 < PN.pnw n
+PN.scale_bounds (n : ℕ) : PN.scale n ^ 168 ≤ n ∧ n < (PN.scale n + 1) ^ 168
+PN.quantitative {n T : ℕ} (ht : 20000 ≤ T) (fit : T ^ 168 ≤ n) (hn : ↑n ≤ Real.exp ↑T) :
+  ↑(PN.ecrit n) / ↑(PN.pnw n) ≤ 10 / ↑T ^ 21
+PN.power_bound : ∀ᶠ (n : ℕ) in Filter.atTop, ↑(PN.ecrit n) / ↑(PN.pnw n) ≤ 10 / ↑(PN.scale n) ^ 21
+PN.eighth_power : ∀ᶠ (n : ℕ) in Filter.atTop, ↑n * (↑(PN.ecrit n) / ↑(PN.pnw n)) ^ 8 ≤ 20 ^ 8
+PN.limit_zero : Filter.Tendsto (fun n => ↑(PN.ecrit n) / ↑(PN.pnw n)) Filter.atTop (nhds 0)
+'PN.mem_seg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.seg_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.ones_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.same_seg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.tail_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.flag_true' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.flag_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.flag_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.flag_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.flag_and' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.avg_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.avg_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.avg_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.avg_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.avg_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.avg_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.avg_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.avg_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.avg_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.prob_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.prob_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.prob_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.prob_univ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.union_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.swapped' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.avg_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.factor_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.independent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.corr_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.corr_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.flag_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.resample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.corr_double' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.harris' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.ones_congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.step_ones' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.step_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.first_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.normal_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.high_dep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.high_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.short_harris' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.avg_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.flip_inv' depends on axioms: [propext, Quot.sound]
+'PN.bit_half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.exchange_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.exchange_words' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.exchange_ones' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.exchange_prob' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.prob_not' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.one_digit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.one_more' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.low_dep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.low_prob' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.small_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.small_est' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.short_est' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.piv_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.flip_step' depends on axioms: [propext]
+'PN.flip_norm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.pivot_id' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.pivot_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.pivotal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.long_point' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.W_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.W_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.W_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.pair_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.simple_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.subset_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.long_est' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.tame' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.harmonic_est' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.bias_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.heavy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.front' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.rear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.contrast_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.contrast_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.contrast_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.contrast_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.signed_ones' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.weighted_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.heavy_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.fault_est' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.failure_est' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.few_bad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.small_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.tilted_density' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.density' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.critical_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.scale_real' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.scale_nat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.numeric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.pnw_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.scale_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.scale_tendsto' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.exp_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.quantitative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.power_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.eighth_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PN.limit_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Word 46 39 0 [Quot.sound, Classical.choice, propext]
+CHECK Average 28 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Swap 12 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Harris 7 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Monotone 13 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Exchange 25 23 0 [Quot.sound, Classical.choice, propext]
+CHECK Pivot 18 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Product 21 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Moment 9 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Short 10 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Bias 24 23 0 [Quot.sound, Classical.choice, propext]
+CHECK Long 7 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Contrast 21 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Failures 8 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Density 4 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Scale 16 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Limit 11 8 0 [Quot.sound, Classical.choice, propext]
