@@ -1,0 +1,131 @@
+def Barry.G.{u_1} : {R : Type u_1} → [CommRing R] → R → PowerSeries R :=
+fun {R} [CommRing R] a => (1 - PowerSeries.C a * PowerSeries.X).invOfUnit 1
+def Barry.F.{u_1} : {R : Type u_1} → [CommRing R] → R → R → PowerSeries R :=
+fun {R} [CommRing R] a b => PowerSeries.X * (1 + PowerSeries.C b * PowerSeries.X) * G a ^ 2
+def Barry.entry.{u_1} : {R : Type u_1} → [CommRing R] → R → R → ℕ → ℕ → R :=
+fun {R} [CommRing R] a b n k => (PowerSeries.coeff n) (G a * F a b ^ k)
+def Barry.journalRow.{u_1} : {R : Type u_1} → [inst : CommRing R] → R → R → ℕ → Polynomial R :=
+fun {R} [CommRing R] a b n => ∑ k ∈ Finset.range (n + 1), Polynomial.C (entry a b n k) * Polynomial.X ^ k
+def Barry.numerator.{u_1} : {R : Type u_1} → [inst : CommRing R] → (ℕ → Polynomial R) → ℕ → Polynomial (Polynomial R) :=
+fun {R} [CommRing R] U n =>
+  Polynomial.C (U (n + 1)) * Polynomial.map Polynomial.C (U n) -
+    Polynomial.C (U n) * Polynomial.map Polynomial.C (U (n + 1))
+def Barry.matrixOf.{u_1} : {R : Type u_1} →
+  [inst : CommRing R] → (n : ℕ) → Polynomial (Polynomial R) → Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
+fun {R} [CommRing R] n K => Matrix.of fun i j => (K.coeff ↑j).coeff ↑i
+def Barry.source.{u_1} : {R : Type u_1} → [inst : CommRing R] → R → R → ℕ → Polynomial (Polynomial R) → Prop :=
+fun {R} [CommRing R] a b n K => (Polynomial.C Polynomial.X - Polynomial.X) * K = numerator (journalRow a b) n
+def Barry.D.{u_1} : {R : Type u_1} → [CommRing R] → R → R → (n : ℕ) → Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
+fun {R} [CommRing R] a b n => matrixOf n (kernel (parameter a) (a ^ 2) b n)
+def Barry.L.{u_1} : {R : Type u_1} → [inst : CommRing R] → R → R → Polynomial R :=
+fun {R} [CommRing R] A B => Polynomial.C A - Polynomial.C B * Polynomial.X
+def Barry.P.{u_1} : {R : Type u_1} → [inst : CommRing R] → (ℕ → R) → R → R → ℕ → Polynomial R :=
+fun {R} [CommRing R] c A B x => Nat.brecOn x (P._f c A B)
+def Barry.Q.{u_1} : {R : Type u_1} → [inst : CommRing R] → (ℕ → R) → R → R → ℕ → Polynomial R :=
+fun {R} [CommRing R] c A B x =>
+  match x with
+  | 0 => 1
+  | n.succ => P c A B (n + 1) + Polynomial.C B * P c A B n
+def Barry.T.{u_1} : {R : Type u_1} → [inst : CommRing R] → (ℕ → R) → R → R → ℕ → ℕ → Polynomial R :=
+fun {R} [CommRing R] c A B n j => L A B ^ (n - j) * P c A B j
+def Barry.kernel.{u_1} : {R : Type u_1} → [inst : CommRing R] → (ℕ → R) → R → R → ℕ → Polynomial (Polynomial R) :=
+fun {R} [CommRing R] c A B n =>
+  ∑ i ∈ Finset.range (n + 1), Polynomial.C (Q c A B i) * Polynomial.map Polynomial.C (T c A B n i)
+def Barry.shifted.{u_1} : {R : Type u_1} → [Field R] → R → R → R → (n : ℕ) → Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
+fun {R} [Field R] a b x n => rightMat (a ^ 2) b (parameter a) n * translateMat x n
+Barry.Ginv.{u_1} {R : Type u_1} [CommRing R] (a : R) : (1 - PowerSeries.C a * PowerSeries.X) * G a = 1
+Barry.riordan.{u_1} {R : Type u_1} [CommRing R] (a b : R) (k : ℕ) : column a b k = G a * F a b ^ k
+Barry.journalRow_eq.{u_1} {R : Type u_1} [CommRing R] (a b : R) : journalRow a b = row a b
+Barry.equation.{u_1} {R : Type u_1} [CommRing R] (c : ℕ → R) (A B : R) (n : ℕ) :
+  (Polynomial.C Polynomial.X - Polynomial.X) * kernel c A B n = numerator (P c A B) n
+Barry.quotientUnique.{u_1} {R : Type u_1} [CommRing R] (c : ℕ → R) (A B : R) (n : ℕ) (K : Polynomial (Polynomial R))
+  (h : (Polynomial.C Polynomial.X - Polynomial.X) * K = numerator (P c A B) n) : K = kernel c A B n
+Barry.universal.{u_1} {R : Type u_1} [CommRing R] (c : ℕ → R) (A B : R) (n : ℕ) (K : Polynomial (Polynomial R))
+  (h : (Polynomial.C Polynomial.X - Polynomial.X) * K = numerator (P c A B) n) :
+  (matrixOf n K).det = ∏ k ∈ Finset.range n, prod c A B (k + 1)
+Barry.sourceEq.{u_1} {R : Type u_1} [CommRing R] (a b : R) (n : ℕ) (K : Polynomial (Polynomial R))
+  (h : source a b n K) : matrixOf n K = D a b n
+Barry.uniqueSource.{u_1} {R : Type u_1} [CommRing R] (a b : R) (n : ℕ) : ∃! K, source a b n K
+Barry.conjecture31.{u_1} {R : Type u_1} [CommRing R] (a b : R) (n : ℕ) :
+  (D a b n).det = a ^ (n + 1).choose 2 * (a + b) ^ n * (a + 2 * b) ^ n.choose 2
+Barry.rank31.{u_1} {R : Type u_1} [Field R] (a b : R) [DecidableEq R] (n : ℕ) :
+  (D a b n).rank =
+    if a + b = 0 then 1 else if a = 0 then n / 2 + 1 else if a + 2 * b = 0 then (n + 1) / 2 + 1 else n + 1
+'Barry.degreeL' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.degreeXC' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.degreeP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.degreeQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.degreeT' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.topP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.topQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.Tsucc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.bandLast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.bandUp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.fixedMinor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.E_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.E_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.E_X' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.E_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.E_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.E_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.E_kill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.E_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.frameUp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.frameDet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.bandShift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.applyBand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.detRight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.kernelSucc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.numeratorStep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.equation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.quotientUnique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.leftDet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.kernelFactor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.universal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.rowStep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.Ginv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.colZero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.colStep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.riordan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.coefficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.journalRow_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.increment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.uniqueSource' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.sourceEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.sourceFactor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.conjecture31' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.flagRank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.translateDet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.translateRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.sameRank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.shiftEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.shiftL' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.Wstep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.entryOrder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.zeroBlock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.zeroRank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.doubleRank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.powers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.shiftedPower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.collapse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Barry.rank31' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Rows 9 0 0 [Quot.sound, Classical.choice, propext]
+CHECK Degrees 39 31 5 [Quot.sound, Classical.choice, propext]
+CHECK Pascal 16 12 2 [Quot.sound, Classical.choice, propext]
+CHECK Shift 14 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Riordan 16 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Value 8 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Frame 11 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Flag 13 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Kernel 19 14 2 [Quot.sound, Classical.choice, propext]
+CHECK Journal 12 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Orders 13 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Singular 18 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Ranks 6 6 0 [Quot.sound, Classical.choice, propext]
