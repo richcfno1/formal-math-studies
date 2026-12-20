@@ -1,0 +1,88 @@
+def CF.a : ℕ → ℕ :=
+fun n => ∑ k ∈ Finset.range (n + 1), n.choose k * Nat.fib k * catalan (n - k)
+def CF.LogBalanced : (ℕ → ℝ) → Prop :=
+fun z =>
+  (∀ (n : ℕ), 1 ≤ n → 0 < z n) ∧
+    (∀ (n : ℕ), 2 ≤ n → z n ^ 2 ≤ z (n - 1) * z (n + 1)) ∧
+      ∀ (n : ℕ), 2 ≤ n → z (n - 1) / ↑(n - 1).factorial * (z (n + 1) / ↑(n + 1).factorial) ≤ (z n / ↑n.factorial) ^ 2
+def CF.D : ℝ → ℝ → ℕ → ℝ :=
+fun x y n => CF.B x n - CF.B y n
+def CF.B : ℝ → ℕ → ℝ :=
+fun x n => CF.T x n CF.C
+def CF.T : ℝ → ℕ → (ℕ → ℝ) → ℝ :=
+fun x n z => ∑ k ∈ Finset.range (n + 1), ↑(n.choose k) * x ^ (n - k) * z k
+def CF.C : ℕ → ℝ :=
+fun k => ↑(catalan k)
+def CF.defect : (ℕ → ℝ) → ℕ → ℝ :=
+fun b n => ↑n ^ 2 * (b n * b (n + 2) / b (n + 1) ^ 2 - 1)
+def CF.ShiftRange : ℝ → Prop :=
+fun x => 3 / 2 ≤ x ∧ x ≤ 5 / 3
+def CF.SmallRange : ℝ → Prop :=
+fun y => -1 ≤ y ∧ y ≤ -(1 / 2)
+CF.explicit_statement : CF.LogBalanced fun n => ↑(∑ k ∈ Finset.range (n + 1), n.choose k * Nat.fib k * catalan (n - k))
+CF.triple (n : ℕ) (hn : 1 ≤ n) :
+  CF.a (n + 1) ^ 2 < CF.a n * CF.a (n + 2) ∧ (n + 1) * (CF.a n * CF.a (n + 2)) < (n + 2) * CF.a (n + 1) ^ 2
+CF.normalized (n : ℕ) (hn : 2 ≤ n) :
+  ↑(CF.a (n - 1)) / ↑(n - 1).factorial * (↑(CF.a (n + 1)) / ↑(n + 1).factorial) < (↑(CF.a n) / ↑n.factorial) ^ 2
+CF.window {x y : ℝ} (hx : CF.ShiftRange x) (hy : CF.SmallRange y) (n : ℕ) (hn : 36 ≤ n) :
+  (4 * ↑n ^ 2 + 1) * CF.D x y (n + 1) ^ 2 < 4 * ↑n ^ 2 * (CF.D x y n * CF.D x y (n + 2)) ∧
+    ↑n ^ 2 * (CF.D x y n * CF.D x y (n + 2)) < (↑n ^ 2 + 3) * CF.D x y (n + 1) ^ 2
+CF.uniform_estimate {x y : ℝ} (hx : CF.ShiftRange x) (hy : CF.SmallRange y) (n : ℕ) (hn : 50 ≤ n) :
+  |CF.defect (CF.D x y) n - 3 / 2| ≤ 100 / ↑n
+CF.uniform_limit (ε : ℝ) (he : 0 < ε) :
+  ∃ N, ∀ (n : ℕ), N ≤ n → ∀ (x y : ℝ), CF.ShiftRange x → CF.SmallRange y → |CF.defect (CF.D x y) n - 3 / 2| < ε
+CF.effective (n : ℕ) (hn : 50 ≤ n) : |CF.defect (fun i => ↑(CF.a i)) n - 3 / 2| ≤ 100 / ↑n
+'CF.cat_rec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.T_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.T_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.B_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.B_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.B_rec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.a_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.B_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.B_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.barriers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.shift_growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.small_growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.suppress' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.remainder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.pair_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.raw_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.sum_acc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.quick_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.checked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.prefix_case' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.a_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.roots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.triple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.normalized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.kowitz_zhao' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.explicit_statement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.residual_rec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.coefficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.fourfold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.twice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.Δ_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.Δ_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.sharp_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.suppress3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.remainder3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.transfer3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.difference_band' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.uniform_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.uniform_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CF.effective' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Shift 28 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Barriers 18 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Prefix 29 19 2 [Quot.sound, Classical.choice, propext]
+CHECK Tail 7 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Window 11 10 0 [Quot.sound, Classical.choice, propext]
+CHECK KowitzZhao 15 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Residual 12 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Sharp 11 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Uniform 25 24 0 [Quot.sound, Classical.choice, propext]

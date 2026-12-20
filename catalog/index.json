@@ -1,23 +1,96 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 2,
+    "total": 3,
     "by_verdict": {
-      "proved": 2
+      "proved": 3
     },
     "by_kind": {
-      "conjecture": 2
+      "conjecture": 3
     },
     "by_novelty_status": {
-      "unverified-novel": 2
+      "unverified-novel": 3
     },
     "by_ai_model": {
-      "chatgpt": 2,
+      "chatgpt": 3,
       "claude": 1,
       "gemini": 1
     }
   },
   "studies": [
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "fibonacci-catalan-log-balance",
+      "title": "Strict log-balancedness of the Fibonacci–Catalan convolution",
+      "summary": "The binomial convolution is strictly log-convex from index one and strictly log-concave after factorial normalization. A uniform estimate controls the normalized Turán difference for a two-parameter extension.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "K. Kowitz",
+          "F.-Z. Zhao"
+        ],
+        "venue": "Journal of Integer Sequences 29 (2026), Article 26.5.8",
+        "reference": "Conjecture 26, p. 20",
+        "url": "https://cs.uwaterloo.ca/journals/JIS/VOL29/Kowitz/kowitz7.pdf#page=20"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Reviewed the source and OEIS A277220 search record and searched for the authors, the sequence identifier and log-balancedness. No earlier resolution surfaced in the indexed results. Unindexed work remains possible."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Shift",
+          "Barriers",
+          "Prefix",
+          "Tail",
+          "Window",
+          "KowitzZhao",
+          "Residual",
+          "Sharp",
+          "Uniform"
+        ],
+        "entry_file": "lean/KowitzZhao.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "CF.explicit_statement",
+          "CF.uniform_limit",
+          "CF.effective"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "integer-sequences",
+        "log-concavity",
+        "catalan-numbers",
+        "fibonacci-numbers"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
     {
       "$schema": "../../tools/schema/metadata.schema.json",
       "slug": "intermediate-circular-threshold",
