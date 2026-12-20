@@ -94,7 +94,7 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**4** total · 3 `proved` · 1 `disproved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**5** total · 4 `proved` · 1 `disproved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -102,4 +102,5 @@ python tools/build_catalog.py
 | [Strict log-balancedness of the Fibonacci–Catalan convolution](studies/fibonacci-catalan-log-balance/README.md) | `proved` | `unverified-novel` | [K. Kowitz, F.-Z. Zhao, Conjecture 26, p. 20](https://cs.uwaterloo.ca/journals/JIS/VOL29/Kowitz/kowitz7.pdf#page=20) | chatgpt | [Lean](studies/fibonacci-catalan-log-balance/lean/KowitzZhao.lean) · [Audit](studies/fibonacci-catalan-log-balance/verification/audit.txt) · [Notes](studies/fibonacci-catalan-log-balance/writeup/main.md) |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
 | [Limit repetitions of shortest period in Dejean words](studies/shortest-limit-repetitions/README.md) | `proved` | `unverified-novel` | [G. Badkobeh, M. Crochemore et al., Conjecture 5.4, p. 429](https://www.numdam.org/item/ITA_2014__48_4_419_0.pdf#page=11) | chatgpt | [Lean](studies/shortest-limit-repetitions/lean/Limit.lean) · [Audit](studies/shortest-limit-repetitions/verification/audit.txt) · [Notes](studies/shortest-limit-repetitions/writeup/main.md) |
+| [Strict concavity of successive ratios for Sun polynomials](studies/sun-ratio-concavity/README.md) | `proved` | `unverified-novel` | [Brian Yi Sun, Conjecture 4.7, p. 9](https://doi.org/10.1186/s13660-018-1614-1) | chatgpt | [Lean](studies/sun-ratio-concavity/lean/Journal.lean) · [Audit](studies/sun-ratio-concavity/verification/audit.txt) · [Notes](studies/sun-ratio-concavity/writeup/main.md) |
 <!-- CATALOG:END -->

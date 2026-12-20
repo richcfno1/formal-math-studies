@@ -1,0 +1,77 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "sun-ratio-concavity",
+  "title": "Strict concavity of successive ratios for Sun polynomials",
+  "summary": "The ratios of Sun’s weighted binomial sums are strictly concave and strictly log-concave for every real weight at least one from the fourth ratio onward. The first three comparisons have individual sign thresholds.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "Brian Yi Sun"
+    ],
+    "venue": "Journal of Inequalities and Applications 2018 (2018), Article 24",
+    "reference": "Conjecture 4.7, p. 9",
+    "url": "https://doi.org/10.1186/s13660-018-1614-1",
+    "doi": "10.1186/s13660-018-1614-1"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-19",
+    "notes": "Reviewed the original study’s citation search and searched for Sun, Conjecture 4.7 and ratio log-concavity. Earlier ratio monotonicity results and work on root sequences address different inequalities. The accessible results yielded no earlier solution to 4.7."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Recurrence",
+      "Horner",
+      "Initial",
+      "Dynamics",
+      "Differences",
+      "Seeds",
+      "Bounds",
+      "First",
+      "Second",
+      "Journal",
+      "Crossing",
+      "Phase"
+    ],
+    "entry_file": "lean/Journal.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Sun.journal",
+      "Sun.sharp",
+      "Sun.strict_concavity",
+      "Sun.classification"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-19"
+  },
+  "tags": [
+    "integer-sequences",
+    "log-concavity",
+    "inequalities",
+    "binomial-sums"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
