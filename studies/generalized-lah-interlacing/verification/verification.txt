@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Nodes compiled  d2d0826bf6e38e1d9d215aa3a229200bb460a63ab7dab520ba756e59f602497b
+Signs compiled  eb88ad0665d0cb3421a6bfaf11a64b06083900c66536e3b5e330885f255c1a0e
+Euler compiled  ad6511c254ae02d3dea89d71689260079bb34740951f1a8e1c19600d8db57ff9
+Compare compiled  1dda46b2b40f988e0524387faeb3f7cb7f67e7756f7d42f699b9fe8964fc659e
+Merge compiled  73ad8d28276d173a782e88a0f47cc3383c7403f63a839806ea8ddf4ccb15581e
+Chains compiled  96f51064fef5c868a388050fedf3733fd9ae3aaa6a429a41da5c237c8f2596c4
+Rows compiled  87cdc8a6d5328c43982999845fba88101791127e5eaa06ac0398fd3ef6b1973d
+Partitions compiled  7352764c6fa366799935617eb461d4021260eff96aed58d2e83eb7c172f3a474
+Deletion compiled  212901770500db1cfe757efdac1d3a19aa9a687d50186e47c57c1c4dc6f68bff
+Counting compiled  8d6066ab55575cf4b9c0471669da9b524f35c5e3bd1703c17097f0dd0b5220a3
+Polynomial compiled  0a603c19df178479305d7ab87f600977cbe06f169eb72738cfe9e56ab71ba4bb
+LahResult compiled  70aaadc35efaeecc358b0da7b12ca18a21584baea5f32a68122eba09cf171fbb
+Audit compiled  f26425d3efdc6a193888d8e8e6c935d0e32c16332cb29389adca33ce9ec374b9
+83 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying LahResult
+replaying Polynomial
+replaying Counting
+replaying Deletion
+replaying Partitions
+replaying Rows
+replaying Chains
+replaying Merge
+replaying Compare
+replaying Euler
+replaying Signs
+replaying Nodes
+PASS: replay exit code 0.
