@@ -1,0 +1,22 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Factors compiled  51091979da033b341e2a4ceeaf73632d4ab1192cba8f42f0461990c5aa057be3
+Rows compiled  961c2c67b6364e1ac34e3292ea386b645998102483aa6c585fccab230521f744
+Collapse compiled  e6d7bb597df1f79ebeeb32d0c2bf30fb0c1815242118a62ead514cd7136e4bf5
+EulerTail compiled  c4e3d544fee45024379bc623f8a2d1982cfedf5e99af8aeafc72cfbb7c011730
+Ferrers compiled  bc7e950f5e5964ea3a928b9c9c929f51d6649f998cb4c4122ecdbcdb5de93d5c
+Gap compiled  8b00f46f558cb61167a9ba8f50062b4db9bb783e3e199aa8955ca533a4082735
+Conjecture compiled  b08f19e8de2c08dcd69e9d964262d693938c2fa62991fd2655ce5b4598ec9dc7
+Fibres compiled  16efa4f5295425edf8696615cce72f9b057b7baedc3ccf51304ad1e48a928aa6
+Audit compiled  5ceec57c1faa7ed9189f7b1682058adaf91608bc03e1ba84710dc4e46a1ddf77
+71 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Fibres
+replaying Conjecture
+replaying Gap
+replaying Ferrers
+replaying EulerTail
+replaying Collapse
+replaying Rows
+replaying Factors
+PASS: replay exit code 0.

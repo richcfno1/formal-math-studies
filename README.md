@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 2 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
+| [Hooks in a fixed column and marked parts of a partition](studies/fixed-column-hooks/README.md) | `proved` | `unverified-novel` | [Philip Cuthbertson, Fixed Hooks in Arbitrary Columns of Partitions, Conjecture 1, p. 13](https://math.colgate.edu/~integers/z28/z28.pdf#page=13) | chatgpt | [Lean](studies/fixed-column-hooks/lean/Conjecture.lean) · [Audit](studies/fixed-column-hooks/verification/audit.txt) · [Notes](studies/fixed-column-hooks/writeup/main.md) |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
 <!-- CATALOG:END -->
