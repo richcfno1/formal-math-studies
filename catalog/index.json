@@ -1,23 +1,108 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
-      "proved": 1
+      "proved": 2
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 1,
+      "known-theorem": 1
     },
     "by_novelty_status": {
+      "reproof": 1,
       "unverified-novel": 1
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
   },
   "studies": [
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "generalized-petersen-gap-labeling",
+      "title": "Gap-vertex numbers of generalized Petersen graphs",
+      "summary": "The gap-vertex number is four for P(3,1) and P(6,2), two when n is even and k odd, and three in every other case.",
+      "kind": "known-theorem",
+      "verdict": "proved",
+      "novelty_status": "reproof",
+      "prior_art": [
+        {
+          "citation": "Troy Valiyaparampil, The Gap-Vertex Number of Generalized Petersen Graphs, proof and Lean archive v1.0.0 (1 December 2026)",
+          "url": "https://github.com/troytsv/project-lemma/releases/tag/petersen-gap-conjecture-v1.0.0",
+          "note": "Earlier full-range solution of Conjecture 4.1."
+        }
+      ],
+      "source": {
+        "authors": [
+          "Sundarrajan R.",
+          "Murugan V."
+        ],
+        "venue": "Ars Combinatoria 168 (2026), 123–137",
+        "reference": "Gap-vertex labellings of generalized Petersen graphs, Conjecture 4.1",
+        "url": "https://doi.org/10.61091/ars168-08",
+        "doi": "10.61091/ars168-08"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Reviewed the journal record and the earlier public classification by Troy Valiyaparampil. The index of the earlier work explicitly reports the complete solution. This separate formalization combines periodic words and modular slope estimates. No priority claim is made."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Petersen",
+          "Extend",
+          "Parity",
+          "Templates",
+          "Words",
+          "Arithmetic",
+          "Forbidden",
+          "Small",
+          "Step",
+          "Answer"
+        ],
+        "entry_file": "lean/Answer.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "GP.solution",
+          "GP.classification",
+          "GP.equivalent",
+          "GP.large",
+          "GP.stepTwo",
+          "GP.reflected"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "graph-theory",
+        "graph-labeling",
+        "petersen-graphs"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
     {
       "$schema": "../../tools/schema/metadata.schema.json",
       "slug": "intermediate-circular-threshold",
