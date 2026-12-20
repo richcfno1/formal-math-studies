@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 1 `proved` · 1 `disproved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
+| [The sharp error in a harmonic-index bound for trees](studies/harmonic-index-total-domination/README.md) | `disproved` | `unverified-novel` | [Roslan Hasni, Fateme Movahedi et al., Sharp Upper Bound for Harmonic Index of Trees with Given Total Domination Number, Conjecture 1 and (3) on p. 185](https://combinatorialpress.com/article/ars/sharp-upper-bound-for-harmonic-index-of-trees-with-given-total-domination-number.pdf#page=7) | chatgpt | [Lean](studies/harmonic-index-total-domination/lean/Answer.lean) · [Audit](studies/harmonic-index-total-domination/verification/audit.txt) · [Notes](studies/harmonic-index-total-domination/writeup/main.md) |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
 <!-- CATALOG:END -->
