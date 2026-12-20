@@ -1,0 +1,289 @@
+def Zigzag.a : ℕ → ℕ :=
+fun i => (i + 1) / 2
+def Zigzag.b : ℕ → ℕ :=
+fun i => i / 2
+def Zigzag.width : ℕ → Zigzag.Mask → ℕ :=
+fun i p => i + p.2.1.card + p.2.2.card
+def Zigzag.altitude : ℕ → Zigzag.Mask → ℤ :=
+fun i p => (if p.1 = true then 1 else -1) * (2 * ↑(Zigzag.a i) - ↑p.2.1.card - (2 * ↑(Zigzag.b i) - ↑p.2.2.card))
+def Zigzag.signs : ℕ → Finset Bool :=
+fun i => if i = 0 then {true} else {true, false}
+def Zigzag.paths : ℕ → ℕ → Finset Zigzag.Mask :=
+fun n i =>
+  {p ∈ Zigzag.signs i ×ˢ (Finset.range (Zigzag.a i)).powerset ×ˢ (Finset.range (Zigzag.b i)).powerset |
+    Zigzag.width i p = n ∧ Zigzag.altitude i p = 0}
+def Zigzag.W : ℕ → ℕ → ℝ :=
+fun n i => ↑(Zigzag.paths n i).card
+def Zigzag.mass : ℕ → ℝ :=
+fun n => ∑ i ∈ Finset.range (n + 1), Zigzag.W n i
+def Zigzag.avg : ℕ → (ℕ → ℝ) → ℝ :=
+fun n f => (∑ i ∈ Finset.range (n + 1), Zigzag.W n i * f i) / Zigzag.mass n
+def Zigzag.expectedSteps : ℕ → ℝ :=
+fun n => Zigzag.avg n fun i => ↑i
+def Zigzag.X : ℕ → ℕ → ℤ :=
+fun n i => (↑n - ↑i) / 2 + ↑(i % 2)
+def Zigzag.Y : ℕ → ℕ → ℤ :=
+fun n i => (↑n - ↑i) / 2 - ↑(i % 2)
+def Zigzag.select : ℕ → ℤ → Finset (Finset ℕ) :=
+fun m k => if 0 ≤ k then Finset.powersetCard k.toNat (Finset.range m) else ∅
+def Zigzag.C : ℕ → ℤ → ℝ :=
+fun m k => if 0 ≤ k then ↑(m.choose k.toNat) else 0
+def Zigzag.upN : ℕ → ℕ → ℝ :=
+fun n i => (↑(Zigzag.a i) + 1) * ↑(Zigzag.X n i) * (↑(Zigzag.b i) + 1) * ↑(Zigzag.Y n i)
+def Zigzag.dnN : ℕ → ℕ → ℝ :=
+fun n i =>
+  (↑(Zigzag.a i) - ↑(Zigzag.X n i)) * (↑(Zigzag.a i) - ↑(Zigzag.X n i) - 1) * (↑(Zigzag.b i) - ↑(Zigzag.Y n i)) *
+    (↑(Zigzag.b i) - ↑(Zigzag.Y n i) - 1)
+def Zigzag.s : ℕ → ℕ → ℝ :=
+fun n i => (2 * ↑i - ↑n) / ↑n
+def Zigzag.t : ℕ → ℝ :=
+fun n => 1 / ↑n
+def Zigzag.r : ℕ → ℝ :=
+fun n => ↑(n % 2)
+def Zigzag.up : ℝ → ℝ → ℝ → ℝ :=
+fun x y z => (1 + x + 4 * y + 2 * z * y) * (1 - x + 4 * z * y) * (1 + x + 4 * y - 2 * z * y) * (1 - x - 4 * z * y) / 16
+def Zigzag.dn : ℝ → ℝ → ℝ → ℝ :=
+fun x y z => (x - z * y) * (x - z * y - 2 * y) * (x + z * y) * (x + z * y - 2 * y)
+def Zigzag.E : ℕ → Zigzag.Fn → ℝ :=
+fun n f => Zigzag.avg n fun i => f (Zigzag.s n i) (Zigzag.t n) (Zigzag.r n)
+def Zigzag.q : ℝ :=
+√5 / 5
+def Zigzag.L : ℝ → ℝ :=
+fun x => 5 * (x + Zigzag.q) * (3 * x ^ 2 + 1) / 16
+def Zigzag.slope : ℝ → ℝ → ℝ :=
+fun x v => 5 * (3 * (x + v) ^ 2 + 1 + 3 * (x + Zigzag.q) * (2 * x + v)) / 16
+def Zigzag.G : ℝ → ℝ → ℝ → ℝ :=
+fun x y z =>
+  -(4 * x ^ 3 + (1 + x) * (1 - x) ^ 2 / 2) +
+        ((4 - 2 * z ^ 2) * x ^ 2 - (1 - z ^ 2 / 4) * (1 - x) ^ 2 + z ^ 2 * (1 + x) ^ 2) * y +
+      (4 * x * z ^ 2 + 8 * z ^ 2 * (1 + x)) * y ^ 2 +
+    (12 * z ^ 2 - 3 * z ^ 4) * y ^ 3
+def Zigzag.T : Zigzag.Fn → Zigzag.Fn → Zigzag.Fn → Zigzag.Fn :=
+fun B h d x y z => B x y z + 4 * Zigzag.up x y z * d x y z - Zigzag.G x y z * h x y z
+def Zigzag.nextTest : Zigzag.Observable → Zigzag.Observable :=
+fun f => ⟨Classical.choose ⋯, ⋯⟩
+def Zigzag.iterate : Zigzag.Observable → ℕ → Zigzag.Observable :=
+fun f x => Nat.brecOn x (Zigzag.iterate._f f)
+def Zigzag.coeff : Zigzag.Observable → ℕ → ℝ → ℝ :=
+fun f j z => ↑(Zigzag.iterate f j) Zigzag.q 0 z
+def Zigzag.J : Zigzag.Fn :=
+fun x x_1 x_2 => 1 / Zigzag.L x
+def Zigzag.dJ : Zigzag.Fn :=
+fun x y x_1 => -Zigzag.slope x (4 * y) * (1 / Zigzag.L (x + 4 * y)) * (1 / Zigzag.L x)
+def Zigzag.R : Zigzag.Fn :=
+Zigzag.T (fun x x_1 x_2 => 0) Zigzag.J Zigzag.dJ
+def Zigzag.alpha : ℝ :=
+(Zigzag.q + 1) / 2
+def Zigzag.beta : ℝ :=
+Zigzag.q - 3 / 10
+def Zigzag.sigma : ℕ → ℝ :=
+fun n => (√↑n)⁻¹
+def Zigzag.Z : ℕ → ℝ → ℝ :=
+fun n x => √↑n / 2 * (x - Zigzag.q)
+def Zigzag.centered : ℕ → ℕ → Zigzag.Fn → Zigzag.Fn :=
+fun n m f x y z => Zigzag.Z n x ^ m * f x y z
+def Zigzag.M : ℕ → ℕ → Zigzag.Fn → ℝ :=
+fun n m f => Zigzag.E n (Zigzag.centered n m f)
+def Zigzag.tilted : Zigzag.Fn → Zigzag.Fn :=
+fun h x y z => Zigzag.up x y z * h (x + 4 * y) y z
+def Zigzag.factor : ℕ → ℕ → ℕ → ℝ :=
+fun n m j => (2 * Zigzag.sigma n) ^ (m - 1 - j) * ↑(m.choose j)
+def Zigzag.residual : ℕ → ℕ → Zigzag.Fn → Zigzag.Fn → Zigzag.Fn :=
+fun n m h d x y z =>
+  Zigzag.sigma n / 2 * Zigzag.centered n m (Zigzag.T (fun x x_1 x_2 => 0) h d) x y z +
+    ∑ j ∈ Finset.range m, Zigzag.factor n m j * Zigzag.centered n j (Zigzag.tilted h) x y z
+def Zigzag.side : ℝ → Filter ℕ :=
+fun z => Filter.atTop ⊓ Filter.principal {n | Zigzag.r n = z}
+def Zigzag.limitFactor : ℕ → ℕ → ℝ :=
+fun m j => 0 ^ (m - 1 - j) * ↑(m.choose j)
+def Zigzag.gauss : ℕ → ℝ :=
+fun x => Nat.brecOn x Zigzag.gauss._f
+def Zigzag.centeredMoment : ℕ → ℕ → ℝ :=
+fun n m => Zigzag.avg n fun i => ((↑i - Zigzag.alpha * ↑n) / √↑n) ^ m
+def Zigzag.variance : ℕ → ℝ :=
+fun n => Zigzag.avg n fun i => (↑i - Zigzag.expectedSteps n) ^ 2
+def Zigzag.knight : Zigzag.Move → Prop :=
+fun u => u = (1, 2) ∨ u = (1, -2) ∨ u = (2, 1) ∨ u = (2, -1)
+def Zigzag.direction : Bool → ℕ → Bool :=
+fun e k => if k % 2 = 0 then e else !e
+def Zigzag.step : Bool → Finset ℕ → ℕ → Zigzag.Move :=
+fun e A j => (1 + if j ∈ A then 1 else 0, (if e = true then 1 else -1) * (2 - if j ∈ A then 1 else 0))
+def Zigzag.decode : Zigzag.Mask → ℕ → Zigzag.Move :=
+fun p k => if k % 2 = 0 then Zigzag.step p.1 p.2.1 (k / 2) else Zigzag.step (!p.1) p.2.2 (k / 2)
+def Zigzag.Walk : ℕ → ℕ → (ℕ → Zigzag.Move) → Prop :=
+fun n i d =>
+  (∀ k < i, Zigzag.knight (d k)) ∧
+    (∀ (k : ℕ), k + 1 < i → (0 < (d k).2 ↔ ¬0 < (d (k + 1)).2)) ∧
+      ∑ k ∈ Finset.range i, (d k).1 = n ∧ ∑ k ∈ Finset.range i, (d k).2 = 0
+def Zigzag.encode : ℕ → (ℕ → Zigzag.Move) → Zigzag.Mask :=
+fun i d =>
+  (decide (i = 0 ∨ 0 < (d 0).2), {j ∈ Finset.range (Zigzag.a i) | (d (2 * j)).1 = 2},
+    {j ∈ Finset.range (Zigzag.b i) | (d (2 * j + 1)).1 = 2})
+def Zigzag.walks : ℕ → (i : ℕ) → Finset (Fin i → Zigzag.Move) :=
+fun n i => Finset.image (fun p k => Zigzag.decode p ↑k) (Zigzag.paths n i)
+def Zigzag.pathMean : ℕ → ℝ :=
+fun n =>
+  (∑ i ∈ Finset.range (n + 1), ↑(Zigzag.walks n i).card * ↑i) / ∑ i ∈ Finset.range (n + 1), ↑(Zigzag.walks n i).card
+Zigzag.path_iff (n i : ℕ) (d : ℕ → Zigzag.Move) :
+  Zigzag.Walk n i d ↔ ∃! p, p ∈ Zigzag.paths n i ∧ ∀ k < i, Zigzag.decode p k = d k
+Zigzag.walks_mem (n i : ℕ) (d : ℕ → Zigzag.Move) : (fun k => d ↑k) ∈ Zigzag.walks n i ↔ Zigzag.Walk n i d
+Zigzag.count_walks (n i : ℕ) : ↑(Zigzag.walks n i).card = Zigzag.W n i
+Zigzag.walk_width {n i : ℕ} {d : ℕ → Zigzag.Move} (h : Zigzag.Walk n i d) : i ≤ n
+Zigzag.mass_pos {n : ℕ} (hn : 5 ≤ n) : 0 < Zigzag.mass n
+Zigzag.W_count {n i : ℕ} (h : n % 2 = i % 2) (hi : 0 < i) :
+  Zigzag.W n i = 2 * (Zigzag.C (Zigzag.a i) (Zigzag.X n i) * Zigzag.C (Zigzag.b i) (Zigzag.Y n i))
+Zigzag.moment_orders (m : ℕ) :
+  ∃ p,
+    (∀ (z : ℝ), p 0 z = ((Zigzag.q + 1) / 2) ^ m) ∧
+      ∀ (k : ℕ),
+        ∃ c,
+          ∀ (n : ℕ),
+            5 ≤ n →
+              |(Zigzag.avg n fun i => (↑i / ↑n) ^ m) - ∑ j ∈ Finset.range k, p j (Zigzag.r n) * Zigzag.t n ^ j| ≤
+                c * Zigzag.t n ^ k
+Zigzag.mean_correction : ∃ c, ∀ (n : ℕ), 5 ≤ n → |Zigzag.expectedSteps n - (Zigzag.alpha * ↑n + Zigzag.beta)| ≤ c / ↑n
+Zigzag.variance_limit : Filter.Tendsto (fun n => Zigzag.variance n / ↑n) Filter.atTop (nhds (Zigzag.q ^ 3))
+Zigzag.gaussian_moments (m : ℕ) :
+  Filter.Tendsto (fun n => Zigzag.centeredMoment n m) Filter.atTop (nhds (Zigzag.gauss m))
+Zigzag.conjecture_3_1 :
+  Filter.Tendsto (fun n => Zigzag.expectedSteps n / ((1 + √5) / (2 * √5) * ↑n)) Filter.atTop (nhds 1)
+Zigzag.conjecture_by_paths :
+  Filter.Tendsto (fun n => Zigzag.pathMean n / ((1 + √5) / (2 * √5) * ↑n)) Filter.atTop (nhds 1)
+'Zigzag.paths_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.W_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.W_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.sel_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.sel_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.masks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.W_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.mass_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.binomial_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.C_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.X_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.Y_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.W_form' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.current' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.s_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.t_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.t_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.r_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.s_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.coordinates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.scaled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.up_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.dn_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.shift_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.stein' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.E_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.q_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.q_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.L_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.L_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.L_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.L_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.slope_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.test_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.test_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.test_div' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.test_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.test_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.test_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.test_G' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.test_slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.test_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.E_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.test_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.test_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.L_recip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.difference' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.split_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.test_T' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.transport' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.E_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.reduce_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.all_orders' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.moment_orders' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.J_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.test_J' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.test_dJ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.test_R' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.R_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.first_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.expected_normalized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.expected_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.mean_correction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.avg_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.avg_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.avg_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.residual_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.sigma_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.Z_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.bin_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.residual_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.moment_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.tilted_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.side_event' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.join_sides' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.sigma_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.side_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.factor_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.sum_limitFactor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.gauss_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.side_moments' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.Z_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.gaussian_moments' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.centered_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.variance_relation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.variance_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.pair_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.step_sums' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.decode_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.decode_odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.moves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.directions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.walk_of_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.step_long' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.recode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.knight_ext' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.decode_encode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.encode_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.path_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.walks_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.walk_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.count_walks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.pathMean_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.alpha_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.correction_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.rate_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.conjecture_3_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zigzag.conjecture_by_paths' depends on axioms: [propext, Classical.choice, Quot.sound]
+Zigzag.correction_limit :
+  Filter.Tendsto (fun n => Zigzag.expectedSteps n - Zigzag.alpha * ↑n) Filter.atTop (nhds Zigzag.beta)
+CHECK Steps 26 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Masks 30 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Binomial 18 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Current 23 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Flux 10 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Stein 15 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Anchor 21 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Encoding 41 35 0 [Quot.sound, Classical.choice, propext]
+CHECK Tests 32 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Bijection 36 35 0 [Quot.sound, Classical.choice, propext]
+CHECK Difference 5 5 0 [Quot.sound, Classical.choice, propext]
+CHECK Physical 10 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Transport 13 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Expansion 22 13 2 [Quot.sound, Classical.choice, propext]
+CHECK Mean 29 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Centered 22 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Identity 9 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Parity 15 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Gaussian 39 32 3 [Quot.sound, Classical.choice, propext]
+CHECK Variance 16 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Conjecture 5 5 0 [Quot.sound, Classical.choice, propext]
