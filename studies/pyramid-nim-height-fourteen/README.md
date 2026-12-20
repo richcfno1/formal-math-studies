@@ -16,18 +16,20 @@ Read the [technical note](writeup/main.md). The [entry module](lean/Result.lean)
 
 - [`Play.lean`](lean/Play.lean) Defines undominated directed paths, deletion moves and the minimum excluded value.
 - [`Lines.lean`](lean/Lines.lean) Proves that legal paths correspond in both directions to runs of adjacent swaps in a boundary word.
-- [`Certificate.lean`](lean/Certificate.lean) Checks eleven class equations and the two witness memberships by kernel computation.
+- [`Certificate.lean`](lean/Certificate.lean) Combines the eleven class identities and checks the two witness memberships.
 - [`Result.lean`](lean/Result.lean) Identifies both boards and uses their Grundy values to refute the two conjectures.
+
+Each direction of each sweep is checked in three intervals of nine steps. [Stages.lean](lean/Stages.lean) proves that the intervals compose to the original sweep. [Class0.lean](lean/Class0.lean) through [Class10.lean](lean/Class10.lean) check each interval and the final class identity.
 
 ## Reproduction
 
-Use the [pinned Lean toolchain](lean/lean-toolchain) and Python 3.10 or later. Set `MATHLIB_DIR` to a built Mathlib checkout at `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`. The verifier selects a single Lean thread and checks the two sweep directions separately to limit peak memory. Allow at least 1 GiB of temporary disk space. From the repository root run
+Use the [pinned Lean toolchain](lean/lean-toolchain) and Python 3.10 or later. Set `MATHLIB_DIR` to a built Mathlib checkout at `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`. The verifier selects a single Lean thread. Allow at least 6 GiB of temporary disk space for intermediate masks and compiled modules. From the repository root run
 
 ```sh
 python tools/verify_study.py studies/pyramid-nim-height-fourteen
 ```
 
-The verifier treats Lean warnings as errors and replays all 12 proof modules with `leanchecker`. [Audit.lean](lean/Audit.lean) prints key definitions and checks the main results. It also inspects the dependencies of every local declaration, including private and generated declarations. The only permitted axioms are `propext`, `Classical.choice` and `Quot.sound`.
+The verifier treats Lean warnings as errors and replays all 24 proof modules with `leanchecker`. [Audit.lean](lean/Audit.lean) prints key definitions and checks the main results. It also inspects the dependencies of every local declaration, including private and generated declarations. The only permitted axioms are `propext`, `Classical.choice` and `Quot.sound`.
 
 [Build and replay log](verification/verification.txt) · [Audit output](verification/audit.txt) · [SHA-256 manifest](verification/SHA256SUMS.txt)
 

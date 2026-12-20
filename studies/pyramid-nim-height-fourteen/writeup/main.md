@@ -82,7 +82,7 @@ $$C_g=R_g\oplus(R_g\wedge\mathrm{Pre}(C_g)),\quad R_{g+1}=R_g\oplus C_g. \qquad 
 
 **Proof.** Induct on $g$. At the start of the step, $R_g$ marks the valid words with value at least $g$, trivially true at zero. The first identity restricts $C_g$ to $R_g$. To prove its meaning, use a second induction on the integer $x$. Each run reaches a smaller integer. Its endpoint membership in $C_g$ is therefore already correct. On a valid word, (4) and Lemma 4 identify the inverse image with the existence of an option of value $g$. A position of value at least $g$ has value exactly $g$ precisely when this option is absent, by the definition of the minimum excluded value. This proves the class assertion. The second identity deletes this class, giving the next induction hypothesis.
 
-**Proof of Theorem 1.** For $n=14$, `Certificate.lean` verifies (8) at every index from zero through ten by kernel evaluation. Four bit planes store a code at each position. Code $g+1$ identifies the candidate $C_g$. At both indices below the checked class is $C_{10}$.
+**Proof of Theorem 1.** For $n=14$, `Class0.lean` through `Class10.lean` verify (8) by kernel evaluation, and [Certificate.lean](../lean/Certificate.lean) combines the eleven results. Four bit planes store a code at each position. Code $g+1$ identifies the candidate $C_g$. At both indices below the checked class is $C_{10}$.
 
 | Rows removed | Decimal index | Word, low bit first |
 |---|---|---|
@@ -103,7 +103,7 @@ The graph calculation agrees with the two parity predictions for all tested trun
 
 ## 7. Reproduction
 
-See the [study README](../README.md) for the verification commands and memory requirements. The loader converts the supplied bytes to natural-number literals. To limit peak memory, the verifier proposes the mask reached by each reverse sweep. For each of the eleven classes, Lean checks this intermediate value by kernel reduction and then checks the forward sweep against it in a separate declaration. The lemma `Pyramid.assemble` combines the two equalities into the original class identity. Lean checks the class identities for those literals by kernel reduction. Neither the decompression code nor the candidate generator enters the proof as an assumption.
+See the [study README](../README.md) for the verification commands and memory requirements. The loader converts the supplied bytes to natural-number literals. Each class has its own proof module. Each 27-step sweep is divided into three intervals of nine steps. An elaborator supplies candidate numerals for the two intermediate states and the final mask. Lean checks each interval by kernel reduction. The [composition lemmas](../lean/Stages.lean) connect the intervals to the original recursion and combine the two directions. No hint is assumed correct. Lean checks the class identities for those literals by kernel reduction. Neither the decompression code nor the candidate generator enters the proof as an assumption.
 
 ### Reference
 
