@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 1 `proved` · 1 `disproved-with-nuance` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
+| [Large degree gaps at Randić sum maxima in uniform hypergraphs](studies/randic-hypergraph-degree-gaps/README.md) | `disproved-with-nuance` | `unverified-novel` | [Wei Gao, On the Sum of the Randić Index and the Reciprocal Randić Index of Uniform Hypergraphs, Conjecture 5.1(2) on p. 14](https://www.dmlett.com/archive/v17/DML26_v17_pp7-14.pdf#page=8) | chatgpt | [Lean](studies/randic-hypergraph-degree-gaps/lean/Answer.lean) · [Audit](studies/randic-hypergraph-degree-gaps/verification/audit.txt) · [Notes](studies/randic-hypergraph-degree-gaps/writeup/main.md) |
 <!-- CATALOG:END -->
