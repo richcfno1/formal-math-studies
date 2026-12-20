@@ -1,0 +1,212 @@
+def Irregularity.unordered.{u_1} : {V : Type u_1} → [Fintype V] → Irregularity.Graph V → (V → ℕ) → ℤ :=
+fun {V} [Fintype V] G label => ∑ x, ∑ y with label x < label y, (Irregularity.d G x - Irregularity.d G y) ^ 2
+def Irregularity.sigma.{u_1} : {V : Type u_1} → [Fintype V] → Irregularity.Graph V → ℤ :=
+fun {V} [Fintype V] G => Irregularity.unordered G fun v => ↑((Fintype.equivFin V) v)
+structure Irregularity.Graph.{u_2} (V : Type u_2) : Type u_2
+number of parameters: 1
+fields:
+  Irregularity.Graph.adj : V → V → Prop
+  Irregularity.Graph.symm : ∀ {x y : V}, self.adj x y → self.adj y x
+  Irregularity.Graph.loop : ∀ (x : V), ¬self.adj x x
+constructor:
+  Irregularity.Graph.mk.{u_2} {V : Type u_2} (adj : V → V → Prop) (symm : ∀ {x y : V}, adj x y → adj y x)
+    (loop : ∀ (x : V), ¬adj x x) : Irregularity.Graph V
+def Irregularity.Connected.{u_1} : {V : Type u_1} → Irregularity.Graph V → Prop :=
+fun {V} G => ∀ (S : Finset V), S.Nonempty → (∃ b, b ∉ S) → ∃ x ∈ S, ∃ y ∉ S, G.adj x y
+def Irregularity.Free.{u_1} : {V : Type u_1} → Irregularity.Graph V → Prop :=
+fun {V} G => ∀ {x y z : V}, G.adj x y → G.adj x z → ¬G.adj y z
+def Irregularity.d.{u_1} : {V : Type u_1} → [Fintype V] → Irregularity.Graph V → V → ℤ :=
+fun {V} [Fintype V] G x => Irregularity.count (Irregularity.N G x)
+def Irregularity.N.{u_1} : {V : Type u_1} → [Fintype V] → Irregularity.Graph V → V → Finset V :=
+fun {V} [Fintype V] G x => Finset.filter (G.adj x) Finset.univ
+def Irregularity.twiceSigma.{u_1} : {V : Type u_1} → [Fintype V] → Irregularity.Graph V → ℤ :=
+fun {V} [Fintype V] G => ∑ x, ∑ y, (Irregularity.d G x - Irregularity.d G y) ^ 2
+def Irregularity.deficit.{u_1} : {V : Type u_1} → [Fintype V] → Irregularity.Graph V → ℤ :=
+fun {V} [Fintype V] G => Irregularity.n V * Irregularity.S G - 2 * Irregularity.Q G
+structure Irregularity.Parts.{u_1} {V : Type u_1} [Fintype V] (A B : Finset V) : Prop
+number of parameters: 4
+fields:
+  Irregularity.Parts.disj : Disjoint A B
+  Irregularity.Parts.cover : A ∪ B = Finset.univ
+constructor:
+  Irregularity.Parts.mk.{u_1} {V : Type u_1} [Fintype V] {A B : Finset V} (disj : Disjoint A B)
+    (cover : A ∪ B = Finset.univ) : Irregularity.Parts A B
+structure Irregularity.Sides.{u_1} {V : Type u_1} [Fintype V] (G : Irregularity.Graph V) (A B : Finset V) : Prop
+number of parameters: 5
+parents:
+  Irregularity.Sides.toParts : Irregularity.Parts A B
+fields:
+  Irregularity.Parts.disj : Disjoint A B
+  Irregularity.Parts.cover : A ∪ B = Finset.univ
+  Irregularity.Sides.left : ∀ {x y : V}, x ∈ A → y ∈ A → ¬G.adj x y
+  Irregularity.Sides.right : ∀ {x y : V}, x ∈ B → y ∈ B → ¬G.adj x y
+constructor:
+  Irregularity.Sides.mk.{u_1} {V : Type u_1} [Fintype V] {G : Irregularity.Graph V} {A B : Finset V}
+    (toParts : Irregularity.Parts A B) (left : ∀ {x y : V}, x ∈ A → y ∈ A → ¬G.adj x y)
+    (right : ∀ {x y : V}, x ∈ B → y ∈ B → ¬G.adj x y) : Irregularity.Sides G A B
+field notation resolution order:
+  Irregularity.Sides, Irregularity.Parts
+def Irregularity.holes.{u_1} : {V : Type u_1} → Irregularity.Graph V → Finset V → Finset V → Finset (V × V) :=
+fun {V} G A B => {e ∈ A ×ˢ B | ¬G.adj e.1 e.2}
+def Irregularity.CompleteBipartite.{u_1} : {V : Type u_1} → [Fintype V] → Irregularity.Graph V → Prop :=
+fun {V} [Fintype V] G => ∃ A B, Irregularity.Sides G A B ∧ ∀ x ∈ A, ∀ y ∈ B, G.adj x y
+def Irregularity.Model.{u_1} : {V : Type u_1} → [Fintype V] → Irregularity.Graph V → ℤ → ℤ → Prop :=
+fun {V} [Fintype V] G k a =>
+  ∃ A B, Irregularity.Sides G A B ∧ Irregularity.count A = a ∧ Irregularity.count (Irregularity.holes G A B) = k
+def Irregularity.Family.{u_1} : {V : Type u_1} → [Fintype V] → Irregularity.Graph V → ℤ → Prop :=
+fun {V} [Fintype V] G k => Irregularity.Connected G ∧ Irregularity.Free G ∧ (k = 1 → ¬Irregularity.CompleteBipartite G)
+def Irregularity.Scope : ℤ → ℤ → Prop :=
+fun m k => k = 0 ∧ 2 ≤ m ∨ k = 1 ∧ 10 ≤ m
+def Irregularity.Admissible : ℤ → ℤ → ℤ → Prop :=
+fun m k a => k + 1 ≤ a ∧ k + 1 ≤ m - a
+def Irregularity.loss : ℤ → ℤ → ℤ → ℤ :=
+fun m k a => Irregularity.residual m k a ^ 2 + 16 * m * k * (m - 2)
+def Irregularity.Best : ℤ → ℤ → ℤ → Prop :=
+fun m k a =>
+  Irregularity.Admissible m k a ∧
+    ∀ (t : ℤ), Irregularity.Admissible m k t → Irregularity.loss m k a ≤ Irregularity.loss m k t
+def Irregularity.Maximizes.{u_1} : {V : Type u_1} → [Fintype V] → Irregularity.Graph V → ℤ → Prop :=
+fun {V} [Fintype V] G k =>
+  Irregularity.Family G k ∧
+    ∀ (H : Irregularity.Graph V), Irregularity.Family H k → Irregularity.twiceSigma H ≤ Irregularity.twiceSigma G
+Irregularity.Sides.stability.{u_1} {V : Type u_1} [Fintype V] {G : Irregularity.Graph V} {A B : Finset V}
+  (p : Irregularity.Sides G A B) :
+  2 * Irregularity.count (Irregularity.holes G A B) *
+      (Irregularity.n V - 1 - Irregularity.count (Irregularity.holes G A B)) ≤
+    Irregularity.deficit G
+Irregularity.exact_result.{u_1} {V : Type u_1} [Fintype V] {G : Irregularity.Graph V} {k : ℤ}
+  (s : Irregularity.Scope (Irregularity.n V) k) (g : Irregularity.Family G k) :
+  Irregularity.Maximizes G k ↔ ∃ a, Irregularity.Model G k a ∧ Irregularity.Best (Irregularity.n V) k a
+Irregularity.conjecture.{u_1} {V : Type u_1} [Fintype V] (hn : 2 ≤ Irregularity.n V) :
+  ∃ H,
+    Irregularity.Connected H ∧
+      Irregularity.Free H ∧
+        Irregularity.CompleteBipartite H ∧
+          ∀ (G : Irregularity.Graph V),
+            Irregularity.Connected G →
+              Irregularity.Free G →
+                Irregularity.twiceSigma G ≤ Irregularity.twiceSigma H ∧
+                  (Irregularity.twiceSigma G = Irregularity.twiceSigma H → Irregularity.CompleteBipartite G)
+Irregularity.runner_up.{u_1} {V : Type u_1} [Fintype V] {G : Irregularity.Graph V} (hn : 10 ≤ Irregularity.n V)
+  (h : Irregularity.Connected G) (f : Irregularity.Free G) (c : ¬Irregularity.CompleteBipartite G) :
+  (∀ (H : Irregularity.Graph V),
+      Irregularity.Connected H →
+        Irregularity.Free H →
+          ¬Irregularity.CompleteBipartite H → Irregularity.twiceSigma H ≤ Irregularity.twiceSigma G) ↔
+    ∃ A B,
+      Irregularity.Sides G A B ∧
+        Irregularity.Best (Irregularity.n V) 1 (Irregularity.count A) ∧
+          ∃ x ∈ A, ∃ y ∈ B, Irregularity.holes G A B = {(x, y)}
+'Irregularity.pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.oriented' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.Free.degrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.slack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.nonfull_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.tiny' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.Sides.free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.Full.sides' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.blank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.Sides.weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.Sides.total_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.Sides.payment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.Sides.incidence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.Sides.local_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.Sides.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.Sides.coarse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.Sides.two_or_more' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.Sides.zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.Sides.one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.CompleteBipartite.zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.Sides.room' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.Sides.mirror' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.exists_best' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.crossing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.rounding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.Best.strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.build_sides' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.build_holes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.anchors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.parts_of_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.Model.admissible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.Model.value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.exclusion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.exact_result' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.conjecture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.runner_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+Irregularity.literal.{u_1} {V : Type u_1} [Fintype V] (hn : 1 ≤ Irregularity.n V) :
+  ∃ H,
+    Irregularity.Connected H ∧
+      Irregularity.Free H ∧
+        Irregularity.CompleteBipartite H ∧
+          ∀ (G : Irregularity.Graph V),
+            Irregularity.Connected G →
+              Irregularity.Free G →
+                Irregularity.sigma G ≤ Irregularity.sigma H ∧
+                  (Irregularity.sigma G = Irregularity.sigma H → Irregularity.CompleteBipartite G)
+Irregularity.sharp_value.{u_1} {V : Type u_1} [Fintype V] {k a : ℤ} (s : Irregularity.Scope (Irregularity.n V) k)
+  (b : Irregularity.Best (Irregularity.n V) k a) :
+  ∃ H,
+    Irregularity.Maximizes H k ∧
+      Irregularity.n V ^ 4 - 16 * Irregularity.sigma H = Irregularity.loss (Irregularity.n V) k a
+'Irregularity.unordered_twice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.double' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.literal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Irregularity.sharp_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+Irregularity.Connected.neighbor.{u_1} {V : Type u_1} [Fintype V] {G : Irregularity.Graph V}
+  (h : Irregularity.Connected G) (hn : 2 ≤ Irregularity.n V) (x : V) : ∃ y, G.adj x y
+'Irregularity.Connected.neighbor' depends on axioms: [propext, Classical.choice, Quot.sound]
+Irregularity.Free.disjoint.{u_1} {V : Type u_1} [Fintype V] {G : Irregularity.Graph V} {x y : V}
+  (h : Irregularity.Free G) (e : G.adj x y) : Disjoint (Irregularity.N G x) (Irregularity.N G y)
+'Irregularity.Free.disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+Irregularity.Parts.mem.{u_1} {V : Type u_1} [Fintype V] {A B : Finset V} (p : Irregularity.Parts A B) (x : V) :
+  x ∈ A ∨ x ∈ B
+'Irregularity.Parts.mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+Irregularity.Parts.split.{u_1} {V : Type u_1} [Fintype V] {A B : Finset V} (p : Irregularity.Parts A B) (f : V → ℤ) :
+  ∑ x, f x = ∑ x ∈ A, f x + ∑ x ∈ B, f x
+'Irregularity.Parts.split' depends on axioms: [propext, Classical.choice, Quot.sound]
+Irregularity.Parts.total.{u_1} {V : Type u_1} [Fintype V] {A B : Finset V} (p : Irregularity.Parts A B) :
+  Irregularity.count A + Irregularity.count B = Irregularity.n V
+'Irregularity.Parts.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+Irregularity.Sides.absent.{u_1} {V : Type u_1} [Fintype V] {G : Irregularity.Graph V} {A B : Finset V} {x : V}
+  (p : Irregularity.Sides G A B) (a : x ∈ A) (v : ℤ) :
+  (∑ y ∈ B, if ¬G.adj x y then v else 0) = (Irregularity.count B - Irregularity.d G x) * v
+'Irregularity.Sides.absent' depends on axioms: [propext, Classical.choice, Quot.sound]
+Irregularity.Sides.flip.{u_1} {V : Type u_1} [Fintype V] {G : Irregularity.Graph V} {A B : Finset V}
+  (p : Irregularity.Sides G A B) : Irregularity.Sides G B A
+'Irregularity.Sides.flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+Irregularity.Sides.masses.{u_1} {V : Type u_1} [Fintype V] {G : Irregularity.Graph V} {A B : Finset V}
+  (p : Irregularity.Sides G A B) :
+  ∑ x ∈ A, Irregularity.d G x =
+      Irregularity.count A * Irregularity.count B - Irregularity.count (Irregularity.holes G A B) ∧
+    ∑ y ∈ B, Irregularity.d G y =
+      Irregularity.count A * Irregularity.count B - Irregularity.count (Irregularity.holes G A B)
+'Irregularity.Sides.masses' depends on axioms: [propext, Classical.choice, Quot.sound]
+Irregularity.Sides.restrict.{u_1} {V : Type u_1} [Fintype V] {G : Irregularity.Graph V} {A B : Finset V} {x : V}
+  (p : Irregularity.Sides G A B) (a : x ∈ A) : Irregularity.d G x = ∑ y ∈ B, if G.adj x y then 1 else 0
+'Irregularity.Sides.restrict' depends on axioms: [propext, Classical.choice, Quot.sound]
+Irregularity.above_constant (x : ℤ) (hx : 0 ≤ x) : 0 ≤ x ^ 3
+'Irregularity.above_constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+Irregularity.mem_N.{u_1} {V : Type u_1} [Fintype V] {G : Irregularity.Graph V} {x y : V} :
+  y ∈ Irregularity.N G x ↔ G.adj x y
+'Irregularity.mem_N' depends on axioms: [propext, Classical.choice, Quot.sound]
+Irregularity.mem_hole.{u_1} {V : Type u_1} {G : Irregularity.Graph V} {A B : Finset V} {e : V × V} :
+  e ∈ Irregularity.holes G A B ↔ (e.1 ∈ A ∧ e.2 ∈ B) ∧ ¬G.adj e.1 e.2
+'Irregularity.mem_hole' depends on axioms: [propext, Classical.choice, Quot.sound]
+Irregularity.pos.{u_1} {V : Type u_1} [Fintype V] {G : Irregularity.Graph V} {x y : V} (e : G.adj x y) :
+  1 ≤ Irregularity.d G x
+'Irregularity.pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+Irregularity.sum_d.{u_1} {V : Type u_1} [Fintype V] (G : Irregularity.Graph V) (x : V) :
+  Irregularity.d G x = ∑ y, if G.adj x y then 1 else 0
+'Irregularity.sum_d' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Pairs 57 33 0 [Quot.sound, Classical.choice, propext]
+CHECK Rounding 41 36 0 [Quot.sound, Classical.choice, propext]
+CHECK Sides 42 28 0 [Quot.sound, Classical.choice, propext]
+CHECK Stability 18 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Models 22 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Extrema 16 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Literal 9 7 0 [Quot.sound, Classical.choice, propext]
