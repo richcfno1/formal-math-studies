@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 2 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
+| [Uniform factor frequencies of the Thue–Morse word in base 3/2](studies/sesquinary-factor-frequencies/README.md) | `proved` | `unverified-novel` | [F. M. Dekking, Conjectures 7–9, pp. 3–4](https://cs.uwaterloo.ca/journals/JIS/VOL26/Dekking/dek25.pdf#page=3) | chatgpt | [Lean](studies/sesquinary-factor-frequencies/lean/Conjectures.lean) · [Audit](studies/sesquinary-factor-frequencies/verification/audit.txt) · [Notes](studies/sesquinary-factor-frequencies/writeup/main.md) |
 <!-- CATALOG:END -->
