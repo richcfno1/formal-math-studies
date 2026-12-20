@@ -1,0 +1,18 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Complement compiled  946eb62ea3ed30bdc936d9147b534d6ef124d1fbb51a31dc9d1f62095612a2d2
+Iteration compiled  6e3d1320b9ea405331809ad09c54e2b4482862d9f8677b9bedafb74dac47d9a7
+Window compiled  94c581b340c9a4772ec69d8c13be67cf0bad83ff16a947068447da5ae974d69c
+Stages compiled  6617ff8657a2e440b295c026deecc29c3c56386d32ea0222ff95510955919092
+Counterexample compiled  2cc1de507232739292f1a898489c4c18498b5acd446b8322ef106ca47df68dd2
+Convex compiled  08d02d26330214245d98b0f4fd10d8aa09ac3de416311febb34f7afd3eaec3f1
+Audit compiled  0c67dd20f5622ebd588e82951f429905075f5b80f9d9edfe7071b83d221c29b0
+56 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Convex
+replaying Counterexample
+replaying Stages
+replaying Window
+replaying Iteration
+replaying Complement
+PASS: replay exit code 0.
