@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
-      "proved": 1
+      "proved": 2
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 2
     },
     "by_novelty_status": {
-      "unverified-novel": 1
+      "unverified-novel": 2
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
@@ -256,6 +256,81 @@
         "circular-words",
         "avoidability",
         "dejean-theorem"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "lucas-multinomial-catalan-density",
+      "title": "A power saving for nonintegral Lucas multinomial Catalan numbers",
+      "summary": "For each fixed positive order, Lucas multinomial Catalan numbers are integral on a set of natural density one. A power-saving bound applies to the exceptions for finitely many orders simultaneously.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "J. Cera da Conceição"
+        ],
+        "venue": "Journal of Integer Sequences 26 (2023), Article 23.9.7",
+        "reference": "Conjecture 28, p. 25",
+        "url": "https://cs.uwaterloo.ca/journals/JIS/VOL26/Cera/cera4.pdf#page=25"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Reviewed the journal conjecture and its arXiv:2410.04857 version in the study record. Searches for Lucas multinomial Catalan numbers, density, integrality and Conjecture 28 found no prior full proof. The source’s cofiniteness result addresses a stronger property under different hypotheses."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Rank",
+          "Layers",
+          "Budget",
+          "Periodic",
+          "Sieve",
+          "Lift",
+          "Sparse",
+          "Speed",
+          "Integrality",
+          "CeraResult",
+          "Exceptional",
+          "Saving"
+        ],
+        "entry_file": "lean/CeraResult.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Cera.conjecture28",
+          "Cera.simultaneous",
+          "Cera.power_saving"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "number-theory",
+        "lucas-sequences",
+        "catalan-numbers",
+        "natural-density"
       ],
       "related_studies": [],
       "audit_notes": []
