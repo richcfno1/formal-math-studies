@@ -1,0 +1,28 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Basis compiled  a44cbf6e60f6d74bf172a1e004357fef23428116cb7066046dff87c8d4791a68
+Growth compiled  942529b721bee102af7876aef96423d8f3aa53c1e1a064ee1fcde21c39a0201c
+Gap compiled  93bf54f23647c58d8e9b7986c9b5f7897f4c498e631e8ddd23adce3be7667acf
+DistanceTwo compiled  04ff113af4590f3ec62e77daf348771b08230299fc47f59ee8c2181496a2a84b
+Last compiled  ddb548f03988eb09efdb24b8cd1afe2f12cf1cafa914971bd817a97b73b0d567
+Envelope compiled  3164db40bfe3afdf9e839e278681b9e4cddfe712daec75d3eac95d6d714d857c
+Recurrence compiled  65f7ccb9994682adc75ecba2d9245368c2da797bb96773dfd44f53a9721ac268
+Start compiled  d321f687565f02b4cc78ae08b2bbf60c8785d48d18457599fd6adae79a6f7992
+Normal compiled  e6d35cb154a162bb1406eebf451564c7b7bcc11e95a74b652f7a8b7d46480ee0
+Binomial compiled  c04055b84be46bb01503838c63ccf76a6910ad5136ffd7ee2f3700965276f5c3
+Journal compiled  2c02016dd16723e15f125f56be269e209fdfe3c3444f92eedf6ea5fa543e26ec
+Audit compiled  620ed19132c9aa6606b73e9ba64dc2b336436ad757b662b19cd6affa580e5ede
+57 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Journal
+replaying Binomial
+replaying Normal
+replaying Start
+replaying Recurrence
+replaying Envelope
+replaying Last
+replaying DistanceTwo
+replaying Gap
+replaying Growth
+replaying Basis
+PASS: replay exit code 0.

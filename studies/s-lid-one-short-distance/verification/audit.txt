@@ -1,0 +1,137 @@
+def Lid.Legal : Finset ℕ → ℕ → Finset ℕ → Prop :=
+fun S m L => (∀ i ∈ L, 1 ≤ i ∧ i ≤ m) ∧ ∀ i ∈ L, ∀ j ∈ L, i < j → j - i ∉ S
+def Lid.Rep : Finset ℕ → (ℕ → ℕ) → ℕ → ℕ → Prop :=
+fun S a m x => ∃ L, Legal S m L ∧ ∑ i ∈ L, a i = x
+def Lid.Source : Finset ℕ → (ℕ → ℕ) → Prop :=
+fun S a => ∀ (n : ℕ), 1 ≤ n → IsLeast {x | 0 < x ∧ ¬Rep S a (n - 1) x} (a n)
+def Lid.build : Finset ℕ → ℕ → ℕ :=
+fun S t => Nat.strongRec (fun n f => Nat.find ⋯) t
+def Lid.band : ℕ → ℕ → Finset ℕ :=
+fun k c => (Finset.Icc 1 k).erase (k - c)
+def Lid.room : ℕ → ℕ → ℕ :=
+fun k j => if j = k then 1 else j - (k + 1)
+def Lid.Normal : ℕ → ℕ → Finset ℕ → Prop :=
+fun k m L => (∀ i ∈ L, 1 ≤ i ∧ i ≤ m) ∧ ∀ i ∈ L, ∀ j ∈ L, i < j → i ≤ room k j
+def Lid.select : (ℕ → ℕ) → ℕ → ℕ → Finset ℕ :=
+fun a x x_1 => Nat.brecOn (motive := fun x => ℕ → Finset ℕ) x (select._f a) x_1
+def Lid.W : ℕ → ℕ → ℕ :=
+fun k n => ∑ j ∈ Finset.range (n + 1), (n - j * k).choose j
+def Lid.formula : ℕ → ℕ → ℕ :=
+fun k n => W k (n + k) + if k ≤ n then W k (n - k) else 0
+def Lid.Conjecture28 : Prop :=
+∀ (k : ℕ),
+  2 ≤ k → ∀ (a : ℕ → ℕ), Source ((Finset.Icc 1 k).erase (k - 1)) a → ∀ (n : ℕ), k + 1 < n → a (n + 1) = a n + a (n - k)
+Lid.ordered {S L : Finset ℕ} {m : ℕ} (h : 0 ∉ S) :
+  Legal S m L ↔ (∀ i ∈ L, 1 ≤ i ∧ i ≤ m) ∧ ∀ i ∈ L, ∀ j ∈ L, i - j + (j - i) ∉ S
+Lid.construction (S : Finset ℕ) : Source S (build S)
+Lid.unique {S : Finset ℕ} {a : ℕ → ℕ} {n : ℕ} {b : ℕ → ℕ} (p : Source S a) (q : Source S b) (hn : 1 ≤ n) : a n = b n
+Lid.grows {S : Finset ℕ} {a : ℕ → ℕ} {m n : ℕ} (p : Source S a) (h : 1 ≤ m) (e : m < n) : a m < a n
+Lid.basic {S : Finset ℕ} {a : ℕ → ℕ} {n k : ℕ} (p : Source S a) (b : ∀ i ∈ S, i ≤ k) (h : k < n) :
+  a n + a (n - k) ≤ a (n + 1)
+Lid.gap {L : Finset ℕ} {m k i j c : ℕ} (h : Legal (band k c) m L) (u : i ∈ L) (v : j ∈ L) (e : i < j) :
+  j - i = k - c ∨ k < j - i
+Lid.peel {L : Finset ℕ} {a : ℕ → ℕ} {m k c : ℕ} (p : Source (band k c) a) (h : Legal (band k c) m L) :
+  ∃ T, Legal (band k c) (m - (k - c)) T ∧ ∑ j ∈ L, a j ≤ a m + ∑ j ∈ T, a j
+Lid.two_sum {L : Finset ℕ} {a : ℕ → ℕ} {m : ℕ} (p : Source (band 2 1) a) (h : Legal (band 2 1) m L) :
+  ∑ j ∈ L, a j < a (m + 2)
+Lid.bounds {L : Finset ℕ} {a : ℕ → ℕ} {m k : ℕ} (p : Source (band k 1) a) (hk : 2 ≤ k) (h : Legal (band k 1) m L) :
+  ∑ j ∈ L, a j < a m + a (m + 1) ∧ (k ≤ m → ∑ j ∈ L, a j < a (m + 2) + a (m + 2 - k)) ∧ ∑ j ∈ L, a j < a (m + 3)
+Lid.two_term {L : Finset ℕ} {a : ℕ → ℕ} {m k : ℕ} (p : Source (band k 1) a) (hk : 2 ≤ k) (h : Legal (band k 1) m L) :
+  ∑ j ∈ L, a j < a m + a (m + 1)
+Lid.early {L : Finset ℕ} {a : ℕ → ℕ} {n k : ℕ} (p : Source (band k 1) a) (hk : 2 ≤ k) (hn : k + 2 ≤ n)
+  (h : Legal (band k 1) (n - 2) L) : ∑ j ∈ L, a j < a n + a (n - k)
+Lid.forbid_top {L : Finset ℕ} {a : ℕ → ℕ} {n k c : ℕ} (p : Source (band k c) a) (hc : 0 < c) (hk : c < k) (hn : k < n)
+  (h : Legal (band k c) n L) (e : ∑ j ∈ L, a j = a n + a (n - k)) : n ∉ L
+Lid.boundary {a : ℕ → ℕ} {k : ℕ} (p : Source (band k 1) a) (hk : 2 ≤ k) : a (k + 1 + 1) = a (k + 1) + a (k + 1 - k)
+Lid.forced {L : Finset ℕ} {a : ℕ → ℕ} {n k : ℕ} (p : Source (band k 1) a) (hk : 2 ≤ k) (hn : k + 2 ≤ n)
+  (r : a n = a (n - 1) + a (n - k - 1)) (h : Legal (band k 1) (n - 1) L) (e : ∑ j ∈ L, a j = a n + a (n - k)) :
+  n - 1 ∈ L ∧ n - k ∈ L
+Lid.propagate {a : ℕ → ℕ} {n k : ℕ} (p : Source (band k 1) a) (hk : 2 ≤ k) (hn : k + 2 ≤ n)
+  (r : a n = a (n - 1) + a (n - k - 1)) : a (n + 1) = a n + a (n - k)
+Lid.recurrence {a : ℕ → ℕ} {n k : ℕ} (p : Source (band k 1) a) (hk : 2 ≤ k) (hn : k < n) : a (n + 1) = a n + a (n - k)
+Lid.initial {a : ℕ → ℕ} {n k : ℕ} (p : Source (band k 1) a) (h : 1 ≤ n) (t : n ≤ k) : a n = n
+Lid.jump {a : ℕ → ℕ} {k : ℕ} (p : Source (band k 1) a) (hk : 2 ≤ k) : a (k + 1) = k + 2
+Lid.all_steps {a : ℕ → ℕ} {n k : ℕ} (p : Source (band k 1) a) (hk : 2 ≤ k) (h : 1 ≤ n) :
+  a (n + 1) = a n + a (room k n + 1)
+Lid.legal {L : Finset ℕ} {m k : ℕ} (h : Normal k m L) : Legal (band k 1) m L
+Lid.stable {S : Finset ℕ} {a : ℕ → ℕ} {m n x : ℕ} (p : Source S a) (h : n ≤ m) (t : x < a (n + 1)) :
+  select a m x = select a n x
+Lid.greedy {a : ℕ → ℕ} {m k x : ℕ} (p : Source (band k 1) a) (hk : 2 ≤ k) (h : x < a (m + 1)) :
+  Normal k m (select a m x) ∧ ∑ i ∈ select a m x, a i = x
+Lid.recover {L : Finset ℕ} {a : ℕ → ℕ} {m k : ℕ} (p : Source (band k 1) a) (hk : 2 ≤ k) (h : Normal k m L) :
+  ∑ i ∈ L, a i < a (m + 1) ∧ select a m (∑ i ∈ L, a i) = L
+Lid.spectrum {a : ℕ → ℕ} {m k x : ℕ} (p : Source (band k 1) a) (hk : 2 ≤ k) :
+  x < a (m + 1) ↔ ∃! L, Normal k m L ∧ ∑ i ∈ L, a i = x
+Lid.explicit_terms {a : ℕ → ℕ} {k : ℕ} (p : Source (band k 1) a) (hk : 2 ≤ k) (n : ℕ) : a (n + 1) = formula k n
+Lid.journal : Conjecture28
+Lid.normal_form {a : ℕ → ℕ} {k : ℕ} (p : Source (band k 1) a) (hk : 2 ≤ k) (x : ℕ) :
+  Legal (band k 1) x (select a x x) ∧
+    ∑ i ∈ select a x x, a i = x ∧ ∀ (m : ℕ) (L : Finset ℕ), Normal k m L → ∑ i ∈ L, a i = x → L = select a x x
+'Lid.ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.restrict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.congr_rep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.gap_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.construction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.missing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.smaller' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.raise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.grows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.add_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.basic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.band_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.base_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.empty_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.peel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.two_distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.two_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.two_term' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.early' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.forbid_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.reduce_goal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.propagate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.index_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.jump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.room_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.all_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.legal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.shrink' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.put' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.greedy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.pad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.small_W' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.pascal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.W_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.ramp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.explicit_terms' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.journal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lid.normal_form' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Basis 17 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Growth 26 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Gap 19 18 0 [Quot.sound, Classical.choice, propext]
+CHECK DistanceTwo 32 32 0 [Quot.sound, Classical.choice, propext]
+CHECK Last 16 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Envelope 27 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Recurrence 20 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Start 38 37 0 [Quot.sound, Classical.choice, propext]
+CHECK Normal 52 45 2 [Quot.sound, Classical.choice, propext]
+CHECK Binomial 35 33 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 6 5 0 [Quot.sound, Classical.choice, propext]

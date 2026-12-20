@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 99,
+    "total": 100,
     "by_verdict": {
       "disproved": 27,
       "disproved-with-nuance": 12,
       "nuanced": 6,
-      "proved": 53,
+      "proved": 54,
       "resolved": 1
     },
     "by_kind": {
-      "conjecture": 87,
+      "conjecture": 88,
       "known-theorem": 6,
       "open-problem": 6
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 7,
-      "unverified-novel": 91
+      "unverified-novel": 92
     },
     "by_ai_model": {
-      "chatgpt": 99,
+      "chatgpt": 100,
       "claude": 1,
       "gemini": 1
     }
@@ -6036,6 +6036,87 @@
         "partitions",
         "polynomials",
         "digit-sums"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "s-lid-one-short-distance",
+      "title": "A recurrence and greedy form with one short distance allowed",
+      "summary": "When the only allowed distance in [1,k] is k − 1, the first missing sums satisfy a two-term recurrence for every k ≥ 2. A stricter spacing rule gives unique greedy representations.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "Guilherme Zeus Dantas e Moura",
+          "Andrew Keisling",
+          "Astrid Lilly",
+          "Annika Mauro",
+          "Steven J. Miller",
+          "Matthew Phang",
+          "Santiago Velazquez Iannuzzelli"
+        ],
+        "venue": "The Fibonacci Quarterly 61 (2023), 257–274",
+        "reference": "Recurrence Relations for S-Legal Index Difference Sequences, Conjecture 2.8 on p. 265",
+        "url": "https://fq.math.ca/Papers/61-3/miller01102023.pdf#page=9"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-20",
+        "notes": "Checked Conjecture 2.8, Proposition 2.3 and Example 3.11. The paper treats k = 2 and supplies the large-k result from k = 11. Searches by S-LID, forbidden distance and conjecture number found no earlier proof over the full parameter range."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Basis",
+          "Growth",
+          "Gap",
+          "DistanceTwo",
+          "Last",
+          "Envelope",
+          "Recurrence",
+          "Start",
+          "Normal",
+          "Binomial",
+          "Journal"
+        ],
+        "entry_file": "lean/Journal.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Lid.journal",
+          "Lid.normal_form",
+          "Lid.explicit_terms",
+          "Lid.recurrence"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "integer-sequences",
+        "greedy-algorithms",
+        "recurrences",
+        "additive-combinatorics"
       ],
       "related_studies": [],
       "audit_notes": []
