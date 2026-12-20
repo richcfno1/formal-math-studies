@@ -1,0 +1,22 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Bijective compiled  f6e1898fe98aa870b3440735f015401670c64dc7d72623cb5423ecf780e8970a
+Height compiled  3b8634d90c18dfc24def6e619ec13c7531aed50ac2923c18e2e2f387307f2294
+Descent compiled  da975749b5be4a52e3edf2b58f0c98c39df9ec5dd088fb63608329a02c22a2a6
+Envelope compiled  c6963d31105a9cd9866d3ccf7d8f953a78fced8553a48390f8d2b9e2a84360d7
+Factorial compiled  fbf37b760401c0afc89a2e51b8ac8b97c4979a8fa737a58cc3f0401e9aaf56e8
+Classical compiled  2a0c4b3c48b47cac9d773899aae95aa0f0ad4ac0c87299a9a7d5430d15878ea3
+Rigidity compiled  249e73dda89295e019f3aaf959a75f99de289f1bde7ca62610634e5f0b5cce12
+Records compiled  15ecff484ae42b072f7a229f264cfefb0096e639ea483246b9bfebd39ef664d8
+Audit compiled  05b3b1ea614a0c46d05c3717ef8c13197efb0d9abdf54811c219a260b5b40650
+57 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Records
+replaying Rigidity
+replaying Classical
+replaying Factorial
+replaying Envelope
+replaying Descent
+replaying Height
+replaying Bijective
+PASS: replay exit code 0.

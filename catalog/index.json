@@ -1,30 +1,104 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 65,
+    "total": 66,
     "by_verdict": {
       "disproved": 15,
       "disproved-with-nuance": 5,
       "nuanced": 5,
-      "proved": 40
+      "proved": 41
     },
     "by_kind": {
-      "conjecture": 57,
+      "conjecture": 58,
       "known-theorem": 5,
       "open-problem": 3
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 5,
-      "unverified-novel": 59
+      "unverified-novel": 60
     },
     "by_ai_model": {
-      "chatgpt": 65,
+      "chatgpt": 66,
       "claude": 1,
       "gemini": 1
     }
   },
   "studies": [
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "absolute-multiplicative-persistence",
+      "title": "Extremal values of absolute multiplicative persistence",
+      "summary": "Bijective absolute multiplicative persistence first reaches positive level a at a(a+1), uniquely in base a. The proof classifies near-record inputs and constructs bases giving the same prescribed height under ordinary and bijective numeration.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "T. Lamont-Smith"
+        ],
+        "venue": "Journal of Integer Sequences 24 (2021), Article 21.6.7",
+        "reference": "Conjectures 7 and 8, p. 22, and the related Conjecture 2, p. 5",
+        "url": "https://cs.uwaterloo.ca/journals/JIS/VOL24/Lamont/lamont5.pdf#page=22"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Searched for Lamont-Smith, bijective numeration, absolute persistence and Conjecture 7 and reviewed the earlier OEIS A330152 comparison. Most results concern ordinary digits or fixed bases. Few direct matches surfaced and the accessible material contained no earlier proof of the principal minimum formula."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Bijective",
+          "Height",
+          "Descent",
+          "Envelope",
+          "Factorial",
+          "Classical",
+          "Rigidity",
+          "Records"
+        ],
+        "entry_file": "lean/Envelope.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Lamont.conjecture7",
+          "Lamont.unique_base",
+          "Lamont.conjecture8",
+          "Lamont.conjecture2",
+          "Lamont.simultaneous",
+          "Lamont.three_points"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "number-theory",
+        "digit-products",
+        "numeration",
+        "integer-sequences"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
     {
       "$schema": "../../tools/schema/metadata.schema.json",
       "slug": "avoiding-eulerian-circuits",
