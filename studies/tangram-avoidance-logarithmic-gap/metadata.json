@@ -1,0 +1,79 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "tangram-avoidance-logarithmic-gap",
+  "title": "The logarithmic gap in tangram avoidance",
+  "summary": "The difference between the minimum admissible alphabet size and log₂ k tends to positive infinity. In particular no additive constant bounds this difference above for every positive cut budget k.",
+  "kind": "open-problem",
+  "verdict": "disproved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "M. Dębski",
+      "J. Grytczuk",
+      "B. Pawlik",
+      "J. Przybyło",
+      "M. Śleszyńska-Nowak"
+    ],
+    "venue": "Annals of Combinatorics 29 (2025), 905–920",
+    "reference": "Problem 1, Section 5",
+    "url": "https://doi.org/10.1007/s00026-024-00736-9",
+    "doi": "10.1007/s00026-024-00736-9"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-19",
+    "notes": "Reviewed the journal question and arXiv:2407.03819 and searched the title, cut number, logarithmic gap and Problem 1. Ochem and Pierron settle the fixed k = 4 case. No previous solution of the additive-constant problem was located. Some problem databases were available only through indexed excerpts."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Cuts",
+      "Pairing",
+      "Parity",
+      "Project",
+      "Blocks",
+      "Weave",
+      "Recut",
+      "Interleave",
+      "Dyadic",
+      "Tangrams"
+    ],
+    "entry_file": "lean/Tangrams.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Tangrams.problem1_false",
+      "Tangrams.divergence",
+      "Tangrams.three_logs",
+      "Tangrams.interleave"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-19"
+  },
+  "tags": [
+    "combinatorics-on-words",
+    "tangrams",
+    "pattern-avoidance",
+    "asymptotics"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
