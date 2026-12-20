@@ -1,0 +1,207 @@
+@[reducible] def Tagiuri.Pair : Type :=
+ℤ × ℤ
+@[reducible] def Tagiuri.Term : Type :=
+List ℤ × List Pair
+def Tagiuri.offset : Pair → ℤ :=
+fun a => a.1 + a.2
+def Tagiuri.left : Pair → Term → Term :=
+fun a v => (0 :: offset a :: v.1, v.2)
+def Tagiuri.right : Pair → Term → Term :=
+fun a v => (v.1, a :: v.2)
+def Tagiuri.expand : List Pair → List Term :=
+fun x => List.brecOn x expand._f
+def Tagiuri.factor : ℤ → ℤ → ℤ :=
+fun n i => Int.fib (n + i)
+def Tagiuri.coeff : ℤ → Pair → ℤ :=
+fun n a => (-1) ^ n.natAbs * Int.fib a.1 * Int.fib a.2
+def Tagiuri.evalTerm : ℤ → Term → ℤ :=
+fun n v => (List.map (factor n) v.1).prod * (List.map (coeff n) v.2).prod
+def Tagiuri.endpoints : List Pair → List ℤ :=
+fun p => List.map Prod.fst p ++ List.map Prod.snd p
+def Tagiuri.hist : List Pair → ℤ → ℕ :=
+fun p x => (List.map (fun v => List.count x v.1) (expand p)).sum
+def Tagiuri.mult : List Pair → ℤ → ℕ :=
+fun p x => List.count x (List.map offset p)
+def Tagiuri.weights : List Pair → Finset ℕ :=
+fun p => (Finset.image (hist p) (insert 0 (List.map offset p).toFinset)).erase 0
+def Tagiuri.tri : ℕ → ℕ :=
+fun n => n * (n + 1) / 2
+def Tagiuri.rank : ℕ → ℕ :=
+fun q => ((8 * q + 1).sqrt - 1) / 2
+def Tagiuri.spectrum : List Pair → Finset ℕ :=
+fun p => Finset.image (mult p) (List.map offset p).toFinset
+def Tagiuri.seg : ℕ → ℕ → List ℤ :=
+fun b n => List.map (fun k => ↑k) (List.range' (b + 1) n)
+def Tagiuri.neg : ℕ → ℕ → List ℤ :=
+fun b n => List.map (fun k => -k) (seg b n)
+def Tagiuri.indices : ℕ → List ℤ :=
+fun q => neg 0 q ++ seg 0 q
+def Tagiuri.Full : List Pair → ℕ → Prop :=
+fun p q => (endpoints p).Perm (indices q)
+def Tagiuri.Cross : List Pair → ℕ → ℕ → Prop :=
+fun p b q => (List.map Prod.fst p).Perm (seg b q) ∧ (List.map Prod.snd p).Perm (neg b q)
+def Tagiuri.strip : ℕ → ℕ → ℕ → List Pair :=
+fun a b x => Nat.brecOn (motive := fun x => ℕ → ℕ → List Pair) x strip._f a b
+def Tagiuri.turn : ℕ → ℕ → ℕ → List Pair :=
+fun b i j => strip b (b + j) i ++ strip (b + i) b j
+def Tagiuri.Covers : List Pair → ℕ → Prop :=
+fun p r => ∀ (i : ℕ), 0 < i → i ≤ r → ∃ x, x ≠ 0 ∧ mult p x = i
+def Tagiuri.Model : List Pair → ℕ → Prop :=
+fun p r => Cross p 0 (tri r) ∧ Covers p r ∧ ∀ x ∈ List.map offset p, -↑r ≤ x ∧ x ≤ ↑r
+def Tagiuri.seed : List Pair :=
+[(1, -2), (2, -5), (3, -4), (4, -1), (5, -6), (6, -3)]
+def Tagiuri.extend : List Pair → ℕ → List Pair :=
+fun p r => p ++ turn (tri r) (r + 1) (r + 2)
+def Tagiuri.stages : ℕ → List Pair :=
+fun x => Nat.brecOn x stages._f
+def Tagiuri.complete : ℕ → ℕ → List Pair :=
+fun r q => stages (r - 2) ++ strip (tri r) (tri r) (q - tri r)
+def Tagiuri.design : ℕ → List Pair :=
+fun q => if q ≤ 1 then strip 0 0 q else if q = 2 then turn 0 1 1 else complete (rank q) q
+def Tagiuri.maximum : ℕ → ℕ :=
+fun q => if q = 1 then 1 else rank q + 1
+@[reducible] def Tagiuri.Copy : Type :=
+List Pair × List ℤ
+def Tagiuri.admissible : ℕ → Copy → Prop :=
+fun q c => 1 ≤ c.1.length ∧ (endpoints c.1 ++ c.2).Perm (indices q)
+def Tagiuri.allowed : ℕ → List Copy → Prop :=
+fun q cs => (∃ k, cs.length = 2 * k + 1) ∧ ∀ c ∈ cs, admissible q c
+def Tagiuri.symbols : Copy → List ℤ :=
+fun c => List.flatMap (fun v => v.1 ++ c.2) (expand c.1)
+def Tagiuri.allWeights : List Copy → Finset ℕ :=
+fun cs =>
+  have xs := List.flatMap symbols cs;
+  Finset.image (fun x => List.count x xs) xs.toFinset
+def Tagiuri.Conjecture25 : Prop :=
+∀ (f : ℕ → List Copy), (∀ (q : ℕ), 1 ≤ q → allowed q (f q)) → ∃ b, ∀ (q : ℕ), 1 ≤ q → (allWeights (f q)).card ≤ b
+def Tagiuri.family : ℕ → List Copy :=
+fun q => [(design q, [])]
+def Tagiuri.edge : ℕ → ℕ → Pair :=
+fun i j => (-↑i, ↑j)
+def Tagiuri.layer : ℕ → List Pair :=
+fun i => List.map (edge i) (List.range' 1 i)
+def Tagiuri.board : ℕ → List Pair :=
+fun x => Nat.brecOn x board._f
+def Tagiuri.cut : ℕ → Pair → Copy :=
+fun q e => ([e], ((indices q).erase e.1).erase e.2)
+def Tagiuri.fan : ℕ → List Copy :=
+fun q => List.map (cut q) (board q)
+def Tagiuri.Good : ℕ → Pair → Prop :=
+fun q e => -↑q ≤ e.1 ∧ e.1 < 0 ∧ 0 < e.2 ∧ e.2 ≤ ↑q ∧ offset e ≤ 0
+def Tagiuri.hits : ℕ → ℕ → ℕ :=
+fun q i => List.count (↑i) (List.flatMap symbols (fan q))
+def Tagiuri.keep : ℕ → ℕ :=
+fun q => 2 * ((tri q - 1) / 2) + 1
+def Tagiuri.pairs : ℕ → List Pair :=
+fun q => List.take (keep q) (board q)
+def Tagiuri.chain : ℕ → List Copy :=
+fun q => List.map (cut q) (pairs q)
+Tagiuri.tagiuri (n x y : ℤ) :
+  Int.fib (n + x) * Int.fib (n + y) = Int.fib n * Int.fib (n + (x + y)) + (-1) ^ n.natAbs * Int.fib x * Int.fib y
+Tagiuri.expands (n : ℤ) (p : List Pair) :
+  (List.map (evalTerm n) (expand p)).sum = (List.map (factor n) (endpoints p)).prod
+Tagiuri.formula (p : List Pair) (x : ℤ) : 2 * hist p x = ((if x = 0 then p.length else 0) + mult p x) * 2 ^ p.length
+Tagiuri.mem_weights (p : List Pair) (i : ℕ) : i ∈ weights p ↔ i ≠ 0 ∧ ∃ x, hist p x = i
+Tagiuri.cost (p : List Pair) : tri (spectrum p).card ≤ p.length
+Tagiuri.upper (p : List Pair) : (weights p).card ≤ rank p.length + 1
+Tagiuri.identity {q : ℕ} {p : List (ℤ × ℤ)} (h : Full p q) (n : ℤ) :
+  (List.map (evalTerm n) (expand p)).sum = (List.map (factor n) (indices q)).prod
+Tagiuri.index_value (q : ℕ) (x : ℤ) : x ∈ indices q ↔ -↑q ≤ x ∧ x ≤ ↑q ∧ x ≠ 0
+Tagiuri.distinct_indices (q : ℕ) : (indices q).Nodup
+Tagiuri.no_zero {q : ℕ} {p : List (ℤ × ℤ)} (h : Full p q) (n : ℤ) (v : Term) (hv : v ∈ expand p) :
+  (List.map (coeff n) v.2).prod ≠ 0
+Tagiuri.extend_model {r : ℕ} {p : List (ℤ × ℤ)} (hp : Model p r) : Model (extend p r) (r + 2)
+Tagiuri.covers_design {q : ℕ} (hq : 2 ≤ q) : Covers (design q) (rank q)
+Tagiuri.optimal {q : ℕ} (hq : 2 ≤ q) : (weights (design q)).card = rank q + 1
+Tagiuri.sharp {q : ℕ} (h : 1 ≤ q) :
+  Full (design q) q ∧ (weights (design q)).card = maximum q ∧ ∀ (p : List Pair), Full p q → (weights p).card ≤ maximum q
+Tagiuri.valid {q : ℕ} (hq : 1 ≤ q) : allowed q (family q)
+Tagiuri.bridge (p : List Pair) : allWeights [(p, [])] = weights p
+Tagiuri.beyond (b n : ℕ) : ∃ q, n ≤ q ∧ 2 ≤ q ∧ b < (allWeights (family q)).card
+Tagiuri.journal : ¬Conjecture25
+Tagiuri.board_nodup (q : ℕ) : (board q).Nodup
+Tagiuri.fan_weight {q i : ℕ} (hi : 1 ≤ i) (hiq : i ≤ q) : hits q i + 2 * (q + 1 - i) = 2 * tri q
+Tagiuri.single (b : ℕ) :
+  ∃ q,
+    b < q ∧
+      allowed q (fan q) ∧
+        (List.map Prod.fst (fan q)).Nodup ∧ (∀ c ∈ fan q, c.1.length = 1) ∧ q ≤ (allWeights (fan q)).card
+Tagiuri.nested (q : ℕ) : pairs q <+: pairs (q + 1)
+Tagiuri.legitimate {q : ℕ} (hq : 1 ≤ q) :
+  allowed q (chain q) ∧ (List.map Prod.fst (chain q)).Nodup ∧ ∀ c ∈ chain q, c.1.length = 1
+Tagiuri.linear (b : ℕ) : 4 * b + 2 ≤ (allWeights (chain (4 * b + 2))).card
+Tagiuri.no_bound : ¬∃ b, ∀ (q : ℕ), 1 ≤ q → (allWeights (chain q)).card ≤ b
+'Tagiuri.tagiuri' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.expands' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.terms' depends on axioms: [propext]
+'Tagiuri.one_more' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.away' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.mem_weights' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.mult_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.twice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.tri_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.le_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.cheapest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.full_of_cross' depends on axioms: [propext]
+'Tagiuri.length_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.index_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.distinct_indices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.seg_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.neg_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.merge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.constants_in' depends on axioms: [propext, Quot.sound]
+'Tagiuri.no_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.pieces' depends on axioms: [propext]
+'Tagiuri.strip_mult' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.turn_cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.turn_mult' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.padding' depends on axioms: [propext]
+'Tagiuri.model_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.model_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.extend_mult' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.extend_model' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.stages_model' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.central' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.enough' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.completion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.design_cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.full_design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.covers_design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.rank_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.one_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.flatten_hist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.beyond' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.journal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.good_board' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.board_nodup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.cut_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.board_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.frequency' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.incidence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.fan_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.fan_rich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.nested' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.legitimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tagiuri.no_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Basis 35 20 2 [Quot.sound, Classical.choice, propext]
+CHECK Histogram 21 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Bound 23 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Match 33 28 0 [Quot.sound, Classical.choice, propext]
+CHECK Strips 24 17 2 [Quot.sound, Classical.choice, propext]
+CHECK Construction 37 28 0 [Quot.sound, Classical.choice, propext]
+CHECK Optimal 21 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 30 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Triangle 35 24 2 [Quot.sound, Classical.choice, propext]
+CHECK Single 22 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Nested 15 12 0 [Quot.sound, Classical.choice, propext]

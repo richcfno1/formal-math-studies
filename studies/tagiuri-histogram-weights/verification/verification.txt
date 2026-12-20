@@ -1,0 +1,28 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Basis compiled  841245a7bd4e180d3016690d0933e7ce880deceef14772e702a4fee4bd5be81b
+Histogram compiled  85166a0079888492210501a1d292fcc8021403d4a39fe8f38e1ca093eae4ea35
+Bound compiled  b89a29030b7556d1ef14b65b7dc871207bf79e83d25e2868be514391bb945ff5
+Match compiled  1253352ca9f07a776ca4aa6de75f947aed1c48955b02465716aab51e884b1bd3
+Strips compiled  8393f374fe034ca177d566d495115b1aed232bb459c1bad9e9491263fd870ffc
+Construction compiled  45fe12f370eda3c27a26de5974e61b21e38b25126d85c74dc461dab5834e97c7
+Optimal compiled  fed70791eec49402e02d9906cd658c27feb548156da67e9c5d66b6b45fa29f9c
+Journal compiled  e4da612e713d147fd28decf0c04da13967b6c2947dabad7805c750a89bf38379
+Triangle compiled  2ae7adb1f4d1abbf202a4723249d61bb4c0187bc4501053a3cd923fa9db03750
+Single compiled  009c62a1f331456643de29be1d5b76a5cfb5bb49b1c8d7615f4ff73effe9a125
+Nested compiled  40a19ce5dd155a42c06c5ed76a830a8f52316e4bda1d5928755b4ba400980ea1
+Audit compiled  169df8c9a57ad8302829f827a3c24dd44e7d627b8e864ddf1cba6b59cfc2c7fb
+63 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Nested
+replaying Single
+replaying Triangle
+replaying Journal
+replaying Optimal
+replaying Construction
+replaying Strips
+replaying Match
+replaying Bound
+replaying Histogram
+replaying Basis
+PASS: replay exit code 0.
