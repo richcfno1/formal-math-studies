@@ -1,0 +1,18 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Matrix compiled  eb8e46c0fb785936e23689a9652e06e91ea82da9e5d675566dd254ec6354aac9
+Defense compiled  60408eb2371306a25bf055d8048ab039ccea918a385b98f06c51efdc1650c90d
+Pairs compiled  313a7748de1c20ee13f1be2193f37a30b6e2668457dffba6bf98641b93ffe70a
+Structure compiled  e14c2c881b2339ff579a636cebff53028d4935a453c27013da48cc0f7bf65ac5
+Triangle compiled  d679c0f1c03276e789db6d6d0e3c300334caa8671a2f19b4b6d6c429acf0cff0
+Unique compiled  1b9312ead0152528a80a1ef4b5349e8bcf7a44e2da74f52f5e74125ccae40473
+Audit compiled  0d0c921458046dfba6d3f866fd05267186d77e3c858cd5bd505b0e80209e98a5
+49 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Unique
+replaying Triangle
+replaying Structure
+replaying Pairs
+replaying Defense
+replaying Matrix
+PASS: replay exit code 0.
