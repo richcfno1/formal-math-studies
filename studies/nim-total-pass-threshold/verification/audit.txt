@@ -1,0 +1,158 @@
+def PassThreshold.nim : List ℕ → ℕ :=
+fun x => List.brecOn x PassThreshold.nim._f
+inductive PassThreshold.Cut : List ℕ → List ℕ → Prop
+number of parameters: 0
+constructors:
+PassThreshold.Cut.head : ∀ (X : List ℕ) {a b : ℕ}, b < a → PassThreshold.Cut (a :: X) (b :: X)
+PassThreshold.Cut.tail : ∀ (a : ℕ) {X Y : List ℕ}, PassThreshold.Cut X Y → PassThreshold.Cut (a :: X) (a :: Y)
+def PassThreshold.Legal : (List ℕ → Prop) → List ℕ → Bool → List ℕ → Bool → Prop :=
+fun g X p Y q => PassThreshold.Cut X Y ∧ q = p ∨ p = true ∧ q = false ∧ X = Y ∧ g X
+@[irreducible] def PassThreshold.Lost : (List ℕ → Prop) → List ℕ → Bool → Prop :=
+fun g X p => PassThreshold.Lost._unary g ⟨X, p⟩
+def PassThreshold.gate : ℕ → List ℕ → Prop :=
+fun m X => m ≤ X.sum ∧ 0 < X.sum
+@[reducible] def PassThreshold.Move : ℕ → List ℕ → Bool → List ℕ → Bool → Prop :=
+fun m => PassThreshold.Legal (PassThreshold.gate m)
+@[reducible] def PassThreshold.P : ℕ → List ℕ → Bool → Prop :=
+fun m => PassThreshold.Lost (PassThreshold.gate m)
+def PassThreshold.Predict : ℕ → List ℕ → Bool → Prop :=
+fun m X p =>
+  p = false ∧ PassThreshold.nim X = 0 ∨
+    p = true ∧ X.sum < m ∧ PassThreshold.nim X = 0 ∨ p = true ∧ m ≤ X.sum ∧ PassThreshold.nim X = 1
+def PassThreshold.Valid : ℕ → ℕ → Prop :=
+fun n m => ∀ (X : List ℕ), X.length = n → ∀ (p : Bool), PassThreshold.P m X p ↔ PassThreshold.Predict m X p
+def PassThreshold.Boundary : ℕ → ℕ → Prop :=
+fun n m =>
+  ∀ (a : ℕ) (Z : List ℕ),
+    Z.length + 1 = n → a = PassThreshold.nim Z → (a + Z.sum + 1 = m → a % 2 = 1) ∧ (a + Z.sum = m → a % 2 = 0)
+def PassThreshold.row : List ℕ → List ℕ → ℕ → List ℕ :=
+fun L R a => L ++ a :: R
+def PassThreshold.Paired : ℕ → (List ℕ → Prop) → Prop :=
+fun n g =>
+  ∀ (L R : List ℕ),
+    (L ++ R).length + 1 = n →
+      have b := PassThreshold.nim (L ++ R);
+      g (PassThreshold.row L R b) ↔ g (PassThreshold.row L R (b ^^^ 1))
+def PassThreshold.Marked : (List ℕ → Prop) → List ℕ → Bool → Prop :=
+fun g X p => PassThreshold.nim X = 0 ∧ ¬(p = true ∧ g X) ∨ PassThreshold.nim X = 1 ∧ p = true ∧ g X
+def PassThreshold.Exact : ℕ → (List ℕ → Prop) → Prop :=
+fun n g => ∀ (X : List ℕ), X.length = n → ∀ (p : Bool), PassThreshold.Lost g X p ↔ PassThreshold.Marked g X p
+def PassThreshold.height : ℕ → List ℕ → Prop :=
+fun m X => ∃ a, a ∈ X ∧ m ≤ a
+PassThreshold.split_lt (t a b : ℕ) (h : t < a ^^^ b) : t ^^^ b < a ∨ t ^^^ a < b
+PassThreshold.reach (X : List ℕ) (t : ℕ) (h : t < PassThreshold.nim X) :
+  ∃ Y, PassThreshold.Cut X Y ∧ PassThreshold.nim Y = t
+PassThreshold.Cut.isolate {X Y : List ℕ} (h : PassThreshold.Cut X Y) :
+  ∃ a b Z,
+    b < a ∧
+      X.length = Z.length + 1 ∧
+        X.sum = a + Z.sum ∧
+          Y.sum = b + Z.sum ∧
+            PassThreshold.nim X = a ^^^ PassThreshold.nim Z ∧
+              PassThreshold.nim Y = b ^^^ PassThreshold.nim Z ∧
+                ∀ (c : ℕ),
+                  c < a →
+                    ∃ W, PassThreshold.Cut X W ∧ W.sum = c + Z.sum ∧ PassThreshold.nim W = c ^^^ PassThreshold.nim Z
+PassThreshold.Lost_iff {X : List ℕ} {p : Bool} {g : List ℕ → Prop} :
+  PassThreshold.Lost g X p ↔ ∀ (Y : List ℕ) (q : Bool), PassThreshold.Legal g X p Y q → ¬PassThreshold.Lost g Y q
+PassThreshold.P_iff {m : ℕ} {X : List ℕ} {p : Bool} :
+  PassThreshold.P m X p ↔ ∀ (Y : List ℕ) (q : Bool), PassThreshold.Move m X p Y q → ¬PassThreshold.P m Y q
+PassThreshold.separated {m n : ℕ} {X Y : List ℕ} {p q : Bool} (B : PassThreshold.Boundary n m) (len : X.length = n)
+  (h : PassThreshold.Predict m X p) (v : PassThreshold.Move m X p Y q) : ¬PassThreshold.Predict m Y q
+PassThreshold.shifted {m n : ℕ} {X Y : List ℕ} (B : PassThreshold.Boundary n m) (len : X.length = n)
+  (c : PassThreshold.Cut X Y) (ne : PassThreshold.nim X ≠ 1) (z : PassThreshold.nim Y = 0) (hi : m ≤ Y.sum) :
+  ∃ W, PassThreshold.Cut X W ∧ m ≤ W.sum ∧ PassThreshold.nim W = 1
+PassThreshold.accessible {m n : ℕ} {X : List ℕ} {p : Bool} (hm : 0 < m) (B : PassThreshold.Boundary n m)
+  (len : X.length = n) (h : ¬PassThreshold.Predict m X p) :
+  ∃ Y q, PassThreshold.Move m X p Y q ∧ PassThreshold.Predict m Y q
+PassThreshold.sufficient {m n : ℕ} (hm : 0 < m) (B : PassThreshold.Boundary n m) : PassThreshold.Valid n m
+PassThreshold.no_target {m a : ℕ} {X : List ℕ} (e : a = PassThreshold.nim X) (odd : a % 2 = 1) (w : a + X.sum = m)
+  (b : ℕ) : ¬PassThreshold.Predict m (b :: X) true
+PassThreshold.necessary {m n : ℕ} (ok : PassThreshold.Valid n m) : PassThreshold.Boundary n m
+PassThreshold.criterion {m n : ℕ} (hm : 0 < m) : PassThreshold.Valid n m ↔ PassThreshold.Boundary n m
+PassThreshold.one_pile {m : ℕ} (hm : 0 < m) : PassThreshold.Valid 1 m ↔ 1 < m
+PassThreshold.two_piles {m : ℕ} (hm : 0 < m) : PassThreshold.Valid 2 m ↔ m % 4 = 0 ∨ m % 4 = 3
+PassThreshold.three_piles {m : ℕ} (hm : 0 < m) : PassThreshold.Valid 3 m ↔ m % 4 = 0
+PassThreshold.many_piles {m n : ℕ} (hn : 4 ≤ n) (hm : 0 < m) : ¬PassThreshold.Valid n m
+PassThreshold.classification {m n : ℕ} (hn : 0 < n) (hm : 0 < m) :
+  PassThreshold.Valid n m ↔ n = 1 ∧ 1 < m ∨ n = 2 ∧ (m % 4 = 0 ∨ m % 4 = 3) ∨ n = 3 ∧ m % 4 = 0
+PassThreshold.conjecture_one (k x y z : ℕ) (hk : 0 < k) (p : Bool) :
+  PassThreshold.P (4 * k) [x, y, z] p ↔
+    p = false ∧ x ^^^ y ^^^ z = 0 ∨
+      p = true ∧ x + y + z < 4 * k ∧ x ^^^ y ^^^ z = 0 ∨ p = true ∧ 4 * k ≤ x + y + z ∧ x ^^^ y ^^^ z = 1
+PassThreshold.zero_cutoff (n : ℕ) : ¬PassThreshold.Valid n 0
+PassThreshold.row_nim {a : ℕ} {L R : List ℕ} :
+  PassThreshold.nim (PassThreshold.row L R a) = a ^^^ PassThreshold.nim (L ++ R)
+PassThreshold.Cut.from_row {a : ℕ} {Y L R : List ℕ} (c : PassThreshold.Cut (PassThreshold.row L R a) Y) :
+  (∃ b, b < a ∧ Y = PassThreshold.row L R b) ∨
+    ∃ T, T.sum < (L ++ R).sum ∧ PassThreshold.nim Y = a ^^^ PassThreshold.nim T
+PassThreshold.row_unique {n : ℕ} {g : List ℕ → Prop} {L R : List ℕ} (d : PassThreshold.Paired n g)
+  (len : (L ++ R).length + 1 = n) (p : Bool) :
+  ∃ w, w ≤ PassThreshold.nim (L ++ R) + 1 ∧ ∀ (a : ℕ), PassThreshold.Marked g (PassThreshold.row L R a) p ↔ a = w
+PassThreshold.independent {n : ℕ} {X Y : List ℕ} {p q : Bool} {g : List ℕ → Prop} (d : PassThreshold.Paired n g)
+  (len : X.length = n) (v : PassThreshold.Legal g X p Y q) (u : PassThreshold.Marked g X p)
+  (w : PassThreshold.Marked g Y q) : False
+PassThreshold.has_target {n : ℕ} {X : List ℕ} {p : Bool} {g : List ℕ → Prop} (d : PassThreshold.Paired n g)
+  (len : X.length = n) (u : ¬PassThreshold.Marked g X p) :
+  ∃ Y q, PassThreshold.Legal g X p Y q ∧ PassThreshold.Marked g Y q
+PassThreshold.exact_paired {n : ℕ} {g : List ℕ → Prop} (ok : PassThreshold.Exact n g) : PassThreshold.Paired n g
+PassThreshold.arbitrary_gate {n : ℕ} {g : List ℕ → Prop} : PassThreshold.Exact n g ↔ PassThreshold.Paired n g
+PassThreshold.specialize {m n : ℕ} (hm : 0 < m) : PassThreshold.Exact n (PassThreshold.gate m) ↔ PassThreshold.Valid n m
+PassThreshold.halved (h : List ℕ → Prop) (n : ℕ) : PassThreshold.Exact n fun X => h (List.map (fun x => x / 2) X)
+PassThreshold.maximum_pile {m n : ℕ} (hn : 2 ≤ n) (hm : 0 < m) :
+  PassThreshold.Exact n (PassThreshold.height m) ↔ m % 2 = 0
+'PassThreshold.xor_cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.xor_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.parity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.toggle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.xor_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.split_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.nim_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.Cut.sum_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.Cut.len' depends on axioms: [propext]
+'PassThreshold.Cut.nim_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.reach' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.Cut.isolate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.Legal.lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.Legal.len' depends on axioms: [propext]
+'PassThreshold.Lost_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.P_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.shifted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.accessible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.no_target' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.zero_nil' depends on axioms: [propext]
+'PassThreshold.one_pile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.two_piles' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.three_piles' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.zeros' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.many_piles' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.conjecture_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.zero_cutoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.row_len' depends on axioms: [propext]
+'PassThreshold.row_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.row_nim' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.row_cut' does not depend on any axioms
+'PassThreshold.Cut.rows' does not depend on any axioms
+'PassThreshold.Cut.from_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.row_mark' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.row_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.independent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.has_target' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.paired_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.far' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.exact_paired' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.arbitrary_gate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.specialize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.halved' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PassThreshold.maximum_pile' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Nim 56 36 2 [Quot.sound, Classical.choice, propext]
+CHECK Moves 12 8 1 [Quot.sound, Classical.choice, propext]
+CHECK Coordinates 11 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Game 39 33 0 [Quot.sound, Classical.choice, propext]
+CHECK Classification 25 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Gates 38 34 0 [Quot.sound, Classical.choice, propext]

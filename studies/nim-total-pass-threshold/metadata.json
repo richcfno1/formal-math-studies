@@ -1,0 +1,71 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "nim-total-pass-threshold",
+  "title": "When a shared pass changes the losing nim-sum",
+  "summary": "For three piles the proposed losing-position rule works exactly at positive thresholds divisible by four. A criterion for arbitrary pass predicates also classifies the positive total thresholds for every pile count.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "Ryohei Miyadera",
+      "Hikaru Manabe"
+    ],
+    "venue": "INTEGERS 23 (2023), G3",
+    "reference": "Restricted Nim with a Pass, Definition 4.1 and Conjecture 1 on p. 15",
+    "url": "https://math.colgate.edu/~integers/xg3/xg3.pdf#page=15",
+    "doi": "10.5281/zenodo.8099804"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked the total-stone threshold game and searched for the conjecture and later pass-Nim results. The three-move subtraction and reverse-mex results concern different rules. Citation-list queries in the source audit were rate-limited. No earlier answer to this threshold question was located."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": false,
+    "mathlib_rev": null,
+    "modules": [
+      "Nim",
+      "Moves",
+      "Coordinates",
+      "Game",
+      "Classification",
+      "Gates"
+    ],
+    "entry_file": "lean/Classification.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "PassThreshold.conjecture_one",
+      "PassThreshold.classification",
+      "PassThreshold.zero_cutoff",
+      "PassThreshold.arbitrary_gate"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "combinatorial-games",
+    "nim",
+    "normal-play"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
