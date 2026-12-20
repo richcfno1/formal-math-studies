@@ -1,0 +1,179 @@
+@[reducible] def Twins.Word : ℕ → Type :=
+fun n => Fin n → Fin 3
+def Twins.Copies : {n : ℕ} → Twins.Word n → ℕ → Prop :=
+fun {n} w m => ∃ f g, StrictMono f ∧ StrictMono g ∧ (∀ (i j : Fin m), f i ≠ g j) ∧ ∀ (i : Fin m), w (f i) = w (g i)
+def Twins.lengths : {n : ℕ} → Twins.Word n → Finset ℕ :=
+fun {n} w => Finset.filter (Twins.Copies w) (Finset.range (n + 1))
+def Twins.best : {n : ℕ} → Twins.Word n → ℕ :=
+fun {n} w => (Twins.lengths w).sup id
+def Twins.distance : {n : ℕ} → Twins.Word n → ℕ :=
+fun {n} w => n - 2 * Twins.best w
+def Twins.worst : ℕ → ℕ :=
+fun n => Finset.univ.sup fun w => Twins.distance w
+def Twins.Sublinear : Prop :=
+(fun n => ↑(Twins.worst n)) =o[Filter.atTop] fun n => ↑n
+def Twins.SelfMatch : (ℕ → Bool) → ℕ → ℕ → Prop :=
+fun u n m => ∃ f g, ∀ (i : Fin m), ↑f i < ↑g i ∧ u ↑(↑f i) = u ↑(↑g i)
+def Twins.pigment : Twins.Slot → Fin 3 :=
+fun s => if ↑s = 3 ∨ ↑s = 9 ∨ ↑s = 12 then 2 else if ↑s = 1 ∨ ↑s = 4 ∨ ↑s = 6 ∨ ↑s = 8 ∨ ↑s = 11 ∨ ↑s = 13 then 1 else 0
+def Twins.slot : (ℕ → Bool) → ℕ → Twins.Slot :=
+fun u i => if u (i / 7) = true then ⟨i % 7 + 7, ⋯⟩ else ⟨i % 7, ⋯⟩
+def Twins.color : (ℕ → Bool) → ℕ → Fin 3 :=
+fun u i => Twins.pigment (Twins.slot u i)
+structure Twins.Chain (u : ℕ → Bool) (r : ℕ) : Type
+number of parameters: 2
+fields:
+  Twins.Chain.k : ℕ
+  Twins.Chain.x : ℕ → ℕ
+  Twins.Chain.y : ℕ → ℕ
+  Twins.Chain.xy : ∀ i < self.k, self.x i ≤ self.y i
+  Twins.Chain.yr : ∀ i < self.k, self.y i < r
+  Twins.Chain.same : ∀ i < self.k, Twins.color u (self.x i) = Twins.color u (self.y i)
+  Twins.Chain.xm : ∀ (i j : ℕ), i ≤ j → j < self.k → self.x i ≤ self.x j
+  Twins.Chain.ym : ∀ (i j : ℕ), i ≤ j → j < self.k → self.y i ≤ self.y j
+  Twins.Chain.strict : ∀ (i j : ℕ), i < j → j < self.k → self.x i + self.y i < self.x j + self.y j
+constructor:
+  Twins.Chain.mk {u : ℕ → Bool} {r : ℕ} (k : ℕ) (x y : ℕ → ℕ) (xy : ∀ i < k, x i ≤ y i) (yr : ∀ i < k, y i < r)
+    (same : ∀ i < k, Twins.color u (x i) = Twins.color u (y i)) (xm : ∀ (i j : ℕ), i ≤ j → j < k → x i ≤ x j)
+    (ym : ∀ (i j : ℕ), i ≤ j → j < k → y i ≤ y j) (strict : ∀ (i j : ℕ), i < j → j < k → x i + y i < x j + y j) :
+    Twins.Chain u r
+def Twins.degree : {r : ℕ} → {u : ℕ → Bool} → Twins.Chain u r → (ℕ → ℕ) → ℕ → ℕ :=
+fun {r} {u} c w i => Twins.weight c.k c.x w i + Twins.weight c.k c.y w i
+@[reducible] def Twins.Input : ℕ → ℕ → Type :=
+fun r M => Fin (r - 1) → Fin M
+structure Twins.Record {r M : ℕ} (u : ℕ → Bool) (X : Twins.Input r M) : Type
+number of parameters: 4
+fields:
+  Twins.Record.c : Twins.Chain u r
+  Twins.Record.w : ℕ → ℕ
+  Twins.Record.d : ℕ → ℕ
+  Twins.Record.small : ∀ j < self.c.k, self.w j < 2 * M
+  Twins.Record.balance : ∀ (i : Fin (r - 1)), Twins.degree self.c self.w ↑i + self.d ↑i = 2 * ↑(X i) + 1
+constructor:
+  Twins.Record.mk {r M : ℕ} {u : ℕ → Bool} {X : Twins.Input r M} (c : Twins.Chain u r) (w d : ℕ → ℕ)
+    (small : ∀ j < c.k, w j < 2 * M) (balance : ∀ (i : Fin (r - 1)), Twins.degree c w ↑i + d ↑i = 2 * ↑(X i) + 1) :
+    Twins.Record u X
+Twins.copies_bound {n m : ℕ} {w : Twins.Word n} (c : Twins.Copies w m) : 2 * m ≤ n
+Twins.best_attained {n : ℕ} (w : Twins.Word n) : Twins.Copies w (Twins.best w)
+Twins.shortest {n m : ℕ} {w : Twins.Word n} (h : Twins.Copies w m) : Twins.distance w ≤ n - 2 * m
+Twins.code_exists {t : ℕ} (ht : 0 < t) : ∃ u, ¬Twins.SelfMatch u (64 * t) (63 * t)
+Twins.sync (a b : Twins.Slot) : ↑a % 7 = 3 → Twins.live false 2 a b = true → Twins.live true 2 a b = true → a = b
+Twins.sparse {u : ℕ → Bool} {m n : ℕ} {c : Twins.Chain u (7 * n)} (code : ¬Twins.SelfMatch u n m) {P : Finset ℕ}
+  (covered : ∀ (i : ℕ), i + 1 < 7 * n → i ∉ P → ¬Twins.Alone c i) : n + 24 * c.k < m + 24 * (7 * n) + 120 + P.card
+Twins.hard_inputs {M E : ℕ} (t : ℕ) (ht : 0 < t) (hM : M = 2 ^ E) (hE : 700000 ≤ E) :
+  ∃ u X, ∀ (q : Twins.Record u X), t ≤ q.P.card
+Twins.bridge {u : ℕ → Bool} {r m n M : ℕ} {X : Twins.Input r M} (v : Twins.Runs X n) (b : 0 < M)
+  (h : Twins.Copies (v.word u) m) : ∃ q, q.P.card ≤ n - 2 * m
+Twins.word_lower {n M : ℕ} (t : ℕ) (ht : 0 < t) {E : ℕ} (hM : M = 2 ^ E) (hE : 700000 ≤ E)
+  (g : 86016 * t * (2 * M) ≤ n) : ∃ w, ∀ (m : ℕ), Twins.Copies w m → t ≤ n - 2 * m
+Twins.worst_bound {n t M E : ℕ} (ht : 0 < t) (hM : M = 2 ^ E) (hE : 700000 ≤ E) (h : 86016 * t * (2 * M) ≤ n) :
+  t ≤ Twins.worst n
+Twins.linear_from {n M E : ℕ} (hM : M = 2 ^ E) (hE : 700000 ≤ E) (h : 86016 * (2 * M) ≤ n) :
+  n ≤ 2 * (86016 * (2 * M)) * Twins.worst n
+Twins.linear : ∃ C, 0 < C ∧ ∀ (n : ℕ), C ≤ n → n ≤ 2 * C * Twins.worst n
+Twins.worst_upper (n : ℕ) : Twins.worst n ≤ n
+Twins.theta : (fun n => ↑(Twins.worst n)) =Θ[Filter.atTop] fun n => ↑n
+Twins.problem41_false : ¬Twins.Sublinear
+'Twins.ordered_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.paint_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.paint_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.mask_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.holes_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.recover_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.mask_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.code_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.slot_mod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.slot_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.anchor_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.move_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.palette' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.sync' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.adj_color' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.anchor_jump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.anchor_stop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.anchor_before' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.live_more' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.backward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Chain.xr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Chain.spacing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Chain.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Chain.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Regular.identify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Regular.next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Regular.prev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Regular.isolated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Chain.real' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Chain.start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Chain.last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Chain.progress' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Chain.zone_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Chain.fault_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Chain.perfect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Chain.bracket' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Chain.hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Chain.regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Regular.later' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Regular.ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.regular_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.bits_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.shifted_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.shifted_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.shifted_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.shifted_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.packed_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.weight_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.alone_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Record.omitted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Record.away' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Record.short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Record.bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Record.width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Record.where_omitted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Record.retrieve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.Record.same_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.unpack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.insufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.room' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.hard_inputs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.start_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.start_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.start_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.run_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.tidy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.split_counts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.compress' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.count_index' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.trim_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.edge_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.word_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.copies_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.copies_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.best_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.shortest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.worst_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.worst_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.linear_from' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.theta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twins.problem41_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Masks 7 5 0 [Quot.sound, Classical.choice, propext]
+CHECK Codes 12 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Slots 39 32 0 [Quot.sound, Classical.choice, propext]
+CHECK Sync 36 30 2 [Quot.sound, Classical.choice, propext]
+CHECK Chain 79 62 0 [Quot.sound, Classical.choice, propext]
+CHECK Faults 40 34 0 [Quot.sound, Classical.choice, propext]
+CHECK Regular 31 31 0 [Quot.sound, Classical.choice, propext]
+CHECK Sparse 18 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Packing 16 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Records 47 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Decode 11 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Ample 7 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Runs 39 23 0 [Quot.sound, Classical.choice, propext]
+CHECK TwinsDef 8 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Collapse 11 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Bridge 11 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Distance 21 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Twins 4 3 0 [Quot.sound, Classical.choice, propext]
