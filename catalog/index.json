@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 113,
+    "total": 114,
     "by_verdict": {
       "disproved": 30,
       "disproved-with-nuance": 13,
       "nuanced": 6,
-      "proved": 63,
+      "proved": 64,
       "resolved": 1
     },
     "by_kind": {
-      "conjecture": 101,
+      "conjecture": 102,
       "known-theorem": 6,
       "open-problem": 6
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 8,
-      "unverified-novel": 104
+      "unverified-novel": 105
     },
     "by_ai_model": {
-      "chatgpt": 113,
+      "chatgpt": 114,
       "claude": 1,
       "gemini": 1
     }
@@ -4544,6 +4544,82 @@
         "combinatorial-games",
         "nim",
         "cyclic-graphs"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "kotzig-nim-one-forward-two-back",
+      "title": "Kotzig’s Nim with one step forward or two steps back",
+      "summary": "With steps +1 and −2 the second player wins exactly for orders congruent to 3, 7 or 8 modulo 10. The reflection, winning openings and least eventual period follow as well.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [
+        {
+          "citation": "Srinivas Arun, Geography, Kotzig’s Nim, and variants, Theoretical Computer Science 1023 (2025), 114957",
+          "url": "https://doi.org/10.1016/j.tcs.2024.114957",
+          "note": "The indexed description records reflection and partial progress on Conjecture 4.21. The full publisher text was unavailable in the source audit."
+        }
+      ],
+      "source": {
+        "authors": [
+          "Xin Lu Tan",
+          "Mark Daniel Ward"
+        ],
+        "venue": "INTEGERS 14 (2014), G06",
+        "reference": "On Kotzig’s Nim, Conjectures 4.20 and 4.21 on p. 25",
+        "url": "https://math.colgate.edu/~integers/og6/og6.pdf#page=25"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-20",
+        "notes": "Checked the journal statements and searched for the two residue classifications. Arun's indexed preview and Liang's account describe partial progress. Some full texts and citation lists were unavailable. No prior complete residue formula was identified in the accessible material."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Ring",
+          "Coordinates",
+          "Words",
+          "Residue",
+          "Outcome"
+        ],
+        "entry_file": "lean/Outcome.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Kotzig.conjecture420",
+          "Kotzig.conjecture421",
+          "Kotzig.periods",
+          "Kotzig.first_clockwise",
+          "Kotzig.first_back"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "combinatorial-games",
+        "nim",
+        "periodicity"
       ],
       "related_studies": [],
       "audit_notes": []

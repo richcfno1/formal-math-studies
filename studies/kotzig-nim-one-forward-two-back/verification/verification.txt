@@ -1,0 +1,16 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Ring compiled  ec528fa307a32ecc79c6353ddedfb0fd9cbc4b33c6f4dc1063897bf3c1b152c9
+Coordinates compiled  d8529ea27de372f12ee5265b80fc09c5e3193cfe069d636fdecdcfc6a4f2500f
+Words compiled  7d0dd06a424bc81d0358e6a8819103a858fe5a7a13384efcdb11845e86321b41
+Residue compiled  b73f49b6ae3232907c205b030e220813a10f49135a0d7b7a8772e2a2b4613335
+Outcome compiled  f4491ac6e0f11e2e9437364b28ada41e635bc1f12fb5308c7fc9e0d1671bc4a4
+Audit compiled  d828343016c791a46bc765e09c75f1100f34ef11900825abb3e2d484e66d89d0
+42 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Outcome
+replaying Residue
+replaying Words
+replaying Coordinates
+replaying Ring
+PASS: replay exit code 0.
