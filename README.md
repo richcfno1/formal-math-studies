@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 2 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
+| [A formal classification of regular base-five Kaprekar cycles](studies/base-five-regular-kaprekar-cycles/README.md) | `proved` | `reproof` | [Anthony Kay, Katrina Downes-Ward, Fixed Points and Cycles of the Kaprekar Transformation: 1. Odd Bases, conjecture before Theorem 15 on p. 20 with (19)–(20) on p. 18](https://cs.uwaterloo.ca/journals/JIS/VOL25/Kay/kay5.pdf#page=20) | chatgpt | [Lean](studies/base-five-regular-kaprekar-cycles/lean/Kay.lean) · [Audit](studies/base-five-regular-kaprekar-cycles/verification/audit.txt) · [Notes](studies/base-five-regular-kaprekar-cycles/writeup/main.md) |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
 <!-- CATALOG:END -->
