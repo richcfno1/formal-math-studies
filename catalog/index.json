@@ -1,18 +1,19 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
+      "nuanced": 1,
       "proved": 1
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 2
     },
     "by_novelty_status": {
-      "unverified-novel": 1
+      "unverified-novel": 2
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
@@ -256,6 +257,79 @@
         "circular-words",
         "avoidability",
         "dejean-theorem"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "kimberling-rotation-parasequences",
+      "title": "Greedy parasequences for rotations and quadratic bounds for coverage",
+      "summary": "The greedy rule reproducing Example 22 uses every positive integer exactly once for every real rotation. Under the printed mex equations the same example omits three.",
+      "kind": "conjecture",
+      "verdict": "nuanced",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "C. Kimberling"
+        ],
+        "venue": "Journal of Integer Sequences 25 (2022), Article 22.2.1",
+        "reference": "Example 22, p. 10, read alongside Definition 16, p. 8, and the algorithm on p. 9",
+        "url": "https://cs.uwaterloo.ca/journals/JIS/VOL25/Kimberling/kimber16.pdf#page=10"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Reviewed the journal sample, definition and algorithm, plus the previous search for corrections. Searching Kimberling, parasequences, fractional parts and the conjecture found no public correction or earlier full solution. The interpretation is supported by the terms in print, without confirmation of author intent."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Greedy",
+          "Coverage",
+          "Rotation",
+          "Pell",
+          "Quadratic",
+          "Example",
+          "Kimberling",
+          "Coprime"
+        ],
+        "entry_file": "lean/Kimberling.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Para.kimberling",
+          "Para.all_rotations",
+          "Para.literal_omits_three",
+          "Para.printed",
+          "Para.example21"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "integer-sequences",
+        "greedy-algorithms",
+        "rotations",
+        "diophantine-approximation"
       ],
       "related_studies": [],
       "audit_notes": []

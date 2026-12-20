@@ -1,0 +1,130 @@
+structure Para.Run (R : Para.Relation) (r : ℕ → ℕ) : Prop
+number of parameters: 2
+fields:
+  Para.Run.start : r 0 = 1
+  Para.Run.pos : ∀ (i : ℕ), 0 < r i
+  Para.Run.injective : Function.Injective r
+  Para.Run.edge : ∀ {i : ℕ}, 0 < i → R (r (i - 2)) (r i)
+  Para.Run.least : ∀ {i v : ℕ}, 0 < i → 0 < v → R (r (i - 2)) v → Para.Free r i v → r i ≤ v
+constructor:
+  Para.Run.mk {R : Para.Relation} {r : ℕ → ℕ} (start : r 0 = 1) (pos : ∀ (i : ℕ), 0 < r i)
+    (injective : Function.Injective r) (edge : ∀ {i : ℕ}, 0 < i → R (r (i - 2)) (r i))
+    (least : ∀ {i v : ℕ}, 0 < i → 0 < v → R (r (i - 2)) v → Para.Free r i v → r i ≤ v) : Para.Run R r
+def Para.Free : (ℕ → ℕ) → ℕ → ℕ → Prop :=
+fun r i v => ∀ j < i, r j ≠ v
+@[irreducible] def Para.riffle : {R : Para.Relation} → Para.Rich R → ℕ → ℕ :=
+fun {R} h =>
+  WellFounded.Nat.fix (fun x => x) fun a a_1 =>
+    (match (motive := (x : ℕ) → ((y : ℕ) → InvImage (fun x1 x2 => x1 < x2) (fun x => x) y x → ℕ) → ℕ) a with
+      | 0 => fun x => 1
+      | n.succ => fun x => Para.chooseNext h n fun i => if x_1 : i < n + 1 then x i ⋯ else 0)
+      a_1
+def Para.left : (ℕ → ℕ) → ℕ → ℕ :=
+fun r k => r (2 * k - 1)
+def Para.right : (ℕ → ℕ) → ℕ → ℕ :=
+fun r k => r (2 * k)
+def Para.z : ℝ → ℕ → ℝ :=
+fun α i => Int.fract (↑i * α)
+def Para.selector : ℝ → ℕ → ℕ → ℤ :=
+fun α i j => ⌊Para.z α i + Para.z α j⌋
+def Para.link : ℝ → Para.Relation :=
+fun α i j => Para.selector α i j = 0
+@[reducible] def Para.root : ℝ :=
+√2
+def Para.sample : ℕ → ℕ :=
+fun i => [1, 3, 5, 4, 2, 8, 10, 6, 9, 13, 15, 11, 16, 17, 20, 7, 18, 29, 22, 12, 14].getD i 0
+def Para.Mex : (ℕ → Prop) → ℕ → Prop :=
+fun P n => 0 < n ∧ ¬P n ∧ ∀ (m : ℕ), 0 < m → m < n → P m
+structure Para.Literal (a b : ℕ → ℕ) : Prop
+number of parameters: 2
+fields:
+  Para.Literal.start : a 0 = 1 ∧ b 0 = 1
+  Para.Literal.move : ∀ (i : ℕ),
+      Para.Mex (fun m => Para.link Para.root m (a i)) (a (i + 1)) ∧
+        Para.Mex (fun n => Para.link Para.root (b i) n) (b (i + 1))
+constructor:
+  Para.Literal.mk {a b : ℕ → ℕ} (start : a 0 = 1 ∧ b 0 = 1)
+    (move :
+      ∀ (i : ℕ),
+        Para.Mex (fun m => Para.link Para.root m (a i)) (a (i + 1)) ∧
+          Para.Mex (fun n => Para.link Para.root (b i) n) (b (i + 1))) :
+    Para.Literal a b
+Para.well_defined {R : Para.Relation} (h : Para.Rich R) : ∃! r, Para.Run R r
+Para.unique {R : Para.Relation} {r s : ℕ → ℕ} (hr : Para.Run R r) (hs : Para.Run R s) : r = s
+Para.Run.grow {R : Para.Relation} {r : ℕ → ℕ} (h : Para.Run R r) (k : ℕ) :
+  R (Para.left r k) (Para.left r (k + 1)) ∧ R (Para.right r k) (Para.right r (k + 1))
+Para.Run.cover {R : Para.Relation} {m M : ℕ} {r : ℕ → ℕ} (hr : Para.Run R r) (hm : 0 < m) (hb : m ≤ M)
+  (h : Para.Reserve R m M) : ∃ i < 2 * M + 6, r i = m
+Para.printed {r : ℕ → ℕ} (hr : Para.Run (Para.link Para.root) r) {i : ℕ} (hi : i ≤ 20) : r i = Para.sample i
+Para.example21 :
+  (∃! r, Para.Run Nat.Coprime r) ∧
+    ∀ (r : ℕ → ℕ), Para.Run Nat.Coprime r → ∀ (m : ℕ), 0 < m → ∃ k, Para.left r k = m ∨ Para.right r k = m
+Para.all_rotations (α : ℝ) : ∃! r, Para.Run (Para.link α) r ∧ ∀ (m : ℕ), 0 < m → ∃! i, r i = m
+Para.quadratic {r : ℕ → ℕ} (hr : Para.Run (Para.link Para.root) r) (m : ℕ) (hm : 0 < m) :
+  ∃ i < 56 * m * (m + 2) + 6, r i = m
+Para.example22 {r : ℕ → ℕ} (h : Para.Run (Para.link Para.root) r) (m : ℕ) (hm : 0 < m) :
+  ∃ k ≤ 28 * m * (m + 2) + 3, Para.left r k = m ∨ Para.right r k = m
+Para.kimberling :
+  (∃! r, Para.Run (Para.link Para.root) r) ∧
+    (∀ (r : ℕ → ℕ),
+        Para.Run (Para.link Para.root) r →
+          ∀ (m : ℕ), 0 < m → ∃ k ≤ 28 * m * (m + 2) + 3, Para.left r k = m ∨ Para.right r k = m) ∧
+      Para.Literal Para.alternating Para.alternating ∧ ∀ (a b : ℕ → ℕ), Para.Literal a b → ∀ (i : ℕ), a i ≠ 3 ∧ b i ≠ 3
+'Para.Rich.available' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.riffle_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.canonical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.Run.best' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.well_defined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.Run.grow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.Run.spare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.Run.pair_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.Run.cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.unbounded_reserve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.z_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.link_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.selector_binary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.small_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.near_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.low_after' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.rotation_rich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.small_shield' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.rotation_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.Pell.next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.Pell.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.pell_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.root_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.root_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.root_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.rotation_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.Pell.error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.point_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.Pell.residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.Pell.cell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.Pell.grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.quadratic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.floor_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.test_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.checked_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.printed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.Mex.unique' does not depend on any axioms
+'Para.literal_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.literal_solution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.literal_omits_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.index_side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.example22' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.all_rotations' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.kimberling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.c_rich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.c_iff' does not depend on any axioms
+'Para.coprime_reserve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Para.example21' depends on axioms: [propext, Classical.choice, Quot.sound]
+Para.literal_omits_three {a b : ℕ → ℕ} (h : Para.Literal a b) (i : ℕ) : a i ≠ 3 ∧ b i ≠ 3
+CHECK Greedy 51 34 3 [Quot.sound, Classical.choice, propext]
+CHECK Coverage 26 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Rotation 20 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Pell 17 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Quadratic 12 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Example 28 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Kimberling 28 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Coprime 11 10 0 [Quot.sound, Classical.choice, propext]

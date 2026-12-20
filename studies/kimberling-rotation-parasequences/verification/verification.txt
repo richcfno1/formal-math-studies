@@ -1,0 +1,22 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Greedy compiled  de116aa587a6c0475fa6166481ce22513f4267882dc4ed33f84e32fa20359281
+Coverage compiled  157c23097600b808db8935431294c1fe6eb49fd33f1622c583b10bac29b80182
+Rotation compiled  65ff140f38f9fe131491d4ee9e59671b860e3f1dc3ea3e37d85a0277fc2b8907
+Pell compiled  370fd50c17ef6b2f8876132d37fe625642fe363204ce87eaeb12fbfc1fcce005
+Quadratic compiled  f1aa232d35e6b540c3115e1dda73705a625b835278afa354733a71898328500c
+Example compiled  68603ca50e85f2cae508621902b148ad2f1b44747fe104c05c33658426641f6c
+Kimberling compiled  6817f3806a7ee6e4e022c17d44fde96ea78c57119c70554f945a62ab8b26f8e5
+Coprime compiled  7fa8da1d5b35f8995e646abae58ad141a1aa5892e047886929ccf94d899149bb
+Audit compiled  8614cc048d999e7c6bdc046a2be72c15a7f626ba61104091e13129bece7bd445
+49 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Coprime
+replaying Kimberling
+replaying Example
+replaying Quadratic
+replaying Pell
+replaying Rotation
+replaying Coverage
+replaying Greedy
+PASS: replay exit code 0.
