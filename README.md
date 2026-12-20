@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 2 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
+| [Undirected repetition thresholds for all alphabets of size at least four](studies/undirected-repetition-threshold/README.md) | `proved` | `unverified-novel` | [J. D. Currie, L. Mol, Conjecture 1, p. 3 of the author version](https://arxiv.org/pdf/2006.07474#page=3) | chatgpt | [Lean](studies/undirected-repetition-threshold/lean/Threshold.lean) · [Audit](studies/undirected-repetition-threshold/verification/audit.txt) · [Notes](studies/undirected-repetition-threshold/writeup/main.md) |
 <!-- CATALOG:END -->
