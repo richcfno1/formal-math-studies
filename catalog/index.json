@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
-      "proved": 1
+      "proved": 2
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 2
     },
     "by_novelty_status": {
-      "unverified-novel": 1
+      "unverified-novel": 2
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
@@ -256,6 +256,78 @@
         "circular-words",
         "avoidability",
         "dejean-theorem"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "kotzig-nim-half-turn-sum",
+      "title": "Winning openings in Kotzig’s Nim when two steps make a half-turn",
+      "summary": "The first player always wins on a cycle of size 2(a + b) with clockwise steps a and b. The parity of the reduced steps and their sum modulo four determine every winning opening.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "Xin Lu Tan",
+          "Mark Daniel Ward"
+        ],
+        "venue": "INTEGERS 14 (2014), G06",
+        "reference": "On Kotzig’s Nim, Conjecture 4.11 on p. 25",
+        "url": "https://math.colgate.edu/~integers/og6/og6.pdf#page=25"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-20",
+        "notes": "Checked the statement against Remark 4.12, which covers two odd steps. Searches by conjecture number, Arun's partial results and Liang's periodicity theorem revealed no full opening classification. Access to some journal full texts and citation records was limited."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Play",
+          "Front",
+          "Pairing",
+          "Recursion",
+          "Geometry",
+          "Opening",
+          "Losing",
+          "Solution"
+        ],
+        "entry_file": "lean/Solution.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "HalfTurn.conjecture411",
+          "HalfTurn.openings",
+          "HalfTurn.generalized",
+          "HalfTurn.normalized"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "combinatorial-games",
+        "nim",
+        "cyclic-graphs"
       ],
       "related_studies": [],
       "audit_notes": []

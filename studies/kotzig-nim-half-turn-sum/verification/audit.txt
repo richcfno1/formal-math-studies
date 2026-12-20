@@ -1,0 +1,122 @@
+@[irreducible] def HalfTurn.P : {V : Type} → [DecidableEq V] → (V → V → Prop) → V → Finset V → Prop :=
+fun {V} [DecidableEq V] E x s => HalfTurn.P._unary E ⟨x, s⟩
+def HalfTurn.wins : {V : Type} → [DecidableEq V] → (V → V → Prop) → V → Finset V → Prop :=
+fun {V} [DecidableEq V] E y s => y ∈ s ∧ HalfTurn.P E y (s.erase y)
+def HalfTurn.start : {V : Type} → [DecidableEq V] → [Fintype V] → (V → V → Prop) → V → Prop :=
+fun {V} [DecidableEq V] [Fintype V] E x => HalfTurn.P E x (Finset.univ.erase x)
+def HalfTurn.Eab : ℕ → ℕ → {n : ℕ} → ZMod n → ZMod n → Prop :=
+fun a b {n} x y => y = x + ↑a ∨ y = x + ↑b
+def HalfTurn.Gamma : ℕ → ℕ → (n : ℕ) → [NeZero n] → Prop :=
+fun a b n [NeZero n] => HalfTurn.start (HalfTurn.Eab a b) 0
+structure HalfTurn.Ladder {V : Type} (E : V → V → Prop) (c : ℕ) (w : Bool) (F : ℕ → Bool → V) : Prop
+number of parameters: 5
+fields:
+  HalfTurn.Ladder.inj : ∀ {i j : ℕ} {b d : Bool}, i < c → j < c → F i b = F j d → i = j ∧ b = d
+  HalfTurn.Ladder.base : ∀ (b : Bool), HalfTurn.Targets E (F 0 b) (F 1 b) (F (c - 1) !(b ^^ w))
+  HalfTurn.Ladder.mid : ∀ (i : ℕ) (b : Bool),
+      0 < i → i + 1 < c → HalfTurn.Targets E (F i b) (F (i + 1) b) (F (i - 1) !b)
+  HalfTurn.Ladder.last : ∀ (b : Bool), HalfTurn.Targets E (F (c - 1) b) (F 0 (b ^^ w)) (F (c - 2) !b)
+constructor:
+  HalfTurn.Ladder.mk {V : Type} {E : V → V → Prop} {c : ℕ} {w : Bool} {F : ℕ → Bool → V}
+    (inj : ∀ {i j : ℕ} {b d : Bool}, i < c → j < c → F i b = F j d → i = j ∧ b = d)
+    (base : ∀ (b : Bool), HalfTurn.Targets E (F 0 b) (F 1 b) (F (c - 1) !(b ^^ w)))
+    (mid : ∀ (i : ℕ) (b : Bool), 0 < i → i + 1 < c → HalfTurn.Targets E (F i b) (F (i + 1) b) (F (i - 1) !b))
+    (last : ∀ (b : Bool), HalfTurn.Targets E (F (c - 1) b) (F 0 (b ^^ w)) (F (c - 2) !b)) : HalfTurn.Ladder E c w F
+structure HalfTurn.Front {V : Type} (F : ℕ → Bool → V) (c i : ℕ) (b : Bool) (s : Finset V) : Prop
+number of parameters: 6
+fields:
+  HalfTurn.Front.lo : 3 ≤ i
+  HalfTurn.Front.hi : i < c
+  HalfTurn.Front.home : F 0 true ∈ s
+  HalfTurn.Front.home0 : F 0 false ∉ s
+  HalfTurn.Front.current : F i b ∉ s
+  HalfTurn.Front.twin : (F i !b) ∈ s
+  HalfTurn.Front.prev : F (i - 1) b ∉ s
+  HalfTurn.Front.prev2 : F (i - 2) b ∉ s
+  HalfTurn.Front.future : ∀ (j : ℕ), i < j → j < c → ∀ (d : Bool), F j d ∈ s
+constructor:
+  HalfTurn.Front.mk {V : Type} {F : ℕ → Bool → V} {c i : ℕ} {b : Bool} {s : Finset V} (lo : 3 ≤ i) (hi : i < c)
+    (home : F 0 true ∈ s) (home0 : F 0 false ∉ s) (current : F i b ∉ s) (twin : (F i !b) ∈ s) (prev : F (i - 1) b ∉ s)
+    (prev2 : F (i - 2) b ∉ s) (future : ∀ (j : ℕ), i < j → j < c → ∀ (d : Bool), F j d ∈ s) : HalfTurn.Front F c i b s
+def HalfTurn.coord : {n : ℕ} → ZMod n → ℕ → ℕ → ℕ → Bool → ZMod n :=
+fun {n} z a k i d => z + ↑i * ↑a + if d = true then ↑k else 0
+def HalfTurn.twist : ℕ → Bool :=
+fun A => decide (A % 2 = 1)
+def HalfTurn.Target : ℕ → Bool → Prop → Prop :=
+fun l t p =>
+  l % 4 = 0 ∧ (¬p ∨ t = true) ∨ l % 4 = 1 ∧ ¬p ∧ t = false ∨ l % 4 = 2 ∧ (¬p ∨ t = false) ∨ l % 4 = 3 ∧ ¬p ∧ t = true
+def HalfTurn.chosen : ℕ → ℕ → Prop :=
+fun A c => c % 2 = 0 ∨ c % 4 = 1 ∧ A % 2 = 1 ∨ c % 4 = 3 ∧ A % 2 = 0
+HalfTurn.options {V : Type} [DecidableEq V] {E : V → V → Prop} {s : Finset V} {x y z : V}
+  (h : HalfTurn.Targets E x y z) : HalfTurn.P E x s ↔ ¬HalfTurn.wins E y s ∧ ¬HalfTurn.wins E z s
+HalfTurn.alternating {V : Type} [DecidableEq V] {E : V → V → Prop} {c : ℕ} {w : Bool} {F : ℕ → Bool → V} {i : ℕ}
+  {b : Bool} {s : Finset V} (L : HalfTurn.Ladder E c w F) (h : HalfTurn.Front F c i b s)
+  (hp : (F (i - 1) !b) ∈ s ↔ (c - 1 - i) % 2 = 1) : HalfTurn.P E (F i b) s ↔ (c - 1 - i) % 2 = 0
+HalfTurn.front_value {V : Type} [DecidableEq V] {E : V → V → Prop} {c : ℕ} {w : Bool} {F : ℕ → Bool → V} {i : ℕ}
+  {b : Bool} {s : Finset V} (L : HalfTurn.Ladder E c w F) (h : HalfTurn.Front F c i b s)
+  (wall : ∀ (d : Bool), F 1 d ∉ s) : HalfTurn.P E (F i b) s ↔ HalfTurn.Target (c - 1 - i) (b ^^ w) ((F (i - 1) !b) ∈ s)
+HalfTurn.opening {V : Type} [DecidableEq V] {E : V → V → Prop} {c : ℕ} {w : Bool} {F : ℕ → Bool → V} [Fintype V]
+  (L : HalfTurn.Ladder E c w F) (hc : 5 ≤ c) (hw : c % 4 = 1 ∧ w = true ∨ c % 4 = 3 ∧ w = false) {G : ℕ → Bool → V}
+  {w' : Bool} (R : HalfTurn.Ladder E c w' G) (h1 : G 1 true = F 0 false) (h2 : G 0 false = F 1 false)
+  (h3 : G 1 false = F 0 true) : HalfTurn.wins E (F 1 false) (Finset.univ.erase (F 0 false))
+HalfTurn.bad_opening {V : Type} [DecidableEq V] {E : V → V → Prop} {c : ℕ} {w : Bool} {F : ℕ → Bool → V} [Fintype V]
+  (L : HalfTurn.Ladder E c w F) (hc : 5 ≤ c) (hw : c % 4 = 1 ∧ w = false ∨ c % 4 = 3 ∧ w = true) :
+  ¬HalfTurn.wins E (F 1 false) (Finset.univ.erase (F 0 false))
+HalfTurn.pairing {a b n : ℕ} [NeZero n] {T : Type} (color : ZMod n → T) {dark light : T} (hd : dark ≠ light)
+  (h0 : color 0 = light) (next : ∀ (y z : ZMod n), HalfTurn.Eab a b y z → color y = dark → color z = light)
+  (reply : ∀ (y : ZMod n), color y = light → color (y + ↑a) = dark) :
+  HalfTurn.wins (HalfTurn.Eab a b) (↑a) (Finset.univ.erase 0)
+HalfTurn.ladder {n c g A B : ℕ} (z : ZMod n) (hn : n = 2 * (g * c)) (hg : 0 < g) (hcop : c.gcd A = 1) (hc : c = A + B)
+  (hl : 2 ≤ c) : HalfTurn.Ladder (HalfTurn.Eab (g * A) (g * B)) c (HalfTurn.twist A) (HalfTurn.coord z (g * A) (g * c))
+HalfTurn.normalized {n c g A B : ℕ} [NeZero n] (hn : n = 2 * (g * c)) (hg : 0 < g) (hcop : A.Coprime B) (hc : c = A + B)
+  (hl : 2 ≤ c) : HalfTurn.wins (HalfTurn.Eab (g * A) (g * B)) (↑(g * A)) (Finset.univ.erase 0) ↔ HalfTurn.chosen A c
+HalfTurn.openings {n : ℕ} [NeZero n] (a b : ℕ) (ha : 0 < a) (hb : 0 < b) (hn : n = 2 * (a + b)) :
+  HalfTurn.wins (HalfTurn.Eab a b) (↑a) (Finset.univ.erase 0) ↔
+    HalfTurn.chosen (a / a.gcd b) (a / a.gcd b + b / a.gcd b)
+HalfTurn.generalized {n : ℕ} [NeZero n] (a b : ℕ) (ha : 0 < a) (hb : 0 < b) (hn : n = 2 * (a + b)) :
+  ¬HalfTurn.Gamma a b n
+HalfTurn.conjecture411 (a b : ℕ) (ha : 0 < a) (hb : 0 < b) : ¬HalfTurn.Gamma a b (2 * (a + b))
+'HalfTurn.options' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.reverse_forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.terminal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.Ladder.ne' depends on axioms: [propext]
+'HalfTurn.forward_move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.loop_back' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.loop_move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.target_rec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.last_forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.last_twin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.front_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.alternating' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.Ladder.eq_iff' does not depend on any axioms
+'HalfTurn.takeF_front' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.takeB_front' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.branchF' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.branchB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.opening' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.opening_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.bad_forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.bad_opening' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.bad_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.pair_invariant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.pairing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.antipode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.parity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.even_case' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.coordinate_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.ladder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.odd_case' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.normalized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.openings' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.generalized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HalfTurn.conjecture411' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Play 44 26 1 [Quot.sound, Classical.choice, propext]
+CHECK Front 29 28 0 [Quot.sound, Classical.choice, propext]
+CHECK Pairing 12 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Recursion 43 42 0 [Quot.sound, Classical.choice, propext]
+CHECK Geometry 13 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Opening 55 53 0 [Quot.sound, Classical.choice, propext]
+CHECK Losing 26 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Solution 21 20 0 [Quot.sound, Classical.choice, propext]
