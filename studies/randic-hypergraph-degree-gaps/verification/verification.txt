@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Model compiled  8191842610334716fef2da1b1816407aa56e49b6a8e661255616f19f89a64ce9
+Existence compiled  72c1a2f5c7f1f3894c921ea09c54e4841ed716db8c45ba4c36927e82a91c8734
+Window compiled  91e314d8ae3c148f71a2b1f75e18e10e95f4ca3e457995ac4ba6020c2aa9d9aa
+Merge compiled  f350a0ba92ed40b6fa2815b14f8fd3a6cf788448417127d5d29dd798390bfa5d
+Clique compiled  61360963bf4d2225cc8d1c31a1e456451b95f3a52834fd03af7c4bc78b101872
+Gain compiled  cab3abdd8b13abf1e2941e8174ab1fc5b05a268dc1cbf2a7560491f354d04b53
+Compare compiled  6a27dcf9128d7e8cbb0b3e6cff1d10ebbaa0c6692635eb65b7ffc8ce25f4e04f
+Diameter compiled  b63dd47c838e68f9a25004b1b912ac1e140a28eca70677f20fef72adf9cd6fd9
+Spread compiled  e162197725027852a5cdf2a71ec92170b09448d4e87070f2b3b1e5e4caf9b192
+Answer compiled  3ae8ac4123082db0f81e7a455dd0f1e4c8a1c7e669de36a912fcd5971019f36f
+Audit compiled  f29ea84ef18ba037046df92f0291553d7f532314312347e4f8488b131b05efb7
+63 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Answer
+replaying Spread
+replaying Diameter
+replaying Compare
+replaying Gain
+replaying Clique
+replaying Merge
+replaying Window
+replaying Existence
+replaying Model
+PASS: replay exit code 0.

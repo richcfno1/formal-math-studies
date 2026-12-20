@@ -1,0 +1,165 @@
+def Randic.vertices : Randic.Graph → Finset ℕ :=
+fun E => Finset.biUnion E id
+def Randic.deg : Randic.Graph → ℕ → ℕ :=
+fun E v => {x ∈ E | v ∈ x}.card
+def Randic.product : Randic.Graph → Randic.Edge → ℕ :=
+fun E e => ∏ v ∈ e, Randic.deg E v
+def Randic.phi : ℕ → ℝ :=
+fun t => 1 / √↑t + √↑t
+def Randic.score : Randic.Graph → ℝ :=
+fun E => ∑ e ∈ E, Randic.phi (Randic.product E e)
+def Randic.Has : ℕ → ℕ → Randic.Graph → Prop :=
+fun k m E => Finset.card E = m ∧ ∀ e ∈ E, Finset.card e = k
+def Randic.Legal : ℕ → ℕ → Finset ℕ → Randic.Graph → Prop :=
+fun k m V E => V.Nonempty ∧ Randic.vertices E ⊆ V ∧ Randic.Has k m E
+inductive Randic.Path : Randic.Graph → ℕ → ℕ → Finset ℕ → Randic.Graph → Prop
+number of parameters: 1
+constructors:
+Randic.Path.stop : ∀ {E : Randic.Graph} (x : ℕ), Randic.Path E x x {x} ∅
+Randic.Path.step : ∀ {E : Randic.Graph} {x y z : ℕ} {U : Finset ℕ} {F : Randic.Graph} {e : Randic.Edge},
+  Randic.Path E y z U F → e ∈ E → x ∈ e → y ∈ e → x ∉ U → e ∉ F → Randic.Path E x z (insert x U) (insert e F)
+def Randic.Connected : Finset ℕ → Randic.Graph → Prop :=
+fun V E => ∀ x ∈ V, ∀ y ∈ V, ∃ U F, Randic.Path E x y U F
+def Randic.Maximum : ℕ → ℕ → Randic.Graph → Prop :=
+fun k m E => Randic.Has k m E ∧ ∀ (H : Randic.Graph), Randic.Has k m H → Randic.score H ≤ Randic.score E
+def Randic.Wins : Bool → ℕ → ℕ → Finset ℕ → Randic.Graph → Prop :=
+fun onlyConnected k m V E =>
+  Randic.Legal k m V E ∧
+    Randic.Connected V E ∧
+      ∀ (W : Finset ℕ) (H : Randic.Graph),
+        Randic.Legal k m W H → (onlyConnected = true → Randic.Connected W H) → Randic.score H ≤ Randic.score E
+def Randic.Balanced : Finset ℕ → Randic.Graph → Prop :=
+fun V E => ∀ x ∈ V, ∀ y ∈ V, Randic.deg E x ≤ Randic.deg E y + 1
+def Randic.Prediction : ℕ → ℕ → ℕ → Finset ℕ → Randic.Graph → Prop :=
+fun k m n V E =>
+  (m = n.choose k → V.card = n ∧ E = Finset.powersetCard k V) ∧
+    (n.choose k < m → m < (n + 1).choose k → V.card = n + 1 ∧ Randic.Balanced V E)
+def Randic.Conjecture : Bool → Prop :=
+fun onlyConnected =>
+  ∀ (k m : ℕ),
+    2 ≤ k →
+      3 ≤ m →
+        ∀ (V : Finset ℕ) (E : Randic.Graph),
+          Randic.Wins onlyConnected k m V E → ∀ (n : ℕ), 0 < n → Randic.Prediction k m n V E
+def Randic.Far : Randic.Graph → ℕ → ℕ → Prop :=
+fun E x y => ∀ e ∈ E, x ∈ e → ∀ f ∈ E, y ∈ f → ∀ v ∈ e, v ∉ f
+def Randic.Short : Randic.Graph → ℕ → ℕ → Prop :=
+fun E x y => ∃ U F, Randic.Path E x y U F ∧ Finset.card F ≤ 2
+def Randic.SmallDiameter : Randic.Graph → Prop :=
+fun E => ∀ x ∈ Randic.vertices E, ∀ y ∈ Randic.vertices E, Randic.Short E x y
+structure Randic.Window (k n r : ℕ) : Prop
+number of parameters: 3
+fields:
+  Randic.Window.rank : 3 ≤ k
+  Randic.Window.extra : 1 ≤ r
+  Randic.Window.width : 2 * r * k ≤ n
+constructor:
+  Randic.Window.mk {k n r : ℕ} (rank : 3 ≤ k) (extra : 1 ≤ r) (width : 2 * r * k ≤ n) : Randic.Window k n r
+def Randic.D : ℕ → ℕ → ℕ :=
+fun k n => (n - 1).choose (k - 1)
+def Randic.count : ℕ → ℕ → ℕ → ℕ :=
+fun k n r => n.choose k + r
+Randic.printed : ¬Randic.Conjecture false
+Randic.restricted : ¬Randic.Conjecture true
+Randic.refute (onlyConnected : Bool) : ¬Randic.Conjecture onlyConnected
+Randic.family {k n r : ℕ} (hk : 3 ≤ k) (hr : 1 ≤ r) (h : 2 * r * k ≤ n) :
+  ∃ m,
+    3 ≤ m ∧
+      m = n.choose k + r ∧
+        n.choose k < m ∧
+          m < (n + 1).choose k ∧
+            ∃ V E,
+              Randic.Wins false k m V E ∧ Randic.Wins true k m V E ∧ ¬Randic.Balanced V E ∧ ¬Randic.Prediction k m n V E
+Randic.existence {k n r : ℕ} (w : Randic.Window k n r) :
+  ∃ V E, Randic.Wins false k (Randic.count k n r) V E ∧ Randic.Wins true k (Randic.count k n r) V E
+Randic.gap {k n r : ℕ} (w : Randic.Window k n r) {V : Finset ℕ} {E : Randic.Graph} {flag : Bool}
+  (h : Randic.Wins flag k (Randic.count k n r) V E) :
+  n + 1 ≤ V.card ∧ Randic.SmallDiameter E ∧ ∃ x ∈ V, ∃ y ∈ V, n + 2 * Randic.deg E y ≤ 2 * Randic.deg E x + 3
+Randic.strongSpread {E : Randic.Graph} {k n r : ℕ} (w : Randic.Window k n r)
+  (h : Randic.Maximum k (Randic.count k n r) E) :
+  ∃ x ∈ Randic.vertices E,
+    ∃ y ∈ Randic.vertices E,
+      Randic.D k n ≤ Randic.deg E x ∧ n * Randic.deg E y + Randic.D k n ≤ n * Randic.deg E x + r * k
+Randic.forces {E : Randic.Graph} {k n r : ℕ} (w : Randic.Window k n r) (h : Randic.Maximum k (Randic.count k n r) E) :
+  ∃ x ∈ Randic.vertices E, Randic.D k n ≤ Randic.deg E x
+Randic.irregular {E : Randic.Graph} {k n r : ℕ} (w : Randic.Window k n r)
+  (h : Randic.Maximum k (Randic.count k n r) E) : ¬Randic.Balanced (Randic.vertices E) E
+Randic.diameter {E : Randic.Graph} {k m : ℕ} (h : Randic.Maximum k m E) (hk : 2 ≤ k) : Randic.SmallDiameter E
+Randic.realized {E : Randic.Graph} {k m : ℕ} (h : Randic.Has k m E) : ∃ H, Randic.Maximum k m H
+Randic.allVertices {E : Randic.Graph} {k m : ℕ} {V : Finset ℕ} (q : Randic.Legal k m V E) (h : Randic.Connected V E)
+  (hk : 0 < k) (hm : 0 < m) : V = Randic.vertices E
+Randic.global {E : Randic.Graph} {k m : ℕ} {V : Finset ℕ} {flag : Bool} (h : Randic.Wins flag k m V E) (hk : 2 ≤ k)
+  (hm : 0 < m) : Randic.Maximum k m E
+'Randic.member' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.monoPhi' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.weakPhi' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.finiteSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.realized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.Far.swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.Far.avoid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.collision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.onEdge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.onFamily' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.merged' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.strictGain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.improvement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.diameter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.paths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.allVertices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.wins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.global' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.Window.half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.Window.order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.Window.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.rising' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.Window.quad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.Window.bigD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.Window.identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.Window.comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.Window.many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.Window.between' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.competitor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.oldDegree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.oldProduct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.splitPower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.scaleBig' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.edgeBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.lowBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.separate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.forces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.incidence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.enough' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.strongSpread' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.arithmetic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.spread' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.irregular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.existence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.refute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.printed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Randic.restricted' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Model 34 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Existence 7 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Window 39 31 0 [Quot.sound, Classical.choice, propext]
+CHECK Merge 16 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Clique 10 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Gain 10 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Compare 18 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Diameter 10 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Spread 14 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Answer 12 12 0 [Quot.sound, Classical.choice, propext]
