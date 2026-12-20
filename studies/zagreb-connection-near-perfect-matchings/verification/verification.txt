@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Journal compiled  ec2b463e26148260400e543c53ef38840e964de61cf3b0c9d5234f1ddf8be4d4
+Paths3 compiled  14fa06c0cfee887c815246eb182b99d2aa2aba73280b3efa05f8b65c2dce968c
+Triples compiled  4ea95a801ce995557d57cb76efc2394c5cc8b5e1bcf6610bb59f06963b2fba9c
+Bipart compiled  649d9e545996381189164a018060b60ad54f3884a96739c6fcd6a15986604dab
+Weights compiled  c6e19dc08fdc596ec71808193ec4c23d14e03a296b22f8881873322e3bd6b7dc
+Sides compiled  3bdbeb0ad6f9af3bdc6a85ca5a323af1003f734976f835c79f8ea5fa5f5baf9e
+Gap compiled  03eff52ae1c3e087d065fa6e7b8fa7c357bf7307acdc47d870fef38e6c7089f0
+Fan compiled  9642ceef2e979a244730b7c2557add33c462f6626179561bae6389c4c4ef7b2c
+Shape compiled  d5bbeb06a12735cb884f227d6d5c53b1e6e1cd5292620c8f3a5aa9b141a2dcd1
+Model compiled  8d2a0996ac9e7b0282dffcc528b9cd1ff71e7c36246a9bd6c36d16829bf15544
+Rigidity compiled  a1ee6106873c8d85e10b51b583c5f4605b96db919316d43706ec90f8c3cab8c2
+Sharp compiled  0f5c560bedbd940439e4c0b74498f0478e1cb993841a4d701e413d6bad0e83cd
+Audit compiled  a4883bafae70964f670b264e1a33e1d7cba6b862024fd0b82183ef697e9abc15
+51 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Sharp
+replaying Rigidity
+replaying Model
+replaying Shape
+replaying Fan
+replaying Gap
+replaying Sides
+replaying Weights
+replaying Bipart
+replaying Triples
+replaying Paths3
+replaying Journal
+PASS: replay exit code 0.
