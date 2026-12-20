@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 1 `proved` · 1 `disproved-with-nuance` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
+| [Repeated blocks in square-root continued fractions](studies/square-root-period-blocks/README.md) | `disproved-with-nuance` | `unverified-novel` | [A. S. Nimbran, P. Levrie, Patterns in Continued Fractions of Square Roots, conjecture following Theorem 5 on p. 12, with the family convention on p. 3](https://cs.uwaterloo.ca/journals/JIS/VOL26/Nimbran/nimbran14.pdf#page=12) | chatgpt | [Lean](studies/square-root-period-blocks/lean/Strings.lean) · [Audit](studies/square-root-period-blocks/verification/audit.txt) · [Notes](studies/square-root-period-blocks/writeup/main.md) |
 <!-- CATALOG:END -->

@@ -1,0 +1,28 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Continuant compiled  ab1ed2347bb76b0920a16a237c3d8fb888b897e972072eaa3bad9b98b268b6ab
+Powers compiled  0c6d77e88b90bdd8c36ab868f37c3ccdef517d6af88a42b70a369e4cc6db5c8f
+Quotients compiled  14f6bb27cdba30362f6b419860731e9b156cc596fa79ae7b8cacc27347f137b0
+Arithmetic compiled  dd360edd9b75ad0e5225e319a4767f15fd5af2b34d093b5c9e79fc365ed6a43d
+Progression compiled  4a4b925ac6fb4da9831e3b6c8e05c2f43c5cf6073a96ff5d4c1ee10579abc182
+SquareRoot compiled  3beb6e0b4d4801315d7489b553043caae56e8aacdcf9ffa0020cf6a9260dfa7f
+Uniqueness compiled  5c25d233fcb7bc05f9329d8bae38877b14000cee4da3c0ee00e4aed9fcddfca3
+Templates compiled  3fcf1cfa1fb9a1b054a867cb038c5dbfdef41780287fbf4db3878b81aa00f38c
+Strings compiled  ccea871bbfaa4e246f780efea64b16e1656f0546bfe0026eefbe826e67c3ef47
+Offsets compiled  09f5d1a99b1a6d2fd8b933d3ad9d1d581fc3c981f3cad9b7d3b4640c9169cf92
+Bare compiled  569c5ab3182cf91b2010471d18e70154a868d29f4b8b26f2b233244d958a5849
+Audit compiled  0a937339ea7dd978106358c041b639b24fbb587f48ff72774e38d6b85a4a1d2e
+80 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Bare
+replaying Offsets
+replaying Strings
+replaying Templates
+replaying Uniqueness
+replaying SquareRoot
+replaying Progression
+replaying Arithmetic
+replaying Quotients
+replaying Powers
+replaying Continuant
+PASS: replay exit code 0.
