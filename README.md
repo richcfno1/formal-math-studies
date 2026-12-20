@@ -94,7 +94,7 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**33** total · 22 `proved` · 7 `disproved` · 3 `disproved-with-nuance` · 1 `nuanced` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**34** total · 23 `proved` · 7 `disproved` · 3 `disproved-with-nuance` · 1 `nuanced` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -131,4 +131,5 @@ python tools/build_catalog.py
 | [The second triplet Sombor value and a prescribed vertex degree](studies/triplet-sombor-spiders/README.md) | `proved` | `unverified-novel` | [X. Ding, X. Zuo et al., Conjecture 3, p. 476](https://match.pmf.kg.ac.rs/electronic_versions/Match98/n1/match98n1_457-476.pdf#page=20) | chatgpt | [Lean](studies/triplet-sombor-spiders/lean/Answer.lean) · [Audit](studies/triplet-sombor-spiders/verification/audit.txt) · [Notes](studies/triplet-sombor-spiders/writeup/main.md) |
 | [Column order and finite differences of water capacity](studies/water-capacity-columns/README.md) | `proved` | `unverified-novel` | [Aubrey Blecher, Arnold Knopfmacher, Water capacity of random functions, conjecture after Corollary 4.1, p. 86](https://doi.org/10.47443/cm.2025.097) | chatgpt | [Lean](studies/water-capacity-columns/lean/Columns.lean) · [Audit](studies/water-capacity-columns/verification/audit.txt) · [Notes](studies/water-capacity-columns/writeup/main.md) |
 | [Hankel determinants of weighted Catalan transforms](studies/weighted-catalan-hankel/README.md) | `proved` | `unverified-novel` | [Ö. Deveci, A. G. Shannon, Conjecture 3, p. 10, using the finite sum on p. 6 and the matrix on p. 9](https://cs.uwaterloo.ca/journals/JIS/VOL25/Deveci/deveci5.pdf#page=10) | chatgpt | [Lean](studies/weighted-catalan-hankel/lean/Journal.lean) · [Audit](studies/weighted-catalan-hankel/verification/audit.txt) · [Notes](studies/weighted-catalan-hankel/writeup/main.md) |
+| [Step counts in zigzag knight bridges](studies/zigzag-knight-bridges/README.md) | `proved` | `unverified-novel` | [J.-L. Baril, N. Hassler et al., Conjecture 3.1, p. 11](https://ecajournal.haifa.ac.il/Volume2025/ECA2025_S2A6.pdf#page=11) | chatgpt | [Lean](studies/zigzag-knight-bridges/lean/Conjecture.lean) · [Audit](studies/zigzag-knight-bridges/verification/audit.txt) · [Notes](studies/zigzag-knight-bridges/writeup/main.md) |
 <!-- CATALOG:END -->
