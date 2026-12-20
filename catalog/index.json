@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 91,
+    "total": 92,
     "by_verdict": {
       "disproved": 23,
-      "disproved-with-nuance": 10,
+      "disproved-with-nuance": 11,
       "nuanced": 6,
       "proved": 51,
       "resolved": 1
     },
     "by_kind": {
-      "conjecture": 80,
+      "conjecture": 81,
       "known-theorem": 6,
       "open-problem": 5
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 7,
-      "unverified-novel": 83
+      "unverified-novel": 84
     },
     "by_ai_model": {
-      "chatgpt": 91,
+      "chatgpt": 92,
       "claude": 1,
       "gemini": 1
     }
@@ -3897,6 +3897,90 @@
         "greedy-algorithms",
         "rotations",
         "diophantine-approximation"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "leafed-cycle-numerator-reversal",
+      "title": "Reduced denominators and numerator reversal for leafed cycles",
+      "summary": "The conjectured denominator of the Laplacian cone series is reduced, but the proposed numerator reversal fails at every stated cycle length. An exact reversal identity replaces it.",
+      "kind": "conjecture",
+      "verdict": "disproved-with-nuance",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "Benjamin Braun",
+          "Robert Davis",
+          "Jessica Doering",
+          "Ashley Harrison",
+          "Jenna Noll",
+          "Clifford Taylor"
+        ],
+        "venue": "INTEGERS 13 (2013), A41",
+        "reference": "Compositions Constrained by Graph Laplacian Minors, Conjecture 7.1 on p. 20",
+        "url": "https://math.colgate.edu/~integers/n41/n41.pdf#page=20"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-20",
+        "notes": "Checked the displayed formula and searched for the leafed-cycle denominator and reversal conjecture. Earlier character methods and generating functions for these cones provide context. The search located no prior resolution of both claims and had limited coverage of related terminology."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Cone",
+          "Inversion",
+          "Filter",
+          "ConeSum",
+          "Dyadic",
+          "Clearing",
+          "Integral",
+          "Mirror",
+          "Difference",
+          "Degree",
+          "Poles",
+          "Leafed",
+          "Unreduced"
+        ],
+        "entry_file": "lean/Leafed.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Leaf.conjecture",
+          "Leaf.refuted",
+          "Leaf.represents",
+          "Leaf.no_cancel",
+          "Leaf.degree_complex",
+          "Leaf.true_relation"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "lattice-points",
+        "generating-functions",
+        "graph-laplacians",
+        "roots-of-unity"
       ],
       "related_studies": [],
       "audit_notes": []
