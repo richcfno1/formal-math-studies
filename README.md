@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 2 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
+| [Uniform terminal gaps in random two-sided dispersion](studies/uniform-clusteron-gaps/README.md) | `proved` | `unverified-novel` | [Tanya Khovanova, Rich Wang, Conjecture 7.1, p. 11](https://ecajournal.haifa.ac.il/Volume2024/ECA2024_S2A20.pdf#page=11) | chatgpt | [Lean](studies/uniform-clusteron-gaps/lean/Journal.lean) · [Audit](studies/uniform-clusteron-gaps/verification/audit.txt) · [Notes](studies/uniform-clusteron-gaps/writeup/main.md) |
 <!-- CATALOG:END -->
