@@ -1,0 +1,76 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "cross-intersecting-triple-matchings",
+  "title": "The sharp bound for cross-intersecting matchings of triples",
+  "summary": "The four parallel classes in the affine plane of order three score 24 ordered block pairs against a conjectured limit of 20. At uniformity three this is the only system exceeding 20 up to relabeling and unused points.",
+  "kind": "conjecture",
+  "verdict": "disproved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "Z. Füredi",
+      "A. Imolay",
+      "Á. Schweitzer"
+    ],
+    "venue": "Electronic Journal of Combinatorics 33(2) (2026), P2.47",
+    "reference": "Unnumbered zero-error conjecture following Lemma 7, equation (2.1), Section 2.2, p. 5",
+    "url": "https://doi.org/10.37236/14969",
+    "doi": "10.37236/14969"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-19",
+    "notes": "Reviewed the source and preprint record arXiv:2510.01509 and searched for cross-intersecting matchings, the authors and affine-plane counterexamples. The plane is classical. No earlier application refuting this zero-error claim or proving the classification was found."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Family",
+      "Affine",
+      "Orders",
+      "Grid",
+      "Transport",
+      "Residual",
+      "Sharp",
+      "Baseline"
+    ],
+    "entry_file": "lean/Sharp.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Cross.sharp",
+      "Cross.counterexample",
+      "Cross.exception",
+      "Cross.minimum_slack",
+      "Cross.runner_up"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-19"
+  },
+  "tags": [
+    "extremal-combinatorics",
+    "matchings",
+    "intersecting-families",
+    "affine-planes"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
