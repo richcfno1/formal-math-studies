@@ -1,20 +1,20 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 18,
+    "total": 19,
     "by_verdict": {
       "disproved": 4,
       "nuanced": 1,
-      "proved": 13
+      "proved": 14
     },
     "by_kind": {
-      "conjecture": 18
+      "conjecture": 19
     },
     "by_novelty_status": {
-      "unverified-novel": 18
+      "unverified-novel": 19
     },
     "by_ai_model": {
-      "chatgpt": 18,
+      "chatgpt": 19,
       "claude": 1,
       "gemini": 1
     }
@@ -1084,6 +1084,77 @@
         "thue-morse",
         "factor-frequencies",
         "numeration"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "shifted-fuss-catalan-divisibility",
+      "title": "Prime clusters and simultaneous divisibility of binomial coefficients",
+      "summary": "For fixed b,h ≥ 1, k ≥ 0 and A ≥ 2, infinitely many n make h(bn−k) a positive divisor of every binomial coefficient choose(an,n) with 2 ≤ a ≤ A.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "C. Ballot"
+        ],
+        "venue": "Journal of Integer Sequences 21 (2018), Article 18.6.5",
+        "reference": "Unnumbered conjecture immediately before Theorem 16, p. 15",
+        "url": "https://cs.uwaterloo.ca/journals/JIS/VOL21/Ballot/ballot30.pdf#page=15"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Reviewed Ballot’s restricted result in Theorem 16 and the original search record on shifted central binomial coefficients. Searching for Ballot, Pomerance and shifted Fuss–Catalan divisibility found no prior solution for every shift in the indexed results."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Blocks",
+          "Clusters",
+          "Spacing",
+          "Balance",
+          "Selection",
+          "Carry",
+          "Construction",
+          "BallotResult"
+        ],
+        "entry_file": "lean/BallotResult.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Ballot.conjecture",
+          "Ballot.conjecture_nat",
+          "Ballot.strengthened"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "number-theory",
+        "divisibility",
+        "binomial-coefficients",
+        "catalan-numbers"
       ],
       "related_studies": [],
       "audit_notes": []

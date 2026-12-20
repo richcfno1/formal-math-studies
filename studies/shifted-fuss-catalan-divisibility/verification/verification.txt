@@ -1,0 +1,22 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Blocks compiled  50cfbcb4c02c9466ad11e8259a22c6b9e1d3081e11290d61289c574703ee7e32
+Clusters compiled  3e6672705ddc912510a4db8e67305249f65e1427ccca10cfe48fc9ea53e20b61
+Spacing compiled  c4d1489bec100240cc2a730502e1f8c906f6d99a79e7ce84b04f0517c51a36cc
+Balance compiled  5c74a9fa264393f04bf156df79cc28330978f33c666c3ef95c9d20682b560af5
+Selection compiled  c3a57f35984bd768ec76f0a117a8cc60c56ec9a00e959666c8ff071b09c69866
+Carry compiled  05d4be99ddf58f7cc7c411ad632f075fce0a06608fc07e4c259f7b586b481ea4
+Construction compiled  31773f56fe02826b6fdf5bf7290f226753d09ab3ceda07b05b087485299e3a00
+BallotResult compiled  f228338db3b3ee39fae52112ca1923c2203c9385882c3e4464576260f867d60d
+Audit compiled  e91e20b377f6afad626e9b7c17c10d2adf4c5e9fdf89e8957b91419186a146b5
+36 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying BallotResult
+replaying Construction
+replaying Carry
+replaying Selection
+replaying Balance
+replaying Spacing
+replaying Clusters
+replaying Blocks
+PASS: replay exit code 0.
