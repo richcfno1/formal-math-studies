@@ -1,0 +1,24 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+RandomWalk compiled  ec66d6f61ef4975fb866e79b3792d585f0436996a54d0425ec5c5bd0f624f299
+Dirichlet compiled  9bc907f370d1bb1707a9a79c461f02f22e558f05657d1c675bc9f6f42f7f11a5
+Graft compiled  7b9038de88d20e951fdbf4891ab831312a029e583b812fef10d62d185b209a74
+Flow compiled  842979b013069f7cb21de26c101026a0d63ba5a4ceb3b7952417d8e9c4f355f4
+Bridge compiled  5ee90f55aeb7514f518028d8b33da020b83036939e0d5a4c2c0eb55a8cbd85b2
+Gain compiled  17627e5ae1a89e0e80b13ef8f6e649c7d54623a664189cf26701bf0495e1e48e
+Labels compiled  ac045d244c55f390b030d623f06170ce0b38e801c66f05f589765c3e0597a2fa
+Monotonicity compiled  57b8d77c323bf3f373e6ee85268aeec0c2547737cf26c100d1cd228838fbfd53
+Trajectory compiled  af212767f7ee2805552dd6c1daef6b26c7da54142a71f08ab1030e876d99a9bd
+Audit compiled  e7e69b7f3e1288dd2ef41046f43b96d5951a16f96dafb2613b4b17548f9b9a0b
+72 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Trajectory
+replaying Monotonicity
+replaying Labels
+replaying Gain
+replaying Bridge
+replaying Flow
+replaying Graft
+replaying Dirichlet
+replaying RandomWalk
+PASS: replay exit code 0.
