@@ -1,12 +1,8 @@
 name: Verify Changed Lean Studies
 
 on:
+  # Report lean-verified for every PR, even when there is no Lean work.
   pull_request:
-    paths:
-      - "studies/**"
-      - "tools/verify_study.py"
-      - "lean-toolchain"
-      - "mathlib-pin.txt"
   workflow_dispatch:
     inputs:
       study_slug:
@@ -31,37 +27,42 @@ jobs:
           import json, os, subprocess
           from pathlib import Path
 
-          event = os.environ.get("GITHUB_EVENT_NAME", "")
-          input_slug = os.environ.get("INPUT_STUDY_SLUG", "").strip()
-          slugs = []
-          if event == "workflow_dispatch":
+          studies = {p.name for p in Path("studies").iterdir() if p.is_dir()}
+          if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
+              input_slug = os.environ["INPUT_STUDY_SLUG"].strip()
               if input_slug:
-                  slugs = [input_slug]
-              else:
-                  slugs = sorted(p.name for p in Path("studies").iterdir() if p.is_dir())
+                  if input_slug not in studies:
+                      raise SystemExit(f"Unknown study: {input_slug}")
+                  studies = {input_slug}
           else:
-              base = os.environ.get("GITHUB_BASE_REF", "main")
-              out = subprocess.check_output(
-                  ["git", "diff", "--name-only", f"origin/{base}...HEAD"],
-                  text=True,
-              )
-              found = set()
-              for line in out.splitlines():
-                  parts = line.split("/")
-                  if len(parts) >= 2 and parts[0] == "studies" and (Path("studies") / parts[1]).is_dir():
-                      found.add(parts[1])
-              slugs = sorted(found)
+              # HEAD is the PR merge commit. Include both sides of a moved file.
+              changed = subprocess.check_output([
+                  "git", "diff", "--name-only", "--no-renames", "-z",
+                  os.environ["BASE_SHA"], "HEAD", "--",
+              ], text=True).split("\0")
+              shared = {
+                  "lean-toolchain", "mathlib-pin.txt",
+                  "tools/verify_study.py", "tools/validate_repo.py",
+              }
+              if shared.isdisjoint(changed):
+                  studies &= {
+                      path.split("/", 2)[1] for path in changed if path.startswith("studies/")
+                  }
 
+          slugs = sorted(studies)
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
               f.write(f"slugs={json.dumps(slugs)}\n")
               f.write(f"has_studies={'true' if slugs else 'false'}\n")
         env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           INPUT_STUDY_SLUG: ${{ inputs.study_slug }}
 
   verify:
     needs: detect
     if: needs.detect.outputs.has_studies == 'true'
     runs-on: ubuntu-latest
+    env:
+      STUDY_SLUG: ${{ matrix.slug }}
     strategy:
       fail-fast: false
       matrix:
@@ -84,7 +85,7 @@ jobs:
         run: |
           import json, os, re
           from pathlib import Path
-          study_dir = Path("studies/${{ matrix.slug }}")
+          study_dir = Path("studies") / os.environ["STUDY_SLUG"]
           meta = json.loads((study_dir / "metadata.json").read_text(encoding="utf-8"))
           uses = bool(meta["lean"]["uses_mathlib"])
           rev = meta["lean"].get("mathlib_rev") or Path("mathlib-pin.txt").read_text(encoding="utf-8").strip()
@@ -118,4 +119,25 @@ jobs:
         run: |
           free -h
           df -h . "$RUNNER_TEMP"
-          python -u -B tools/verify_study.py "studies/${{ matrix.slug }}"
+          python -u -B tools/verify_study.py "studies/$STUDY_SLUG"
+
+  # A single required check with a stable name across all study matrices.
+  lean-verified:
+    needs: [detect, verify]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check detection and all Lean verification results
+        env:
+          DETECT: ${{ needs.detect.result }}
+          HAS_STUDIES: ${{ needs.detect.outputs.has_studies }}
+          VERIFY: ${{ needs.verify.result }}
+        run: |
+          case "$DETECT:$HAS_STUDIES:$VERIFY" in
+            success:true:success) echo "All selected studies passed Lean verification." ;;
+            success:false:skipped) echo "No studies require Lean verification." ;;
+            *)
+              echo "::error::detect=$DETECT has_studies=$HAS_STUDIES verify=$VERIFY"
+              exit 1
+              ;;
+          esac
