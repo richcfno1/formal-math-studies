@@ -1,0 +1,34 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Graph compiled  3a8356b4cb2e822ee71d7c7e6f76f9b68ccac14a8c515914f5302c4ae6e7e38d
+Loop compiled  937439cd4514c57af02942bdb3151e4ee71dc57b2a674c40665214be97a6b191
+Theta compiled  27ac1cb91b39165e7148a5dde9bcab7054fc83f8c6d954fcc05b8356c3f9d688
+Minimum compiled  d58fe56f8fc6b537c55b7b26ad6440ee39d563256fc4e590aa31dba6b2dc6506
+Route compiled  53e9878980f3f448f832172822fc8d8b676a76a6d778653e7b75c7da2e1a1ff1
+Euler compiled  1fdf4fdc83a122b89b4edf3ebaa8004eff60fc922fda7991995237f61408c7cf
+Schedule compiled  19abb1cc0618ffd6c0d7473d86d02da48d95ebac73652c749786c4d39e250cd7
+Family compiled  17ce25e980fc2d7b07b3348d7b51e195a35f13d8349e91b2b173258d2326e999
+Mirror compiled  4e9b07aaa454b8d0aaa9829c44b793ecdd2b9db1065dbdf7acc65325eb3d9794
+Witness compiled  f64cc3b3c5e6fb405058819c4c9bf93cedd2830f16dd763b839c66df8d240b0f
+Forced compiled  86c5842b36dbf7c2e3208da888b4dc1d8204722ce8e9226360cad2a8ac14ff70
+Criterion compiled  87ed417ed96d9b87944cf70496fd03ce9433e6f7ece783f54ce9d787041a8de2
+AllStarts compiled  0e4bc736d43e7001249e24e565b25a92891477b742db1a1e9152fb87c087337b
+Classification compiled  61769023debdb1c5f2790e62026c32aedfedbcc4450fd5645548c6d1ac26af33
+Audit compiled  529a90aa4f94c621df7e14e56e89ebed540e4901f12c64ff4b30dbc47f585143
+86 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Classification
+replaying AllStarts
+replaying Criterion
+replaying Forced
+replaying Witness
+replaying Mirror
+replaying Family
+replaying Schedule
+replaying Euler
+replaying Route
+replaying Minimum
+replaying Theta
+replaying Loop
+replaying Graph
+PASS: replay exit code 0.
