@@ -1,23 +1,101 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
-      "proved": 1
+      "proved": 2
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 2
     },
     "by_novelty_status": {
-      "unverified-novel": 1
+      "unverified-novel": 2
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
   },
   "studies": [
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "chebyshev-boubaker-hankel",
+      "title": "Hankel determinants of the Chebyshev–Boubaker inverse diagonals",
+      "summary": "The Hankel determinants have generating series (1+(2−s)z−sz²−z³)/(1+(r²−2)z²+z⁴) over every commutative ring with identity. The integer cases admit a complete boundedness criterion.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "Paul Barry",
+          "Aoife Hennessy"
+        ],
+        "venue": "Journal of Integer Sequences 13 (2010), Article 10.9.4",
+        "reference": "Meixner-Type Results for Riordan Arrays and Associated Integer Sequences, unnumbered conjecture on p. 31",
+        "url": "https://cs.uwaterloo.ca/journals/JIS/VOL13/Barry5/barry96s.pdf#page=31"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Checked the source notes and searched for Barry–Hennessy, Chebyshev–Boubaker arrays and Hankel transforms. Results on restricted polynomial row sums concern different sequences. No prior two-parameter proof was found. The catalog had no matching study. The search cannot establish priority."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Common",
+          "Augment",
+          "Gram",
+          "Riordan",
+          "Tail",
+          "Transfer",
+          "Diagonal",
+          "Source",
+          "Polynomials",
+          "Band",
+          "Boundary",
+          "Journal",
+          "Bounds",
+          "Periodic"
+        ],
+        "entry_file": "lean/Journal.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Boubaker.conjecture",
+          "Boubaker.classification",
+          "Boubaker.smallest",
+          "Boubaker.twelve"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "riordan-arrays",
+        "determinants",
+        "generating-functions"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
     {
       "$schema": "../../tools/schema/metadata.schema.json",
       "slug": "intermediate-circular-threshold",

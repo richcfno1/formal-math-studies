@@ -1,0 +1,144 @@
+def Boubaker.H.{u_1} : {R : Type u_1} → [CommRing R] → PowerSeries R → (n : ℕ) → Matrix (Fin n) (Fin n) R :=
+fun {R} [CommRing R] F n => Matrix.of fun i j => (PowerSeries.coeff (↑i + ↑j)) F
+def Boubaker.hankel.{u_1} : {R : Type u_1} → [CommRing R] → PowerSeries R → ℕ → R :=
+fun {R} [CommRing R] F n => (H F (n + 1)).det
+def Boubaker.arr.{u_1} : {R : Type u_1} →
+  [CommRing R] → PowerSeries R → PowerSeries R → (n : ℕ) → Matrix (Fin n) (Fin n) R :=
+fun {R} [CommRing R] g f n => Matrix.of fun i j => (PowerSeries.coeff ↑i) (g * f ^ ↑j)
+def Boubaker.g.{u_1} : {R : Type u_1} → [CommRing R] → R → R → PowerSeries R :=
+fun {R} [CommRing R] r s =>
+  (1 + PowerSeries.C r * PowerSeries.X + PowerSeries.C s * PowerSeries.X ^ 2) * inv (1 + PowerSeries.X ^ 2)
+def Boubaker.f.{u_1} : {R : Type u_1} → [CommRing R] → PowerSeries R :=
+fun {R} [CommRing R] => PowerSeries.X * inv (1 + PowerSeries.X ^ 2)
+def Boubaker.B.{u_1} : {R : Type u_1} → [CommRing R] → R → R → (n : ℕ) → Matrix (Fin n) (Fin n) R :=
+fun {R} [CommRing R] r s => arr (g r s) f
+def Boubaker.D.{u_1} : {R : Type u_1} → [CommRing R] → R → R → PowerSeries R :=
+fun {R} [CommRing R] r s => PowerSeries.mk fun n => ∑ k, (B r s (n + 1))⁻¹ ⟨n - ↑k, ⋯⟩ ⟨↑k, ⋯⟩
+def Boubaker.P.{u_1} : {R : Type u_1} → [inst : CommRing R] → R → R → ℕ → Polynomial R :=
+fun {R} [CommRing R] r s i =>
+  ∑ k ∈ Finset.range (i + 1), Polynomial.C ((PowerSeries.coeff i) (g r s * f ^ k)) * Polynomial.X ^ k
+def Boubaker.T.{u_1} : {R : Type u_1} → [CommRing R] → R → R → ℕ → ℕ → R :=
+fun {R} [CommRing R] r s x x_1 =>
+  match x, x_1 with
+  | 0, j => delta 0 j 1 + delta 2 j 1
+  | 1, j => delta 1 j (2 - s) + delta 2 j r + delta 3 j 1
+  | i.succ.succ, j => delta i j 1 + delta (i + 1) j r + delta (i + 2) j 2 + delta (i + 3) j r + delta (i + 4) j 1
+def Boubaker.Solves.{u_1} : {R : Type u_1} → [CommRing R] → (ℕ → ℕ → R) → (ℕ → R) → Prop :=
+fun {R} [CommRing R] T x => ∀ (n i : ℕ), i < n → ∑ k ∈ Finset.range (n + 2), T i k * x k = 0
+def Boubaker.d.{u_1} : {R : Type u_1} → [CommRing R] → R → R → ℕ → R :=
+fun {R} [CommRing R] r s => wedge (sol r s 1 0) (sol r s 0 1)
+def Boubaker.den.{u_1} : {R : Type u_1} → [CommRing R] → R → PowerSeries R :=
+fun {R} [CommRing R] r => 1 + PowerSeries.C (r ^ 2 - 2) * PowerSeries.X ^ 2 + PowerSeries.X ^ 4
+def Boubaker.num.{u_1} : {R : Type u_1} → [CommRing R] → R → PowerSeries R :=
+fun {R} [CommRing R] s =>
+  1 + PowerSeries.C (2 - s) * PowerSeries.X - PowerSeries.C s * PowerSeries.X ^ 2 - PowerSeries.X ^ 3
+def Boubaker.expected.{u_1} : {R : Type u_1} → [CommRing R] → R → R → PowerSeries R :=
+fun {R} [CommRing R] r s => num s * inv (den r)
+def Boubaker.h : ℤ → ℤ → ℕ → ℤ :=
+fun r s => hankel (D r s)
+def Boubaker.bounded : (ℕ → ℤ) → Prop :=
+fun a => ∃ m, ∀ (n : ℕ), |a n| ≤ ↑m
+def Boubaker.repeats : (ℕ → ℤ) → ℕ → Prop :=
+fun a k => ∀ (n : ℕ), a (n + k) = a n
+Boubaker.left.{u_1} {R : Type u_1} [CommRing R] (r s : R) (n : ℕ) : arr (p r s) q n * B r s n = 1
+Boubaker.source.{u_1} {R : Type u_1} [CommRing R] (r s : R) : D r s = diag (p r s) q
+Boubaker.transform.{u_1} {R : Type u_1} [CommRing R] (r s : R) : g r s * (compose ⋯) (D r s) = 1 + PowerSeries.X ^ 2
+Boubaker.MT.{u_1} {R : Type u_1} [CommRing R] (r s : R) (i j : ℕ) : M r s i j = T r s i j
+Boubaker.transfer.{u_1} {R : Type u_1} [CommRing R] {T : ℕ → ℕ → R} {x y : ℕ → R} (n : ℕ) (h : Solves T x)
+  (g : Solves T y) (x0 : x 0 = 1) (y0 : y 0 = 0) (y1 : y 1 = 1) (upper : ∀ (i j : ℕ), i < j → T i (j + 2) = 0)
+  (monic : ∀ (i : ℕ), T i (i + 2) = 1) : (corner T n).det = wedge x y n
+Boubaker.determinant.{u_1} {R : Type u_1} [CommRing R] (r s : R) (n : ℕ) : (H (D r s) n).det = d r s n
+Boubaker.identity.{u_1} {R : Type u_1} [CommRing R] (r s : R) : values r s * den r = num s
+Boubaker.conjecture.{u_1} {R : Type u_1} [CommRing R] (r s : R) (n : ℕ) :
+  hankel (D r s) n = (PowerSeries.coeff n) (expected r s)
+Boubaker.smallest {k : ℕ} {r s : ℤ} (e : r ^ 2 = 1) (p : repeats (h r s) k) : 12 ∣ k
+Boubaker.twelve {r : ℤ} (e : r ^ 2 = 1) (s : ℤ) : repeats (h r s) 12
+Boubaker.constant (n : ℕ) : h 0 1 n = 1
+Boubaker.classification {r s : ℤ} : bounded (h r s) ↔ r = 0 ∧ s = 1 ∨ r ^ 2 = 1
+'Boubaker.compX' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.compC' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.truncEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.vanish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.interp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.multiply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.ident' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.dvdOne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.leftOne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.inverseUnique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.diagonalSeries' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.diagEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.tailEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.gramDet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.q_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.f_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.q_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.subst_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.pair_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.source' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.transform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.coeffs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.coefficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.pdegree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.plead' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.pzero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.cone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.pone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.prelation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.stepT' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.stepM' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.nextM' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.MT' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.reduce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.turn_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.det_turn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.det_ext' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.det_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.middle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.bottom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.solFour' depends on axioms: [propext, Quot.sound]
+'Boubaker.pick' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.solves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.above' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.tip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.determinant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.alternate' depends on axioms: [propext, Quot.sound]
+'Boubaker.diff' depends on axioms: [propext, Quot.sound]
+'Boubaker.waveFour' depends on axioms: [propext, Quot.sound]
+'Boubaker.recur' depends on axioms: [propext, Quot.sound]
+'Boubaker.identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.conjecture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.init' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.stepFour' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.drift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.noDrift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.grows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.repeats.sub' depends on axioms: [propext]
+'Boubaker.repeats.multiple' depends on axioms: [propext]
+'Boubaker.repeats.modulo' depends on axioms: [propext]
+'Boubaker.repeats.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.anti' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.twelve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.smallest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Boubaker.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Common 2 0 0 [Quot.sound, Classical.choice, propext]
+CHECK Augment 24 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Gram 11 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Riordan 14 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Tail 23 17 4 [Quot.sound, Classical.choice, propext]
+CHECK Transfer 16 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Diagonal 15 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Source 26 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Polynomials 16 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Band 45 32 6 [Quot.sound, Classical.choice, propext]
+CHECK Boundary 54 40 3 [Quot.sound, Classical.choice, propext]
+CHECK Journal 20 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Bounds 22 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Periodic 17 16 0 [Quot.sound, Classical.choice, propext]
