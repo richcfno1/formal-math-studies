@@ -1,0 +1,22 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Total compiled  a4176a6a4a1439954f4a0d8ce9162ed18bb9779525f2f37f97f108dd34885108
+Pivot compiled  7d52a7841c982b24c6a231fa496322abb715c86e8adf30cc0e5b92b98557033e
+LocalRigidity compiled  2d1d67a34d88cab68561ff7a4635af3c1a5147b65e1bdc75ba2e38c062c5ad9a
+Orientation compiled  49869383f9f7629e1b0e26bf979874c27f2a65a630380b9f7a223d2cf8606511
+Crossing compiled  8269a4b7a852ca5f8b20e45f507081146ff903b84c72dd1f02da44cfd66740a6
+Partition compiled  2e4175cce25fd5d3332822a0d4b4e6e847a4e76fc7d7a81317116f0b54cf9773
+Bound compiled  211e0dca2a72328289bf010352c32ed3a2fe832f442a53a7c6ad0d9b4d4b6143
+Equality compiled  a89dab226231ee6760844becc4844b66682e2d8b70874c1c3cdf80b72f55f3e4
+Audit compiled  d99b792473ffb78a9276582fdaa90f194f0472e09391b08cd2d236308033cc0d
+71 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Equality
+replaying Bound
+replaying Partition
+replaying Crossing
+replaying Orientation
+replaying LocalRigidity
+replaying Pivot
+replaying Total
+PASS: replay exit code 0.

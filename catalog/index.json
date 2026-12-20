@@ -1,25 +1,25 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 56,
+    "total": 57,
     "by_verdict": {
       "disproved": 15,
       "disproved-with-nuance": 4,
       "nuanced": 4,
-      "proved": 33
+      "proved": 34
     },
     "by_kind": {
       "conjecture": 50,
-      "known-theorem": 3,
+      "known-theorem": 4,
       "open-problem": 3
     },
     "by_novelty_status": {
       "prior-art-found": 1,
-      "reproof": 3,
+      "reproof": 4,
       "unverified-novel": 52
     },
     "by_ai_model": {
-      "chatgpt": 56,
+      "chatgpt": 57,
       "claude": 1,
       "gemini": 1
     }
@@ -3975,6 +3975,89 @@
         "combinatorics-on-words",
         "subsequences",
         "extremal-combinatorics"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "total-domination-complementary-parts",
+      "title": "Total domination across complementary vertex classes",
+      "summary": "Two graphs without isolated vertices, complementary inside each of k parts on n common vertices, have total domination numbers summing to at most n+2k. The equality cases are classified when cross edges agree.",
+      "kind": "known-theorem",
+      "verdict": "proved",
+      "novelty_status": "reproof",
+      "prior_art": [
+        {
+          "citation": "Jaime Nistal, Chen’s total-domination conjecture for the delta complement, Palomar Registry (27 November 2026)",
+          "url": "https://palomar-registry.org/entry?id=PALOMAR-2026-11-27-000025&version=1",
+          "note": "Prior resolution of Chen’s inequality."
+        },
+        {
+          "citation": "Jaime Nistal, formal proof in conjecture-lab, commit 519eaf69",
+          "url": "https://github.com/n1stal/conjecture-lab/blob/519eaf69d1aa38f53663759817c66aee8f105698/results/delta-complement-total-domination/Palomar/ChenTotalDomination/Solution.lean"
+        }
+      ],
+      "source": {
+        "authors": [
+          "Pinhe Chen"
+        ],
+        "venue": "Mathematics 14(11) (2026), 1797",
+        "reference": "Refined Nordhaus–Gaddum-Type Bounds for Roman and Total Domination on δ-Complement Graphs, §6.2, Conjecture 4",
+        "url": "https://doi.org/10.3390/math14111797",
+        "doi": "10.3390/math14111797"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Reviewed the source and prior Lean proof record. A web check for Chen and the delta complement also found the Nistal attribution in MathWorld. This study gives a partition argument and equality analysis. No priority claim is made."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Total",
+          "Pivot",
+          "LocalRigidity",
+          "Orientation",
+          "Crossing",
+          "Partition",
+          "Bound",
+          "Equality"
+        ],
+        "entry_file": "lean/Bound.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "DeltaTotal.chen",
+          "DeltaTotal.equality",
+          "DeltaTotal.Partners.bound",
+          "DeltaTotal.Partners.no_shared",
+          "DeltaTotal.Partners.equality"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "graph-theory",
+        "domination",
+        "graph-complements"
       ],
       "related_studies": [],
       "audit_notes": []
