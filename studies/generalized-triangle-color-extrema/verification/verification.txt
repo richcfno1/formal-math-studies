@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Model compiled  8846ec863f490bb3296de9f9aa75ae7dca8d29bd781ecf134d5723f0f0e7c948
+Pairs compiled  481cae6b8ce23bb0f6bd8d34b138600bc65a39a3ca8e79bd8212d35a0c794b01
+Expansion compiled  fc154e27032057fd01174f5bf84323e7f80265de38fc2ea0b24f42cacc731eba
+Rows compiled  bd572adf1b3ed54e311b136b85f6727e38b2f6f90aa2e89a9ab73f1a2535f5a5
+Five compiled  6db45caa7a0795a8be0ca4741dc6e2090221df1e49e4dafee08295c420923aa6
+Six compiled  f4a57d5b31884aa90dfb432c100ea129c025601f63fbe7af8cb4ae91c85379a0
+LocalSections compiled  d72324b6c396571a5de8e8056eded88a6832bc96502f10ddd064aff60dad4c29
+Stability compiled  4e19fb577b3aef2d37445f0e35e0fb74998340aba36be204e342b014abcbc03a
+Rigidity compiled  1fbb1ca38ee11eb6b8ecc472db21a8df328f8bde15caf46d1311ef05fcc4d337
+Average compiled  bf8c74a87f6958cd7d4a938020ddb3e9080a486fc522a7aad0b4d981ac7d2d26
+Shapes compiled  43a89821cc1d546721f1d228446dad8fcf8274d50ea096d9a636f1acc4732626
+Extremal compiled  9931669318d87dc2a64e5193251bec368081f9903b38717858465fa62555e68d
+Audit compiled  2835d8e2a82a97caf88c199de1f69f09f75fcd84b5c8303e2af8f57532c11de0
+66 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Extremal
+replaying Shapes
+replaying Average
+replaying Rigidity
+replaying Stability
+replaying LocalSections
+replaying Six
+replaying Five
+replaying Rows
+replaying Expansion
+replaying Pairs
+replaying Model
+PASS: replay exit code 0.
