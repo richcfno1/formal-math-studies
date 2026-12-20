@@ -1,0 +1,127 @@
+def Cycles.Vertex : ℤ → ℤ → Prop :=
+fun N x => 0 ≤ x ∧ x < N
+def Cycles.Adj : ℤ → ℤ → ℤ → Prop :=
+fun N x y => x + 1 = y ∨ x = y + 1 ∨ x + 1 = y + N ∨ x + N = y + 1
+def Cycles.arc : ℤ → ℤ → ℤ → ℤ :=
+fun N x y => min (↑(x - y).natAbs) (N - ↑(x - y).natAbs)
+inductive Cycles.Walk : ℤ → ℤ → ℤ → ℤ → Prop
+number of parameters: 2
+constructors:
+Cycles.Walk.stay : ∀ {N x : ℤ}, Cycles.Vertex N x → Cycles.Walk N x x 0
+Cycles.Walk.step : ∀ {N x y z k : ℤ},
+  Cycles.Walk N x y k → Cycles.Adj N y z → Cycles.Vertex N z → Cycles.Walk N x z (k + 1)
+def Cycles.Extended : ℤ → List Cycles.Mark → Prop :=
+fun N L =>
+  (List.map Prod.fst L).Nodup ∧
+    (List.map Prod.snd L).Nodup ∧
+      (∀ p ∈ L, Cycles.Vertex N p.1 ∧ 0 ≤ p.2) ∧
+        0 ∈ List.map Prod.snd L ∧ ∀ (x : ℤ), Cycles.Vertex N x → ∃ p ∈ L, Cycles.arc N p.1 x = p.2
+def Cycles.Optimal : ℤ → List Cycles.Mark → Prop :=
+fun N L => Cycles.Extended N L ∧ ∀ (T : List Cycles.Mark), Cycles.Extended N T → L.length ≤ T.length
+def Cycles.conjecture : Prop :=
+∀ (n : ℕ), 3 ≤ n → ∃ L, Cycles.Optimal (4 * ↑n) L
+structure Cycles.Row : Type
+number of parameters: 0
+fields:
+  Cycles.Row.c : Cycles.A
+  Cycles.Row.j : Cycles.A
+  Cycles.Row.n : Cycles.A
+  Cycles.Row.s : ℤ
+  Cycles.Row.single : Bool
+constructor:
+  Cycles.Row.mk (c j n : Cycles.A) (s : ℤ) (single : Bool) : Cycles.Row
+def Cycles.verified : Cycles.A → List Cycles.Row → Bool :=
+fun M rs =>
+  Cycles.ok (M.add M) (List.map Cycles.Row.cs rs) &&
+      Cycles.complete (M.add { a := 0, b := 1 }) (List.map Cycles.Row.js rs) &&
+    Cycles.complete (M.add M) (List.flatMap (Cycles.Row.spread (M.add M)) rs)
+Cycles.main : Cycles.conjecture
+Cycles.solution (n : ℕ) (hn : 3 ≤ n) : ∃ L, Cycles.Optimal (4 * ↑n) L ∧ L.length = 2 * n + 1
+Cycles.lower {n : ℕ} {L : List Cycles.Mark} (hl : Cycles.Extended (4 * ↑n) L) : 2 * n + 1 ≤ L.length
+Cycles.shortest {N x y : ℤ} (hx : Cycles.Vertex N x) (hy : Cycles.Vertex N y) : Cycles.Walk N x y (Cycles.arc N x y)
+Cycles.shortest_le {N x y k : ℤ} (w : Cycles.Walk N x y k) :
+  Cycles.Vertex N x ∧ Cycles.Vertex N y ∧ Cycles.arc N x y ≤ k
+Cycles.all_radii {n : ℕ} {L : List Cycles.Mark} (h : Cycles.Extended (4 * ↑n) L) :
+  (Cycles.trim n L).length = 2 * n + 1 ∧ ∀ (j : ℤ), 0 ≤ j → j ≤ 2 * ↑n → j ∈ List.map Prod.snd L
+Cycles.unique_cover {n : ℕ} {L : List Cycles.Mark} (hn : 0 < n) (h : Cycles.Extended (4 * ↑n) L) (x : ℤ)
+  (hx : Cycles.Vertex (4 * ↑n) x) : ∃! p, p ∈ L ∧ Cycles.arc (4 * ↑n) p.1 x = p.2
+Cycles.sound {M : Cycles.A} {rs : List Cycles.Row} {q n : ℕ} (h : Cycles.verified M rs = true) (e : M.val q = 2 * ↑n)
+  (hn : 3 ≤ n) : Cycles.Optimal (4 * ↑n) (Cycles.labeling rs q) ∧ (Cycles.labeling rs q).length = 2 * n + 1
+Cycles.classification (n : ℕ) (hn : 0 < n) : (∃ L, Cycles.Extended (4 * ↑n) L) ↔ 3 ≤ n
+'Cycles.shortest_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.shortest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.vertices_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.permutes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.A.add_val' depends on axioms: [propext]
+'Cycles.A.sub_val' depends on axioms: [propext, Quot.sound]
+'Cycles.A.lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.AP.interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.AP.within' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.AP.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.AP.different' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.AP.ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.atoms_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.atoms_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.atoms_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.exact_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.wrap_eq' depends on axioms: [propext, Quot.sound]
+'Cycles.Row.center' depends on axioms: [propext]
+'Cycles.Row.label' depends on axioms: [propext]
+'Cycles.Row.side_arc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.Row.side_hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.centers' depends on axioms: [propext, Quot.sound]
+'Cycles.labels' depends on axioms: [propext, Quot.sound]
+'Cycles.verified_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.checked0' does not depend on any axioms
+'Cycles.checked1' does not depend on any axioms
+'Cycles.checked2' does not depend on any axioms
+'Cycles.checked3' does not depend on any axioms
+'Cycles.checked4' does not depend on any axioms
+'Cycles.checked5' does not depend on any axioms
+'Cycles.case3' does not depend on any axioms
+'Cycles.case4' does not depend on any axioms
+'Cycles.case5' does not depend on any axioms
+'Cycles.case6' does not depend on any axioms
+'Cycles.case7' does not depend on any axioms
+'Cycles.case8' does not depend on any axioms
+'Cycles.case9' does not depend on any axioms
+'Cycles.case10' does not depend on any axioms
+'Cycles.case11' does not depend on any axioms
+'Cycles.case12' does not depend on any axioms
+'Cycles.case13' does not depend on any axioms
+'Cycles.case14' does not depend on any axioms
+'Cycles.case15' does not depend on any axioms
+'Cycles.case16' does not depend on any axioms
+'Cycles.case17' does not depend on any axioms
+'Cycles.case18' does not depend on any axioms
+'Cycles.case19' does not depend on any axioms
+'Cycles.case20' does not depend on any axioms
+'Cycles.case21' does not depend on any axioms
+'Cycles.case22' does not depend on any axioms
+'Cycles.case23' does not depend on any axioms
+'Cycles.trim_iff' depends on axioms: [propext]
+'Cycles.useful' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.all_radii' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.exact_hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.unique_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.center_for' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.no_overlap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.exceptions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.solution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cycles.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Cycle 77 57 0 [Quot.sound, Classical.choice, propext]
+CHECK Progression 77 36 0 [Quot.sound, Classical.choice, propext]
+CHECK Rigidity 29 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Cover 32 19 2 [Quot.sound, Classical.choice, propext]
+CHECK Exceptions 13 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Tables 53 28 0 [Quot.sound, Classical.choice, propext]
+CHECK Remainders 18 12 0 []
+CHECK Small 64 42 0 []
+CHECK Result 11 11 0 [Quot.sound, Classical.choice, propext]

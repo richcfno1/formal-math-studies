@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 2 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
+| [Extended irregular domination on cycles of order divisible by four](studies/cycle-irregular-domination/README.md) | `proved` | `unverified-novel` | [Lorenzo Mella, Anita Pasotti, The extended irregular domination problem, Definition 1 on p. 718 and Conjecture 10 on p. 735 (preprint Conjecture 6.1)](https://doi.org/10.22049/cco.2024.30046.2289) | chatgpt | [Lean](studies/cycle-irregular-domination/lean/Result.lean) · [Audit](studies/cycle-irregular-domination/verification/audit.txt) · [Notes](studies/cycle-irregular-domination/writeup/main.md) |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
 <!-- CATALOG:END -->

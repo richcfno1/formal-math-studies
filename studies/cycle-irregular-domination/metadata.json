@@ -1,0 +1,75 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "cycle-irregular-domination",
+  "title": "Extended irregular domination on cycles of order divisible by four",
+  "summary": "For n ≥ 1 the cycle C₄ₙ admits an extended irregular dominating labeling exactly when n ≥ 3. Its minimum size in that range is 2n+1.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "Lorenzo Mella",
+      "Anita Pasotti"
+    ],
+    "venue": "Communications in Combinatorics and Optimization 11(3) (2026), 717–737",
+    "reference": "The extended irregular domination problem, Definition 1 on p. 718 and Conjecture 10 on p. 735 (preprint Conjecture 6.1)",
+    "url": "https://doi.org/10.22049/cco.2024.30046.2289",
+    "doi": "10.22049/cco.2024.30046.2289"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-19",
+    "notes": "Reviewed the source and web results for Mella–Pasotti and cycles. Wang et al. (arXiv:2611.35827) treat other congruence classes. The trureturing Mella–Pasotti result concerns paths. No prior proof for all C₄ₙ was located. The catalog had no matching study. The search cannot establish priority."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Cycle",
+      "Progression",
+      "Rigidity",
+      "Cover",
+      "Exceptions",
+      "Tables",
+      "Remainders",
+      "Small",
+      "Result"
+    ],
+    "entry_file": "lean/Result.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Cycles.main",
+      "Cycles.classification",
+      "Cycles.solution",
+      "Cycles.lower",
+      "Cycles.unique_cover"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-19"
+  },
+  "tags": [
+    "graph-theory",
+    "domination",
+    "graph-labeling"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
