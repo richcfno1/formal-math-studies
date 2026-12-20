@@ -1,0 +1,84 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "concave-partition-growth",
+  "title": "The logarithmic factor in the growth of concave partitions",
+  "summary": "The logarithm of the concave partition count has order n^(1/3) (log n)^(2/3). The exponent 1/3 survives on a logarithmic scale, while any constant multiple of n^(1/3) is eventually too small.",
+  "kind": "conjecture",
+  "verdict": "disproved-with-nuance",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "Jan Snellman",
+      "Michael Paulsen"
+    ],
+    "venue": "Journal of Integer Sequences 7 (2004), 04.1.3",
+    "reference": "Enumeration of Concave Integer Partitions, unnumbered growth conjecture after (30) on p. 9",
+    "url": "https://cs.uwaterloo.ca/journals/JIS/VOL7/Snellman/snellman2.pdf#page=9"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked the wording after (30) and searched for growth estimates under concave partitions and integrally closed monomial ideals. The block decomposition and colength formula were already known. No earlier matching order surfaced in the consulted sources."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Diagram",
+      "Support",
+      "Break",
+      "Chain",
+      "Energy",
+      "Boxes",
+      "Bands",
+      "Padding",
+      "Lower",
+      "Charging",
+      "Weights",
+      "Upper",
+      "Closure",
+      "Limits",
+      "Super",
+      "Product",
+      "Snellman"
+    ],
+    "entry_file": "lean/Snellman.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "ConeCount.refuted",
+      "ConeCount.original_count",
+      "ConeCount.log_correction",
+      "ConeCount.divergence",
+      "ConeCount.weak_exponent",
+      "ConeCount.separation"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "partitions",
+    "asymptotics",
+    "lattice-points",
+    "monomial-ideals"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
