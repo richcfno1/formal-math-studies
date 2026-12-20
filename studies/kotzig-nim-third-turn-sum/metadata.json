@@ -1,0 +1,71 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "kotzig-nim-third-turn-sum",
+  "title": "Winning openings in Kotzig’s Nim when two steps span a third of a circle",
+  "summary": "For a board of size 3(a + b), a step wins exactly when the reduced sum is even or its reduced length minus the other is 1 modulo 3. This proves the proposed first-player win.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "Xin Lu Tan",
+      "Mark Daniel Ward"
+    ],
+    "venue": "INTEGERS 14 (2014), G06",
+    "reference": "On Kotzig’s Nim, Conjecture 4.17 on p. 25",
+    "url": "https://math.colgate.edu/~integers/og6/og6.pdf#page=25"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked the step-difference condition and searched for Conjecture 4.17 and the three-row board family. Liang's fixed-rule periodicity result does not give these opening values. Some full texts and citation lists were unavailable and no earlier full answer was located."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Play",
+      "Belt",
+      "Pairing",
+      "March",
+      "Opening",
+      "Rows",
+      "Result"
+    ],
+    "entry_file": "lean/Result.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "ThirdTurn.conjecture417",
+      "ThirdTurn.classification",
+      "ThirdTurn.openings",
+      "ThirdTurn.distinct"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "combinatorial-games",
+    "nim",
+    "cyclic-graphs"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
