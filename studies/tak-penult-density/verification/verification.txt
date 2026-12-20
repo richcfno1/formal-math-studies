@@ -1,0 +1,16 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Game compiled  ee4702423343ce306c470dd740e6f5faa2cf384d1881353b5c0fdc0ae9bc6eaf
+Cover compiled  7c9f905813fc68ed932d5d44583a474711bb16cd95e1e7e3c4a941e4326b29bc
+Grid compiled  f2829df186c05a98f8d60014b942709cdf6e82b2e4512815750898944a6d6d3e
+Stripes compiled  e5088dc44af6ee9d14c41b9682c29dc7a5e9930d499fdb11e0747364e4b042f8
+Density compiled  cfb6d8a5e101d5897ebdb2f27b3e1052f1f992f65718402de2891a1aeadea478
+Audit compiled  37e8c166bd0e6c6b84b856fd823a92648b113cc228f6aafd8ef69903afbb68e6
+47 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Density
+replaying Stripes
+replaying Grid
+replaying Cover
+replaying Game
+PASS: replay exit code 0.
