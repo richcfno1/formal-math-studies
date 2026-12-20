@@ -25,7 +25,7 @@ body:
     attributes:
       label: Openness & Deduplication Checks
       options:
-        - label: Checked `catalog/index.json` — this conjecture is not already in `studies/`.
+        - label: Checked `studies/` (or the live GitHub Pages catalog) — this problem is not already in `studies/`.
           required: true
         - label: Checked external literature — no known published or preprint solution found.
           required: true

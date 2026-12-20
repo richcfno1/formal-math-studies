@@ -20,5 +20,5 @@ jobs:
       - name: Validate repository rules, schemas, Lean hygiene, and checksums
         run: python -B tools/validate_repo.py --strict-clean
 
-      - name: Check that catalog files and README.md are up to date
-        run: python -B tools/build_catalog.py --check
+      - name: Smoke-test catalog site generation
+        run: python -B tools/build_catalog.py --out-dir "${RUNNER_TEMP}/catalog-site"

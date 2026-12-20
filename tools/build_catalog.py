@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Generate catalog/index.json, catalog/index.csv, and update the README.md catalog section.
+"""Build the static GitHub Pages catalog site (index.html, catalog.json, catalog.csv).
+
+Outputs to --out-dir (default: _site/), leaving tracked repository files untouched
+so concurrent study PRs never conflict on shared generated files.
 
 Uses Python 3.10+ standard library only.
 """
@@ -11,17 +14,40 @@ import collections
 import csv
 import io
 import json
-import sys
+import os
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 STUDIES_DIR = REPO_ROOT / "studies"
-CATALOG_DIR = REPO_ROOT / "catalog"
-README_PATH = REPO_ROOT / "README.md"
+DOCS_INDEX = REPO_ROOT / "docs" / "index.html"
+DEFAULT_REPO_URL = "https://github.com/richcfno1/formal-math-studies"
 
-START_MARKER = "<!-- CATALOG:START -->"
-END_MARKER = "<!-- CATALOG:END -->"
+
+def detect_repo_url(explicit: str | None) -> str:
+    if explicit:
+        return explicit.rstrip("/")
+    gh_repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
+    if gh_repo and "/" in gh_repo:
+        server = os.environ.get("GITHUB_SERVER_URL", "https://github.com").rstrip("/")
+        return f"{server}/{gh_repo}"
+    try:
+        out = subprocess.check_output(
+            ["git", "-C", str(REPO_ROOT), "remote", "get-url", "origin"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        if out.startswith("git@github.com:"):
+            out = "https://github.com/" + out[len("git@github.com:") :]
+        if out.endswith(".git"):
+            out = out[:-4]
+        if out.startswith("https://") or out.startswith("http://"):
+            return out.rstrip("/")
+    except Exception:
+        pass
+    return DEFAULT_REPO_URL
 
 
 def collect_studies() -> list[dict[str, Any]]:
@@ -40,7 +66,7 @@ def collect_studies() -> list[dict[str, Any]]:
     return records
 
 
-def build_index_json(records: list[dict[str, Any]]) -> str:
+def build_index_json(records: list[dict[str, Any]], repo_url: str, default_branch: str) -> str:
     by_verdict = collections.Counter(r.get("verdict", "unknown") for r in records)
     by_kind = collections.Counter(r.get("kind", "unknown") for r in records)
     by_novelty = collections.Counter(r.get("novelty_status", "unknown") for r in records)
@@ -50,6 +76,8 @@ def build_index_json(records: list[dict[str, Any]]) -> str:
 
     payload = {
         "schema_version": 1,
+        "repo_url": repo_url,
+        "default_branch": default_branch,
         "stats": {
             "total": len(records),
             "by_verdict": dict(sorted(by_verdict.items())),
@@ -109,90 +137,50 @@ def build_index_csv(records: list[dict[str, Any]]) -> str:
     return buf.getvalue()
 
 
-def build_readme_block(records: list[dict[str, Any]]) -> str:
-    if not records:
-        return (
-            "_No studies have been merged yet. "
-            "Run `python tools/build_catalog.py` after adding studies under `studies/<slug>/`._"
-        )
-
-    by_verdict = collections.Counter(r.get("verdict", "unknown") for r in records)
-    summary_parts = [f"**{len(records)}** total"]
-    for verdict in ("proved", "disproved", "disproved-with-nuance", "nuanced", "resolved", "partial"):
-        if by_verdict.get(verdict):
-            summary_parts.append(f"{by_verdict[verdict]} `{verdict}`")
-
-    lines = [
-        " · ".join(summary_parts) + " — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).",
-        "",
-        "| Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |",
-        "| --- | --- | --- | --- | --- | --- |",
-    ]
-    for r in records:
-        slug = r["slug"]
-        label = r.get("title", slug)
-        verdict = f"`{r.get('verdict', '')}`"
-        novelty = f"`{r.get('novelty_status', '')}`"
-        src = r.get("source", {})
-        authors = ", ".join(src.get("authors", [])[:2])
-        if len(src.get("authors", [])) > 2:
-            authors += " et al."
-        src_text = f"[{authors}, {src.get('reference', '')}]({src.get('url', '')})"
-        models = ", ".join(r.get("ai_research", {}).get("models", []))
-        entry = r.get("lean", {}).get("entry_file", "lean/Audit.lean")
-        links = f"[Lean](studies/{slug}/{entry}) · [Audit](studies/{slug}/verification/audit.txt)"
-        if (STUDIES_DIR / slug / "writeup" / "main.md").is_file():
-            links += f" · [Notes](studies/{slug}/writeup/main.md)"
-        lines.append(f"| [{label}](studies/{slug}/README.md) | {verdict} | {novelty} | {src_text} | {models} | {links} |")
-    return "\n".join(lines)
-
-
-def update_readme(readme_text: str, block: str) -> str:
-    if START_MARKER not in readme_text or END_MARKER not in readme_text:
-        raise SystemExit(f"README.md must contain both {START_MARKER} and {END_MARKER}.")
-    before, rest = readme_text.split(START_MARKER, 1)
-    _, after = rest.split(END_MARKER, 1)
-    return f"{before}{START_MARKER}\n{block}\n{END_MARKER}{after}"
-
-
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Build catalog JSON/CSV and update README.md table.")
+    parser = argparse.ArgumentParser(
+        description="Build the static catalog site (index.html, catalog.json, catalog.csv) into --out-dir."
+    )
     parser.add_argument(
-        "--check",
-        action="store_true",
-        help="Check whether catalog files and README.md are up to date without modifying them (for CI).",
+        "--out-dir",
+        default="_site",
+        help="Output directory for generated site files (default: _site, git-ignored).",
+    )
+    parser.add_argument(
+        "--repo-url",
+        default=None,
+        help="GitHub repository base URL embedded in catalog.json for source links.",
+    )
+    parser.add_argument(
+        "--branch",
+        default="main",
+        help="Default branch name used for GitHub blob links (default: main).",
     )
     args = parser.parse_args()
 
+    out_dir = Path(args.out_dir)
+    if not out_dir.is_absolute():
+        out_dir = REPO_ROOT / out_dir
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    repo_url = detect_repo_url(args.repo_url)
     records = collect_studies()
-    index_json_text = build_index_json(records)
-    index_csv_text = build_index_csv(records)
-    readme_old = README_PATH.read_text(encoding="utf-8")
-    readme_new = update_readme(readme_old, build_readme_block(records))
 
-    CATALOG_DIR.mkdir(exist_ok=True)
-    json_path = CATALOG_DIR / "index.json"
-    csv_path = CATALOG_DIR / "index.csv"
+    (out_dir / "catalog.json").write_text(
+        build_index_json(records, repo_url=repo_url, default_branch=args.branch),
+        encoding="utf-8",
+        newline="\n",
+    )
+    (out_dir / "catalog.csv").write_text(
+        build_index_csv(records),
+        encoding="utf-8",
+        newline="\n",
+    )
+    if DOCS_INDEX.is_file():
+        shutil.copy2(DOCS_INDEX, out_dir / "index.html")
+    (out_dir / ".nojekyll").write_text("", encoding="utf-8", newline="\n")
 
-    if args.check:
-        stale: list[str] = []
-        if not json_path.is_file() or json_path.read_text(encoding="utf-8") != index_json_text:
-            stale.append("catalog/index.json")
-        if not csv_path.is_file() or csv_path.read_text(encoding="utf-8") != index_csv_text:
-            stale.append("catalog/index.csv")
-        if readme_old != readme_new:
-            stale.append("README.md")
-        if stale:
-            print(f"ERROR: out-of-date generated catalog files: {', '.join(stale)}", file=sys.stderr)
-            print("Run: python tools/build_catalog.py", file=sys.stderr)
-            return 1
-        print(f"OK: catalog is up to date ({len(records)} study/studies).")
-        return 0
-
-    json_path.write_text(index_json_text, encoding="utf-8", newline="\n")
-    csv_path.write_text(index_csv_text, encoding="utf-8", newline="\n")
-    README_PATH.write_text(readme_new, encoding="utf-8", newline="\n")
-    print(f"Built catalog/index.json, catalog/index.csv, and updated README.md ({len(records)} study/studies).")
+    print(f"Built static catalog site in {out_dir} ({len(records)} study/studies).")
     return 0
 
 
