@@ -1,0 +1,143 @@
+def Floors.diff : (ℤ → ℤ) → List ℤ → ℤ → ℤ :=
+fun f x x_1 => List.brecOn (motive := fun x => ℤ → ℤ) x (Floors.diff._f f) x_1
+def Floors.S : ℤ → List ℤ → ℕ → ℤ :=
+fun m A K => ∑ i ∈ Finset.range (K + 1), Floors.diff (fun x => x / m) A ↑i
+def Floors.F : ℤ → ℤ → ℤ :=
+fun m x => ∑ i ∈ Finset.range x.natAbs, ↑i / m + ↑(-x).toNat
+def Floors.E : ℤ → List ℤ → ℤ :=
+fun m A => -Floors.diff (Floors.F m) A 0
+def Floors.P : ℤ → ℤ :=
+fun x => max x 0
+def Floors.J : ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ :=
+fun m a b c d e =>
+  Floors.P (a + b - m) + Floors.P (a + c - m) + Floors.P (a + d - m) + Floors.P (a + e - m) + Floors.P (b + c - m) +
+            Floors.P (b + d - m) +
+          Floors.P (b + e - m) +
+        Floors.P (c + d - m) +
+      Floors.P (c + e - m) +
+    Floors.P (d + e - m)
+def Floors.U : ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ :=
+fun t a b c d e =>
+  Floors.P (t - a - b) + Floors.P (t - a - c) + Floors.P (t - a - d) + Floors.P (t - a - e) + Floors.P (t - b - c) +
+            Floors.P (t - b - d) +
+          Floors.P (t - b - e) +
+        Floors.P (t - c - d) +
+      Floors.P (t - c - e) +
+    Floors.P (t - d - e)
+def Floors.L : ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → ℤ :=
+fun t a b c d e => Floors.P (t - a) + Floors.P (t - b) + Floors.P (t - c) + Floors.P (t - d) + Floors.P (t - e)
+def Floors.B : ℤ → ℤ :=
+fun m => if m % 3 = 0 then m else max (m - 2) 0
+def Floors.totals : ℤ → ℤ → ℤ → Prop :=
+fun m q t =>
+  m = 3 * q ∧ t = 5 * q ∨
+    m = 3 * q + 1 ∧ (t = 5 * q + 1 ∨ t = 5 * q + 2) ∨ m = 3 * q + 2 ∧ (t = 5 * q + 3 ∨ t = 5 * q + 4)
+def Floors.Box : ℤ → List ℤ → Prop :=
+fun m A => A.length = 5 ∧ ∀ x ∈ A, 0 ≤ x ∧ x ≤ m
+def Floors.side : ℤ → List ℤ → Prop :=
+fun m A => (∀ x ∈ A, m / 3 ≤ x ∧ x ≤ m / 3 + 1) ∧ Floors.totals m (m / 3) A.sum
+def Floors.optimal : ℤ → List ℤ → Prop :=
+fun m A => if m ≤ 2 then 0 ∈ A ∨ m ∈ A else Floors.side m A ∨ Floors.side m (List.map (fun x => m - x) A)
+Floors.four_expansion (m a b c d : ℤ) (K : ℕ) :
+  Floors.S m [a, b, c, d] K =
+    ∑ i ∈ Finset.range (K + 1),
+      ((↑i + a + b + c + d) / m -
+              ((↑i + a + b + c) / m + (↑i + a + b + d) / m + (↑i + a + c + d) / m + (↑i + b + c + d) / m) +
+            ((↑i + a + b) / m + (↑i + a + c) / m + (↑i + a + d) / m + (↑i + b + c) / m + (↑i + b + d) / m +
+              (↑i + c + d) / m) -
+          ((↑i + a) / m + (↑i + b) / m + (↑i + c) / m + (↑i + d) / m) +
+        ↑i / m)
+Floors.identity (m : ℤ) (hm : 0 < m) (A : List ℤ) (K : ℕ) : Floors.E m ((↑K + 1) :: A) = -Floors.S m A K
+Floors.reflect (m : ℤ) (hm : 0 < m) (A : List ℤ) (h : 3 ≤ A.length) :
+  Floors.E m (List.map (fun x => m - x) A) = Floors.E m A
+Floors.slope_box {m a b c d e : ℤ} (hm : 0 < m) (ha : 0 ≤ a) (he : e ≤ m) (hae : a ≤ e) :
+  Floors.E m [a, b, c, d, e] ≤ 3 * a ∧ Floors.E m [a, b, c, d, e] ≤ 3 * (m - e)
+Floors.pair_bound {m q a b c d e t : ℤ} (ha : q ≤ a) (hab : a ≤ b) (hbc : b ≤ c) (hcd : c ≤ d) (hde : d ≤ e)
+  (he : e ≤ m - q) (sum : t = a + b + c + d + e) (ht : 2 * t ≤ 5 * m) :
+  Floors.J m a b c d e ≤ Floors.P (t - m - 3 * q) + Floors.P (t - 2 * m - q)
+Floors.high {m q a b c d e t : ℤ} (ha : q ≤ a) (hab : a ≤ b) (hbc : b ≤ c) (hcd : c ≤ d) (hde : d ≤ e) (he : e ≤ m - q)
+  (sum : t = a + b + c + d + e) (ht : 2 * t ≤ 5 * m) (ht' : 2 * m ≤ t) (h : 3 * q ≤ m) (h' : m ≤ 3 * q + 2)
+  (hq : 1 ≤ q) : Floors.E m [a, b, c, d, e] < Floors.B m
+Floors.narrow {m q a b c d e t : ℤ} (ha : q ≤ a) (hab : a ≤ b) (hbc : b ≤ c) (hcd : c ≤ d) (hde : d ≤ e)
+  (he : e ≤ m - q) (sum : t = a + b + c + d + e) (ht : 2 * t ≤ 5 * m) (h : 3 * q ≤ m) (h' : m ≤ 3 * q + 2) (hq : 1 ≤ q)
+  (hx : Floors.B m ≤ Floors.E m [a, b, c, d, e]) : e ≤ q + 1 ∧ Floors.totals m q t
+Floors.classify {m : ℤ} {A : List ℤ} (hm : 0 < m) (h : Floors.Box m A) :
+  (Floors.B m ≤ Floors.E m A ↔ Floors.optimal m A) ∧ (Floors.optimal m A → Floors.E m A = Floors.B m)
+Floors.sharp_bound {m a b c d : ℤ} {K : ℕ} (ha : 0 ≤ a ∧ a < m) (hb : 0 ≤ b ∧ b < m) (hc : 0 ≤ c ∧ c < m)
+  (hd : 0 ≤ d ∧ d < m) (hk : ↑K < m) :
+  -Floors.B m ≤ Floors.S m [a, b, c, d] K ∧
+    (Floors.S m [a, b, c, d] K = -Floors.B m ↔ Floors.optimal m [↑K + 1, a, b, c, d])
+Floors.four_conjecture {m a b c d : ℤ} {K : ℕ} (ha : 0 ≤ a ∧ a < m) (hb : 0 ≤ b ∧ b < m) (hc : 0 ≤ c ∧ c < m)
+  (hd : 0 ≤ d ∧ d < m) (hk : ↑K < m) : -3 * (m / 3) ≤ Floors.S m [a, b, c, d] K
+Floors.thirds {m a b c d : ℤ} {K : ℕ} {q : ℤ} (hm : m = 3 * q) (ha : 0 ≤ a ∧ a < m) (hb : 0 ≤ b ∧ b < m)
+  (hc : 0 ≤ c ∧ c < m) (hd : 0 ≤ d ∧ d < m) (hk : ↑K < m) :
+  Floors.S m [a, b, c, d] K = -m ↔
+    a = q ∧ b = q ∧ c = q ∧ d = q ∧ ↑K = q - 1 ∨ a = 2 * q ∧ b = 2 * q ∧ c = 2 * q ∧ d = 2 * q ∧ ↑K = 2 * q - 1
+Floors.attained (m : ℤ) (hm : 0 < m) :
+  ∃ a b c d K,
+    (0 ≤ a ∧ a < m) ∧
+      (0 ≤ b ∧ b < m) ∧ (0 ≤ c ∧ c < m) ∧ (0 ≤ d ∧ d < m) ∧ ↑K < m ∧ Floors.S m [a, b, c, d] K = -Floors.B m
+'Floors.F_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.F_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.F_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.F_initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.F_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.diff_perm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.diff_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.diff_affine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.diff_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.diff_mod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.diff_negate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.reflect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.perm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.diff_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.prefix_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.step_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.slope_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.sort_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.p0' depends on axioms: [propext]
+'Floors.p1' depends on axioms: [propext]
+'Floors.p2' depends on axioms: [propext]
+'Floors.p3' depends on axioms: [propext]
+'Floors.p4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.F_hinge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.U_rewrite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.J_pos' depends on axioms: [propext]
+'Floors.U_pos' depends on axioms: [propext]
+'Floors.pair_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.singles' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.B_cases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.L_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.low_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.low_est' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.pair_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.small_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.narrow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.exact_shapes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.sort_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.orient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.side_perm' depends on axioms: [propext, Quot.sound]
+'Floors.side_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.side_forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.classify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.maximum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.four_expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.sharp_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.four_conjecture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.thirds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Floors.attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Differences 60 50 2 [Quot.sound, Classical.choice, propext]
+CHECK Slope 25 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Hinges 104 100 0 [Quot.sound, Classical.choice, propext]
+CHECK Energy 49 49 0 [Quot.sound, Classical.choice, propext]
+CHECK Reduce 61 60 0 [Quot.sound, Classical.choice, propext]
+CHECK Shape 90 89 0 [Quot.sound, Classical.choice, propext]
+CHECK Classify 33 30 0 [Quot.sound, Classical.choice, propext]
+CHECK Four 29 29 0 [Quot.sound, Classical.choice, propext]

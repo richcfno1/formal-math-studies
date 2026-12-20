@@ -1,0 +1,22 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Differences compiled  609401c8e14a4b2075bac4bec246d858904d5f5e30158a149a4f5d5f88717dc6
+Slope compiled  4bc166a4e4ef5c30e1e0f6a12415d2344d60a5259acae5d6e323a4e4d8c8a90d
+Hinges compiled  830b5c9d38c57dcb562c244cb755dc64392316479a3345fb67a5dce34ae37e19
+Energy compiled  84ae319990143cab2b7124628060e40e99a3f7beae8e1c6fbfa40de9c1c831f7
+Reduce compiled  8cd4a9865fda4facc04170f065c2664053f5c5bf85feb84b4ebbc089689f99ed
+Shape compiled  352dde732e9665d9a706a0a4af2899051484e3e4b078cc2288f2d86b496e63f0
+Classify compiled  18c257d3729598f21569c51f4785c499e7eb40b5c16502bf8732cb5c6a53db51
+Four compiled  a070b6fa51927a9a5958afe1eac7aa9c5fd16fc90da610007218ffc2a493c626
+Audit compiled  775f13c7e791a9b434494d82f7d64fde43f61074f1e40dda0a7f4c68757df403
+56 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Four
+replaying Classify
+replaying Shape
+replaying Reduce
+replaying Energy
+replaying Hinges
+replaying Slope
+replaying Differences
+PASS: replay exit code 0.
