@@ -1,0 +1,24 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Shift compiled  b9ec907d0566e98f45f4cb5b0916d5d0aafea4e760fe37126eb94ac5d7b7cefc
+Barriers compiled  f7acdc60596ad283f01fed42efe453f4bfc9ae1c58912f2f42add780e1d4dcbb
+Prefix compiled  c1c22151d5e36c22bdb434ec9303e5d02c13bd9c359afa6a853da5d96064e87a
+Tail compiled  3c4059a3badb2dec3803e30542949cde74158f10217e860e9ff751216924f9fb
+Window compiled  aac7dd1eae76e3f286f61398c3576682d371020e8b14032c43f52c9d93deb331
+KowitzZhao compiled  f79ceb07bc5feb0f0b5e97ab16cbb9bd7040feb93efa025bb47ba89a119dfec2
+Residual compiled  a2e7fd4b6de0f208bf9d5e7312a26ba693bef851355b69bae51d13aa8a636fba
+Sharp compiled  5af5ed0d028f6daab46fdce5718813d654aaf84877d0d781d2ceade8edb2edb8
+Uniform compiled  bb01d8ac9a64201b2d8de943bf7c06afb3095eef055442ae4b29eb955615659f
+Audit compiled  a1636a58c5dd6577e2ab28add7f63d3594067c8b87051139304c1fb2a9465aab
+45 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Uniform
+replaying Sharp
+replaying Residual
+replaying KowitzZhao
+replaying Window
+replaying Tail
+replaying Prefix
+replaying Barriers
+replaying Shift
+PASS: replay exit code 0.
