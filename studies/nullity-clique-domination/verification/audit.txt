@@ -1,0 +1,129 @@
+def Nullity.matrix : {V : Type} → SimpleGraph V → Matrix V V ℝ :=
+fun {V} G => SimpleGraph.adjMatrix ℝ G
+def Nullity.eta : {V : Type} → [Fintype V] → SimpleGraph V → ℕ :=
+fun {V} [Fintype V] G => Module.finrank ℝ ↥(Nullity.matrix G).mulVecLin.ker
+def Nullity.Dominates : {V : Type} → SimpleGraph V → Finset V → Prop :=
+fun {V} G S => ∀ (x : V), x ∈ S ∨ ∃ y ∈ S, G.Adj x y
+def Nullity.gamma : {V : Type} → [Fintype V] → SimpleGraph V → ℕ :=
+fun {V} [Fintype V] G => Nat.find ⋯
+def Nullity.Conjectured : Prop :=
+∀ (U : Type) [inst : Fintype U] (H : SimpleGraph U),
+  H.Connected → Nullity.eta H + H.cliqueNum + Nullity.gamma H ≤ Fintype.card U + 2
+structure Nullity.Pattern {V : Type} (G : SimpleGraph V) (C I : Type) : Type
+number of parameters: 4
+fields:
+  Nullity.Pattern.c : C → V
+  Nullity.Pattern.x : I → V
+  Nullity.Pattern.y : I → V
+  Nullity.Pattern.clique : ∀ (i j : C), G.Adj (self.c i) (self.c j) ↔ i ≠ j
+  Nullity.Pattern.stable : ∀ (i j : I), ¬G.Adj (self.x i) (self.x j)
+  Nullity.Pattern.witness : ∀ (i j : I), G.Adj (self.x i) (self.y j) ↔ i = j
+  Nullity.Pattern.a : C
+  Nullity.Pattern.b : C
+  Nullity.Pattern.different : self.a ≠ self.b
+  Nullity.Pattern.left : ∀ (i : I), ¬G.Adj (self.c self.a) (self.x i)
+  Nullity.Pattern.right : ∀ (i : I), ¬G.Adj (self.c self.b) (self.x i)
+constructor:
+  Nullity.Pattern.mk {V : Type} {G : SimpleGraph V} {C I : Type} (c : C → V) (x y : I → V)
+    (clique : ∀ (i j : C), G.Adj (c i) (c j) ↔ i ≠ j) (stable : ∀ (i j : I), ¬G.Adj (x i) (x j))
+    (witness : ∀ (i j : I), G.Adj (x i) (y j) ↔ i = j) (a b : C) (different : a ≠ b)
+    (left : ∀ (i : I), ¬G.Adj (c a) (x i)) (right : ∀ (i : I), ¬G.Adj (c b) (x i)) : Nullity.Pattern G C I
+def Nullity.Family.graph : (q : ℕ) → SimpleGraph (Nullity.Family.V q) :=
+fun q =>
+  {
+    Adj := fun x x_1 =>
+      match x, x_1 with
+      | (i, a, none), (j, b, none) => (i, a) ≠ (j, b)
+      | (i, a, none), (j, b, some val) => i = j ∧ a = b
+      | (i, a, some val), (j, b, none) => i = j ∧ a = b
+      | (i, a, some val), (j, b, some val_1) => i = j ∧ a ≠ b,
+    symm := ⋯, loopless := ⋯ }
+def Nullity.Family.decode : {q : ℕ} → Nullity.Family.Code q → Nullity.Family.V q → ℝ :=
+fun {q} z x =>
+  match x with
+  | (i, a, none) => Nullity.Family.value z i a
+  | (i, a, some true) => z (i, some a)
+  | (i, a, some false) => Nullity.Family.value z i a - z (i, some a)
+def Nullity.Works : ℝ → ℝ → Prop :=
+fun a b =>
+  ∀ (U : Type) [inst : Fintype U] (G : SimpleGraph U),
+    G.Connected → 2 ≤ Fintype.card U → ↑(Nullity.eta G) + ↑G.cliqueNum + a * ↑(Nullity.gamma G) ≤ ↑(Fintype.card U) + b
+Nullity.counterexample : ¬Nullity.Conjectured
+Nullity.family {q : ℕ} (h : 2 ≤ q) :
+  (Nullity.Family.graph q).Connected ∧
+    Fintype.card (Nullity.Family.V q) = 6 * q ∧
+      Nullity.eta (Nullity.Family.graph q) = 3 * q ∧
+        (Nullity.Family.graph q).cliqueNum = 2 * q ∧ Nullity.gamma (Nullity.Family.graph q) = 2 * q
+Nullity.unbounded (n : ℕ) : ∃ U x G, G.Connected ∧ Fintype.card U + n < Nullity.eta G + G.cliqueNum + Nullity.gamma G
+Nullity.allConnected {V : Type} [Fintype V] {G : SimpleGraph V} (h : G.Connected) (n : 2 ≤ Fintype.card V) :
+  2 * Nullity.eta G + 2 * G.cliqueNum + Nullity.gamma G ≤ 2 * Fintype.card V + 2
+Nullity.corrected {V : Type} [Fintype V] {G : SimpleGraph V} (d : ∀ (x : V), ∃ y, G.Adj x y) (p : Nonempty V) :
+  2 * Nullity.eta G + 2 * G.cliqueNum + Nullity.gamma G ≤ 2 * Fintype.card V + 2
+Nullity.Family.equality :
+  2 * Nullity.eta (Nullity.Family.graph 1) + 2 * (Nullity.Family.graph 1).cliqueNum +
+      Nullity.gamma (Nullity.Family.graph 1) =
+    2 * Fintype.card (Nullity.Family.V 1) + 2
+Nullity.sharp (a b : ℝ) (p : 0 ≤ a) : Nullity.Works a b ↔ a ≤ 1 / 2 ∧ 2 * a ≤ b
+'Nullity.possible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.best' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.domBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.entry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.sym' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.rankNull' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.column' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.columns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.vanish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Pattern.atClique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Pattern.atStable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Pattern.square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Pattern.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Pattern.second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.rankBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.privateNeighbor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.stableSet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.nonisolated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.inClique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.corrected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.allConnected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.reach' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.central' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.clique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.easyDom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.localDom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.miss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.domination' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.innerRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.outerRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.innerZero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.outerZero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.opposite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.totalZero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.decoded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.read_onto' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.read_back' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.read_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.nullity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.shortKer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.shortInject' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.shortNull' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.Family.equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.unbounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.intercept' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Nullity.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Definition 14 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Orthogonal 34 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Witnesses 9 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Bound 6 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Graph 36 27 4 [Quot.sound, Classical.choice, propext]
+CHECK Domination 10 9 4 [Quot.sound, Classical.choice, propext]
+CHECK Equations 16 12 4 [Quot.sound, Classical.choice, propext]
+CHECK Kernel 24 17 3 [Quot.sound, Classical.choice, propext]
+CHECK Bipartite 18 14 3 [Quot.sound, Classical.choice, propext]
+CHECK Answer 17 16 0 [Quot.sound, Classical.choice, propext]
