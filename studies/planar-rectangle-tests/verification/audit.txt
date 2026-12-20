@@ -1,0 +1,151 @@
+def RectTest.X : List (ℕ × ℕ) :=
+[(2, 2), (1, 1), (1, 1), (1, 0), (1, 0), (1, 0), (1, 0), (0, 1), (0, 1), (0, 1), (0, 1), (0, 0)]
+def RectTest.Y : List (ℕ × ℕ) :=
+[(2, 1), (2, 1), (1, 2), (1, 2), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)]
+def RectTest.edges : List (ℕ × ℕ) → ℕ :=
+fun L => (List.map (fun z => 2 ^ (z.1 + z.2)) L).sum
+def RectTest.value : List (ℕ × ℕ) → ℝ → ℝ → ℝ :=
+fun L x y => (List.map (fun z => x ^ z.1 * y ^ z.2) L).sum
+def RectTest.legalWord : ℕ × ℕ → Prop :=
+fun u => u.1 < 2 ^ 5 ∧ u.2 < 2 ^ 5 ∧ u.1 &&& u.2 = 0
+def RectTest.fifthEdge : ℕ × ℕ → ℕ × ℕ → Prop :=
+fun u v => u.1 &&& v.2 = 0 ∧ u.2 &&& v.1 = 0
+def RectTest.fitsSide : List (ℕ × ℕ) → (ℕ × ℕ → ℕ) → List (ℕ × ℕ × ℕ) → Prop :=
+fun L side ws =>
+  ws.length = 21 ∧
+    (List.map Prod.snd ws).Nodup ∧
+      (∀ u ∈ ws, u.1 < L.length ∧ RectTest.legalWord u.2) ∧
+        ∀ (k : Fin L.length), List.count (↑k) (List.map Prod.fst ws) = 2 ^ side (L.get k)
+def RectTest.inducedFifth : List (ℕ × ℕ) → List (ℕ × ℕ × ℕ) → List (ℕ × ℕ × ℕ) → Prop :=
+fun L xs ys =>
+  RectTest.fitsSide L Prod.fst xs ∧
+    RectTest.fitsSide L Prod.snd ys ∧ ∀ u ∈ xs, ∀ v ∈ ys, RectTest.fifthEdge u.2 v.2 ↔ u.1 = v.1
+def RectTest.xLeft : List (ℕ × ℕ × ℕ) :=
+[(0, 31, 0), (0, 30, 0), (0, 29, 0), (0, 28, 0), (1, 27, 4), (1, 26, 4), (2, 25, 6), (2, 24, 6), (3, 23, 8), (3, 22, 8),
+  (4, 21, 10), (4, 20, 10), (5, 19, 12), (5, 18, 12), (6, 17, 14), (6, 16, 14), (7, 14, 16), (8, 12, 18), (9, 10, 20),
+  (10, 8, 22), (11, 7, 24)]
+def RectTest.xRight : List (ℕ × ℕ × ℕ) :=
+[(0, 31, 0), (0, 30, 0), (0, 29, 0), (0, 28, 0), (1, 27, 4), (1, 26, 4), (2, 25, 6), (2, 24, 6), (3, 22, 8),
+  (4, 20, 10), (5, 18, 12), (6, 16, 14), (7, 15, 16), (7, 14, 16), (8, 13, 18), (8, 12, 18), (9, 11, 20), (9, 10, 20),
+  (10, 9, 22), (10, 8, 22), (11, 7, 24)]
+def RectTest.yLeft : List (ℕ × ℕ × ℕ) :=
+[(0, 31, 0), (0, 30, 0), (0, 29, 0), (0, 28, 0), (1, 27, 4), (1, 26, 4), (1, 25, 4), (1, 24, 4), (2, 22, 8), (2, 20, 8),
+  (3, 18, 12), (3, 16, 12), (4, 15, 16), (5, 14, 17), (6, 13, 18), (7, 12, 19), (8, 11, 20), (9, 10, 21), (10, 9, 22),
+  (11, 8, 23), (12, 7, 24)]
+def RectTest.yRight : List (ℕ × ℕ × ℕ) :=
+[(0, 30, 0), (0, 28, 0), (1, 26, 4), (1, 24, 4), (2, 23, 8), (2, 22, 8), (2, 21, 8), (2, 20, 8), (3, 19, 12),
+  (3, 18, 12), (3, 17, 12), (3, 16, 12), (4, 15, 16), (5, 14, 17), (6, 13, 18), (7, 12, 19), (8, 11, 20), (9, 10, 21),
+  (10, 9, 22), (11, 8, 23), (12, 7, 24)]
+def RectTest.factor : ℝ → ℝ → ℝ :=
+fun x y => (x - 2) * (y - 2) * (x * y - 2)
+def RectTest.price : List (ℕ × ℕ) → ℝ → ℝ → ℝ → ℝ :=
+fun L a b c =>
+  have d := (a + b + c) / 2;
+  RectTest.value L (2 ^ (a / d)) (2 ^ (b / d))
+def RectTest.mass : List (ℕ × ℕ) → (ℕ → ℕ → ℕ) → ℕ :=
+fun L f => (List.map (fun z => f z.1 z.2) L).sum
+def RectTest.Lines : List (ℕ × ℕ) → List (ℕ × ℕ) → Prop :=
+fun L M =>
+  (∀ (i : ℕ),
+      (RectTest.mass L fun a b => if a = i then 2 ^ b else 0) = RectTest.mass M fun a b => if a = i then 2 ^ b else 0) ∧
+    (∀ (j : ℕ),
+        (RectTest.mass L fun a b => if b = j then 2 ^ a else 0) =
+          RectTest.mass M fun a b => if b = j then 2 ^ a else 0) ∧
+      ∀ (d : ℤ),
+        (RectTest.mass L fun a b => if ↑a - ↑b = d then 2 ^ b else 0) =
+          RectTest.mass M fun a b => if ↑a - ↑b = d then 2 ^ b else 0
+def RectTest.margin : List (ℕ × ℕ) → ℕ → ℕ → ℕ :=
+fun L i j =>
+  (2 ^ i * RectTest.mass L fun a b => if a = i then 2 ^ b else 0) +
+    2 ^ j * RectTest.mass L fun a b => if b = j then 2 ^ a else 0
+def RectTest.grid : List (ℕ × ℕ) :=
+[(0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (1, 0), (1, 1), (1, 2), (1, 3), (2, 0), (2, 1), (2, 2), (3, 0), (3, 1), (4, 0)]
+def RectTest.far : List (ℕ × ℕ) → List (ℕ × ℕ) :=
+fun L => List.filter (fun z => decide (5 ≤ z.1 + z.2)) L
+def RectTest.low : List (ℕ × ℕ) → (ℕ → ℕ → ℕ) → ℕ :=
+fun L f => (List.map (fun z => List.count z L * f z.1 z.2) RectTest.grid).sum
+def RectTest.SameLine : List (ℕ × ℕ) → List (ℕ × ℕ) → Prop :=
+fun L M =>
+  ∀ (a b c : ℝ),
+    0 < a → 0 < b → 0 < c → a = b + c ∨ b = a + c ∨ c = a + b → RectTest.price L a b c = RectTest.price M a b c
+def RectTest.sectionPoly : List (ℕ × ℕ) → (ℕ → ℕ → ℕ) → (ℕ → ℕ → ℕ) → Polynomial ℝ :=
+fun L s w => (List.map (fun z => Polynomial.C ↑(w z.1 z.2) * Polynomial.X ^ s z.1 z.2) L).sum
+def RectTest.bottom : List (ℕ × ℕ) → List (ℕ × ℕ) :=
+fun L => L ++ [(0, 0)]
+RectTest.sizes : RectTest.edges RectTest.X = 41 ∧ RectTest.edges RectTest.Y = 41
+RectTest.fifthEdge_iff {u v : ℕ × ℕ} (hu : RectTest.legalWord u) :
+  RectTest.fifthEdge u v ↔
+    ∀ (j : Fin 5), (u.1.testBit ↑j = false ∨ v.2.testBit ↑j = false) ∧ (u.2.testBit ↑j = false ∨ v.1.testBit ↑j = false)
+RectTest.induced_X : RectTest.inducedFifth RectTest.X RectTest.xLeft RectTest.xRight
+RectTest.induced_Y : RectTest.inducedFifth RectTest.Y RectTest.yLeft RectTest.yRight
+RectTest.difference (x y : ℝ) : RectTest.value RectTest.X x y - RectTest.value RectTest.Y x y = RectTest.factor x y
+RectTest.line (a b c : ℝ) (ht : 0 < a + b + c) (h : a = b + c ∨ b = a + c ∨ c = a + b) :
+  RectTest.price RectTest.X a b c = RectTest.price RectTest.Y a b c
+RectTest.interior (a b c : ℝ) (ha : a < b + c) (hb : b < a + c) (hc : c < a + b) :
+  RectTest.price RectTest.Y a b c < RectTest.price RectTest.X a b c
+RectTest.powers (a b c : ℝ) (ha : a < b + c) (hb : b < a + c) (hc : c < a + b) (n : ℕ) (hn : 0 < n) :
+  RectTest.price RectTest.Y a b c ^ n < RectTest.price RectTest.X a b c ^ n
+RectTest.high {L M : List (ℕ × ℕ)} (h : RectTest.Lines L M) (hl : RectTest.edges L < 64) (hm : RectTest.edges M < 64)
+  (i j : ℕ) (hij : 5 ≤ i + j) : List.count (i, j) L = List.count (i, j) M
+RectTest.recover {L M : List (ℕ × ℕ)} (h : RectTest.Lines L M) (hl : RectTest.edges L < 40)
+  (hm : RectTest.edges M < 40) : L.Perm M
+RectTest.lines_of_prices {L M : List (ℕ × ℕ)} (h : RectTest.SameLine L M) : RectTest.Lines L M
+RectTest.sharp_lower {L M : List (ℕ × ℕ)} (h : RectTest.SameLine L M) (hl : RectTest.edges L < 40)
+  (hm : RectTest.edges M < 40) : L.Perm M
+RectTest.bottom_lower {L M : List (ℕ × ℕ)} (h : RectTest.SameLine (RectTest.bottom L) (RectTest.bottom M))
+  (hl : RectTest.edges (RectTest.bottom L) < 41) (hm : RectTest.edges (RectTest.bottom M) < 41) : L.Perm M
+RectTest.same_profiles : RectTest.Lines RectTest.X RectTest.Y
+RectTest.sharp_example :
+  ∃ L M,
+    RectTest.edges L = 40 ∧
+      RectTest.edges M = 40 ∧
+        ¬L.Perm M ∧
+          RectTest.SameLine L M ∧
+            ∀ (a b c : ℝ), a < b + c → b < a + c → c < a + b → RectTest.price M a b c < RectTest.price L a b c
+RectTest.fifth_power_separation :
+  RectTest.inducedFifth RectTest.X RectTest.xLeft RectTest.xRight ∧
+    RectTest.inducedFifth RectTest.Y RectTest.yLeft RectTest.yRight ∧
+      RectTest.edges RectTest.X = 41 ∧
+        RectTest.edges RectTest.Y = 41 ∧
+          ¬RectTest.X.Perm RectTest.Y ∧
+            RectTest.SameLine RectTest.X RectTest.Y ∧
+              ∀ (a b c : ℝ),
+                a < b + c →
+                  b < a + c →
+                    c < a + b →
+                      ∀ (n : ℕ), 0 < n → RectTest.price RectTest.Y a b c ^ n < RectTest.price RectTest.X a b c ^ n
+'RectTest.sizes' depends on axioms: [propext]
+'RectTest.disjoint_positions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.fifthEdge_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.induced_X' depends on axioms: [propext, Classical.choice]
+'RectTest.induced_Y' depends on axioms: [propext, Classical.choice]
+'RectTest.difference' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.interior' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.powers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.distinct' depends on axioms: [propext]
+'RectTest.margin_cons' depends on axioms: [propext]
+'RectTest.margin_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.far_perm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.grid_locate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.low_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.low_edges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.section_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.section_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.section_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.section_col' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.section_diag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.diag_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.lines_of_prices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.sharp_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.bottom_edges' depends on axioms: [propext]
+'RectTest.bottom_price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.remove_bottom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.bottom_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.same_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.same_profiles' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.sharp_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RectTest.fifth_power_separation' depends on axioms: [propext, Classical.choice, Quot.sound]

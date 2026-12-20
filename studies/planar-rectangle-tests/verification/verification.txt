@@ -1,0 +1,22 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Layouts compiled  9b963576f20a9e32d8b90de0087f5381297f80768c1968c54c23d3f38b2a2b66
+Embedding compiled  f00346794746340ec6c1f5758f3a5a2bc370452d46e8833bb03fd32001edd5a2
+Price compiled  20d867149a02fbbc62b5e57002936e54527b37c0da2f8272eb56bcca2f9f4e14
+Margins compiled  86bd50d937b45829b9b2dc9963d30d56054afa7ed51731a39388a912db240ccf
+Low compiled  5d401b2bce7f99003dc842bf1768baccc38cc5e9094d33dc16103fac5bb2ee3d
+Minimum compiled  369deadd53d813dabb25b1301333eb7ea2c78cc74a0a26d033baf6330e33a9cd
+Sections compiled  2ca0ebab7c3e006bfd7867df0d0e1706a9e3cd6b6b1d12ed000498aa56403cb7
+Main compiled  aaaf8765d275e4a7bec60da9dee135b7c97e47b039713ce0e06fef0780624066
+Audit compiled  bc3635295eedf2de9265f8fe9a3ac8a268aa3cbf97d6a2540ad7dba0407b8849
+35 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Sections
+replaying Minimum
+replaying Low
+replaying Margins
+replaying Price
+replaying Embedding
+replaying Layouts
+PASS: replay exit code 0.
