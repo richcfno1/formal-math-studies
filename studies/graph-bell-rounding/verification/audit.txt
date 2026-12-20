@@ -1,0 +1,194 @@
+def GraphBell.edge : {n : ℕ} → ℕ → Fin n → Fin n → Prop :=
+fun {n} k i j => ↑i + k < ↑j ∨ ↑j + k < ↑i
+def GraphBell.Stable : ℕ → ℕ → Type :=
+fun n k => { R // Equivalence R ∧ ∀ (i j : Fin n), R i j → ¬edge k i j }
+def GraphBell.Leader : ℕ → ℕ → Type :=
+fun n k => { f // ∀ (i : Fin n), i ≤ f i ∧ ↑(f i) ≤ ↑i + k ∧ f (f i) = f i }
+def GraphBell.bell : ℕ → ℕ → ℕ :=
+fun k n => Fintype.card (Stable n k)
+def GraphBell.Quasigeometric : (ℕ → ℕ) → Prop :=
+fun a => ∃ s r N, 1 ≤ N ∧ ∀ n ≥ N, |↑(a n) - s * r ^ n| ≤ 1 / 2
+def GraphBell.Conjecture41 : Prop :=
+∀ (k : ℕ), ∃ s r N, 1 ≤ N ∧ k ≤ N ∧ ∀ n ≥ N, |↑(bell k n) - s * r ^ n| ≤ 1 / 2
+@[reducible] def GraphBell.Slot : {n k : ℕ} → Leader n k → Type :=
+fun {n k} f => { i // ↑i < k ∧ ↑f i = i }
+def GraphBell.bit : {n k : ℕ} → Leader n k → ℕ → Bool :=
+fun {n k} f d => if h : d < n then decide (↑f ⟨d, h⟩ = ⟨d, h⟩) else false
+def GraphBell.T : Test → Test :=
+fun W a b c => W true a b + (wt a + wt b + wt c) * W false a b
+def GraphBell.a : ℕ → ℝ :=
+fun n => ↑(bell 3 n)
+def GraphBell.P : ℝ → ℝ :=
+fun z => z ^ 8 - z ^ 7 - 2 * z ^ 6 - z ^ 5 - 5 * z ^ 4 - 5 * z ^ 3 + 3 * z + 1
+def GraphBell.rate : ℝ :=
+119 / 100
+def GraphBell.F : ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun z b n => ∑ i, C z i * b (n + ↑i)
+def GraphBell.delta : ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun r b n => b (n + 1) - r * b n
+def GraphBell.Fit : ℕ → ℝ → ℝ → ℝ → Prop :=
+fun n s r E => ∀ (m : ℕ), n ≤ m → m ≤ n + 8 → |GraphBell.a m - s * r ^ m| ≤ E
+def GraphBell.defect : ℕ → Prop :=
+fun i =>
+  1 ≤ a i ∧
+    1 ≤ a (i + 1) ∧
+      1 ≤ a (i + 2) ∧
+        ((a (i + 1) + 1 / 2) ^ 2 < (a i - 1 / 2) * (a (i + 2) - 1 / 2) ∨
+          (a i + 1 / 2) * (a (i + 2) + 1 / 2) < (a (i + 1) - 1 / 2) ^ 2)
+GraphBell.distance {n k : ℕ} (i j : Fin n) : edge k i j ↔ k < ↑i - ↑j + (↑j - ↑i)
+GraphBell.tailEquiv : Conjecture41 ↔ ∀ (k : ℕ), Quasigeometric (bell k)
+GraphBell.encoding (n k : ℕ) : Stable n k ≃ Leader n k
+GraphBell.addVertex (n k : ℕ) : (f : Leader n k) × Option (Slot f) ≃ Leader (n + 1) k
+GraphBell.slots {n k : ℕ} (f : Leader n k) : ↑(Fintype.card (Slot f)) = ∑ d, wt (bit f ↑d)
+GraphBell.transfer (n : ℕ) (W : Test) : total (n + 1) W = total n (T W)
+GraphBell.actual (n : ℕ) : a n = total n fun x x_1 x_2 => 1
+GraphBell.recurrence (n : ℕ) :
+  a (n + 8) + 3 * a (n + 1) + a n = a (n + 7) + 2 * a (n + 6) + a (n + 5) + 5 * a (n + 4) + 5 * a (n + 3)
+GraphBell.negative : ∃ z, -2 < z ∧ z < -rate ∧ P z = 0
+GraphBell.positiveRoot : ∃ z, 2 < z ∧ z < 3 ∧ P z = 0
+GraphBell.exactFilter {z : ℝ} (h : P z = 0) (n : ℕ) : F z a n = z ^ n * (z ^ 5 * (z ^ 2 - 1))
+GraphBell.mass {z : ℝ} (hz : |z| ≤ 3) : ∑ i, |C z i| ≤ 5490
+GraphBell.resolution {n : ℕ} {s r E : ℝ} (hf : Fit n s r E) : rate ^ n / 6100 ≤ E
+GraphBell.witness (n : ℕ) (s r : ℝ) : ∃ m, n ≤ m ∧ m ≤ n + 8 ∧ rate ^ n / 6200 < |a m - s * r ^ m|
+GraphBell.later {n : ℕ} (hn : 47 ≤ n) (s r : ℝ) : ¬Fit n s r (1 / 2)
+GraphBell.never (n : ℕ) (s r : ℝ) : ¬Fit n s r (1 / 2)
+GraphBell.everyNine (n : ℕ) (s r : ℝ) : ∃ m, n ≤ m ∧ m ≤ n + 8 ∧ 1 / 2 < |↑(bell 3 m) - s * r ^ m|
+GraphBell.kThree : ¬Quasigeometric (bell 3)
+GraphBell.duncanPeele : ¬Conjecture41
+'GraphBell.distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.memBlock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.related' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.common' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.tailEquiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.putSucc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.putZero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.nonzero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.prevEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.omitPut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.firstInj' depends on axioms: [propext]
+'GraphBell.oneToOne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.isOn' depends on axioms: [propext]
+'GraphBell.nextBit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.leftOn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.leftOff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.slots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.childSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.actual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.T0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.T1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.T2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.T3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.T4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.T5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.T6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.T7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.shift0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.shift1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.shift2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.shift3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.shift4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.shift5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.shift6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.shift7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.shift8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.init0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.init1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.init2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.init3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.init4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.init5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.init6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.init7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.init8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.polyCont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.negative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.positiveRoot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.stepFilter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.initialFilter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.exactFilter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.largeInitial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.grows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.filterBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.commute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.response' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.near' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.resolution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.later' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val17' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val18' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val19' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val20' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val21' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val22' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val23' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val24' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val25' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val26' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val27' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val29' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val30' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val31' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val32' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val33' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val34' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val35' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val36' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val37' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val38' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val39' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val40' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val41' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val42' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val43' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val44' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val45' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val46' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val47' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val48' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val49' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.val50' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.localFail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.gap6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.gap13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.gap20' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.gap27' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.gap34' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.gap41' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.gap48' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.never' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.everyNine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.kThree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GraphBell.duncanPeele' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Base 29 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Step 34 24 2 [Quot.sound, Classical.choice, propext]
+CHECK Bits 21 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Transfer 12 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Table 150 139 8 [Quot.sound, Classical.choice, propext]
+CHECK Recurrence 28 28 0 [Quot.sound, Classical.choice, propext]
+CHECK Roots 13 11 0 [Quot.sound, Classical.choice, propext]
+CHECK FilterSequence 37 33 8 [Quot.sound, Classical.choice, propext]
+CHECK Bound 3 3 0 [Quot.sound, Classical.choice, propext]
+CHECK Window 16 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Early 42 42 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 29 28 0 [Quot.sound, Classical.choice, propext]

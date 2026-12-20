@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Base compiled  c2c37a82f7e5d9520dae41e73afc70824201ab96a8af0ff6e52ef4c3d826c6cf
+Step compiled  811423063b7ea60627f1c1d43186aeff01bb57d7d114736e6b3dcc4b24e8ac2e
+Bits compiled  2f503a160172b5f5882d751dca3f6f2ce00fa89c3178f5b69ca8ddeea6ad79c8
+Transfer compiled  8c4d88146669c834dc1e788c2cb29b1c322b7f68cc3169903647b65a73653a29
+Table compiled  4793ce59a129b88b31e9ff3965b98809d632b078be17fd0974a45da12c028151
+Recurrence compiled  8f7a55c45cdb6e0cc6f76faf1f9d736f2bec765c4e26478cc6227bc099d3eded
+Roots compiled  5f918431c00d0097d7ed676342813318e2434573a271a0f5228c487b8d158e42
+FilterSequence compiled  8519fabd535a7abab182378556e16d1e05d00e1b760e43ab6db899d5ac004369
+Bound compiled  cd4c56df774d169babe3d22907ddaa374af8dac162bb244c558ce436e0b09f88
+Window compiled  bf0fc4959b4564cca3ce5e5ecd19f0383265b6ee3c8686e06e8792ad6ac9bf8e
+Early compiled  8e60268a7ec403fbad63bc323cd7f7322ba37d0e41339a720cfd9783accb543f
+Journal compiled  4e498d042e771a68696471f17b7a488d4b3c8876ef36b2e93f6e26224d4c083a
+Audit compiled  c1b2d28cf4c4d5886d7ccf89ad57097eea4a8514a2072ecdea0e022eec851d9a
+125 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Journal
+replaying Early
+replaying Window
+replaying Bound
+replaying FilterSequence
+replaying Roots
+replaying Recurrence
+replaying Table
+replaying Transfer
+replaying Bits
+replaying Step
+replaying Base
+PASS: replay exit code 0.
