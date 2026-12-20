@@ -1,0 +1,76 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "harary-unions-magic-labelings",
+  "title": "Vertex-magic total labelings of unions of cubic Harary graphs",
+  "summary": "For n congruent to 4 modulo 8 and t ≥ 2, the disjoint union of t cubic Harary graphs admits an edge-first vertex-magic total labeling. For copies of K₄ both conventions work exactly when t > 1.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "T.-M. Wang"
+    ],
+    "venue": "Mathematics 13 (2025), 3969",
+    "reference": "On Vertex Magic 3-Regular Graphs with a Perfect Matching, Conjectures 1 and 2 on p. 10",
+    "url": "https://mdpi-res.com/d_attachment/mathematics/mathematics-13-03969/article_deploy/mathematics-13-03969.pdf#page=10",
+    "doi": "10.3390/math13243969"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Compared Wang's conjectures with Gómez and Kovář, Ars Combinatoria 113 (2014), Figure 9 and Conjecture 1. Their three-copy labels inform the insertion construction. Searches for Harary graph unions and vertex-magic total labelings found no earlier full solution among the sources checked."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Basis",
+      "Labels",
+      "Plan",
+      "Generator",
+      "Tables",
+      "Permutations",
+      "Counting",
+      "Answer",
+      "Harary",
+      "Lift",
+      "Complete"
+    ],
+    "entry_file": "lean/Complete.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Magic.Harary.resolved",
+      "Magic.Harary.allOdd",
+      "Magic.solution",
+      "Magic.classification"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "graph-theory",
+    "graph-labeling",
+    "harary-graphs",
+    "constructions"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
