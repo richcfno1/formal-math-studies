@@ -1,0 +1,184 @@
+structure Scatter.Graph (V : Type) : Type
+number of parameters: 1
+fields:
+  Scatter.Graph.near : V → V → Prop
+  Scatter.Graph.refl : ∀ (v : V), self.near v v
+  Scatter.Graph.symm : ∀ {v w : V}, self.near v w → self.near w v
+constructor:
+  Scatter.Graph.mk {V : Type} (near : V → V → Prop) (refl : ∀ (v : V), near v v)
+    (symm : ∀ {v w : V}, near v w → near w v) : Scatter.Graph V
+def Scatter.Graph.adj : {V : Type} → Scatter.Graph V → V → V → Prop :=
+fun {V} G x y => x ≠ y ∧ G.near x y
+inductive Scatter.Graph.Reach : {V : Type} → Scatter.Graph V → Finset V → V → V → Prop
+number of parameters: 4
+constructors:
+Scatter.Graph.Reach.stay : ∀ {V : Type} {G : Scatter.Graph V} {T : Finset V} {x : V}, x ∈ T → G.Reach T x x
+Scatter.Graph.Reach.step : ∀ {V : Type} {G : Scatter.Graph V} {T : Finset V} {x y z : V},
+  G.Reach T x y → G.near y z → z ∈ T → G.Reach T x z
+def Scatter.Graph.Cluster : {V : Type} → Scatter.Graph V → Finset V → Prop :=
+fun {V} G T => ∀ ⦃x y : V⦄, G.Reach T x y → G.near x y
+def Scatter.Graph.Clique : {V : Type} → Scatter.Graph V → Finset V → Prop :=
+fun {V} G T => ∀ x ∈ T, ∀ y ∈ T, G.near x y
+def Scatter.Graph.Connected : {V : Type} → Scatter.Graph V → Finset V → Prop :=
+fun {V} G T => ∀ x ∈ T, ∀ y ∈ T, G.Reach T x y
+def Scatter.Graph.Admissible : {V : Type} → Scatter.Graph V → Finset V → Prop :=
+fun {V} G T => T.Nonempty ∧ G.Cluster T
+def Scatter.Graph.Cut : {V : Type} → Scatter.Graph V → Finset V → Prop :=
+fun {V} G T => T.Nonempty ∧ (¬G.Connected T ∨ G.Clique T)
+structure Scatter.Graph.Pack {V : Type} (G : Scatter.Graph V) (T R : Finset V) : Prop
+number of parameters: 4
+fields:
+  Scatter.Graph.Pack.sub : R ⊆ T
+  Scatter.Graph.Pack.sep : ∀ ⦃x y : V⦄, x ∈ R → y ∈ R → G.Reach T x y → x = y
+constructor:
+  Scatter.Graph.Pack.mk {V : Type} {G : Scatter.Graph V} {T R : Finset V} (sub : R ⊆ T)
+    (sep : ∀ ⦃x y : V⦄, x ∈ R → y ∈ R → G.Reach T x y → x = y) : G.Pack T R
+def Scatter.Graph.cc : {V : Type} → Scatter.Graph V → Finset V → ℕ :=
+fun {V} G T => (G.reps T).card
+def Scatter.Graph.remain : {V : Type} → Scatter.Graph V → Finset V → Finset V → Finset V :=
+fun {V} G T S => {x ∈ T | ∀ y ∈ S, ¬G.near y x}
+def Scatter.Graph.survive : {V : Type} → [Fintype V] → Scatter.Graph V → Finset V → Finset V :=
+fun {V} [Fintype V] G S => G.remain Finset.univ S
+def Scatter.Graph.score : {V : Type} → [Fintype V] → Scatter.Graph V → Finset V → ℤ :=
+fun {V} [Fintype V] G S => ↑(G.cc (G.survive S)) - ↑S.card
+def Scatter.Graph.Opt : {V : Type} → [Fintype V] → Scatter.Graph V → (Finset V → Prop) → ℤ → Prop :=
+fun {V} [Fintype V] G rule s =>
+  (∃ S, rule (G.survive S) ∧ G.score S = s) ∧ ∀ (S : Finset V), rule (G.survive S) → G.score S ≤ s
+def Scatter.Graph.NIS : {V : Type} → [Fintype V] → Scatter.Graph V → ℤ → Prop :=
+fun {V} [Fintype V] G => G.Opt G.Admissible
+def Scatter.Graph.VNS : {V : Type} → [Fintype V] → Scatter.Graph V → ℤ → Prop :=
+fun {V} [Fintype V] G => G.Opt G.Cut
+def Scatter.printed : ℕ → ℤ → Prop :=
+fun n s => (n * n ≤ n ∧ n < n * n → 2 - ↑n.sqrt ≤ s) ∧ (n * n ≤ n ∧ n < n * n → 2 - ↑(Scatter.ceilRoot n) ≤ s)
+def Scatter.first : ℕ → Prop :=
+fun n => n.sqrt * n.sqrt ≤ n ∧ n < n.sqrt * Scatter.ceilRoot n
+def Scatter.second : ℕ → Prop :=
+fun n => n.sqrt * Scatter.ceilRoot n ≤ n ∧ n < Scatter.ceilRoot n * Scatter.ceilRoot n
+def Scatter.claim : ℕ → ℤ → Prop :=
+fun n s => (Scatter.first n → 2 - ↑n.sqrt ≤ s) ∧ (Scatter.second n → 2 - ↑(Scatter.ceilRoot n) ≤ s)
+def Scatter.Conjecture : Prop :=
+∀ (V : Type) [inst : Fintype V] (G : Scatter.Graph V),
+  G.Connected Finset.univ → ¬G.Clique Finset.univ → ∀ (s : ℤ), G.NIS s → Scatter.claim (Fintype.card V) s
+def Scatter.Wheels.fan : (b m : ℕ) → Scatter.Graph (Scatter.Wheels.Vertex b m) :=
+fun b m => { near := Scatter.Wheels.touch, refl := ⋯, symm := ⋯ }
+Scatter.counterexample : ¬Scatter.Conjecture
+Scatter.vacuous (n : ℕ) (s : ℤ) : Scatter.printed n s
+Scatter.ceilRoot_spec (n t : ℕ) : Scatter.ceilRoot n ≤ t ↔ n ≤ t * t
+Scatter.branch_two : Scatter.second 31 ∧ ¬Scatter.claim 31 (-5)
+Scatter.other_branch :
+  ¬Scatter.claim (Fintype.card (Scatter.Wheels.Vertex 0 6)) (-6) ∧
+    Scatter.first (Fintype.card (Scatter.Wheels.Vertex 0 6)) ∧ (Scatter.Wheels.fan 0 6).NIS (-6)
+Scatter.all_orders (n : ℕ) (hn : 31 ≤ n) :
+  ∃ V _inst G s v,
+    Fintype.card V = n ∧
+      G.Connected Finset.univ ∧
+        ¬G.Clique Finset.univ ∧
+          G.NIS s ∧
+            G.VNS v ∧
+              s < 2 - ↑n.sqrt ∧
+                s < 2 - ↑(Scatter.ceilRoot n) ∧ (n.sqrt * n.sqrt ≠ n → ¬Scatter.claim n s) ∧ ↑n ≤ 3 * (v - s) + 9
+Scatter.Graph.exists_values {V : Type} {G : Scatter.Graph V} [Fintype V] (inc : ¬G.Clique Finset.univ) :
+  ∃ s v, G.NIS s ∧ G.VNS v
+Scatter.Graph.Opt.unique {V : Type} [Fintype V] {G : Scatter.Graph V} {a b : ℤ} {rule : Finset V → Prop}
+  (e : G.Opt rule a) (f : G.Opt rule b) : a = b
+Scatter.Graph.representatives {V : Type} (G : Scatter.Graph V) (T : Finset V) (x : V) :
+  x ∈ T → ∃ y ∈ G.reps T, G.Reach T x y
+Scatter.Graph.repair {V : Type} {G : Scatter.Graph V} (T : Finset V) (a : T.Nonempty) :
+  ∃ S, G.Admissible (G.remain T S) ∧ G.cc T ≤ G.cc (G.remain T S) ∧ 3 * S.card ≤ (G.active T).card
+Scatter.Graph.lower {V : Type} {G : Scatter.Graph V} [Fintype V] {s : ℤ} (inc : ¬G.Clique Finset.univ) (a : G.NIS s) :
+  3 ≤ 3 * s + ↑(Fintype.card V)
+Scatter.Graph.gain {V : Type} {G : Scatter.Graph V} [Fintype V] {s : ℤ} (a : G.NIS s) (S : Finset V)
+  (non : (G.survive S).Nonempty) : 3 * (G.score S - s) ≤ ↑(G.survive S).card
+Scatter.Graph.gap {V : Type} {G : Scatter.Graph V} [Fintype V] {s v : ℤ} (con : G.Connected Finset.univ)
+  (inc : ¬G.Clique Finset.univ) (a : G.NIS s) (b : G.VNS v) : s ≤ v ∧ 3 * (v - s) + 2 ≤ ↑(Fintype.card V)
+Scatter.Wheels.connected (b m : ℕ) : (Scatter.Wheels.fan b m).Connected Finset.univ
+Scatter.Wheels.incomplete {m : ℕ} (b : ℕ) (hm : 0 < m) : ¬(Scatter.Wheels.fan b m).Clique Finset.univ
+Scatter.Wheels.nis {m : ℕ} (b : ℕ) (hm : 0 < m) : (Scatter.Wheels.fan b m).NIS (-↑m)
+Scatter.Wheels.vns {m : ℕ} (b : ℕ) (hm : 2 ≤ m) : (Scatter.Wheels.fan b m).VNS (↑m - 1)
+Scatter.Wheels.sharp {m : ℕ} (hm : 2 ≤ m) :
+  (Scatter.Wheels.fan 0 m).NIS (-↑m) ∧
+    (Scatter.Wheels.fan 0 m).VNS (↑m - 1) ∧ (Fintype.card (Scatter.Wheels.Vertex 0 m) - 2) / 3 = 2 * m - 1
+'Scatter.Graph.Reach.ends' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.Reach.edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.Reach.trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.Reach.symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.Reach.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.Admissible.cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.Pack.insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.Pack.cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.packMax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.reps_pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.representatives' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.Pack.le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.mem_remain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.remain_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.remain_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.survives' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.survive_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.survive_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.survive_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.hasMax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.Opt.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.Opt.attain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.components_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.remaining' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.save_component' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.induced_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.active_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.drop_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.lost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.repair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.exists_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.neighbor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.used' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Graph.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.flip' does not depend on any axioms
+'Scatter.Wheels.local_path' depends on axioms: [propext, Quot.sound]
+'Scatter.Wheels.local_clique' does not depend on any axioms
+'Scatter.Wheels.target' depends on axioms: [propext]
+'Scatter.Wheels.universal' depends on axioms: [propext, Classical.choice]
+'Scatter.Wheels.same' depends on axioms: [propext, Classical.choice]
+'Scatter.Wheels.connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.incomplete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.no_hub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.hub_destroyed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.branch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.decompose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.member' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.two_centers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.same_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.score_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.strip_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.strip_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.strip_rep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.plan_non' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.plan_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.plan_legal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.nis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.three' depends on axioms: [propext, Quot.sound]
+'Scatter.Wheels.budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.vns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.Wheels.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.ceilRoot_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.floors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.vacuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.nonsquare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.defeats' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.all_orders' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.roots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.branch_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Scatter.other_branch' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Graph 66 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Scores 15 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Move 12 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Gain 13 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Fan 25 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Local 11 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Witness 13 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Ordinary 12 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Source 31 25 0 [Quot.sound, Classical.choice, propext]

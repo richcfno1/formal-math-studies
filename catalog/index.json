@@ -1,25 +1,25 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 63,
+    "total": 64,
     "by_verdict": {
       "disproved": 15,
-      "disproved-with-nuance": 4,
+      "disproved-with-nuance": 5,
       "nuanced": 5,
       "proved": 39
     },
     "by_kind": {
-      "conjecture": 55,
+      "conjecture": 56,
       "known-theorem": 5,
       "open-problem": 3
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 5,
-      "unverified-novel": 57
+      "unverified-novel": 58
     },
     "by_ai_model": {
-      "chatgpt": 63,
+      "chatgpt": 64,
       "claude": 1,
       "gemini": 1
     }
@@ -2998,6 +2998,80 @@
         "combinatorics-on-words",
         "abelian-powers",
         "crucial-words",
+        "extremal-combinatorics"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "neighbor-isolated-scattering",
+      "title": "Counterexamples to the revised neighbor scattering bound",
+      "summary": "Joining a clique to disjoint six-cycles violates both proposed lower bounds at every order from 31 onward. The gap between ordinary and revised neighbor scattering numbers can grow linearly.",
+      "kind": "conjecture",
+      "verdict": "disproved-with-nuance",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "Z. Wei",
+          "W. Fu"
+        ],
+        "venue": "Utilitas Mathematica 126 (2026), 159–169",
+        "reference": "Neighbor-isolated scattering number of graphs, Conjecture 2.10 on p. 163 as explicitly restated on p. 165",
+        "url": "https://doi.org/10.61091/um126-07",
+        "doi": "10.61091/um126-07"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Compared the two recorded source passages and searched for Wei–Fu and revised neighbor-isolated scattering. The study found no erratum or earlier solution, and the follow-up search found none. The catalog had no matching study. The search cannot establish priority."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Graph",
+          "Scores",
+          "Move",
+          "Gain",
+          "Fan",
+          "Local",
+          "Witness",
+          "Ordinary",
+          "Source"
+        ],
+        "entry_file": "lean/Source.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Scatter.counterexample",
+          "Scatter.vacuous",
+          "Scatter.all_orders",
+          "Scatter.Graph.gap"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "graph-theory",
+        "scattering",
         "extremal-combinatorics"
       ],
       "related_studies": [],
