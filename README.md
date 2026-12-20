@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 1 `proved` · 1 `disproved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
+| [A sharp inequality for nullity, clique number and domination](studies/nullity-clique-domination/README.md) | `disproved` | `unverified-novel` | [Mustapha Aouchiche, Pierre Hansen, On the nullity number of graphs, Conjecture 1 on p. 343](https://doi.org/10.5614/ejgta.2017.5.2.14) | chatgpt | [Lean](studies/nullity-clique-domination/lean/Answer.lean) · [Audit](studies/nullity-clique-domination/verification/audit.txt) · [Notes](studies/nullity-clique-domination/writeup/main.md) |
 <!-- CATALOG:END -->

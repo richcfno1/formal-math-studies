@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Definition compiled  4f7e9f9d96e30dac1327ed5ece27fb9393abaadced2142346b2e77f94744b6de
+Orthogonal compiled  544c632e7522b8ba940d72f389f0bcef9d322ea8fc79c0fe4ab0a205474dc639
+Witnesses compiled  74f664b3474d65b8bb7ff0a996a1a309dc9896ab643ffcecf5cd2097362ce5f4
+Bound compiled  0a495f68bf8602f46442fb05dcdb459d28bf6f58554c826e813c8395cc71ddfb
+Graph compiled  cef9c79676624b8244e9efcb6830d3fd9eba547a219bc8537d1e977cb2581221
+Domination compiled  a5a72f77b027b139fe3e2a49c5262c276678f97d279429a5944a8ec8b6a39bc4
+Equations compiled  cf6c63325de39da86b7be0f285460340e952d1cc0cc7bdbeae7f08e546362e29
+Kernel compiled  f298cba657fb34e25953071358b912ef24607a76de12b6dc82b33a331d065a52
+Bipartite compiled  dddf628f5e342735eeea3293063d4baf814fb1f8a25bf82abfad6f375b26f105
+Answer compiled  c4f02692d99aa8d3e8ddf12fd7ad229092565242cdbeb0656e3044cac03b49bc
+Audit compiled  21d34ff004f613e77f0eb9e71a7bd223624dd66d6e4fd961da35570615feae80
+53 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Answer
+replaying Bipartite
+replaying Kernel
+replaying Equations
+replaying Domination
+replaying Graph
+replaying Bound
+replaying Witnesses
+replaying Orthogonal
+replaying Definition
+PASS: replay exit code 0.
