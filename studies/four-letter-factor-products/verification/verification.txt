@@ -1,0 +1,35 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Products.Chains compiled  ef20151c8fe1ea9ec485684fdabae14d35f29deb96cf39ce6a3b710c975b2763
+Products.Decode compiled  f1ed75d2546c86ce7f6dfb258e352ac160092def4ef088f3ca784e61092239f0
+Products.Finite compiled  7e813f9c019fef64a198c4b82bd9196ca68fd4867d154f1c3dcb47d058f48f12
+Products.Data compiled  55c7239f183c2149a756eb5737fc1659fa7de12f2958cc216014b3827f174752
+Products.LargeSync compiled  386bc12330ad7eb962c58cbad18d0ed1d6ed830f48f3476de3e091702ede2fba
+Products.LargeTables compiled  0abf985c5c9c444e20c0221ed3f0ea47014ace3757180e690aecfe5d32ad6ce2
+Products.SmallSync compiled  4516dd0782d8344df643fe86d96e44a6f0338356bc8648ed02d4de2abd32dc6d
+Products.SmallTables compiled  3d28753cc34938f3d34ba9bf81be5f350566342779d9eeca997712683b7f771a
+Products.Source compiled  1e6486719fe4d9e226841c162ffe2ed564e3b4c5517bdba6e06460533ac17b2c
+Products.Target compiled  8f12fd605a453a6786f4dc97b195c0e0c2ccb18161877ba706933e1cf8723c88
+Products.Words compiled  367fbe925f4fbe5ea19952b8943f900346112bde81189bc0e9447d0113a9c09f
+Products.Prune compiled  c57971162cddd83a232259350c6408d2065658a3f2c456e86b426b587f6e25b2
+Products.Upper compiled  364002342d944da879a3583a118a6e5f6d940bd426666834d1cc414644d25076
+Products.Tree compiled  31b9d45c5714c75bd2f16b933671409d81ffaf738c3206886367a6cfa518b41d
+Products compiled  7e55adb250e83484e77bad52d69f5e5492744e6675d628d11259d01fba99241b
+Audit compiled  f2c158ea4bca897b00bc6bdc285d293638cda35cab30025ca311361055ed15d5
+38 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Products
+replaying Products.Tree
+replaying Products.Upper
+replaying Products.Prune
+replaying Products.Words
+replaying Products.Target
+replaying Products.Source
+replaying Products.SmallTables
+replaying Products.SmallSync
+replaying Products.LargeTables
+replaying Products.LargeSync
+replaying Products.Data
+replaying Products.Finite
+replaying Products.Decode
+replaying Products.Chains
+PASS: replay exit code 0.
