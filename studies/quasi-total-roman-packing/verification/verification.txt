@@ -1,0 +1,22 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Parameters compiled  94ee497d0f79283cbe40330b9b4ea5e3af75b3d475af871a9aae7dd028801bd1
+Covers compiled  7799163c4db0ccd2b02eb9bae8bdc8cb6e3e3b179aae1728574e0f4f377cf1c7
+Inequality compiled  e5def7155059702779555cef94841709f7da3d7fdca420eec6724cd24c2b0280
+Corona compiled  16102a2d366e104095d01004483dc121cbb43700d9614c2960dd5ab09c9c7eac
+Formula compiled  d7e24080d526ea3cd32d1772d712c5d722ef83545f3f9a50238507b7d24b523f
+Paths compiled  000452cb253ae4fc99604a3abea91beaf2692e9e1a008f219b9aee3f4d0dc0a9
+Literal compiled  0053d71023df59ee16fd75ef54c580cea85e73a5ae497dd9ebf9bcc357a39da0
+Sharp compiled  c86eb1ffaf5f66cc8a82e2ba6d2085d9471a5da103b8541502a3067820a6128f
+Audit compiled  d026588f6b1677e393cae360200b5fbd83cf04c5bd1b49020570dd9085efab5f
+52 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Sharp
+replaying Literal
+replaying Paths
+replaying Formula
+replaying Corona
+replaying Inequality
+replaying Covers
+replaying Parameters
+PASS: replay exit code 0.
