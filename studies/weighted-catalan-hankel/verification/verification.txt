@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Ballot compiled  5c8e9f354716139b7e1f1f020b0439aa2103da098f56c8233c0d90bbc31ac9a5
+Production compiled  ce33866e35233bbe7eaebdaeb0145aaf8f2981c83ee2e22caa8d6bc524a7af66
+Dual compiled  8934aabfa1c1b22b91c2dd26ee668af562613102d80f3b7d3f5b73b9ba67c102
+MatrixForm compiled  eed96509b3d6120b473e717466bf486f091e03544fc593df7a226a4cb08c2b18
+Continuant compiled  27ff928fb4a97fb69003295841dea586cc1fe74db2312f2511671b3d111fa2e1
+Pivot compiled  c8893341eef5e15d0af5b40bb33d2c12b8b3bef5a481db3a84062ec75ab5da9e
+Weights compiled  c38deff70748a208d5ef23f906b9b48ff37dc35447a4a63eca253bb2a0229612
+Journal compiled  dcb95bfb7184b3b84c720381730d308a8a532b7b8e0635ed09e0122d14cdd752
+Normal compiled  4c5d9521cc01c43957c894c2fb82e5c4f18ecc6a1699ccd8cdec51828e1cad03
+Ranks compiled  abb0c3ec540dea8a1ef11d9bf52eefbf305da89f8ec2abe6b3ffead6baccaac1
+Audit compiled  d6c37577f8dec0fe0f51de71f791da9f4f29e163ba55fadda4cbd5f31d4b2b14
+65 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Ranks
+replaying Normal
+replaying Journal
+replaying Weights
+replaying Pivot
+replaying Continuant
+replaying MatrixForm
+replaying Dual
+replaying Production
+replaying Ballot
+PASS: replay exit code 0.

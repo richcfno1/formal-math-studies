@@ -1,20 +1,20 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 14,
+    "total": 15,
     "by_verdict": {
       "disproved": 3,
       "nuanced": 1,
-      "proved": 10
+      "proved": 11
     },
     "by_kind": {
-      "conjecture": 14
+      "conjecture": 15
     },
     "by_novelty_status": {
-      "unverified-novel": 14
+      "unverified-novel": 15
     },
     "by_ai_model": {
-      "chatgpt": 14,
+      "chatgpt": 15,
       "claude": 1,
       "gemini": 1
     }
@@ -1260,6 +1260,81 @@
         "extremal-graph-theory",
         "degree-variance",
         "triangle-free-graphs"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "weighted-catalan-hankel",
+      "title": "Hankel determinants of weighted Catalan transforms",
+      "summary": "The complex Catalan transform of the k-Fibonacci sequence has a Hankel determinant independent of k. The matrices of order n+1 have rank n when 3 divides n and full rank otherwise.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "Ö. Deveci",
+          "A. G. Shannon"
+        ],
+        "venue": "Journal of Integer Sequences 25 (2022), Article 22.4.6",
+        "reference": "Conjecture 3, p. 10, using the finite sum on p. 6 and the matrix on p. 9",
+        "url": "https://cs.uwaterloo.ca/journals/JIS/VOL25/Deveci/deveci5.pdf#page=10"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Searched for the authors, complex-type Catalan transforms and the Hankel conjecture and reviewed the study’s comparisons with related transforms. Sivakumar and Vasanthi (INTEGERS 25, A22, 2025) analyze Jacobsthal recurrences. The accessible results gave no earlier proof of the k-Fibonacci formula."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Ballot",
+          "Production",
+          "Dual",
+          "MatrixForm",
+          "Continuant",
+          "Pivot",
+          "Weights",
+          "Journal",
+          "Normal",
+          "Ranks"
+        ],
+        "entry_file": "lean/Journal.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "CatalanHankel.literal_conjecture",
+          "CatalanHankel.identify",
+          "CatalanHankel.rank_journal",
+          "CatalanHankel.normal_form"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "hankel-determinants",
+        "catalan-numbers",
+        "fibonacci-numbers",
+        "linear-algebra"
       ],
       "related_studies": [],
       "audit_notes": []

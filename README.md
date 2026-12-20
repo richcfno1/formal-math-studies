@@ -94,7 +94,7 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**14** total · 10 `proved` · 3 `disproved` · 1 `nuanced` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**15** total · 11 `proved` · 3 `disproved` · 1 `nuanced` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -112,4 +112,5 @@ python tools/build_catalog.py
 | [Strict concavity of successive ratios for Sun polynomials](studies/sun-ratio-concavity/README.md) | `proved` | `unverified-novel` | [Brian Yi Sun, Conjecture 4.7, p. 9](https://doi.org/10.1186/s13660-018-1614-1) | chatgpt | [Lean](studies/sun-ratio-concavity/lean/Journal.lean) · [Audit](studies/sun-ratio-concavity/verification/audit.txt) · [Notes](studies/sun-ratio-concavity/writeup/main.md) |
 | [A lower bound for the generalized repetition threshold of ternary words](studies/ternary-generalized-threshold/README.md) | `disproved` | `unverified-novel` | [L. Ilie, P. Ochem et al., Conjecture 2, p. 7 of the authors’ manuscript](https://www.lirmm.fr/~ochem/morphisms/IOS-TCS.pdf#page=7) | chatgpt | [Lean](studies/ternary-generalized-threshold/lean/Ternary.lean) · [Audit](studies/ternary-generalized-threshold/verification/audit.txt) · [Notes](studies/ternary-generalized-threshold/writeup/main.md) |
 | [Maximum total sigma irregularity in triangle-free graphs](studies/triangle-free-sigma-irregularity/README.md) | `proved` | `unverified-novel` | [S. Filipovski, D. Dimitrov et al., Conjecture 6.1, p. 11](https://amc-journal.eu/index.php/amc/article/download/3268/2206#page=11) | chatgpt | [Lean](studies/triangle-free-sigma-irregularity/lean/Literal.lean) · [Audit](studies/triangle-free-sigma-irregularity/verification/audit.txt) · [Notes](studies/triangle-free-sigma-irregularity/writeup/main.md) |
+| [Hankel determinants of weighted Catalan transforms](studies/weighted-catalan-hankel/README.md) | `proved` | `unverified-novel` | [Ö. Deveci, A. G. Shannon, Conjecture 3, p. 10, using the finite sum on p. 6 and the matrix on p. 9](https://cs.uwaterloo.ca/journals/JIS/VOL25/Deveci/deveci5.pdf#page=10) | chatgpt | [Lean](studies/weighted-catalan-hankel/lean/Journal.lean) · [Audit](studies/weighted-catalan-hankel/verification/audit.txt) · [Notes](studies/weighted-catalan-hankel/writeup/main.md) |
 <!-- CATALOG:END -->
