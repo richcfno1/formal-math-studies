@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Play compiled  12feb6d29fe7ff8f9002a5c44bae481074e5dc07303bde14aa2cbac9ffca0ce0
+Rank compiled  d9325aea5bd7b577f156a50fa69a9734741ee5f101509737f549adabe109e3d9
+Parallel compiled  2ff536f934c77ee809795d1f32c8e8afb2b5a3a7f14639cc4360d6922608f22f
+Load compiled  e12d381eca7d1776fcf454f40f076c3b182700bfd7e7c6e06ef38a5d7feb6ea5
+Board compiled  c704d1f06415b2144efbb96ccf20193db7c52725b2ed9328b39fefd97585c895
+Mask compiled  1f05ccd3f79d4cdb5c3fac0549dda5a620370433a3f6c3c949a6eca6362d8388
+Data compiled  ad5f177dd8fa12b1152d93f5c7ff2bf0a537af47c9e870e28c91fd77ce2c3203
+Sweep compiled  2f2c3685c2f052ce1f40dc65207693fff6d3097d0e51d17da2e5ada0f91a5028
+Certificate compiled  154032a29e1c1116bc54669e663e2a5298af90eb2a5e68d514293e495036aa73
+Lines compiled  46ff69e23c0a684bbc0181b3e15d0adc8d6d1be0d91618aaef6969bf6c6112bf
+Sound compiled  12ce9fb4a6f2fc27cc525d6c0003a0e3b2a874cab2af0ddb4baa72a0d1e02028
+Result compiled  dde63beb817ddb916bf9605ee30b30d518526604a2dd531237f24872b640cfbe
+Audit compiled  b1e78e4ee6f0ec7e6f9227e33b7c922828e80539634977c764d4e2a609e92639
+82 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Result
+replaying Sound
+replaying Lines
+replaying Certificate
+replaying Sweep
+replaying Data
+replaying Mask
+replaying Board
+replaying Load
+replaying Parallel
+replaying Rank
+replaying Play
+PASS: replay exit code 0.
