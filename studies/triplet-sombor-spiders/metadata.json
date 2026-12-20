@@ -1,0 +1,84 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "triplet-sombor-spiders",
+  "title": "The second triplet Sombor value and a prescribed vertex degree",
+  "summary": "Among trees on n ≥ 6 vertices other than the path, the unique minimizer is the spider with legs 1, 1 and n−3. Prescribing maximum degree D gives a spider with D−1 unit legs and one leg of length n−D.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "X. Ding",
+      "X. Zuo",
+      "A. Jahanbani"
+    ],
+    "venue": "MATCH Communications in Mathematical and in Computer Chemistry 98 (2027), 457–476, online 26 November 2026",
+    "reference": "Conjecture 3, p. 476",
+    "url": "https://match.pmf.kg.ac.rs/electronic_versions/Match98/n1/match98n1_457-476.pdf#page=20",
+    "doi": "10.46793/match.98-1.46726"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-19",
+    "notes": "Checked Conjecture 3 and the preceding work on the triplet Sombor index by Sultan, Shaveisi and Edalatzadeh. No prior resolution was located in the records reviewed."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Triples",
+      "Connected",
+      "Wedge",
+      "Root",
+      "Weights",
+      "Divide",
+      "Origin",
+      "Budget",
+      "Stability",
+      "Model",
+      "Value",
+      "Spine",
+      "Recognition",
+      "Compare",
+      "Trees",
+      "Spanning",
+      "AllGraphs",
+      "Cycles",
+      "Answer"
+    ],
+    "entry_file": "lean/Answer.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Spider.answer",
+      "Spider.ranking",
+      "Spider.connectedSecond"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-19"
+  },
+  "tags": [
+    "graph-theory",
+    "trees",
+    "extremal-graphs"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
