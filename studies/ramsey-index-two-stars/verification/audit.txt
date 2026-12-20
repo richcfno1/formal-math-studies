@@ -1,0 +1,190 @@
+def Galaxy.tri : ℕ → ℕ :=
+fun k => (k + 1).choose 2
+def Galaxy.active : {V : Type} → (V → Bool) → Finset V → Set (Bool ⊕ V) :=
+fun {V} side E => {z | ∃ e ∈ E, z = Sum.inl (side e) ∨ z = Sum.inr e}
+def Galaxy.Embeds : {V : Type} → (V → Bool) → Finset V → Finset V → Prop :=
+fun {V} side E F =>
+  ∃ f,
+    Set.InjOn f (Galaxy.active side E) ∧
+      ∀ e ∈ E, ∃ t ∈ F, {f (Sum.inl (side e)), f (Sum.inr e)} = {Sum.inl (side t), Sum.inr t}
+def Galaxy.Mono : {V : Type} → (V → Bool) → Finset V → Prop :=
+fun {V} col E => ∃ i, ∀ e ∈ E, col e = i
+def Galaxy.piece : {V : Type} → (V → Bool) → Finset V → Bool → Finset V :=
+fun {V} side E p => {t ∈ E | side t = p}
+def Galaxy.Shape : {V : Type} → (V → Bool) → Finset V → ℕ → ℕ → Prop :=
+fun {V} side E x y => ∃ p, (Galaxy.piece side E p).card = x ∧ (Galaxy.piece side E !p).card = y
+inductive Galaxy.Chain : {V : Type} → (V → Bool) → (V → Bool) → Finset V → ℕ → Finset V → Prop
+number of parameters: 3
+constructors:
+Galaxy.Chain.nil : ∀ {V : Type} {side col : V → Bool} {S : Finset V}, Galaxy.Chain side col S 0 ∅
+Galaxy.Chain.step : ∀ {V : Type} {side col : V → Bool} {S : Finset V} {k : ℕ} {E F : Finset V},
+  F ⊆ S →
+    F.card = k + 1 →
+      Galaxy.Mono col F → Galaxy.Chain side col (S \ F) k E → Galaxy.Embeds side E F → Galaxy.Chain side col S (k + 1) F
+def Galaxy.Two : {V : Type} → (V → Bool) → Finset V → Prop :=
+fun {V} side S => ∀ (p : Bool), (Galaxy.piece side S p).Nonempty
+def Galaxy.available : {V : Type} → (V → Bool) → (V → Bool) → Finset V → ℕ → Prop :=
+fun {V} side col S k => ∃ E, Galaxy.Chain side col S k E
+def Galaxy.ARc : {V : Type} → (V → Bool) → (V → Bool) → Finset V → ℕ :=
+fun {V} side col S => Nat.findGreatest (Galaxy.available side col S) S.card
+def Galaxy.AR : {V : Type} → (V → Bool) → Finset V → ℕ :=
+fun {V} side S => Nat.find ⋯
+def Galaxy.Conjecture41 : Prop :=
+∀ (V : Type) (side : V → Bool) (S : Finset V),
+  Galaxy.Two side S →
+    ∀ (k : ℕ),
+      4 ≤ k →
+        (k + 1).choose 2 ≤ S.card →
+          S.card < (k + 2).choose 2 →
+            ((k + 1).choose 2 < S.card → Galaxy.AR side S = k) ∧
+              (S.card = (k + 1).choose 2 → Galaxy.AR side S = k - 1 ∨ Galaxy.AR side S = k)
+inductive Galaxy.Pure : ℕ → ℕ → ℕ → ℕ → ℕ → Prop
+number of parameters: 0
+constructors:
+Galaxy.Pure.zero : ∀ {a b c d : ℕ}, Galaxy.Pure 0 a b c d
+Galaxy.Pure.A : ∀ {k a b c d : ℕ}, Galaxy.Pure k a b c d → Galaxy.Pure (k + 1) (a + (k + 1)) b c d
+Galaxy.Pure.B : ∀ {k a b c d : ℕ}, Galaxy.Pure k a b c d → Galaxy.Pure (k + 1) a (b + (k + 1)) c d
+Galaxy.Pure.C : ∀ {k a b c d : ℕ}, Galaxy.Pure k a b c d → Galaxy.Pure (k + 1) a b (c + (k + 1)) d
+Galaxy.Pure.D : ∀ {k a b c d : ℕ}, Galaxy.Pure k a b c d → Galaxy.Pure (k + 1) a b c (d + (k + 1))
+def Galaxy.Front : ℕ → (ℕ → ℕ → ℕ → ℕ → Prop) → Prop :=
+fun k P =>
+  ∀ {a b c d : ℕ}, a ≤ b → b ≤ c → c ≤ d → a + b + c + d = Galaxy.tri k + 1 → ¬Galaxy.Pure k a b c d → P a b c d
+def Galaxy.Small : ℕ → ℕ → ℕ → Prop :=
+fun a b c =>
+  a = 1 ∧ b = 1 ∧ c = 1 ∨
+    a = 1 ∧ b = 2 ∧ c = 2 ∨
+      a = 2 ∧ b = 2 ∧ c = 2 ∨ a = 2 ∧ b = 3 ∧ c = 3 ∨ a = 3 ∧ b = 3 ∧ c = 3 ∨ a = 4 ∧ b = 4 ∧ c = 4
+inductive Galaxy.Layout : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Prop
+number of parameters: 0
+constructors:
+Galaxy.Layout.zero : ∀ {a b c d : ℕ}, Galaxy.Layout 0 0 0 a b c d
+Galaxy.Layout.AB : ∀ {k x y a b c d u v : ℕ},
+  Galaxy.Layout k x y a b c d → x ≤ u → y ≤ v → u + v = k + 1 → Galaxy.Layout (k + 1) u v (a + u) (b + v) c d
+Galaxy.Layout.BA : ∀ {k x y a b c d u v : ℕ},
+  Galaxy.Layout k x y a b c d → x ≤ u → y ≤ v → u + v = k + 1 → Galaxy.Layout (k + 1) u v (a + v) (b + u) c d
+Galaxy.Layout.CD : ∀ {k x y a b c d u v : ℕ},
+  Galaxy.Layout k x y a b c d → x ≤ u → y ≤ v → u + v = k + 1 → Galaxy.Layout (k + 1) u v a b (c + u) (d + v)
+Galaxy.Layout.DC : ∀ {k x y a b c d u v : ℕ},
+  Galaxy.Layout k x y a b c d → x ≤ u → y ≤ v → u + v = k + 1 → Galaxy.Layout (k + 1) u v a b (c + v) (d + u)
+def Galaxy.Counts : {V : Type} → (V → Bool) → (V → Bool) → Finset V → ℕ → ℕ → ℕ → ℕ → Prop :=
+fun {V} side col S a b c d =>
+  (Galaxy.bin side col S false false).card = a ∧
+    (Galaxy.bin side col S false true).card = b ∧
+      (Galaxy.bin side col S true false).card = c ∧ (Galaxy.bin side col S true true).card = d
+inductive Galaxy.Single : {V : Type} → (V → Bool) → (V → Bool) → Finset V → ℕ → Finset V → Prop
+number of parameters: 3
+constructors:
+Galaxy.Single.nil : ∀ {V : Type} {side col : V → Bool} {S : Finset V}, Galaxy.Single side col S 0 ∅
+Galaxy.Single.step : ∀ {V : Type} {side col : V → Bool} {S : Finset V} {k : ℕ} {E F : Finset V},
+  F ⊆ S →
+    F.card = k + 1 →
+      Galaxy.Mono col F →
+        Galaxy.Mono side F →
+          Galaxy.Single side col (S \ F) k E → Galaxy.Embeds side E F → Galaxy.Single side col S (k + 1) F
+Galaxy.main : Galaxy.Conjecture41
+Galaxy.ramsey {V : Type} {S : Finset V} {k : ℕ} (side : V → Bool) (m : 4 ≤ k) (lo : Galaxy.tri k ≤ S.card)
+  (hi : S.card < Galaxy.tri (k + 1)) :
+  (Galaxy.tri k < S.card → Galaxy.AR side S = k) ∧
+    (S.card = Galaxy.tri k → Galaxy.AR side S = k - 1 ∨ Galaxy.AR side S = k)
+Galaxy.colored {V : Type} {S : Finset V} {k : ℕ} (side col : V → Bool) (m : 4 ≤ k) (lo : Galaxy.tri k ≤ S.card)
+  (hi : S.card < Galaxy.tri (k + 1)) :
+  Galaxy.ARc side col S ≤ k ∧
+    (Galaxy.tri k < S.card → Galaxy.ARc side col S = k) ∧ (Galaxy.ARc side col S = k - 1 ∨ Galaxy.ARc side col S = k)
+Galaxy.ceiling {V : Type} {S : Finset V} {k : ℕ} (side col : V → Bool) (n : S.card < Galaxy.tri (k + 1)) :
+  Galaxy.ARc side col S ≤ k
+Galaxy.maximum {V : Type} (side col : V → Bool) (S : Finset V) : Galaxy.available side col S (Galaxy.ARc side col S)
+Galaxy.minimum {V : Type} (side : V → Bool) (S : Finset V) : ∃ col, Galaxy.ARc side col S = Galaxy.AR side S
+Galaxy.worst {V : Type} (side col : V → Bool) (S : Finset V) : Galaxy.AR side S ≤ Galaxy.ARc side col S
+Galaxy.Shape.embeds {V : Type} {side : V → Bool} {E F : Finset V} {x y u v : ℕ} (a : Galaxy.Shape side E x y)
+  (b : Galaxy.Shape side F u v) (i : x ≤ u) (j : y ≤ v) : Galaxy.Embeds side E F
+Galaxy.fit {k a b c d : ℕ} (m : 4 ≤ k) (e : Galaxy.tri k < a + b + c + d) : Galaxy.Fits k a b c d
+Galaxy.one_spare {k a b c d : ℕ} (m : 4 ≤ k) (e : a + b + c + d = Galaxy.tri k + 1) : Galaxy.Fits k a b c d
+Galaxy.exact_exception {k a b c d : ℕ} (m : 7 ≤ k) (s : a ≤ b) (t : b ≤ c) (u : c ≤ d)
+  (e : a + b + c + d = Galaxy.tri k + 1) : ¬Galaxy.Pure k a b c d ↔ Galaxy.Small a b c
+Galaxy.packed_iff {k a b c d : ℕ} {V : Type} {side col : V → Bool} {S : Finset V}
+  (z : Galaxy.Counts side col S a b c d) : Galaxy.Pure k a b c d ↔ ∃ E, Galaxy.Single side col S k E
+Galaxy.three_spare {k a b c d : ℕ} (e : Galaxy.tri k + 3 ≤ a + b + c + d) : Galaxy.Pure k a b c d
+Galaxy.two_not_enough {k : ℕ} (m : 3 ≤ k) : ¬Galaxy.Pure k 2 2 2 (Galaxy.tri k - 4)
+'Galaxy.tri_zero' does not depend on any axioms
+'Galaxy.tri_step' depends on axioms: [propext]
+'Galaxy.tri_formula' depends on axioms: [propext]
+'Galaxy.tri_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.Pure.ab' does not depend on any axioms
+'Galaxy.Pure.bc' does not depend on any axioms
+'Galaxy.Pure.cd' does not depend on any axioms
+'Galaxy.descent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.front1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.front2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.front3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.front4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.front5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.front6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.front7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.Small.low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.Layout.ab' does not depend on any axioms
+'Galaxy.Layout.cd' does not depend on any axioms
+'Galaxy.Layout.flip' does not depend on any axioms
+'Galaxy.Fits.ab' does not depend on any axioms
+'Galaxy.Fits.cd' does not depend on any axioms
+'Galaxy.Fits.flip' does not depend on any axioms
+'Galaxy.Pure.layout' does not depend on any axioms
+'Galaxy.Pure.fits' does not depend on any axioms
+'Galaxy.Layout.raise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.Fits.raise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.special4' does not depend on any axioms
+'Galaxy.special5' does not depend on any axioms
+'Galaxy.special6' does not depend on any axioms
+'Galaxy.fill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.finish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.long' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.sorted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.oriented' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.one_spare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.three_spare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.inject' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.leaf_embedding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.Shape.embeds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.piece_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.Shape.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.Counts.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.mem_bin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.reduce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.choose_layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.Chain.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.Layout.built' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.Fits.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.available.ar' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.maximum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.worst' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.colored' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.ramsey' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.Pure.last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.exact_exception' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.two_not_enough' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.Single.chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.Single.pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.Shape.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.stars_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.Pure.stars' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Galaxy.packed_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Packing 37 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Exceptions 78 71 0 [Quot.sound, Classical.choice, propext]
+CHECK Layout 37 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Stars 12 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Stable 8 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Repairs 3 3 0 []
+CHECK Bins 11 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Tails 16 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Chain 28 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Capacity 21 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Index 17 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Obstruction 42 30 0 [Quot.sound, Classical.choice, propext]

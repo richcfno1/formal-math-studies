@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Packing compiled  2055d1f8d6ca7cd781cd4426386e3b2624c7dda77da9a7facca6c81eb29ba84c
+Exceptions compiled  6153facae54aeba2538da89448f0b7a173cc4ec65bb2edc407fd03f68c687d0f
+Layout compiled  600ec86fe5fd0d3261efb8a5fac669b53ba6b54f744ba4abd48c4a03fcc3b134
+Stars compiled  857b5bf9f3e1f69ea202410f33cd3c1217c16b5e356f397fde468b73e094eda0
+Stable compiled  975f86f2407fd6ab31f096a74bca66889eb1ae9c0da254cd670d746c316e1152
+Repairs compiled  92364b982f73396338cead80535f42b849630523c260255915d256859c389ce4
+Bins compiled  a90b37e0d84b97647ed18f19519fab78fe4efa191c342acd5da9da1e83ecc834
+Tails compiled  6c3841f565aa463a4eaa6bf47d7cad35f63e4de3e9a3fd742a19f5ab0e8ee9f5
+Chain compiled  a427e4eaacf65c3baf510d56f2f9b8a957a873d66fd2663b4a4184fc2ab495cc
+Capacity compiled  8861daf8ce48f9df567b56c003b8a5881bdb441b7ac134d4358c015d0340ca7b
+Index compiled  022e3896f9d6d28ba68b44ccea2444f8f57d2e0863867d5a0c0ad67e21782207
+Obstruction compiled  accd4ffe51bae3ebfe81b6d25072fdfd9632cdeff522f9bcb5c0f89e8ffdf7db
+Audit compiled  ee9ee29f71676a30c70b32cf4ed50cb247acb7f8088f8bdeca2d10550fd01edb
+71 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Obstruction
+replaying Index
+replaying Capacity
+replaying Chain
+replaying Tails
+replaying Bins
+replaying Repairs
+replaying Stable
+replaying Stars
+replaying Layout
+replaying Exceptions
+replaying Packing
+PASS: replay exit code 0.

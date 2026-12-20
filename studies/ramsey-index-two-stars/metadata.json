@@ -1,0 +1,78 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "ramsey-index-two-stars",
+  "title": "Ramsey chains on two disjoint stars",
+  "summary": "For two nonempty disjoint stars with m edges between successive triangular numbers Tₖ and Tₖ₊₁, k ≥ 4, the Ramsey index is k. At m = Tₖ the index is k−1 or k.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "R. Chatterjee",
+      "P. Zhang"
+    ],
+    "venue": "Journal of Combinatorial Mathematics and Combinatorial Computing 129 (2026), 3–16",
+    "reference": "Conjecture 4.1, p. 14",
+    "url": "https://doi.org/10.61091/jcmcc129-01",
+    "doi": "10.61091/jcmcc129-01"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-19",
+    "notes": "Searched for Chatterjee, Zhang, Ramsey index and two-star galaxies. The same-numbered conjecture in Electronic Journal of Mathematics 10 (2025), DOI 10.47443/ejm.2025.038, seeks more at triangular edge counts. No complete prior proof of the JCMCC statement was found."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Packing",
+      "Exceptions",
+      "Layout",
+      "Stars",
+      "Stable",
+      "Repairs",
+      "Bins",
+      "Tails",
+      "Chain",
+      "Capacity",
+      "Index",
+      "Obstruction"
+    ],
+    "entry_file": "lean/Index.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Galaxy.main",
+      "Galaxy.ramsey",
+      "Galaxy.colored",
+      "Galaxy.exact_exception"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-19"
+  },
+  "tags": [
+    "ramsey-theory",
+    "graph-theory",
+    "edge-colorings",
+    "stars"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
