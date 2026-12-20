@@ -1,0 +1,134 @@
+def Kotzig.Legal : ℕ → ℕ → ℕ → ℕ → Finset ℕ → ℕ → Prop :=
+fun n a b i U j => j ∈ U ∧ (j = (i + a) % n ∨ j = (i + b) % n)
+@[irreducible] def Kotzig.Lost : ℕ → ℕ → ℕ → ℕ → Finset ℕ → Prop :=
+fun n a b i U => Kotzig.Lost._unary n a b ⟨i, U⟩
+def Kotzig.Gamma : ℕ → ℕ → ℕ → Prop :=
+fun a b n => Kotzig.Lost n a b 0 ((Finset.range n).erase 0)
+def Kotzig.Shift : ℕ → List Bool → List Bool → Prop :=
+fun d w v => ∃ L R, d = L.length + 1 ∧ w = L ++ true :: R ∧ v = R ++ false :: L
+def Kotzig.Step : List Bool → List Bool → Prop :=
+fun w v => Kotzig.Shift 1 w v ∨ Kotzig.Shift (w.length - 1) w v
+@[irreducible] def Kotzig.P : List Bool → Prop :=
+WellFounded.Nat.fix (fun x => List.count true x) fun w a => ∀ (v : List Bool) (a_1 : Kotzig.Step w v), ¬a v ⋯
+structure Kotzig.View (n i : ℕ) (U : Finset ℕ) (w : List Bool) : Prop
+number of parameters: 4
+fields:
+  Kotzig.View.length : w.length + 1 = n
+  Kotzig.View.inside : i < n
+  Kotzig.View.used : i ∉ U
+  Kotzig.View.reads : ∀ t < w.length, (i + (t + 1)) % n ∈ U ↔ w[t]? = some true
+constructor:
+  Kotzig.View.mk {n i : ℕ} {U : Finset ℕ} {w : List Bool} (length : w.length + 1 = n) (inside : i < n) (used : i ∉ U)
+    (reads : ∀ t < w.length, (i + (t + 1)) % n ∈ U ↔ w[t]? = some true) : Kotzig.View n i U w
+@[irreducible] def Kotzig.WordP : ℕ → ℕ → List Bool → Prop :=
+fun a b =>
+  WellFounded.Nat.fix (fun x => List.count true x) fun w a_1 =>
+    ∀ (d : ℕ), d = a ∨ d = b → ∀ (v : List Bool) (a : Kotzig.Shift d w v), ¬a_1 v ⋯
+def Kotzig.ones : ℕ → List Bool :=
+fun k => List.replicate k true
+def Kotzig.tail : ℕ → List Bool :=
+fun x => Nat.brecOn x Kotzig.tail._f
+def Kotzig.Ending : List Bool → ℕ → Prop :=
+fun w t => ∃ L, w = L ++ [false, false] ++ Kotzig.tail t
+def Kotzig.Fence : List Bool → Bool → ℕ → Prop :=
+fun w b t => (∃ B, w = b :: false :: B) ∧ Kotzig.Ending w t
+def Kotzig.mark : Bool → ℕ → ℕ → Prop :=
+fun c t k => if c = true then 1 + t % 2 ≤ k % 5 ∧ k % 5 ≤ 2 + t % 2 else t % 2 ≤ k % 5 ∧ k % 5 ≤ 2 + t % 2
+def Kotzig.pureMark : ℕ → ℕ → Prop :=
+fun t k => if t % 2 = 0 then 1 ≤ k % 5 ∧ k % 5 ≤ 3 else k % 5 = 2
+def Kotzig.residue : ℕ → Prop :=
+fun n => n % 10 = 3 ∨ n % 10 = 7 ∨ n % 10 = 8
+def Kotzig.Wins : ℕ → ℕ → Prop :=
+fun n j =>
+  have U := (Finset.range n).erase 0;
+  Kotzig.Legal n 1 (n - 2) 0 U j ∧ Kotzig.Lost n 1 (n - 2) j (U.erase j)
+Kotzig.Shift.reverse {d : ℕ} {w v : List Bool} (h : Kotzig.Shift d w v) :
+  Kotzig.Shift (w.length + 1 - d) w.reverse v.reverse
+Kotzig.p_iff {w : List Bool} : Kotzig.P w ↔ ∀ (v : List Bool), Kotzig.Step w v → ¬Kotzig.P v
+Kotzig.p_rules {w : List Bool} {f c z : Bool} {B L : List Bool} (a : w = f :: B) (b : w = L ++ [c, z]) :
+  Kotzig.P w ↔ (f = true → ¬Kotzig.P (B ++ [false])) ∧ (c = true → ¬Kotzig.P (z :: false :: L))
+Kotzig.View.move {n d : ℕ} {w v : List Bool} {i : ℕ} {U : Finset ℕ} (h : Kotzig.View n i U w) (e : Kotzig.Shift d w v) :
+  (i + d) % n ∈ U
+Kotzig.View.available {n d : ℕ} {w : List Bool} {i : ℕ} {U : Finset ℕ} (h : Kotzig.View n i U w) (a : 0 < d) (l : d < n)
+  (e : (i + d) % n ∈ U) : ∃ v, Kotzig.Shift d w v
+Kotzig.View.after {n d : ℕ} {w v : List Bool} {i : ℕ} {U : Finset ℕ} (h : Kotzig.View n i U w)
+  (e : Kotzig.Shift d w v) : Kotzig.View n ((i + d) % n) (U.erase ((i + d) % n)) v
+Kotzig.equivalent {n a b : ℕ} (ha : 0 < a ∧ a < n) (hb : 0 < b ∧ b < n) {i : ℕ} {U : Finset ℕ} {w : List Bool}
+  (h : Kotzig.View n i U w) : Kotzig.Lost n a b i U ↔ Kotzig.WordP a b w
+Kotzig.starts {n a b : ℕ} (ha : 0 < a ∧ a < n) (hb : 0 < b ∧ b < n) :
+  Kotzig.Gamma a b n ↔ Kotzig.WordP a b (List.replicate (n - 1) true)
+Kotzig.reverse_p {n a b : ℕ} (ha : a < n) (hb : b < n) {w : List Bool} (l : w.length + 1 = n) :
+  Kotzig.WordP a b w ↔ Kotzig.WordP (n - b) (n - a) w.reverse
+Kotzig.adjacent_p {b : ℕ} {w : List Bool} (h : w.length - 1 = b) : Kotzig.WordP 1 b w ↔ Kotzig.P w
+Kotzig.front_loss (B : List Bool) (k : ℕ) :
+  Kotzig.P (false :: B ++ Kotzig.ones (k + 1) ++ [false]) ↔ ¬Kotzig.P (false :: false :: false :: B ++ Kotzig.ones k)
+Kotzig.one_rule {c : Bool} {B : List Bool} (w : List Bool) (a : w = c :: false :: B) (e : ∃ L, w = L ++ [false]) :
+  Kotzig.P (w ++ Kotzig.ones 1) ↔ c = true → Kotzig.P (false :: false :: false :: B ++ Kotzig.ones 0)
+Kotzig.two_rule {c : Bool} {B : List Bool} (w : List Bool) (a : w = c :: false :: B) (k : ℕ) :
+  Kotzig.P (w ++ Kotzig.ones (k + 2)) ↔
+    (c = true → Kotzig.P (false :: false :: false :: B ++ Kotzig.ones (k + 1))) ∧
+      ¬Kotzig.P (true :: false :: w ++ Kotzig.ones k)
+Kotzig.zero_base {t : ℕ} {w : List Bool} (a : ∃ B, w = false :: B) (e : Kotzig.Ending w t) : Kotzig.P w ↔ t % 2 = 0
+Kotzig.locks (k t : ℕ) : Kotzig.P (Kotzig.ones k ++ Kotzig.zeros (t + 2)) ↔ k % 2 = 0
+Kotzig.fence_rule {c : Bool} {t k : ℕ} {w : List Bool} (h : Kotzig.Fence w c t) :
+  Kotzig.P (w ++ Kotzig.ones k) ↔ Kotzig.mark c t k
+Kotzig.pure_rule {t k : ℕ} : Kotzig.P (Kotzig.tail (t + 1) ++ Kotzig.ones k) ↔ Kotzig.pureMark t k
+Kotzig.forward_rule (k : ℕ) : Kotzig.P (Kotzig.ones (k + 1) ++ [false]) ↔ k % 2 = 1 ∧ 3 ≤ k % 5
+Kotzig.ring_rule (k : ℕ) : Kotzig.P (Kotzig.ones (k + 2)) ↔ Kotzig.residue (k + 3)
+Kotzig.all_rings {n : ℕ} (h : 3 ≤ n) : Kotzig.Gamma 1 (n - 2) n ↔ Kotzig.residue n
+Kotzig.reflected {n : ℕ} (h : 3 ≤ n) : Kotzig.Gamma 1 (n - 2) n ↔ Kotzig.Gamma 2 (n - 1) n
+Kotzig.conjecture420 (m : ℕ) (hm : 1 < m) : Kotzig.Gamma 1 m (2 + m) ↔ m % 10 = 1 ∨ m % 10 = 5 ∨ m % 10 = 6
+Kotzig.conjecture421 (m : ℕ) (hm : 2 < m) : Kotzig.Gamma 2 m (1 + m) ↔ m % 10 = 2 ∨ m % 10 = 6 ∨ m % 10 = 7
+Kotzig.periods (N d : ℕ) :
+  (∀ (n : ℕ), N ≤ n → 3 ≤ n → (Kotzig.Gamma 1 (n - 2) n ↔ Kotzig.Gamma 1 (n + d - 2) (n + d))) ↔ d % 10 = 0
+Kotzig.wins_shift {n d : ℕ} {v : List Bool} (hn : 3 ≤ n) (ha : d = 1 ∨ d = n - 2)
+  (h : Kotzig.Shift d (List.replicate (n - 1) true) v) : Kotzig.Wins n d ↔ Kotzig.P v
+Kotzig.first_clockwise {n : ℕ} (hn : 3 ≤ n) : Kotzig.Wins n 1 ↔ n % 10 = 2 ∨ n % 10 = 6
+Kotzig.first_back {n : ℕ} (hn : 3 ≤ n) : Kotzig.Wins n (n - 2) ↔ n % 5 = 4 ∨ n % 5 = 0 ∨ n % 5 = 1
+'Kotzig.Shift.len' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.Shift.lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.Shift.reverse' depends on axioms: [propext]
+'Kotzig.Step.lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.p_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.one_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.back_iff' depends on axioms: [propext]
+'Kotzig.p_rules' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.jump_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.View.move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.View.available' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.View.after' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.view_start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.equivalent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.starts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.reverse_p' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.adjacent_p' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.ones_start' does not depend on any axioms
+'Kotzig.ones_end' depends on axioms: [propext]
+'Kotzig.tail_start' does not depend on any axioms
+'Kotzig.tail_end' depends on axioms: [propext]
+'Kotzig.Ending.last' depends on axioms: [propext]
+'Kotzig.Ending.prefix' does not depend on any axioms
+'Kotzig.Ending.zero_shift' depends on axioms: [propext]
+'Kotzig.front_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.one_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.two_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.last_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.zero_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.locks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.fence_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.pure_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.forward_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.ring_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.all_rings' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.reflected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.conjecture420' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.conjecture421' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.periods' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.wins_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.first_clockwise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kotzig.first_back' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Ring 26 17 1 [Quot.sound, Classical.choice, propext]
+CHECK Coordinates 57 49 0 [Quot.sound, Classical.choice, propext]
+CHECK Words 33 23 2 [Quot.sound, Classical.choice, propext]
+CHECK Residue 25 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Outcome 52 51 0 [Quot.sound, Classical.choice, propext]
