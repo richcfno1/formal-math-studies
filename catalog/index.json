@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
-      "proved": 1
+      "proved": 2
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 2
     },
     "by_novelty_status": {
-      "unverified-novel": 1
+      "unverified-novel": 2
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
@@ -256,6 +256,89 @@
         "circular-words",
         "avoidability",
         "dejean-theorem"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "truncated-binomial-lyapunov",
+      "title": "A Lyapunov bound for truncated binomial counts",
+      "summary": "For every fixed real k ≥ 1, the fourth-moment Lyapunov ratio for subset sizes capped at ⌊n/k⌋ is eventually bounded by C(k)/N over N bins.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "Alexandre Gueganic",
+          "Granger Carty",
+          "Yujin H. Kim",
+          "Steven J. Miller",
+          "Alina Shubina",
+          "Shannon Sweitzer",
+          "Eric Winsor",
+          "Jianing Yang"
+        ],
+        "venue": "The Fibonacci Quarterly 57 (2019), 109–125",
+        "reference": "Limiting Distributions in Generalized Zeckendorf Decompositions, Conjecture 3.3 on p. 118",
+        "url": "https://www.fq.math.ca/Papers/57-2/miller02162019.pdf#page=10"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-20",
+        "notes": "Compared Conjecture 3.3 to the bin sizes and weighting in the journal article. Searches by title, generalized Zeckendorf decompositions and Lyapunov conditions for truncated binomials found no earlier full result among the sources checked."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Basis",
+          "Center",
+          "Full",
+          "Tail",
+          "Polynomial",
+          "Narrow",
+          "Wide",
+          "Limit",
+          "Rates",
+          "Cutoff",
+          "Journal"
+        ],
+        "entry_file": "lean/Journal.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Bins.journal",
+          "Bins.natural",
+          "Bins.real_cutoff",
+          "Bins.rate",
+          "Bins.probability"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "probability",
+        "zeckendorf-decompositions",
+        "binomial-coefficients",
+        "moments"
       ],
       "related_studies": [],
       "audit_notes": []

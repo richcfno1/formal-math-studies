@@ -1,0 +1,162 @@
+def Bins.w : ℕ → ℕ → ℝ :=
+fun n i => ↑(n.choose i)
+def Bins.Z : ℕ → ℕ → ℝ :=
+fun n m => ∑ i ∈ Finset.range (m + 1), w n i
+def Bins.prob : ℕ → ℕ → ℕ → ℝ :=
+fun n m i => w n i / Z n m
+def Bins.mean : ℕ → ℕ → ℝ :=
+fun n m => ∑ i ∈ Finset.range (m + 1), prob n m i * ↑i
+def Bins.moment : ℕ → ℕ → ℕ → ℝ :=
+fun n m p => ∑ i ∈ Finset.range (m + 1), prob n m i * |↑i - mean n m| ^ p
+def Bins.V : ℕ → ℕ → ℝ :=
+fun n m => moment n m 2
+def Bins.Q : ℕ → ℕ → ℝ :=
+fun n m => moment n m 4
+def Bins.total : ℕ → ℕ → (ℕ → ℝ) → ℝ :=
+fun n m f => ∑ i ∈ Finset.range (m + 1), w n i * f i
+def Bins.z : ℕ → ℕ → ℝ :=
+fun n i => 2 * ↑i - ↑n
+def Bins.M : ℕ → ℕ → ℝ :=
+fun n p => total n n fun i => z n i ^ p
+def Bins.P : ℝ → ℝ → ℝ → ℝ :=
+fun a t x => (32 * a + 2 * t ^ 2) * x ^ 4 - x ^ 6 - (64 * a * t ^ 2 + t ^ 4) * x ^ 2 + 32 * a * t ^ 4
+def Bins.Narrow : ℝ → ℕ → ℕ → Prop :=
+fun B n m => 1 ≤ B ∧ m ≤ n ∧ B * ↑m ≤ (B - 1) * (↑n - ↑m)
+def Bins.A : (ℕ → ℕ) → ℕ → ℕ → ℝ :=
+fun r p N => ∑ i ∈ Finset.range N, moment (i + 1) (r (i + 1)) p
+def Bins.R : (ℕ → ℕ) → ℕ → ℝ :=
+fun r N => A r 4 N / A r 2 N ^ 2
+def Bins.L : (ℕ → ℕ) → ℝ → ℕ → ℝ :=
+fun r δ N =>
+  (∑ i ∈ Finset.range N,
+      ∑ j ∈ Finset.range (r (i + 1) + 1), prob (i + 1) (r (i + 1)) j * |↑j - mean (i + 1) (r (i + 1))| ^ (2 + δ)) /
+    √(A r 2 N) ^ (2 + δ)
+def Bins.Lyapunov : (ℕ → ℕ) → Prop :=
+fun r => ∃ δ, 0 < δ ∧ Filter.Tendsto (L r δ) Filter.atTop (nhds 0)
+def Bins.Rate : (ℕ → ℕ) → ℝ → Prop :=
+fun r C => ∀ᶠ (N : ℕ) in Filter.atTop, 0 < A r 2 N ∧ R r N ≤ C / ↑N
+def Bins.cutoff : ℝ → ℕ → ℕ :=
+fun κ i => ⌊↑i / κ⌋₊
+def Bins.choices : ℕ → ℕ → Finset (Finset ℕ) :=
+fun n m => {I ∈ (Finset.range n).powerset | I.card ≤ m}
+def Bins.Conjecture33 : Prop :=
+∀ (k : ℕ), 1 ≤ k → Lyapunov fun n => n / k
+Bins.zp (n m : ℕ) : 0 < Z n m
+Bins.dist (n m : ℕ) : (∀ (i : ℕ), 0 ≤ prob n m i) ∧ ∑ i ∈ Finset.range (m + 1), prob n m i = 1
+Bins.center (n m : ℕ) : (total n m fun i => ↑i - mean n m) = 0
+Bins.tangent (x y : ℝ) : (x - y) ^ 4 ≤ 16 * x ^ 4 - 32 * y ^ 3 * (x - y)
+Bins.shift (n m : ℕ) (c : ℝ) : Q n m * Z n m ≤ 16 * total n m fun i => (↑i - c) ^ 4
+Bins.reflect (n : ℕ) (f : ℕ → ℝ) : (total n n fun i => f (n - i)) = total n n f
+Bins.fold {n m : ℕ} (b : n ≤ 2 * m + 1) (f : ℕ → ℝ) (h : ∀ (i : ℕ), 0 ≤ f i) (g : ∀ i ≤ n, f (n - i) = f i) :
+  total n n f ≤ 2 * total n m f
+Bins.pascal (n : ℕ) (f : ℕ → ℝ) : total (n + 1) (n + 1) f = total n n fun i => f i + f (i + 1)
+Bins.m2 (n : ℕ) : M n 2 = ↑n * Z n n
+Bins.m4 (n : ℕ) : M n 4 = (3 * ↑n ^ 2 - 2 * ↑n) * Z n n
+Bins.m6 (n : ℕ) : M n 6 = (15 * ↑n ^ 3 - 30 * ↑n ^ 2 + 16 * ↑n) * Z n n
+Bins.polynomial (a x t : ℝ) : P a t x ≤ (32 * a + t ^ 2) ^ 2 * (x - t) ^ 2
+Bins.estimate (a t : ℝ) (h : 2 ≤ a) :
+  a * (32 * a + t ^ 2) ^ 2 ≤
+    128 *
+      ((32 * a + 2 * t ^ 2) * (3 * a ^ 2 - 2 * a) - (15 * a ^ 3 - 30 * a ^ 2 + 16 * a) - (64 * a * t ^ 2 + t ^ 4) * a +
+        32 * a * t ^ 4)
+Bins.full_distance {n : ℕ} (h : 2 ≤ n) (t : ℝ) : ↑n * Z n n ≤ 128 * total n n fun i => (|z n i| - |t|) ^ 2
+Bins.wide_fourth {n m : ℕ} (h : n ≤ 2 * m + 1) (b : m ≤ n) : Q n m ≤ 6 * ↑n ^ 2
+Bins.wide_variance {n m : ℕ} (h : n ≤ 2 * m + 1) (b : m ≤ n) (u : 2 ≤ n) : ↑n ≤ 1024 * V n m
+Bins.adjacent {n i : ℕ} (h : i < n) : w n (i + 1) * (↑i + 1) = w n i * (↑n - ↑i)
+Bins.ratio {n m i : ℕ} {B : ℝ} (h : Narrow B n m) (q : i < m) : B * w n i ≤ (B - 1) * w n (i + 1)
+Bins.narrow_mass {n m : ℕ} {B : ℝ} (h : Narrow B n m) : Z n m ≤ B * w n m
+Bins.shift_weight {n m : ℕ} {B : ℝ} (h : Narrow B n m) :
+  (B * total n m fun i => (↑m - ↑i) ^ 4) ≤ (B - 1) * total n m fun i => (↑m - ↑i + 1) ^ 4
+Bins.narrow_fourth {n m : ℕ} {B : ℝ} (h : Narrow B n m) : Q n m ≤ 16 * (32 * B) ^ 4
+Bins.narrow_variance {n m : ℕ} {B C : ℝ} (h : Narrow B n m) (a : 1 ≤ C) (u : 1 ≤ m) (b : ↑n ≤ C * ↑m) :
+  1 ≤ 4 * B * C * V n m
+Bins.conversion (r : ℕ → ℕ) : L r 2 = R r
+Bins.sufficient {r : ℕ → ℕ} {C : ℝ} (h : Rate r C) : Lyapunov r
+Bins.wide_rate {r : ℕ → ℕ} (h : ∀ (i : ℕ), i ≤ 2 * r i + 1 ∧ r i ≤ i) : Rate r (6 * 4096 ^ 2)
+Bins.narrow_rate {B : ℝ} {r : ℕ → ℕ} {C J : ℝ} (h : ∀ (i : ℕ), Narrow B i (r i)) (a : 1 ≤ C) (b : 0 ≤ J)
+  (q : ∀ (i : ℕ), J ≤ ↑i → 1 ≤ r i ∧ ↑i ≤ C * ↑(r i)) : Rate r (16 * (32 * B) ^ 4 * (8 * B * C) ^ 2)
+Bins.above {κ : ℝ} (a : 1 ≤ κ) (b : κ ≤ 2) : Rate (cutoff κ) (6 * 4096 ^ 2)
+Bins.below {κ : ℝ} (a : 2 < κ) : Rate (cutoff κ) (16 * (32 * factor κ) ^ 4 * (8 * factor κ * (2 * κ)) ^ 2)
+Bins.count (n i : ℕ) : {I ∈ (Finset.range n).powerset | I.card = i}.card = n.choose i
+Bins.all_choices (n m : ℕ) : ↑(choices n m).card = Z n m
+Bins.probability {m i : ℕ} (n : ℕ) (b : i ≤ m) : ↑{I ∈ choices n m | I.card = i}.card / ↑(choices n m).card = prob n m i
+Bins.rate {κ : ℝ} (a : 1 ≤ κ) : ∃ C, 0 < C ∧ Rate (cutoff κ) C
+Bins.real_cutoff {κ : ℝ} (a : 1 ≤ κ) : Lyapunov (cutoff κ)
+Bins.natural {k : ℕ} (a : 1 ≤ k) : cutoff ↑k = fun n => n / k
+Bins.journal : Conjecture33
+'Bins.wn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.zp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.dist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.mn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.mq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.tv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.tq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.total_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.total_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.center' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.longer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.reflect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.fold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.pascal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.evolve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.m2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.m4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.m6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.polynomial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.folded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.full_distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.half_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.mass_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.wide_fourth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.wide_variance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.adjacent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.narrow_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.shift_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.increment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.narrow_fourth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.last_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.entry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.narrow_variance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.an' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.progress' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.conversion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.wide_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.wide_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.narrow_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.narrow_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.floors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.above' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.factor_id' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.narrow_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.all_choices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.probability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.real_cutoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.natural' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bins.journal' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Basis 45 37 0 [Quot.sound, Classical.choice, propext]
+CHECK Center 11 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Full 11 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Tail 5 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Polynomial 11 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Narrow 7 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Wide 4 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Limit 15 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Rates 5 5 0 [Quot.sound, Classical.choice, propext]
+CHECK Cutoff 9 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 14 12 0 [Quot.sound, Classical.choice, propext]
