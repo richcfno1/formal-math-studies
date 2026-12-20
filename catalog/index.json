@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
-      "proved": 1
+      "proved": 2
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 2
     },
     "by_novelty_status": {
-      "unverified-novel": 1
+      "unverified-novel": 2
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
@@ -256,6 +256,116 @@
         "circular-words",
         "avoidability",
         "dejean-theorem"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "shortest-limit-repetitions",
+      "title": "Limit repetitions of shortest period in Dejean words",
+      "summary": "For every k ≥ 5 there is an infinite Dejean word whose factors attaining exponent k/(k−1) all have least period k−1. Every window of length k+2 contains such a factor.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "G. Badkobeh",
+          "M. Crochemore",
+          "M. Rao"
+        ],
+        "venue": "RAIRO – Theoretical Informatics and Applications 48 (2014), 419–430",
+        "reference": "Conjecture 5.4, p. 429",
+        "url": "https://www.numdam.org/item/ITA_2014__48_4_419_0.pdf#page=11",
+        "doi": "10.1051/ita/2014017"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Checked the source, Rao’s 2017 habilitation (Conjecture 4.20), and follow-up work on finite repetition thresholds and limit repetitions. The original article includes a five-letter construction. No general solution was located in the records reviewed."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": false,
+        "mathlib_rev": null,
+        "modules": [
+          "Limit.Cap",
+          "Limit.GridSignal",
+          "Limit.GridSpec",
+          "Limit.Compact",
+          "Limit.Uniform.Core",
+          "Limit.Uniform.Mask",
+          "Limit.GridClock",
+          "Limit.GridSlots",
+          "Limit.Lists",
+          "Limit.Uniform.Cert",
+          "Limit.GridLoc",
+          "Limit.Definition",
+          "Limit.Uniform.C10",
+          "Limit.Uniform.C11",
+          "Limit.Uniform.C12",
+          "Limit.Uniform.C13",
+          "Limit.Uniform.C14",
+          "Limit.Uniform.C15",
+          "Limit.Uniform.C16",
+          "Limit.Uniform.C17",
+          "Limit.Uniform.C18",
+          "Limit.Uniform.C19",
+          "Limit.Uniform.C20",
+          "Limit.Uniform.C21",
+          "Limit.Uniform.C22",
+          "Limit.Uniform.C23",
+          "Limit.Uniform.C24",
+          "Limit.Uniform.C25",
+          "Limit.Uniform.C26",
+          "Limit.Uniform.C5",
+          "Limit.Uniform.C6",
+          "Limit.Uniform.C7",
+          "Limit.Uniform.C8",
+          "Limit.Uniform.C9",
+          "Limit.Uniform.MaskProof",
+          "Limit.GridAdjacent",
+          "Limit.GridAligned",
+          "Limit.GridFar",
+          "Limit.GridNear",
+          "Limit.Uniform.Local",
+          "Limit.GridUpper",
+          "Limit.GridOff",
+          "Limit.Uniform.Long",
+          "Limit.Uniform.Build",
+          "Limit.Uniform",
+          "Limit"
+        ],
+        "entry_file": "lean/Limit.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "LimitWords.conjecture_5_4",
+          "LimitWords.explicit_result"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "combinatorics-on-words",
+        "dejean-theorem",
+        "repetition-threshold"
       ],
       "related_studies": [],
       "audit_notes": []
