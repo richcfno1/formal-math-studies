@@ -94,7 +94,7 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**6** total · 5 `proved` · 1 `disproved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**7** total · 5 `proved` · 2 `disproved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -104,4 +104,5 @@ python tools/build_catalog.py
 | [The repetition spectrum of the Thue–Morse word in base 3/2](studies/sesquinary-critical-exponent/README.md) | `proved` | `unverified-novel` | [F. M. Dekking, Conjecture 10 (attributed to Jeffrey Shallit), p. 4](https://cs.uwaterloo.ca/journals/JIS/VOL26/Dekking/dek25.pdf#page=4) | chatgpt | [Lean](studies/sesquinary-critical-exponent/lean/Critical.lean) · [Audit](studies/sesquinary-critical-exponent/verification/audit.txt) · [Notes](studies/sesquinary-critical-exponent/writeup/main.md) |
 | [Limit repetitions of shortest period in Dejean words](studies/shortest-limit-repetitions/README.md) | `proved` | `unverified-novel` | [G. Badkobeh, M. Crochemore et al., Conjecture 5.4, p. 429](https://www.numdam.org/item/ITA_2014__48_4_419_0.pdf#page=11) | chatgpt | [Lean](studies/shortest-limit-repetitions/lean/Limit.lean) · [Audit](studies/shortest-limit-repetitions/verification/audit.txt) · [Notes](studies/shortest-limit-repetitions/writeup/main.md) |
 | [Strict concavity of successive ratios for Sun polynomials](studies/sun-ratio-concavity/README.md) | `proved` | `unverified-novel` | [Brian Yi Sun, Conjecture 4.7, p. 9](https://doi.org/10.1186/s13660-018-1614-1) | chatgpt | [Lean](studies/sun-ratio-concavity/lean/Journal.lean) · [Audit](studies/sun-ratio-concavity/verification/audit.txt) · [Notes](studies/sun-ratio-concavity/writeup/main.md) |
+| [A lower bound for the generalized repetition threshold of ternary words](studies/ternary-generalized-threshold/README.md) | `disproved` | `unverified-novel` | [L. Ilie, P. Ochem et al., Conjecture 2, p. 7 of the authors’ manuscript](https://www.lirmm.fr/~ochem/morphisms/IOS-TCS.pdf#page=7) | chatgpt | [Lean](studies/ternary-generalized-threshold/lean/Ternary.lean) · [Audit](studies/ternary-generalized-threshold/verification/audit.txt) · [Notes](studies/ternary-generalized-threshold/writeup/main.md) |
 <!-- CATALOG:END -->

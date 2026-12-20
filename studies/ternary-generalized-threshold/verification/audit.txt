@@ -1,0 +1,82 @@
+@[reducible] def Ternary.Word : Type :=
+Nat → Ternary.Letter
+def Ternary.factor : Ternary.Word → Nat → Nat → List Ternary.Letter :=
+fun w x n => List.map (fun i => w (x + i)) (List.range n)
+def Ternary.Repetition : Ternary.Word → Nat → Nat → Nat → Prop :=
+fun w x p n =>
+  0 < p ∧ p < n ∧ ∃ a b q, a.length = p ∧ b <+: a ∧ 0 < q ∧ Ternary.factor w x n = (List.replicate q a).flatten ++ b
+def Ternary.Free : Ternary.Word → Nat → Nat → Nat → Prop :=
+fun w l num den => ∀ (x p n : Nat), l ≤ p → Ternary.Repetition w x p n → den * n < num * p
+def Ternary.FreePlus : Ternary.Word → Nat → Nat → Nat → Prop :=
+fun w l num den => ∀ (x p n : Nat), l ≤ p → Ternary.Repetition w x p n → den * n ≤ num * p
+def Ternary.ThresholdAt : Nat → Nat → Nat → Prop :=
+fun l num den =>
+  0 < den ∧
+    den < num ∧
+      (((∃ w, Ternary.FreePlus w l num den) ∧ ¬∃ w, Ternary.Free w l num den) ∨
+        (∃ w, Ternary.Free w l num den) ∧ ∀ (a b : Nat), 0 < b → b < a → a * den < num * b → ¬∃ w, Ternary.Free w l a b)
+def Ternary.Conjecture2 : Prop :=
+∀ (l : Nat), 2 ≤ l → Ternary.ThresholdAt l (l + 1) l
+Ternary.journal {l : Nat} (hl : 10000000 ≤ l) (w : Ternary.Word) :
+  ∃ x p n,
+    l ≤ p ∧
+      x + n ≤ 27000 * l ∧
+        Ternary.Repetition w x p n ∧ (Ternary.denominator l + 1) * p < Ternary.denominator l * n ∧ (l + 1) * p < l * n
+Ternary.stronger {l : Nat} (hl : 10000000 ≤ l) :
+  ¬∃ w, Ternary.FreePlus w l (Ternary.denominator l + 1) (Ternary.denominator l)
+Ternary.failure {l : Nat} (hl : 10000000 ≤ l) : ¬Ternary.ThresholdAt l (l + 1) l
+Ternary.refutation : ¬Ternary.Conjecture2
+'Ternary.repeatIndex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ternary.Fork.cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ternary.Fork.common' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ternary.Fork.forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ternary.deterministic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ternary.deterministicMatch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ternary.edgeExclusion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ternary.tripleExclusion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ternary.row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ternary.noSafe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ternary.collision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ternary.asRepetition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ternary.necessary' does not depend on any axioms
+'Ternary.journal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ternary.stronger' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ternary.failure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ternary.refutation' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ternary.Fork.Separate.symm {s t : Ternary.Fork} (h : s.Separate t) : t.Separate s
+'Ternary.Fork.Separate.symm' does not depend on any axioms
+Ternary.Fork.eq_of_code {s t : Ternary.Fork} (h : s.code = t.code) : s = t
+'Ternary.Fork.eq_of_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ternary.Fork.nd (s : Ternary.Fork) : s.edges.Nodup
+'Ternary.Fork.nd' depends on axioms: [propext]
+Ternary.copies {w : Ternary.Word} {x p t : Nat} (q : Nat) (h : Ternary.Match w x (x + p) (q * p + t)) :
+  Ternary.factor w x (p + (q * p + t)) = (List.replicate (q + 1) (Ternary.factor w x p)).flatten ++ Ternary.factor w x t
+'Ternary.copies' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ternary.length_factor (w : Ternary.Word) (x n : Nat) : (Ternary.factor w x n).length = n
+'Ternary.length_factor' depends on axioms: [propext]
+Ternary.offsets (l a : Nat) :
+  Ternary.slot l (4 * a) = l + 4 * a * Ternary.stride l ∧
+    Ternary.slot l (4 * a + 1) = 2 * l + 4 * a * Ternary.stride l + Ternary.stride l ∧
+      Ternary.slot l (4 * a + 2) = 3 * l + 4 * a * Ternary.stride l + 2 * Ternary.stride l ∧
+        Ternary.slot l (4 * a + 3) = 4 * a * Ternary.stride l + 3 * Ternary.stride l
+'Ternary.offsets' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ternary.pack_lt (a b c d : Ternary.Letter) : Ternary.pack a b c d < 81
+'Ternary.pack_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ternary.pref (w : Ternary.Word) (x : Nat) {n m : Nat} (hn : n ≤ m) : Ternary.factor w x n <+: Ternary.factor w x m
+'Ternary.pref' depends on axioms: [propext, Quot.sound]
+Ternary.slot_le {l i : Nat} (hl : 10000000 ≤ l) (hi : i < 328) : Ternary.slot l i ≤ 4 * l
+'Ternary.slot_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ternary.spacing {l : Nat} (h : 10000000 ≤ l) : 328 * Ternary.stride l ≤ l
+'Ternary.spacing' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ternary.split (w : Ternary.Word) (x n m : Nat) :
+  Ternary.factor w x (n + m) = Ternary.factor w x n ++ Ternary.factor w (x + n) m
+'Ternary.split' depends on axioms: [propext, Quot.sound]
+Ternary.unpack {a b c d e f g h : Ternary.Letter} (he : Ternary.pack a b c d = Ternary.pack e f g h) :
+  a = e ∧ b = f ∧ c = g ∧ d = h
+'Ternary.unpack' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Ternary.Fork 53 30 4 [Quot.sound, Classical.choice, propext]
+CHECK Ternary.Windows 31 22 6 [Quot.sound, Classical.choice, propext]
+CHECK Ternary.Powers 15 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Ternary.Rows 24 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Ternary.Collision 29 29 0 [Quot.sound, Classical.choice, propext]
+CHECK Ternary 9 8 0 [Quot.sound, Classical.choice, propext]
