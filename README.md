@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 2 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
+| [Exact sets of limit repetitions in five-letter Dejean words](studies/five-letter-limit-repetitions/README.md) | `proved` | `unverified-novel` | [G. Badkobeh, M. Crochemore et al., Conjecture 4.7, p. 427](https://www.numdam.org/item/ITA_2014__48_4_419_0.pdf#page=9) | chatgpt | [Lean](studies/five-letter-limit-repetitions/lean/Five.lean) · [Audit](studies/five-letter-limit-repetitions/verification/audit.txt) · [Notes](studies/five-letter-limit-repetitions/writeup/main.md) |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
 <!-- CATALOG:END -->
