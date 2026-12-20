@@ -1,0 +1,176 @@
+def Ledin.a : ℕ → ℕ → ℚ :=
+fun m r => if r = 0 then 0 else ↑((m + 1).choose r) * bernoulli' (m + 1 - r) / (↑m + 1)
+def Ledin.b : ℕ → ℕ → ℚ :=
+fun m j => if j = m then if m = 0 then 2 else 5 / 2 else ∑ r ∈ Finset.Ico j (m + 2), ↑(r.choose j) * a m r
+def Ledin.powers : ℕ → ℕ → ℚ :=
+fun m n => ∑ k ∈ Finset.Ico 1 (n + 1), ↑k ^ m
+def Ledin.P : ℕ → Polynomial ℚ :=
+fun m => ∑ r ∈ Finset.range (m + 2), a m r • Polynomial.X ^ r
+def Ledin.D : Polynomial ℚ →ₗ[ℚ] Polynomial ℚ :=
+Polynomial.taylor 1 + LinearMap.id - Polynomial.taylor (-1)
+def Ledin.inverse : Polynomial ℚ ≃ₗ[ℚ] Polynomial ℚ :=
+(LinearEquiv.ofBijective D inverse._proof_1).symm
+def Ledin.V : ℕ → Polynomial ℚ :=
+fun m => inverse (Polynomial.X ^ m)
+def Ledin.U : ℕ → Polynomial ℚ :=
+fun m => (Polynomial.taylor 1) (V m)
+def Ledin.K : ℕ → ℚ :=
+fun m => -Polynomial.eval 0 (V m)
+def Ledin.numbers : (ℕ → Polynomial ℚ) → ℕ → ℚ :=
+fun T m => (-1) ^ m * Polynomial.eval 0 (T m)
+def Ledin.ledin : (ℕ → ℚ) → ℕ → ℕ → ℚ :=
+fun M m n => ∑ j ∈ Finset.range (m + 1), (-1) ^ j * ↑(m.choose j) * M j * ↑n ^ (m - j)
+def Ledin.f : ℕ → ℚ :=
+fun n => ↑(Nat.fib n)
+def Ledin.S : ℕ → ℕ → ℚ :=
+fun m n => ∑ i ∈ Finset.Ico 1 (n + 1), ↑i ^ m * f i
+def Ledin.Source : (ℕ → ℚ) → (ℕ → ℚ) → (ℕ → ℚ) → Prop :=
+fun M N c => ∀ (m n : ℕ), S m n = ledin M m n * f n + ledin N m n * f (n + 1) + c m
+def Ledin.C1 : (ℕ → ℚ) → Prop :=
+fun c => c 0 = -1 ∧ ∀ (m : ℕ), c (m + 1) = -(↑m + 1) * ∑ j ∈ Finset.range (m + 1), b m j * c j
+def Ledin.C2 : (ℕ → ℚ) → Prop :=
+fun M =>
+  (∀ (n : ℕ), ledin M 0 n = 1) ∧
+    ∀ (m n : ℕ), ledin M (m + 1) n = (↑m + 1) * (powers m (n + 1) - ∑ j ∈ Finset.range (m + 1), b m j * ledin M j n)
+def Ledin.C3 : (ℕ → ℚ) → Prop :=
+fun N =>
+  (∀ (n : ℕ), ledin N 0 n = 1) ∧
+    ∀ (m n : ℕ), ledin N (m + 1) n = (↑m + 1) * (powers m n - ∑ j ∈ Finset.range (m + 1), b m j * ledin N j n)
+def Ledin.C4 : (ℕ → ℚ) → Prop :=
+fun M => M 0 = 1 ∧ ∀ (m : ℕ), M (m + 1) = (-1) ^ m * (↑m + 1) * (∑ j ∈ Finset.range (m + 1), (-1) ^ j * b m j * M j - 1)
+def Ledin.C5 : (ℕ → ℚ) → Prop :=
+fun N => N 0 = 1 ∧ ∀ (m : ℕ), N (m + 1) = (-1) ^ m * (↑m + 1) * ∑ j ∈ Finset.range (m + 1), (-1) ^ j * b m j * N j
+def Ledin.B : ℕ → ℕ → ℚ :=
+fun x x_1 =>
+  match x, x_1 with
+  | 0, j => if j = 0 then 1 else 0
+  | m.succ, j => b m j
+def Ledin.reconstruct : Polynomial ℚ →ₗ[ℚ] Polynomial ℚ :=
+{ toFun := fun p => Polynomial.C (Polynomial.eval 0 p) + Polynomial.X * (p - (Polynomial.taylor (-1)) p),
+  map_add' := reconstruct._proof_1, map_smul' := reconstruct._proof_2 }
+def Ledin.I : ℕ → Polynomial ℚ :=
+fun m => reconstruct (V m)
+def Ledin.table : (n : ℕ) → Matrix (Fin n) (Fin n) ℚ :=
+fun n => Matrix.of fun i j => B ↑i ↑j
+def Ledin.result : (n : ℕ) → Matrix (Fin n) (Fin n) ℚ :=
+fun n => Matrix.of fun i j => (I ↑i).coeff ↑j
+def Ledin.delta : ℕ → ℕ → ℤ :=
+fun m j => (1 - (-1) ^ (m - j)) * ↑(m.choose j)
+def Ledin.Integral : ℚ → Prop :=
+fun r => ∃ t, r = ↑t
+def Ledin.Conjectures : Prop :=
+∀ (M N c : ℕ → ℚ), Source M N c → C1 c ∧ C2 M ∧ C3 N ∧ C4 M ∧ C5 N
+Ledin.evaluates (m n : ℕ) : Polynomial.eval (↑n) (P m) = powers m n
+Ledin.difference (m : ℕ) : P m - (Polynomial.taylor (-1)) (P m) = Polynomial.X ^ m
+Ledin.injective : Function.Injective ⇑D
+Ledin.b_coeff {m j : ℕ} (h : j ≤ m + 1) : (D (P m)).coeff j = b m j
+Ledin.row (m : ℕ) : D (P m) = ∑ j ∈ Finset.range (m + 1), b m j • Polynomial.X ^ j + (↑m + 1)⁻¹ • Polynomial.X ^ (m + 1)
+Ledin.surjective : Function.Surjective ⇑D
+Ledin.v_rec (m : ℕ) : V (m + 1) = (↑m + 1) • (P m - ∑ j ∈ Finset.range (m + 1), b m j • V j)
+Ledin.u_rec (m : ℕ) : U (m + 1) = (↑m + 1) • ((Polynomial.taylor 1) (P m) - ∑ j ∈ Finset.range (m + 1), b m j • U j)
+Ledin.coefficients {T : ℕ → Polynomial ℚ} (e : Appell T) (m j : ℕ) :
+  (T m).coeff j = ↑(m.choose j) * Polynomial.eval 0 (T (m - j))
+Ledin.degree {T : ℕ → Polynomial ℚ} (e : Appell T) (m : ℕ) : (T m).natDegree = m
+Ledin.expansion {T : ℕ → Polynomial ℚ} (e : Appell T) (m n : ℕ) : ledin (numbers T) m n = Polynomial.eval (↑n) (T m)
+Ledin.telescope (g : Polynomial ℚ) (n : ℕ) :
+  ∑ i ∈ Finset.Ico 1 (n + 1), Polynomial.eval (↑i) (D g) * f i =
+    Polynomial.eval (↑n) ((Polynomial.taylor 1) g) * f n + Polynomial.eval (↑n) g * f (n + 1) - Polynomial.eval 0 g
+Ledin.representation (m n : ℕ) : S m n = Polynomial.eval (↑n) (U m) * f n + Polynomial.eval (↑n) (V m) * f (n + 1) + K m
+Ledin.exists_source : Source (numbers U) (numbers V) K
+Ledin.unique {M N c M' N' c' : ℕ → ℚ} (p : Source M N c) (q : Source M' N' c') (m : ℕ) :
+  M m = M' m ∧ N m = N' m ∧ c m = c' m
+Ledin.first : C1 K
+Ledin.second : C2 (numbers U)
+Ledin.third : C3 (numbers V)
+Ledin.fourth {M : ℕ → ℚ} (p : C2 M) : C4 M
+Ledin.fifth {N : ℕ → ℚ} (p : C3 N) : C5 N
+Ledin.I_formula (m : ℕ) : I m = Polynomial.C (Polynomial.eval 0 (V m)) + Polynomial.X * (Polynomial.X ^ m - U m)
+Ledin.I_row (m : ℕ) : Polynomial.eval 1 (I m) = Polynomial.eval 0 (U m)
+Ledin.bary (m : ℕ) : ∑ j ∈ Finset.range (m + 1), B m j • I j = Polynomial.X ^ m
+Ledin.product (n : ℕ) : table n * result n = 1
+Ledin.matrix_inverse (n : ℕ) : (table n)⁻¹ = result n
+Ledin.left_product (n : ℕ) : result n * table n = 1
+Ledin.integer_rec (m : ℕ) : V m = Polynomial.X ^ m - ∑ j ∈ Finset.range m, ↑(delta m j) • V j
+Ledin.integer_inverse (n : ℕ) (i j : Fin n) : Integral ((table n)⁻¹ i j)
+Ledin.identify {M N c : ℕ → ℚ} (h : Source M N c) : M = numbers U ∧ N = numbers V ∧ c = K
+Ledin.journal : Conjectures
+Ledin.integers {M N c : ℕ → ℚ} (h : Source M N c) (m : ℕ) : Integral (M m) ∧ Integral (N m) ∧ Integral (c m)
+Ledin.inverse_entries {M N c : ℕ → ℚ} (h : Source M N c) (n : ℕ) (i j : Fin n) :
+  (table n)⁻¹ i j =
+    if ↑j = 0 then -c ↑i
+    else (if ↑j - 1 = ↑i then 1 else 0) - ↑((↑i).choose (↑j - 1)) * (-1) ^ (↑i - (↑j - 1)) * M (↑i - (↑j - 1))
+'Ledin.evaluates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.eval_zero_P' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.eval_one_P' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.difference' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.apply_D' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.action' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.leading' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.p_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.top_a' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.next_a' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.shift_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.b_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.b_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.D_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.in_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.surjective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.right_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.left_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.v_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.u_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.lin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.v_rec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.u_rec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.v_deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.u_deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.coefficients' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.sign_cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.appU' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.appV' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.telescope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.representation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.exists_source' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.third' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.at_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.signed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.fourth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.fifth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.I_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.I_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.I_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.I_col' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.I_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.bary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.matrix_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.left_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.powers_action' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.integer_rec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.value_integral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.integer_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.identify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.journal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.integers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ledin.inverse_entries' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Basis 20 16 0 [Quot.sound, Classical.choice, propext]
+CHECK BernoulliRow 15 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Operator 20 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Appell 16 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Source 12 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Claims 13 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Reconstruct 20 15 2 [Quot.sound, Classical.choice, propext]
+CHECK Matrix 12 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Integral 6 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 6 5 0 [Quot.sound, Classical.choice, propext]
