@@ -1,0 +1,125 @@
+def Cross.Valid : {V : Type} → ℕ → Cross.Family V → Prop :=
+fun {V} k F =>
+  2 ≤ k ∧
+    2 ≤ Finset.card F ∧
+      (∀ C ∈ F, 2 ≤ Finset.card C) ∧
+        (∀ C ∈ F, ∀ X ∈ C, Finset.card X = k) ∧
+          (∀ C ∈ F, ∀ X ∈ C, ∀ Y ∈ C, X ≠ Y → Disjoint X Y) ∧ ∀ C ∈ F, ∀ D ∈ F, C ≠ D → ∀ X ∈ C, ∀ Y ∈ D, ∃ x ∈ X, x ∈ Y
+def Cross.score : {V : Type} → Cross.Family V → ℕ :=
+fun {V} F => ∑ C ∈ F, Finset.card C * (Finset.card C - 1)
+def Cross.Conjecture : Prop :=
+∀ (V : Type) [Fintype V] [DecidableEq V] (k : ℕ) (F : Cross.Family V),
+  Cross.Valid k F → Cross.score F ≤ (2 * k).choose k
+def Cross.both : Finset Cross.Word :=
+{w | (∃ i, Cross.sym w i = 0) ∧ ∃ i, Cross.sym w i = 1}
+def Cross.col : Finset Cross.Word :=
+{(0, 0, 0), (1, 1, 1), (2, 2, 2)}
+def Cross.plus : Finset Cross.Word :=
+{(0, 1, 2), (1, 2, 0), (2, 0, 1)}
+def Cross.minus : Finset Cross.Word :=
+{(0, 2, 1), (2, 1, 0), (1, 0, 2)}
+def Cross.row : {V : Type} → [DecidableEq V] → (Cross.Cell → V) → Cross.I → Finset V :=
+fun {V} [DecidableEq V] f i => Finset.image (fun j => f (i, j)) Finset.univ
+def Cross.line : {V : Type} → [DecidableEq V] → (Cross.Cell → V) → Cross.Word → Finset V :=
+fun {V} [DecidableEq V] f w => Finset.image (fun i => f (i, Cross.sym w i)) Finset.univ
+def Cross.plane : {V : Type} → [DecidableEq V] → (Cross.Cell → V) → Cross.Family V :=
+fun {V} [DecidableEq V] f =>
+  {Cross.rows f, Finset.image (Cross.line f) Cross.col, Finset.image (Cross.line f) Cross.plus,
+    Finset.image (Cross.line f) Cross.minus}
+def Cross.Affine : {V : Type} → [DecidableEq V] → Cross.Family V → Prop :=
+fun {V} [DecidableEq V] F => ∃ f, Function.Injective f ∧ F = Cross.plane f
+def Cross.baseline : (k : ℕ) → Cross.Family (Cross.Ground k) :=
+fun k => Finset.image Cross.part (Finset.powersetCard k Finset.univ)
+Cross.counterexample : ¬Cross.Conjecture
+Cross.two {V : Type} [DecidableEq V] {F : Cross.Family V} (h : Cross.Valid 2 F) : Cross.score F ≤ 6
+Cross.sharp {V : Type} [DecidableEq V] {F : Cross.Family V} (h : Cross.Valid 3 F) : Cross.score F ≤ 24
+Cross.rigid {V : Type} [DecidableEq V] {F : Cross.Family V} (h : Cross.Valid 3 F) (p : 20 < Cross.score F) :
+  Cross.score F = 24 ∧ Cross.Affine F
+Cross.equality {V : Type} [DecidableEq V] {F : Cross.Family V} : Cross.Valid 3 F ∧ Cross.score F = 24 ↔ Cross.Affine F
+Cross.exception {V : Type} [DecidableEq V] {F : Cross.Family V} :
+  Cross.Valid 3 F ∧ Nat.choose 6 3 < Cross.score F ↔ Cross.Affine F
+Cross.minimum_slack (r : ℚ) :
+  (∀ (W : Type) [DecidableEq W] (A : Cross.Family W),
+      Cross.Valid 3 A → ↑(Cross.score A) ≤ (1 + r) * ↑(Nat.choose 6 3)) ↔
+    1 / 5 ≤ r
+Cross.runner_up :
+  Cross.Valid 3 (Cross.baseline 3) ∧ Cross.score (Cross.baseline 3) = 20 ∧ ¬Cross.Affine (Cross.baseline 3)
+Cross.class_count {V : Type} {k : ℕ} {F : Cross.Family V} [DecidableEq V] (h : Cross.Valid k F) :
+  2 * Finset.card F ≤ (2 * k).choose k
+Cross.baseline_score {k : ℕ} (h : 2 ≤ k) : Cross.score (Cross.baseline k) = (2 * k).choose k
+Cross.baseline_valid {k : ℕ} (h : 2 ≤ k) : Cross.Valid k (Cross.baseline k)
+'Cross.another' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.Valid.many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.Valid.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.Valid.apart' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.Valid.meet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.Valid.distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.Valid.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.Valid.blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.score_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.early_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.first_part' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.early_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.early_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.class_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.bollobas' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.sym_word' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.sym_const' depends on axioms: [propext]
+'Cross.both_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.six_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.all_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.mixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.four_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.meet_lines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.line_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.line_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.line_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.plane_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.plane_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.completion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.grid_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.Grid.encode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.Grid.last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.Grid.encode_both' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.rest_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.rest_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.rest_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.rest_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.pair_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.count_rest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.full_rest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.Grid.twelve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.Grid.column' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.Grid.rem_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.Grid.diagonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.Grid.two_triples' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.relabel_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.relabel_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.transport' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.affine_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.restrict_family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.class_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.pair_after' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.exception' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.minimum_slack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.complement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.pair_member' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.pair_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.baseline_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.baseline_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.baseline_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cross.runner_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Family 16 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Affine 72 56 0 [Quot.sound, Classical.choice, propext]
+CHECK Orders 16 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Grid 30 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Transport 15 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Residual 23 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Sharp 13 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Baseline 19 16 0 [Quot.sound, Classical.choice, propext]

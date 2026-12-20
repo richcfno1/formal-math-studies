@@ -1,0 +1,22 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Family compiled  8d028ebac33e61b24ecd6f2f04a5d6178f3950dcdf5bd2d1eebabf4d5bc2adb4
+Affine compiled  5453dce622967f67d258296d594c5d2df3ab8384a5277d06e271b71befbceeec
+Orders compiled  17490b0b0d8483cef111a4f388a8fc4da0c1bb5eba7e563bade941132e9a1f1a
+Grid compiled  108f2d355c95ce0d2c65b1a4bfa37cb611d64a03a4b871b225f413eaac9833b6
+Transport compiled  454130c90bfc4e542ffa416cf6b86e9f18e235f02cf7a0497233896f077f627f
+Residual compiled  fb4cd80b730273cf6d3ca40b7620e1b8e524657cdeaa184b29f7c5908b7f50ab
+Sharp compiled  53a6d57064be60921167d9ff9e61809d3c9aa77445bcc8078b440c755555c370
+Baseline compiled  a2be334140cddddf5b123557c13fbb82c31f752c0910c45d940292b87bd1c6bd
+Audit compiled  07738e16fdcf56785fed7189e40a05d5db2b8d5c4b96fec6c547c6c183c67428
+67 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Baseline
+replaying Sharp
+replaying Residual
+replaying Transport
+replaying Grid
+replaying Orders
+replaying Affine
+replaying Family
+PASS: replay exit code 0.
