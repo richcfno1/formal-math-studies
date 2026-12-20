@@ -1,24 +1,24 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 41,
+    "total": 42,
     "by_verdict": {
       "disproved": 9,
       "disproved-with-nuance": 4,
       "nuanced": 2,
-      "proved": 26
+      "proved": 27
     },
     "by_kind": {
-      "conjecture": 38,
+      "conjecture": 39,
       "known-theorem": 2,
       "open-problem": 1
     },
     "by_novelty_status": {
       "reproof": 2,
-      "unverified-novel": 39
+      "unverified-novel": 40
     },
     "by_ai_model": {
-      "chatgpt": 41,
+      "chatgpt": 42,
       "claude": 1,
       "gemini": 1
     }
@@ -3158,6 +3158,129 @@
         "graph-theory",
         "trees",
         "extremal-graphs"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "undirected-repetition-threshold",
+      "title": "Undirected repetition thresholds for all alphabets of size at least four",
+      "summary": "For k ≥ 4 the undirected repetition threshold is (k−1)/(k−2). The proof identifies the entire set of avoidable exponents through 2 and constructs a word attaining the endpoint.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "J. D. Currie",
+          "L. Mol"
+        ],
+        "venue": "Theoretical Computer Science 866 (2021), 56–69",
+        "reference": "Conjecture 1, p. 3 of the author version",
+        "url": "https://arxiv.org/pdf/2006.07474#page=3",
+        "doi": "10.1016/j.tcs.2021.03.010"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Compared the publisher abstract with the author version and searched for the authors, URT(k), undirected powers and k = 22. Checked Arevalo on extremal finite lengths. No general resolution was found in the material consulted."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "URT.Basic",
+          "URT.Clock",
+          "URT.Literal",
+          "URT.Lower",
+          "URT.Small.Core",
+          "URT.Base",
+          "URT.Layout",
+          "Endpoint",
+          "URT.Small.Test",
+          "URT.Mask",
+          "URT.Signal",
+          "URT.Letters",
+          "URT.Small.C10",
+          "URT.Small.C11",
+          "URT.Small.C12",
+          "URT.Small.C13",
+          "URT.Small.C14",
+          "URT.Small.C15",
+          "URT.Small.C16",
+          "URT.Small.C17",
+          "URT.Small.C18",
+          "URT.Small.C19",
+          "URT.Small.C20",
+          "URT.Small.C21",
+          "URT.Small.C4",
+          "URT.Small.C5",
+          "URT.Small.C6",
+          "URT.Small.C7",
+          "URT.Small.C8",
+          "URT.Small.C9",
+          "URT.Small.Flow",
+          "URT.Cert",
+          "URT.Wide",
+          "URT.Location",
+          "URT.Small.Decode",
+          "URT.Finite.C10",
+          "URT.Finite.C11",
+          "URT.Finite.C12",
+          "URT.Finite.C6",
+          "URT.Finite.C7",
+          "URT.Finite.C8",
+          "URT.Finite.C9",
+          "URT.Pairs",
+          "URT.Small.Block",
+          "URT.Rows",
+          "URT.Small.Fixed",
+          "URT.Forward",
+          "URT.Reverse",
+          "URT.Small.Drop",
+          "URT.Large",
+          "URT.Small.Long",
+          "URT.Small.Sample",
+          "URT.Small.Signals",
+          "URT.Small.Paint",
+          "URT.Small.Local",
+          "URT.Small.Word",
+          "URT.Small",
+          "URT",
+          "Threshold"
+        ],
+        "entry_file": "lean/Threshold.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "URT.Paper.actual_infimum",
+          "URT.Paper.full_interval",
+          "URT.Paper.endpoint"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "combinatorics-on-words",
+        "reversal",
+        "repetition-threshold"
       ],
       "related_studies": [],
       "audit_notes": []
