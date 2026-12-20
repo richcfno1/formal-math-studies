@@ -18,6 +18,8 @@ Read the [technical note](writeup/main.md). The [entry module](lean/Results.lean
 - [`Certificate.lean`](lean/Certificate.lean) Checks the finite certificate.
 - [`Results.lean`](lean/Results.lean) Proves the family of counterexamples and the general bounds.
 
+The [bitmap certificate](lean/Certificate.lean) uses five shorter kernel reductions to limit memory consumption. Lean proves that chaining them computes the original recurrence. The proposed intermediate masks carry no proof authority.
+
 ## Reproduction
 
 Use the [pinned Lean toolchain](lean/lean-toolchain) and Python 3.10 or later. Set `MATHLIB_DIR` to a built Mathlib checkout at `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`. From the repository root run

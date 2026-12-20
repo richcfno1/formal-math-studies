@@ -106,6 +106,22 @@ import Selection
 #print axioms Slow.last_iff
 #print axioms Slow.sweep_spec
 #print axioms Slow.iteration_spec
+#print Slow.segment
+#print axioms Slow.segment_spec
+#print axioms Slow.chain
+#print axioms Slow.finish
+#print axioms Slow.certified0
+#print axioms Slow.range4
+#print axioms Slow.certified4
+#print axioms Slow.range8
+#print axioms Slow.certified8
+#print axioms Slow.range12
+#print axioms Slow.certified12
+#print axioms Slow.range17
+#print axioms Slow.certified17
+#print axioms Slow.range19
+#print axioms Slow.certified19
+#print axioms Slow.maskDifference
 #print axioms Slow.bitmap
 #print axioms Slow.difference
 #print axioms Slow.isolation

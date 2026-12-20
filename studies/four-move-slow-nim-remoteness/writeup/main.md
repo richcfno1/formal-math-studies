@@ -100,7 +100,7 @@ The entire finite assertion used in the proof is
 
 $$T_{19}\;\mathrm{xor}\;T_{17}=2^{W-1}. \qquad (10)$$
 
-For direct reproduction, `Engine.lean` specifies the arithmetic in (6)–(10). The single equality `Slow.bitmap` in `Certificate.lean` is proved by reduction in the Lean kernel. The number on either side is evaluated from the seven caps and four unit piles. No external table of game outcomes is supplied to the calculation.
+For direct reproduction, `Engine.lean` specifies the arithmetic in (6)–(10). The equality `Slow.bitmap` in `Certificate.lean` is proved in five segments, ending at iterations 4, 8, 12, 17 and 19. An elaborator supplies candidate numerals. The Lean kernel verifies every transition from the initial mask, and `Slow.segment_spec` identifies the segments with the original iteration. A final kernel reduction checks the difference of the last two masks. The number on either side is evaluated from the seven caps and four unit piles. No external table of game outcomes is supplied to the calculation.
 
 **Proof of Theorem 1.** By (7)–(9), induction identifies bit $J(x)$ of $T_d$ with membership of $x$ in $F_d$. Legal children always stay in the box. Since $F_{17}=A_9\subseteq A_{10}=F_{19}$, the exclusive difference in (10) consists precisely of the addresses of positions of label 18 by (4). Only the top has this label. Reversing the coordinates back proves
 
