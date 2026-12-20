@@ -1,18 +1,19 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
+      "disproved": 1,
       "proved": 1
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 2
     },
     "by_novelty_status": {
-      "unverified-novel": 1
+      "unverified-novel": 2
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
@@ -256,6 +257,77 @@
         "circular-words",
         "avoidability",
         "dejean-theorem"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "ternary-generalized-threshold",
+      "title": "A lower bound for the generalized repetition threshold of ternary words",
+      "summary": "The proposed value 1 + 1/ℓ fails for every minimum period ℓ ≥ 10⁷. A finite prefix already forces a repetition exceeding a strictly larger bound.",
+      "kind": "conjecture",
+      "verdict": "disproved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "L. Ilie",
+          "P. Ochem",
+          "J. Shallit"
+        ],
+        "venue": "Theoretical Computer Science 345 (2005), 359–369",
+        "reference": "Conjecture 2, p. 7 of the authors’ manuscript",
+        "url": "https://www.lirmm.fr/~ochem/morphisms/IOS-TCS.pdf#page=7",
+        "doi": "10.1016/j.tcs.2005.07.016"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "The statement was checked in the authors’ public manuscript. Publisher pagination was unavailable for comparison. Reviewed the recorded citation search and searched for generalized ternary thresholds, Ilie, Ochem and Shallit. The bounds of Fiorenzi, Ochem and Vaslet and of Rumyantsev leave the proposed exact formula undecided. No previous refutation surfaced."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": false,
+        "mathlib_rev": null,
+        "modules": [
+          "Ternary.Fork",
+          "Ternary.Windows",
+          "Ternary.Powers",
+          "Ternary.Rows",
+          "Ternary.Collision",
+          "Ternary"
+        ],
+        "entry_file": "lean/Ternary.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Ternary.refutation",
+          "Ternary.failure",
+          "Ternary.journal"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "combinatorics-on-words",
+        "repetition-threshold",
+        "ternary-words"
       ],
       "related_studies": [],
       "audit_notes": []
