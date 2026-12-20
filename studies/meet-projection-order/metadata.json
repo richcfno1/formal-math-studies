@@ -44,6 +44,7 @@
     "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
     "modules": [
       "Base",
+      "Differences",
       "Holley",
       "Transport",
       "Smooth",
@@ -54,6 +55,8 @@
     "main_theorems": [
       "MeetProjection.admissible_iff_hits",
       "MeetProjection.stable_meetFamily",
+      "MeetProjection.test_twins",
+      "MeetProjection.hits_iff_singletons",
       "MeetProjection.holley_test",
       "MeetProjection.lift_test",
       "MeetProjection.optimum_falls",
@@ -75,7 +78,7 @@
   "verification": {
     "leanchecker_replayed": true,
     "nanoda_checked": true,
-    "nanoda_targets": 23,
+    "nanoda_targets": 25,
     "data_certificates": [],
     "last_verified": "2026-12-20"
   },

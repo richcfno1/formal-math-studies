@@ -1,16 +1,18 @@
 Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
 Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
 Base compiled  0ff119a9bf53a56a878df1f1ac4f4243966dbd6b5f61fd4efa3ed5672872c168
+Differences compiled  66d838da6041327229f4e308d9247c631eef7cb4ee1945d96b2e98182e5af245
 Holley compiled  8f6e02ad3a9fa6f3b919705353d2cb5cf670ab03b9e3c84ef7e491f0bf532c57
 Transport compiled  9ba7414e52cc4df6abaf04579bbe2084f8e6720b72eef1e64616d23ab85484b3
 Smooth compiled  9502d7294a792e51059d4d445886b60cd86ea4606953313e2995b38d6c14b791
-Main compiled  f54747123950dd43ed6cc8f8df1659f8522ca36b6e69466a2316cbd4557ca171
-Audit compiled  54ea5dc80121f41c5e406b65b5c3418b19c4ae1cc52cbcb1b1375eb16acea80a
-23 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Main compiled  7056090659bce567822cf6247c2e11a49c79a839a523e303fff1fad2ba40b9c1
+Audit compiled  67666afa266075fd5c8835709e46153cf67c78dcdb4dde5884d5eb9d3c44c528
+25 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
 Checking all proof modules by kernel replay.
 replaying Main
 replaying Smooth
 replaying Transport
 replaying Holley
+replaying Differences
 replaying Base
 PASS: replay exit code 0.

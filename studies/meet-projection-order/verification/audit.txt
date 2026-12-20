@@ -19,6 +19,15 @@ def MeetProjection.BelowOn : {ι : Type} →
   [DecidableEq ι] → [Fintype ι] → Finset ι → (Finset ι → ℝ) → (Finset ι → ℝ) → Prop :=
 fun {ι} [DecidableEq ι] [Fintype ι] A r p =>
   ∀ (f : Finset ι → ℝ), (∀ (x : Finset ι), 0 ≤ f x) → Monotone f → ∑ x, r x * f (x ∩ A) ≤ ∑ x, p x * f (x ∩ A)
+def MeetProjection.Twins : {ι : Type} → Finset (Finset ι) → Finset ι → Prop :=
+fun {ι} F s => ∀ t ∈ F, ∀ i ∈ s, ∀ j ∈ s, i ∈ t → j ∈ t
+def MeetProjection.Separates : {ι : Type} → Finset (Finset ι) → Prop :=
+fun {ι} F => ∀ (i j : ι), (∀ t ∈ F, i ∈ t ↔ j ∈ t) → i = j
+def MeetProjection.Preserves : {ι : Type} →
+  [DecidableEq ι] → {Λ : Type} → Finset (Finset ι) → (Finset ι → Λ) → Finset ι → Finset ι → Prop :=
+fun {ι} [DecidableEq ι] {Λ} F L z x => z ∪ x ∈ F ∧ L (z ∩ x) = L z
+def MeetProjection.Necessary : {ι : Type} → [DecidableEq ι] → Finset (Finset ι) → Finset (Finset ι) → ι → Prop :=
+fun {ι} [DecidableEq ι] D F i => ∃ z ∈ D, ∃ x ∈ F, z \ x = {i} ∧ z ∪ x ∉ F
 def MeetProjection.slice : {Ω L : Type} → [DecidableEq L] → (Ω → L) → (Ω → ℝ) → L → Ω → ℝ :=
 fun {Ω L} [DecidableEq L] π r a x => if π x = a then r x else 0
 def MeetProjection.entropy : {ι : Type} → [Fintype ι] → (Finset ι → ℝ) → ℝ :=
@@ -34,6 +43,13 @@ MeetProjection.admissible_iff_hits {ι : Type} [DecidableEq ι] (D F : Finset (F
   MeetProjection.Admissible D F A ↔ MeetProjection.Hits D F A
 MeetProjection.stable_meetFamily {ι : Type} [DecidableEq ι] (F G : Finset (Finset ι)) (hF : MeetProjection.Stable F F) :
   MeetProjection.Stable (MeetProjection.meetFamily F G) F
+MeetProjection.test_twins {ι : Type} [DecidableEq ι] {Λ : Type} {D F : Finset (Finset ι)} {A : Finset ι}
+  (L : Finset ι → Λ) (hs : MeetProjection.Stable D F)
+  (small : ∀ z ∈ D, ∀ x ∈ F, z ∩ A ⊆ x ∩ A → MeetProjection.Twins F (z \ x) → MeetProjection.Preserves F L z x)
+  (z : Finset ι) (hz : z ∈ D) (x : Finset ι) (hx : x ∈ F) (ha : z ∩ A ⊆ x ∩ A) : MeetProjection.Preserves F L z x
+MeetProjection.hits_iff_singletons {ι : Type} [DecidableEq ι] {D F : Finset (Finset ι)} (hs : MeetProjection.Stable D F)
+  (hsep : MeetProjection.Separates F) (A : Finset ι) :
+  MeetProjection.Hits D F A ↔ ∀ (i : ι), MeetProjection.Necessary D F i → i ∈ A
 MeetProjection.holley_test {ι : Type} [DecidableEq ι] [Fintype ι] (r p f : Finset ι → ℝ)
   (hr : ∀ (x : Finset ι), 0 ≤ r x) (hp : ∀ (x : Finset ι), 0 ≤ p x) (hf : ∀ (x : Finset ι), 0 ≤ f x) (hm : Monotone f)
   (hc : ∀ (x y : Finset ι), r x * p y ≤ r (x ∩ y) * p (x ∪ y)) :
@@ -114,6 +130,8 @@ MeetProjection.meet_replacement {ι : Type} [DecidableEq ι] [Fintype ι] {F G :
 'MeetProjection.meetFamily_comm' depends on axioms: [propext, Classical.choice, Quot.sound]
 'MeetProjection.stable_meetFamily' depends on axioms: [propext, Classical.choice, Quot.sound]
 'MeetProjection.restrict_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.test_twins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.hits_iff_singletons' depends on axioms: [propext, Classical.choice, Quot.sound]
 'MeetProjection.holley_test' depends on axioms: [propext, Classical.choice, Quot.sound]
 'MeetProjection.sum_fibers' depends on axioms: [propext, Classical.choice, Quot.sound]
 'MeetProjection.sum_labels' depends on axioms: [propext, Classical.choice, Quot.sound]

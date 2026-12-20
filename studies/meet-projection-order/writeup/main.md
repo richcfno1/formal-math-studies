@@ -7,6 +7,19 @@ All families below are finite. Write $D$ for an output family and $F$ for an inp
 
 The second condition says exactly that $A$ hits each $z\setminus x$ arising from a missing union. A choice independent of $D$ is to keep all coordinates that cannot be added freely to every row in $F$. Indeed, for comparable traces each element of $z\setminus x$ can then be added to $x$ successively. Sometimes the partner allows a smaller choice. For $F=D=\{\varnothing,ab\}$, one may take $A=\varnothing$ although neither individual point can be added freely.
 
+## Which differences must be tested
+
+There is a stronger statement. Fix any label function $L$ on output rows. On a pair with $z\cap A\subseteq x\cap A$ require both $z\cup x\in F$ and $L(z\cap x)=L(z)$. The constant label recovers condition 2. It is enough to verify these requirements when all points of $z\setminus x$ have identical incidence columns in $F$.
+
+Induct on the difference under strict inclusion. If some $t\in F$ contains a point $i$ of the difference and omits another point $j$ of it, apply the result first to $(z\cap t,x)$. This gives $w=(z\cap t)\cup x\in F$. Now use $(z,w)$ and $(z\cap w,x)$. Their differences omit $i$ and $j$ respectively. All three comparisons have comparable traces, and condition 1 guarantees the required output memberships. We get
+
+$
+ z\cup x=z\cup w\in F,\qquad
+ L(z)=L(z\cap w)=L(z\cap w\cap x)=L(z\cap x).
+$
+
+If the columns are pairwise distinct, a difference contained in one such class has at most one point. Empty differences need no test. For a constant label this proves that $A$ works exactly when it contains every singleton witness for a missing union. The least such set is unique. This minimality concerns the hitting condition, which is a sufficient condition for the probabilistic result below.
+
 ## The comparison
 
 Let $p$ have constant nonnegative mass $c$ on $F$ and vanish outside it. Let $r$ be nonnegative, vanish outside $D$ and satisfy $r(w)\ge r(z)$ for $w\subseteq z$ in $D$. We compare measures by all nonnegative increasing tests. For probability measures this agrees with testing all increasing real functions since one can subtract their minimum.

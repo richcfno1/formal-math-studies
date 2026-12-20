@@ -8,6 +8,10 @@ import Main
 #print MeetProjection.FallsOn
 #print MeetProjection.Below
 #print MeetProjection.BelowOn
+#print MeetProjection.Twins
+#print MeetProjection.Separates
+#print MeetProjection.Preserves
+#print MeetProjection.Necessary
 #print MeetProjection.slice
 #print MeetProjection.entropy
 #print MeetProjection.Law
@@ -15,6 +19,8 @@ import Main
 
 #check MeetProjection.admissible_iff_hits
 #check MeetProjection.stable_meetFamily
+#check MeetProjection.test_twins
+#check MeetProjection.hits_iff_singletons
 #check MeetProjection.holley_test
 #check MeetProjection.lift_test
 #check MeetProjection.optimum_falls
@@ -32,6 +38,8 @@ import Main
 #print axioms MeetProjection.meetFamily_comm
 #print axioms MeetProjection.stable_meetFamily
 #print axioms MeetProjection.restrict_test
+#print axioms MeetProjection.test_twins
+#print axioms MeetProjection.hits_iff_singletons
 #print axioms MeetProjection.holley_test
 #print axioms MeetProjection.sum_fibers
 #print axioms MeetProjection.sum_labels
