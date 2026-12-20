@@ -1,0 +1,86 @@
+@[reducible] def Repetition.Word : ℕ → Type :=
+fun k => List (Fin k)
+def Repetition.Period : {k : ℕ} → Word k → ℕ → Prop :=
+fun {k} x p => 0 < p ∧ List.take (List.length x - p) x = List.drop p x
+def Repetition.LeastPeriod : {k : ℕ} → Word k → ℕ → Prop :=
+fun {k} x p => Period x p ∧ ∀ (q : ℕ), Period x q → p ≤ q
+def Repetition.Factor : {k : ℕ} → Word k → Word k → Prop :=
+fun {k} x w => ∃ left right, w = left ++ x ++ right
+def Repetition.Conjugate : {k : ℕ} → Word k → Word k → Prop :=
+fun {k} w z => ∃ u v, w = u ++ v ∧ z = v ++ u
+def Repetition.LinearFree : {k : ℕ} → Test → Word k → Prop :=
+fun {k} T w => ∀ (x : Word k), Factor x w → 0 < List.length x → ∀ (p : ℕ), LeastPeriod x p → T (List.length x) p
+def Repetition.CircularFree : {k : ℕ} → Test → Word k → Prop :=
+fun {k} T w => ∀ (z : Word k), Conjugate w z → LinearFree T z
+def Repetition.LinearLength : ℕ → ℕ → Test → Prop :=
+fun k m T => ∃ w, List.length w = m ∧ LinearFree T w
+def Repetition.CircleLength : ℕ → ℕ → Test → Prop :=
+fun k m T => ∃ w, List.length w = m ∧ CircularFree T w
+def Repetition.Linear : ℕ → Test → Prop :=
+fun k T => ∀ (N : ℕ), ∃ m, N < m ∧ LinearLength k m T
+def Repetition.Weak : ℕ → Test → Prop :=
+fun k T => ∀ (N : ℕ), ∃ m, N < m ∧ CircleLength k m T
+def Repetition.Intermediate : ℕ → Test → Prop :=
+fun k T => ∃ N, ∀ (m : ℕ), N < m → CircleLength k m T
+def Repetition.Strict : ℝ → Test :=
+fun β r p => ↑r / ↑p < β
+def Repetition.PlusFree : ℝ → Test :=
+fun β r p => ↑r / ↑p ≤ β
+def Repetition.linearBounds : ℕ → Set ℝ :=
+fun k => {β | 1 < β ∧ Linear k (Strict β)}
+def Repetition.weakBounds : ℕ → Set ℝ :=
+fun k => {β | 1 < β ∧ Weak k (Strict β)}
+def Repetition.intermediateBounds : ℕ → Set ℝ :=
+fun k => {β | 1 < β ∧ Intermediate k (Strict β)}
+def Repetition.RT : ℕ → ℝ :=
+fun k => sInf (linearBounds k)
+def Repetition.CRTW : ℕ → ℝ :=
+fun k => sInf (weakBounds k)
+def Repetition.CRTI : ℕ → ℝ :=
+fun k => sInf (intermediateBounds k)
+def Repetition.ordinaryValue : ℕ → ℝ :=
+fun k => if k = 2 then 2 else if k = 3 then 7 / 4 else if k = 4 then 7 / 5 else ↑k / (↑k - 1)
+def Repetition.intermediateValue : ℕ → ℝ :=
+fun k => if k = 2 then 7 / 3 else ordinaryValue k
+Repetition.all_alphabets (n : ℕ) (hn : 2 ≤ n) :
+  CRTI n = if n = 2 then 7 / 3 else if n = 3 then 7 / 4 else if n = 4 then 7 / 5 else ↑n / (↑n - 1)
+Repetition.every_sufficiently_large_length (n : ℕ) (hn : 2 ≤ n) :
+  ∃ N,
+    ∀ (L : ℕ),
+      N < L →
+        ∃ w,
+          w.length = L ∧
+            ∀ (z : Word n),
+              Conjugate w z →
+                ∀ (x : Word n),
+                  Factor x z → 0 < List.length x → ∀ (p : ℕ), LeastPeriod x p → ↑(List.length x) / ↑p ≤ CRTI n
+Repetition.strict_iff (n : ℕ) (hn : 2 ≤ n) (β : ℝ) : Intermediate n (Strict β) ↔ intermediateValue n < β
+Repetition.sharp_endpoint (n : ℕ) (hn : 2 ≤ n) : IsLeast {β | Intermediate n (PlusFree β)} (CRTI n)
+Repetition.other_thresholds (n : ℕ) (hn : 2 ≤ n) : CRTW n = ordinaryValue n ∧ RT n = ordinaryValue n
+Repetition.same_three (n : ℕ) (hn : 3 ≤ n) : CRTI n = CRTW n ∧ CRTW n = RT n
+Repetition.currie_mol_rampersad (n : ℕ) (hn : 4 ≤ n) : CRTI n = CRTW n ∧ CRTW n = RT n
+Repetition.binary : CRTI 2 = 7 / 3 ∧ CRTW 2 = 2 ∧ RT 2 = 2
+'Repetition.least_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Repetition.least_test_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Repetition.circle_length_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Repetition.endpoint_length_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Intermediate.Binary.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Intermediate.Binary.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Intermediate.Ternary.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Variable.Table.result' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Variable.Table.mini_result' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IGrid.from51' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Intermediate.constructed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Repetition.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Repetition.endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Repetition.strict_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Repetition.intermediateBounds_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Repetition.intermediate_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Repetition.sharp_endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Repetition.all_alphabets' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Repetition.every_sufficiently_large_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Repetition.other_thresholds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Repetition.same_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Repetition.currie_mol_rampersad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Repetition.binary' depends on axioms: [propext, Classical.choice, Quot.sound]
