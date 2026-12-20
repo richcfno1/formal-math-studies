@@ -1,0 +1,99 @@
+def Tangrams.EvenCounts : {α : Type} → [DecidableEq α] → List α → Prop :=
+fun {α} [DecidableEq α] u => ∀ (a : α), List.count a u % 2 = 0
+def Tangrams.HasCuts : {α : Type} → ℕ → List α → Prop :=
+fun {α} k u =>
+  ∃ p l r, p.flatten = u ∧ [] ∉ p ∧ p.length ≤ k + 1 ∧ p.Perm (l ++ r) ∧ l ≠ [] ∧ r ≠ [] ∧ l.flatten = r.flatten
+def Tangrams.Free : {α : Type} → ℕ → List α → Prop :=
+fun {α} k w => ∀ (x u y : List α), w = x ++ u ++ y → ¬Tangrams.HasCuts k u
+def Tangrams.Admits : ℕ → ℕ → Prop :=
+fun q k => ∀ (N : ℕ), ∃ w, N ≤ w.length ∧ Tangrams.Free k w
+def Tangrams.Threshold : ℕ → ℕ → Prop :=
+fun k q => Tangrams.Admits q k ∧ ∀ (p : ℕ), Tangrams.Admits p k → q ≤ p
+def Tangrams.logTwo : ℕ → ℝ :=
+fun k => Real.log ↑k / Real.log 2
+def Tangrams.Problem1 : Prop :=
+∃ C, ∀ (k : ℕ), 1 ≤ k → ∃ q, Tangrams.Threshold k q ∧ ↑q ≤ Tangrams.logTwo k + C
+def Tangrams.EventualUpper : Prop :=
+∃ C K, ∀ (k : ℕ), K ≤ k → ∃ q, Tangrams.Admits q k ∧ ↑q ≤ Tangrams.logTwo k + C
+def Tangrams.budget : ℕ → ℕ → ℕ → ℕ :=
+fun q n b => n / b + (q ^ b + 1) * b
+def Tangrams.Spectrum : ℕ → ℕ → (ℕ → Prop) → Prop :=
+fun a k passes => ∀ (N : ℕ), ∃ w, N ≤ w.length ∧ Tangrams.LengthTest k passes w
+Tangrams.short_cuts {q n b k : ℕ} (w : List (Fin q)) (ne : w ≠ []) (e : Tangrams.EvenCounts w) (L : w.length ≤ n)
+  (hb : 0 < b) (cost : Tangrams.budget q n b ≤ k + 1) : Tangrams.HasCuts k w
+Tangrams.forced {q b k : ℕ} (w : List (Fin q)) (L : 2 ^ q ≤ w.length) (hb : 0 < b)
+  (cost : Tangrams.budget q (2 ^ q) b ≤ k + 1) : ¬Tangrams.Free k w
+Tangrams.obstruction {q b k : ℕ} (hb : 0 < b) (cost : Tangrams.budget q (2 ^ q) b ≤ k + 1) : ¬Tangrams.Admits q k
+Tangrams.budget_estimate {m q r s : ℕ} (Q : q ≤ m + r) (H : q ≤ 2 ^ s) (R : s * 2 ^ (r + 1) + r + 3 ≤ m) :
+  Tangrams.budget q (2 ^ q) (2 ^ (r + 1)) ≤ 2 ^ m
+Tangrams.gap_test {m q r k h : ℕ} (K : 2 ^ m ≤ k) (U : m < 2 ^ (h + 1)) (room : (h + 2) * 2 ^ (r + 2) ≤ m)
+  (a : Tangrams.Admits q k) : m + r < q
+Tangrams.three_logs {q k : ℕ} (hk : 2 ^ 256 ≤ k) (a : Tangrams.Admits q k) :
+  k.log2 + k.log2.log2 < q + (k.log2.log2 + 2).log2 + 3
+Tangrams.dyadic_gap {q k r : ℕ} (hk : 2 ^ 2 ^ (2 * r + 8) ≤ k) (a : Tangrams.Admits q k) : k.log2 + r < q
+Tangrams.divergence (C : ℝ) : ∃ K, ∀ (k : ℕ), K ≤ k → ∀ (q : ℕ), Tangrams.Admits q k → Tangrams.logTwo k + C < ↑q
+Tangrams.no_eventual_upper : ¬Tangrams.EventualUpper
+Tangrams.problem1_false : ¬Tangrams.Problem1
+Tangrams.interleave {a b k s : ℕ} (H : Tangrams.Spectrum a k fun x => x < s)
+  (G : Tangrams.Spectrum b k fun x => s ≤ x) : Tangrams.Admits (a + b) k
+'Tangrams.HasCuts.even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.HasCuts.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.HasCuts.nonempty' depends on axioms: [propext, Quot.sound]
+'Tangrams.repeat_parity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.even_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.pair_off' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.paired' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.move_tags' depends on axioms: [propext]
+'Tangrams.double_join' depends on axioms: [propext]
+'Tangrams.tabulate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.chunks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.chunks_length' depends on axioms: [propext]
+'Tangrams.blocked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.split_length' depends on axioms: [propext]
+'Tangrams.split_join' does not depend on any axioms
+'Tangrams.split_flat' depends on axioms: [propext]
+'Tangrams.split_no_nil' depends on axioms: [propext, Quot.sound]
+'Tangrams.recut' depends on axioms: [propext, Quot.sound]
+'Tangrams.residual_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.make_cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.short_cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.budget_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.gap_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.height' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.coarse_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.fine_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.logTwo_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.floor_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.three_logs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.dyadic_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.divergence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.no_eventual_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.problem1_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.kept_join' depends on axioms: [propext]
+'Tangrams.kept_perm' depends on axioms: [propext, Quot.sound]
+'Tangrams.HasCuts.projects' depends on axioms: [propext, Quot.sound]
+'Tangrams.HasCuts.even_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.HasCuts.projection_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.Free.rename' depends on axioms: [propext, Quot.sound]
+'Tangrams.no_right' does not depend on any axioms
+'Tangrams.no_left' does not depend on any axioms
+'Tangrams.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.two_tracks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.take_balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.prefix_balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.equal_tracks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.exact_length' depends on axioms: [propext]
+'Tangrams.weave_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tangrams.interleave' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Cuts 14 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Pairing 5 5 0 [Quot.sound, Classical.choice, propext]
+CHECK Parity 11 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Project 9 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Blocks 9 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Weave 29 21 2 [Quot.sound, Classical.choice, propext]
+CHECK Recut 15 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Dyadic 21 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Tangrams 12 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Interleave 6 4 0 [Quot.sound, Classical.choice, propext]

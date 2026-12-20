@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Cuts compiled  ea3c67321e77312e943331385e5f815dac89b7be82aa9386da7a63fd7051db2d
+Pairing compiled  1446a468eabf7103684fefe0f272436159a246b559372632c8830059c782167c
+Parity compiled  5473d94d7b416ead53f53d2343d9fda47dc308355b7d7b79a6abb7aadec58b04
+Project compiled  5c5e2578439051196c339cc36ffccae2297257ec3b560a9bbf7af1305750a77d
+Blocks compiled  a12d1c859e12d5f5fbfe0bcc678d52d8a39657ca975615e407b9b01d925b2166
+Weave compiled  62cb919f7d85acb210a75523c3c46e214591e8256b5121890d8fcef5ea4dae42
+Recut compiled  5aa6f8069ae3da53461a189ceefe3f685ee0fe40c72d86a44375689426f4b47b
+Interleave compiled  85b051ebcee30cccbf762ef65097ccfa3405ac393653e8a9924f9bd3871d531b
+Dyadic compiled  9b06d698fd25b66901ed89c81bf2e4e5d31421453537bcf88fe96d802aa9e1df
+Tangrams compiled  f68ee49c3f6f5fe2c58fee7b7e78fe78195d5e03ce8321949ccb0d22fdafac79
+Audit compiled  4cf2f5bc4a5bae2345fd0f9a729a6dfa86ddd2285b4d3c7f23e5a6097a7fcbd0
+51 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Tangrams
+replaying Dyadic
+replaying Interleave
+replaying Recut
+replaying Weave
+replaying Blocks
+replaying Project
+replaying Parity
+replaying Pairing
+replaying Cuts
+PASS: replay exit code 0.
