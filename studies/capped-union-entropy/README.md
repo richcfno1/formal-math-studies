@@ -4,7 +4,7 @@
 
 Let $F$ be a finite union-closed family of $m>1$ sets. Draw $X,Y$ independently and uniformly from $F$. Write $p_i=\Pr(i\in X)$ and $R=H(X\cup Y)/\log m$.
 
-**Can a fixed upper bound $u<1$ on every $p_i$ force a uniform bound $R\le v(u)<1$?** The answer is no for every $u>1/2$. In fact, one family has all $p_i<0.51$ and $R>0.99$. The general construction lets the two margins shrink independently.
+**Can a fixed upper bound $u<1$ on every $p_i$ force a uniform bound $R\le v(u)<1$?** The answer is no for every $u>1/2$. In fact, one family has all $p_i<0.51$ and $R>0.99$. The margins can shrink independently, even on a **point-transitive, separating** family where every point occurs with the same probability strictly above one half.
 
 **What happens at one half?** For each fixed $v<1$, Frankl's conjecture is equivalent to its restriction to families with $R>v$. Starting from any counterexample, the proof constructs another counterexample with $R>v$. A proportional loss at the cap $1/2$ would therefore imply Frankl. Whether such a loss holds at that cap is left open.
 
@@ -21,6 +21,8 @@ All named results below are in namespace `Capped`.
 | Module | What to inspect |
 | --- | --- |
 | [Above](lean/Above.lean) | `finite_example`, `capped_counterexample`, `UniformLoss`, `no_uniform_loss` |
+| [Symmetric](lean/Symmetric.lean) | `transitive_counterexample` and the finite estimates for the projected family |
+| [Project](lean/Project.lean), [Projected](lean/Projected.lean), [Separate](lean/Separate.lean), [Action](lean/Action.lean), [Majority](lean/Majority.lean) | Removal of markers, preservation of the union counts on each rectangle, symmetry and strict majority |
 | [Main](lean/Main.lean) | `Frankl`, `HighEntropyTest`, `amplify_counterexample`, `frankl_iff_high`, `UniformLoss.frankl`, `unionEntropy_le` |
 | [Entropy](lean/Entropy.lean) | The union distribution and `entropy_lower` for disjoint input rectangles |
 | [Masks](lean/Masks.lean), [Layers](lean/Layers.lean), [PairCount](lean/PairCount.lean), [Counting](lean/Counting.lean), [Rates](lean/Rates.lean) | Even number of positions, free bits, union fibers, degrees and finite bounds |
@@ -36,7 +38,7 @@ python -B tools/verify_study.py studies/capped-union-entropy
 python -B tools/validate_repo.py --strict-clean
 ```
 
-The [compilation and replay log](verification/verification.txt), [axiom audit](verification/audit.txt), [independent Nanoda check](verification/nanoda.json), and [file digests](verification/SHA256SUMS.txt) record the local verification. The independent check covers the 124 named theorem targets and their dependencies. The axiom allowlist is `propext`, `Classical.choice`, and `Quot.sound`.
+The [compilation and replay log](verification/verification.txt), [axiom audit](verification/audit.txt), [independent Nanoda check](verification/nanoda.json), and [file digests](verification/SHA256SUMS.txt) record the local verification. The independent check covers the 150 named theorem targets and their dependencies. The axiom allowlist is `propext`, `Classical.choice`, and `Quot.sound`.
 
 ## Scope and provenance
 

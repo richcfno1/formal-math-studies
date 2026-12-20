@@ -74,6 +74,26 @@ fun u =>
   ∃ v < 1,
     ∀ (J : Type) [inst : Fintype J] [inst_1 : DecidableEq J] (F : Finset (Finset J)),
       1 < #F → Closed F → (∀ (i : J), frequency F i ≤ u) → unionEntropy F ≤ v * Real.log ↑(#F)
+def Capped.Transitive : {I : Type} → [DecidableEq I] → Family I → Prop :=
+fun {I} [DecidableEq I] F => ∀ (i j : I), ∃ e, e i = j ∧ ∀ x ∈ F, image (⇑e) x ∈ F
+def Capped.Separates : {I : Type} → [DecidableEq I] → Family I → Prop :=
+fun {I} [DecidableEq I] F => ∀ (i j : I), i ≠ j → ∃ x ∈ F, i ∈ x ∧ j ∉ x
+@[reducible] def Capped.Symmetric.Point : (J : Type) → [DecidableEq J] → ℕ → ℕ → Type :=
+fun J [DecidableEq J] s k => { p // #p.1.2 = s ∧ p.1.1 ∈ p.1.2 }
+def Capped.Symmetric.project : {J : Type} →
+  [Fintype J] → [inst : DecidableEq J] → (s k : ℕ) → Finset (Ground J k) → Finset (Symmetric.Point J s k) :=
+fun {J} [Fintype J] [DecidableEq J] s k x => {p | Sum.inr ↑p ∈ x}
+def Capped.Symmetric.reduced : (J : Type) →
+  [Fintype J] → [inst : DecidableEq J] → (s k : ℕ) → Family (Symmetric.Point J s k) :=
+fun J [Fintype J] [DecidableEq J] s k => image (Symmetric.project s k) (layers J s k)
+def Capped.Symmetric.liftData : {J : Type} →
+  {k : ℕ} → Equiv.Perm J → Equiv.Perm (Fin k) → Equiv.Perm ((J × Finset J) × Fin k) :=
+fun {J} {k} e d => (Equiv.prodCongr e (Equiv.finsetCongr e)).prodCongr d
+def Capped.Symmetric.liftGround : {J : Type} → {k : ℕ} → Equiv.Perm J → Equiv.Perm (Fin k) → Equiv.Perm (Ground J k) :=
+fun {J} {k} e d => e.sumCongr (Symmetric.liftData e d)
+def Capped.Symmetric.liftPoint : {J : Type} →
+  [inst : DecidableEq J] → {k : ℕ} → (s : ℕ) → Equiv.Perm J → Equiv.Perm (Fin k) → Equiv.Perm (Symmetric.Point J s k) :=
+fun {J} [DecidableEq J] {k} s e d => Equiv.subtypeEquiv (Symmetric.liftData e d) ⋯
 def Capped.Payload.free : {J : Type} → [Fintype J] → [DecidableEq J] → ℕ → Finset J → Finset (J × Finset J) :=
 fun {J} [Fintype J] [DecidableEq J] s T => T ×ˢ {U ∈ powersetCard (s + 1) univ | T ⊆ U}
 def Capped.Payload.cell : {I J : Type} →
@@ -238,6 +258,78 @@ Capped.finite_example (s : ℕ) (hs : 2 ≤ s) :
 Capped.capped_counterexample {u v : ℝ} (hu : 1 / 2 < u) (hv : v < 1) :
   ∃ J x x_1 F, 1 < #F ∧ Closed F ∧ (∀ (i : J), frequency F i < u) ∧ v * Real.log ↑(#F) < unionEntropy F
 Capped.no_uniform_loss {u : ℝ} (hu : 1 / 2 < u) : ¬UniformLoss u
+Capped.Symmetric.mem_project {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) (x : Finset (Ground J k))
+  (p : Symmetric.Point J s k) : p ∈ Symmetric.project s k x ↔ Sum.inr ↑p ∈ x
+Capped.Symmetric.project_union {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) (x y : Finset (Ground J k)) :
+  Symmetric.project s k (x ∪ y) = Symmetric.project s k x ∪ Symmetric.project s k y
+Capped.Symmetric.project_inj {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) (T : Finset J) :
+  Set.InjOn (Symmetric.project s k) ↑(layer s k T)
+Capped.Symmetric.proj_card {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) (j : J) :
+  #(image (Symmetric.project s (reps s)) (primary s j)) = 2 ^ width s
+Capped.Transitive.equal {I : Type} [DecidableEq I] {F : Family I} (h : Transitive F) (i j : I) :
+  frequency F i = frequency F j
+Capped.Symmetric.proj_sub {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (j : J) :
+  image (Symmetric.project s (reps s)) (primary s j) ⊆ Symmetric.reduced J s (reps s)
+Capped.Symmetric.reduced_closed {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) : Closed (Symmetric.reduced J s k)
+Capped.Symmetric.proj_degree {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) (hs : 2 ≤ s)
+  (p : Symmetric.Point J s (reps s)) : deg (Symmetric.reduced J s (reps s)) p ≤ (s + 2) * 2 ^ width s
+Capped.Symmetric.proj_fibers {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) (hs : 2 ≤ s)
+  (j l : J) (hne : j ≠ l) (z : Finset (Symmetric.Point J s (reps s))) :
+  #({p ∈ image (Symmetric.project s (reps s)) (primary s j) ×ˢ image (Symmetric.project s (reps s)) (primary s l) |
+          p.1 ∪ p.2 = z}) *
+      2 ^ retained s ≤
+    2 ^ width s * 2 ^ width s
+Capped.Symmetric.separates {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (_h : Fintype.card J = 2 * s) (_hs : 2 ≤ s) :
+  Separates (Symmetric.reduced J s (reps s))
+Capped.Symmetric.proj_disjoint {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) (hs : 2 ≤ s)
+  (j l : J) (hne : j ≠ l) :
+  Disjoint (image (Symmetric.project s (reps s)) (primary s j)) (image (Symmetric.project s (reps s)) (primary s l))
+Capped.Symmetric.extra_card_lt {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s)
+  (hs : 2 ≤ s) : #(extra J s) < 2 ^ width s
+Capped.Symmetric.reduced_size_lt {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s)
+  (hs : 2 ≤ s) : #(Symmetric.reduced J s (reps s)) < (2 * s + 1) * 2 ^ width s
+Capped.Symmetric.insert_point {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (p : Symmetric.Point J s (reps s))
+  {x : Finset (Symmetric.Point J s (reps s))} (hx : x ∈ image (Symmetric.project s (reps s)) (primary s (↑p).1.1)) :
+  insert p x ∈ image (Symmetric.project s (reps s)) (primary s (↑p).1.1)
+Capped.Symmetric.half_projected_layer {J : Type} [Fintype J] [DecidableEq J] (s : ℕ)
+  (p : Symmetric.Point J s (reps s)) :
+  have A := image (Symmetric.project s (reps s)) (primary s (↑p).1.1);
+  #A ≤ 2 * #({x ∈ A | p ∈ x})
+Capped.Symmetric.majority {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) (hs : 2 ≤ s)
+  (p : Symmetric.Point J s (reps s)) : 1 / 2 < frequency (Symmetric.reduced J s (reps s)) p
+Capped.Symmetric.pointed_perm {J : Type} [DecidableEq J] [Fintype J] {U V : Finset J} {i j : J} (h : #U = #V)
+  (hi : i ∈ U) (hj : j ∈ V) : ∃ e, e i = j ∧ image (⇑e) U = V
+Capped.Symmetric.liftData_apply {J : Type} [DecidableEq J] {k : ℕ} (e : Equiv.Perm J) (d : Equiv.Perm (Fin k)) (i : J)
+  (U : Finset J) (r : Fin k) : (Symmetric.liftData e d) ((i, U), r) = ((e i, image (⇑e) U), d r)
+Capped.Symmetric.lift_forced {J : Type} [DecidableEq J] {s k : ℕ} [Fintype J] (e : Equiv.Perm J)
+  (d : Equiv.Perm (Fin k)) (T : Finset J) (p : Ground J k) :
+  (Symmetric.liftGround e d) p ∈ forced s k (image (⇑e) T) ↔ p ∈ forced s k T
+Capped.Symmetric.lift_bits {J : Type} [DecidableEq J] {s k : ℕ} [Fintype J] (e : Equiv.Perm J) (d : Equiv.Perm (Fin k))
+  (T : Finset J) (p : Ground J k) : (Symmetric.liftGround e d) p ∈ bits s k (image (⇑e) T) ↔ p ∈ bits s k T
+Capped.Symmetric.layer_image {J : Type} [DecidableEq J] {s k : ℕ} [Fintype J] (e : Equiv.Perm J)
+  (d : Equiv.Perm (Fin k)) {T : Finset J} {x : Finset (Ground J k)} (hx : x ∈ layer s k T) :
+  image (⇑(Symmetric.liftGround e d)) x ∈ layer s k (image (⇑e) T)
+Capped.Symmetric.project_image {J : Type} [DecidableEq J] {k : ℕ} [Fintype J] (s : ℕ) (e : Equiv.Perm J)
+  (d : Equiv.Perm (Fin k)) (x : Finset (Ground J k)) :
+  Symmetric.project s k (image (⇑(Symmetric.liftGround e d)) x) =
+    image (⇑(Symmetric.liftPoint s e d)) (Symmetric.project s k x)
+Capped.Symmetric.reduced_image {J : Type} [DecidableEq J] {s k : ℕ} [Fintype J] (e : Equiv.Perm J)
+  (d : Equiv.Perm (Fin k)) {x : Finset (Symmetric.Point J s k)} (hx : x ∈ Symmetric.reduced J s k) :
+  image (⇑(Symmetric.liftPoint s e d)) x ∈ Symmetric.reduced J s k
+Capped.Symmetric.transitive (J : Type) [Fintype J] [DecidableEq J] (s k : ℕ) : Transitive (Symmetric.reduced J s k)
+Capped.Symmetric.estimates {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) (hs : 2 ≤ s) :
+  have F := Symmetric.reduced J s (reps s);
+  1 < #F ∧
+    (∀ (i : Symmetric.Point J s (reps s)), frequency F i ≤ (↑s + 2) / (2 * ↑s)) ∧
+      (1 - 5 / ↑(2 * s)) * Real.log ↑(#F) ≤ unionEntropy F
+Capped.transitive_counterexample {u v : ℝ} (hu : 1 / 2 < u) (hv : v < 1) :
+  ∃ I x x_1 F,
+    1 < #F ∧
+      Closed F ∧
+        Transitive F ∧
+          Separates F ∧
+            (∀ (i j : I), frequency F i = frequency F j) ∧
+              (∀ (i : I), 1 / 2 < frequency F i ∧ frequency F i < u) ∧ v * Real.log ↑(#F) < unionEntropy F
 Capped.Payload.free_card {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s + 1)
   (T : Finset J) : #(Payload.free s T) = #T * (2 * s + 1 - #T).choose s
 Capped.Payload.free_single {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s + 1) (j : J) :
@@ -454,6 +546,32 @@ Capped.unionEntropy_le {I : Type} [Fintype I] [DecidableEq I] (F : Family I) (hm
 'Capped.finite_example' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Capped.capped_counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Capped.no_uniform_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.mem_project' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.project_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.project_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.proj_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Transitive.equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.proj_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.reduced_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.proj_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.proj_fibers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.separates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.proj_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.extra_card_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.reduced_size_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.insert_point' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.half_projected_layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.majority' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.pointed_perm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.liftData_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.lift_forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.lift_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.layer_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.project_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.reduced_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.transitive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Symmetric.estimates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.transitive_counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Capped.Payload.free_card' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Capped.Payload.free_single' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Capped.Payload.choose_step' depends on axioms: [propext, Classical.choice, Quot.sound]

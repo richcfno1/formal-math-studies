@@ -38,6 +38,14 @@ example : HighEntropyTest (99/100) ↔ Frankl := (frankl_iff_high (by norm_num))
 #print Capped.extra
 #print Capped.frequency
 #print Capped.UniformLoss
+#print Capped.Transitive
+#print Capped.Separates
+#print Capped.Symmetric.Point
+#print Capped.Symmetric.project
+#print Capped.Symmetric.reduced
+#print Capped.Symmetric.liftData
+#print Capped.Symmetric.liftGround
+#print Capped.Symmetric.liftPoint
 #print Capped.Payload.free
 #print Capped.Payload.cell
 #print Capped.Payload.rows
@@ -113,6 +121,32 @@ example : HighEntropyTest (99/100) ↔ Frankl := (frankl_iff_high (by norm_num))
 #check Capped.finite_example
 #check Capped.capped_counterexample
 #check Capped.no_uniform_loss
+#check Capped.Symmetric.mem_project
+#check Capped.Symmetric.project_union
+#check Capped.Symmetric.project_inj
+#check Capped.Symmetric.proj_card
+#check Capped.Transitive.equal
+#check Capped.Symmetric.proj_sub
+#check Capped.Symmetric.reduced_closed
+#check Capped.Symmetric.proj_degree
+#check Capped.Symmetric.proj_fibers
+#check Capped.Symmetric.separates
+#check Capped.Symmetric.proj_disjoint
+#check Capped.Symmetric.extra_card_lt
+#check Capped.Symmetric.reduced_size_lt
+#check Capped.Symmetric.insert_point
+#check Capped.Symmetric.half_projected_layer
+#check Capped.Symmetric.majority
+#check Capped.Symmetric.pointed_perm
+#check Capped.Symmetric.liftData_apply
+#check Capped.Symmetric.lift_forced
+#check Capped.Symmetric.lift_bits
+#check Capped.Symmetric.layer_image
+#check Capped.Symmetric.project_image
+#check Capped.Symmetric.reduced_image
+#check Capped.Symmetric.transitive
+#check Capped.Symmetric.estimates
+#check Capped.transitive_counterexample
 #check Capped.Payload.free_card
 #check Capped.Payload.free_single
 #check Capped.Payload.choose_step
@@ -238,6 +272,32 @@ example : HighEntropyTest (99/100) ↔ Frankl := (frankl_iff_high (by norm_num))
 #print axioms Capped.finite_example
 #print axioms Capped.capped_counterexample
 #print axioms Capped.no_uniform_loss
+#print axioms Capped.Symmetric.mem_project
+#print axioms Capped.Symmetric.project_union
+#print axioms Capped.Symmetric.project_inj
+#print axioms Capped.Symmetric.proj_card
+#print axioms Capped.Transitive.equal
+#print axioms Capped.Symmetric.proj_sub
+#print axioms Capped.Symmetric.reduced_closed
+#print axioms Capped.Symmetric.proj_degree
+#print axioms Capped.Symmetric.proj_fibers
+#print axioms Capped.Symmetric.separates
+#print axioms Capped.Symmetric.proj_disjoint
+#print axioms Capped.Symmetric.extra_card_lt
+#print axioms Capped.Symmetric.reduced_size_lt
+#print axioms Capped.Symmetric.insert_point
+#print axioms Capped.Symmetric.half_projected_layer
+#print axioms Capped.Symmetric.majority
+#print axioms Capped.Symmetric.pointed_perm
+#print axioms Capped.Symmetric.liftData_apply
+#print axioms Capped.Symmetric.lift_forced
+#print axioms Capped.Symmetric.lift_bits
+#print axioms Capped.Symmetric.layer_image
+#print axioms Capped.Symmetric.project_image
+#print axioms Capped.Symmetric.reduced_image
+#print axioms Capped.Symmetric.transitive
+#print axioms Capped.Symmetric.estimates
+#print axioms Capped.transitive_counterexample
 #print axioms Capped.Payload.free_card
 #print axioms Capped.Payload.free_single
 #print axioms Capped.Payload.choose_step
