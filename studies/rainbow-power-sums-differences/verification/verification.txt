@@ -1,0 +1,28 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Numbers compiled  3a2880a91260148927363f070f79c77c720f1a544175c53d152429a1712715c0
+Plateau compiled  be0c6fdf3e7da6a96b7870cf5aa54913d0930bd4feb77a2133e6bd79a3e031e2
+Folding compiled  99a582220f235d189417365ca366cfa258b30b3259ed857345ac3e2c90708b87
+PathCap compiled  cb9ff58e9b7979a33e7ab9e3da35a679a237e47fd719a7548883ddb5e7d9e932
+Words compiled  eee0f6a27f11753d381f8a361f5e4b40616bca237c9bb5b8610fccd017858f1f
+Snoc compiled  ee9b38b547c4cb380b32d33a64afb970cb5547e7f4c9b5cdc93868cfa70a41c6
+Fresh compiled  011a52ec39a33fb5f363085b9a263bfaf27c68bd7a59ba30fa8c68ee26c2b4f0
+Count compiled  3960bfd971e66c3f93b0ec8c8d97a03c0a04e0ff1e9a9fe26f17fe33d657da81
+Affine compiled  7faf77a3c147c4c2a26f80c55ee30150b16f346f4f1306dd7d4f4e9aace7b1cb
+Ansaldi compiled  d2350772d9c411ab80cbd116d36b04031194a6e21269faf7e8672d901692efa7
+Extremal compiled  0c89e88bf5bd035bc63e62107c2963d03a832b4710cdc8a50c4f29fe1ed8844a
+Audit compiled  eba8c3a6d372fb438a0b6869c372dc573714e3de8e21037ab5e9f0e92a84ff0c
+90 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Extremal
+replaying Ansaldi
+replaying Affine
+replaying Count
+replaying Fresh
+replaying Snoc
+replaying Words
+replaying PathCap
+replaying Folding
+replaying Plateau
+replaying Numbers
+PASS: replay exit code 0.
