@@ -1,0 +1,284 @@
+def Pyramid.Arc : Pyramid.Cell → Pyramid.Cell → Prop :=
+fun p q => q = (p.1 + 1, p.2) ∨ q = (p.1, p.2 + 1)
+def Pyramid.Legal : Pyramid.Board → List Pyramid.Cell → Prop :=
+fun D l => l ≠ [] ∧ List.IsChain Pyramid.Arc l ∧ (∀ p ∈ l, p ∈ D) ∧ ∀ p ∈ l, ∀ u ∈ D, Pyramid.Arc u p → u ∈ l
+def Pyramid.Move : Pyramid.Board → Pyramid.Board → Prop :=
+fun D E => ∃ l, Pyramid.Legal D l ∧ E = D \ l.toFinset
+def Pyramid.Source : Pyramid.Board → Pyramid.Cell → Prop :=
+fun D p => p ∈ D ∧ ∀ u ∈ D, ¬Pyramid.Arc u p
+inductive Pyramid.Strip : Pyramid.Board → Pyramid.Cell → Pyramid.Board → Prop
+number of parameters: 0
+constructors:
+Pyramid.Strip.stop : ∀ {D : Pyramid.Board} {p : Pyramid.Cell}, Pyramid.Source D p → Pyramid.Strip D p (Finset.erase D p)
+Pyramid.Strip.step : ∀ {D : Pyramid.Board} {p q : Pyramid.Cell} {E : Pyramid.Board},
+  Pyramid.Source D p → Pyramid.Arc p q → Pyramid.Strip (Finset.erase D p) q E → Pyramid.Strip D p E
+def Pyramid.options : Pyramid.Board → Finset Pyramid.Board :=
+fun D => Finset.filter (Pyramid.Move D) (Finset.powerset D)
+def Pyramid.mex : Finset ℕ → ℕ :=
+fun s => Nat.find ⋯
+@[irreducible] def Pyramid.grundy : Pyramid.Board → ℕ :=
+WellFounded.Nat.fix (fun x => Finset.card x) fun D a =>
+  Pyramid.mex (Finset.image (fun E => a ↑E ⋯) (Pyramid.options D).attach)
+def Pyramid.tri : ℕ → ℕ → Pyramid.Board :=
+fun n j => {p ∈ Finset.range n ×ˢ Finset.range n | j ≤ Pyramid.level p ∧ Pyramid.level p < n}
+def Pyramid.sides : ℕ → ℕ → ℕ → Pyramid.Board :=
+fun n k l => {p ∈ Pyramid.tri n 0 | (p.1 ≠ 0 ∨ n - k ≤ p.2) ∧ (p.2 ≠ 0 ∨ n - l ≤ p.1)}
+def Pyramid.Conjecture1 : Prop :=
+∀ (n : ℕ),
+  0 < n →
+    ∀ (k : ℤ),
+      (0 ≤ 2 * k ∧ 2 * k ≤ ↑n →
+          Pyramid.grundy (Pyramid.tri n (↑n - 2 * k).toNat) = if n % 2 = 1 then 0 else (2 * k).toNat) ∧
+        (0 ≤ 2 * k + 1 ∧ 2 * k + 1 ≤ ↑n →
+          Pyramid.grundy (Pyramid.tri n (↑n - 2 * k - 1).toNat) = if n % 2 = 1 then 1 else (2 * k).toNat)
+def Pyramid.Conjecture3 : Prop :=
+∀ (n : ℕ),
+  2 < n → n % 2 = 0 → ∀ k ≤ n - 1, Pyramid.grundy (Pyramid.sides n (n - 1) k) = if k % 2 = 1 then k - 1 else k + 1
+def Pyramid.rank : ℕ → ℕ → ℕ :=
+fun x x_1 => Nat.brecOn x_1 (Pyramid.rank._f x)
+def Pyramid.Good : ℕ → ℕ → ℕ → Prop :=
+fun d k x => x < 2 ^ d ∧ Pyramid.rank x d = k ∧ ∀ j ≤ d, 2 * Pyramid.rank x j ≤ j + 1
+def Pyramid.board : ℕ → ℕ → Pyramid.Board :=
+fun n x => {p ∈ Pyramid.tri n 0 | Pyramid.rank x (Pyramid.col n p) ≤ p.1}
+def Pyramid.Trace : ℕ → Bool → ℕ → ℕ → ℕ → Prop :=
+fun d rev x x_1 x_2 => Nat.brecOn (motive := fun x => ℕ → ℕ → Prop) x (Pyramid.Trace._f d rev) x_1 x_2
+def Pyramid.reaches : ℕ → ℕ → ℕ → Prop :=
+fun d x y => ∃ rev, ∃ m ≤ d - 1, Pyramid.Trace d rev m x y
+def Pyramid.shift : ℕ → ℕ → ℕ → ℕ :=
+fun d i t => t <<< 2 ^ i &&& Pyramid.bits i (d - i - 2) <<< 2 ^ (i + 1)
+def Pyramid.loop : ℕ → ℕ → Bool → ℕ → ℕ × ℕ :=
+fun d t rev k => Nat.brecOn k (Pyramid.loop._f d t rev)
+def Pyramid.pre : ℕ → ℕ → ℕ :=
+fun d t => (Pyramid.loop d t true (d - 1)).2 ||| (Pyramid.loop d t false (d - 1)).2
+def Pyramid.Check : ℕ → Prop :=
+fun g => Pyramid.color g = Pyramid.rem g ^^^ Pyramid.rem g &&& Pyramid.pre 28 (Pyramid.color g)
+Pyramid.move_iff {D E : Pyramid.Board} : Pyramid.Move D E ↔ ∃ p, Pyramid.Strip D p E
+Pyramid.valid_iff (n k x : ℕ) : (Pyramid.valid n k).testBit x = true ↔ Pyramid.Good n k x
+Pyramid.pre_iff {d t x : ℕ} (hx : x < 2 ^ d) :
+  (Pyramid.pre d t).testBit x = true ↔ ∃ y, Pyramid.reaches d x y ∧ t.testBit y = true
+Pyramid.move_code {E : Pyramid.Board} {n x : ℕ} (hx : Pyramid.Valid n x) :
+  Pyramid.Move (Pyramid.board n x) E ↔ ∃ y, Pyramid.reaches (2 * n) x y ∧ Pyramid.Valid n y ∧ E = Pyramid.board n y
+Pyramid.is_layer {n g t c : ℕ} (hu : Pyramid.Upper n g t) (h : c = t ^^^ t &&& Pyramid.pre (2 * n) c) :
+  Pyramid.Layer n g c
+Pyramid.upper_step {n g t c : ℕ} (hu : Pyramid.Upper n g t) (hl : Pyramid.Layer n g c) :
+  Pyramid.Upper n (g + 1) (t ^^^ c)
+Pyramid.classified (g : Fin 11) : Pyramid.Check ↑g
+Pyramid.all_layers (g : ℕ) (hg : g < 11) : Pyramid.Layer 14 g (Pyramid.color g)
+Pyramid.board_one : Pyramid.board 14 268410880 = Pyramid.tri 14 1
+Pyramid.board_two : Pyramid.board 14 268390400 = Pyramid.tri 14 2
+Pyramid.witness_one : Pyramid.grundy (Pyramid.tri 14 1) = 10
+Pyramid.witness_two : Pyramid.grundy (Pyramid.tri 14 2) = 10
+Pyramid.not_first_clause : Pyramid.grundy (Pyramid.tri 14 (14 - 2 * 6)) ≠ 2 * 6
+Pyramid.not_second_clause : Pyramid.grundy (Pyramid.tri 14 (14 - 2 * 6 - 1)) ≠ 2 * 6
+Pyramid.refute1 : ¬Pyramid.Conjecture1
+Pyramid.refute3 : ¬Pyramid.Conjecture3
+'Pyramid.rank_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.rank_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.rank_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.rank_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.peak_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.cut_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.cut_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.valid_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.bits_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.shift_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.sweep_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.sweep_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.pre_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.trace_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.arc_level' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.path_level' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.head_source' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.delete_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.to_strip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.Strip.path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.move_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.Move.sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.mem_options' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.excluded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.grundy_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.grundy_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.option_of_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.mem_tri' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.mem_board' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.col_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.lower_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.lower_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.corner_of_source' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.source_of_corner' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.erase_corner' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.erase_source' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.valid_erase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.exists_source' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.heading_arc' does not depend on any axioms
+'Pyramid.Line.strip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.Line.source' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.no_turn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.straight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.start_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.start_idx' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.start_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.trace_of_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.trace_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.valid_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.heading_after' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.line_of_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.move_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.upper_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.xor_and' does not depend on any axioms
+'Pyramid.is_layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.upper_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Pyramid.portion : ℕ → Bool → ℕ → ℕ × ℕ → ℕ → ℕ × ℕ :=
+fun t r m v x => Nat.brecOn x (Pyramid.portion._f t r m v)
+'Pyramid.portion_spec' depends on axioms: [propext, Classical.choice]
+'Pyramid.completeSweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.assemble' depends on axioms: [propext, Classical.choice]
+'Pyramid.g0d0first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g0d0next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g0d0last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g0d0sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.g0d1first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g0d1next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g0d1last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g0d1sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.class0' depends on axioms: [propext, Classical.choice]
+'Pyramid.g1d0first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g1d0next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g1d0last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g1d0sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.g1d1first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g1d1next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g1d1last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g1d1sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.class1' depends on axioms: [propext, Classical.choice]
+'Pyramid.g2d0first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g2d0next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g2d0last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g2d0sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.g2d1first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g2d1next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g2d1last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g2d1sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.class2' depends on axioms: [propext, Classical.choice]
+'Pyramid.g3d0first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g3d0next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g3d0last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g3d0sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.g3d1first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g3d1next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g3d1last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g3d1sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.class3' depends on axioms: [propext, Classical.choice]
+'Pyramid.g4d0first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g4d0next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g4d0last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g4d0sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.g4d1first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g4d1next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g4d1last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g4d1sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.class4' depends on axioms: [propext, Classical.choice]
+'Pyramid.g5d0first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g5d0next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g5d0last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g5d0sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.g5d1first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g5d1next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g5d1last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g5d1sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.class5' depends on axioms: [propext, Classical.choice]
+'Pyramid.g6d0first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g6d0next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g6d0last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g6d0sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.g6d1first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g6d1next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g6d1last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g6d1sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.class6' depends on axioms: [propext, Classical.choice]
+'Pyramid.g7d0first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g7d0next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g7d0last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g7d0sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.g7d1first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g7d1next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g7d1last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g7d1sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.class7' depends on axioms: [propext, Classical.choice]
+'Pyramid.g8d0first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g8d0next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g8d0last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g8d0sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.g8d1first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g8d1next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g8d1last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g8d1sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.class8' depends on axioms: [propext, Classical.choice]
+'Pyramid.g9d0first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g9d0next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g9d0last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g9d0sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.g9d1first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g9d1next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g9d1last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g9d1sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.class9' depends on axioms: [propext, Classical.choice]
+'Pyramid.g10d0first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g10d0next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g10d0last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g10d0sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.g10d1first' depends on axioms: [propext, Classical.choice]
+'Pyramid.g10d1next' depends on axioms: [propext, Classical.choice]
+'Pyramid.g10d1last' depends on axioms: [propext, Classical.choice]
+'Pyramid.g10d1sweep' depends on axioms: [propext, Classical.choice]
+'Pyramid.class10' depends on axioms: [propext, Classical.choice]
+'Pyramid.checked0' depends on axioms: [propext, Classical.choice]
+'Pyramid.checked1' depends on axioms: [propext, Classical.choice]
+'Pyramid.checked2' depends on axioms: [propext, Classical.choice]
+'Pyramid.checked3' depends on axioms: [propext, Classical.choice]
+'Pyramid.checked4' depends on axioms: [propext, Classical.choice]
+'Pyramid.checked5' depends on axioms: [propext, Classical.choice]
+'Pyramid.checked6' depends on axioms: [propext, Classical.choice]
+'Pyramid.checked7' depends on axioms: [propext, Classical.choice]
+'Pyramid.checked8' depends on axioms: [propext, Classical.choice]
+'Pyramid.checked9' depends on axioms: [propext, Classical.choice]
+'Pyramid.checked10' depends on axioms: [propext, Classical.choice]
+'Pyramid.classified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.witnessBits' depends on axioms: [propext, Classical.choice]
+'Pyramid.otherBits' depends on axioms: [propext, Classical.choice]
+'Pyramid.one_removed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.rem_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.all_layers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.layer_ten' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.board_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.board_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.witness_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.witness_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.not_first_clause' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.not_second_clause' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.refute1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pyramid.refute3' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Play 48 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Rank 40 31 2 [Quot.sound, Classical.choice, propext]
+CHECK Parallel 17 0 0 [Classical.choice, propext]
+CHECK Load 9 0 0 [Quot.sound, Classical.choice, propext]
+CHECK Board 48 44 0 [Quot.sound, Classical.choice, propext]
+CHECK Mask 57 54 4 [Quot.sound, Classical.choice, propext]
+CHECK Data 5 0 0 [Classical.choice, propext]
+CHECK Sweep 37 27 5 [Quot.sound, Classical.choice, propext]
+CHECK Stages 43 21 6 [Quot.sound, Classical.choice, propext]
+CHECK Class0 23 17 0 [Classical.choice, propext]
+CHECK Class1 23 17 0 [Classical.choice, propext]
+CHECK Class2 23 17 0 [Classical.choice, propext]
+CHECK Class3 23 17 0 [Classical.choice, propext]
+CHECK Class4 23 17 0 [Classical.choice, propext]
+CHECK Class5 23 17 0 [Classical.choice, propext]
+CHECK Class6 23 17 0 [Classical.choice, propext]
+CHECK Class7 23 17 0 [Classical.choice, propext]
+CHECK Class8 23 17 0 [Classical.choice, propext]
+CHECK Class9 23 17 0 [Classical.choice, propext]
+CHECK Class10 23 17 0 [Classical.choice, propext]
+CHECK Certificate 7 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Lines 57 44 0 [Quot.sound, Classical.choice, propext]
+CHECK Sound 10 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Result 21 18 0 [Quot.sound, Classical.choice, propext]
