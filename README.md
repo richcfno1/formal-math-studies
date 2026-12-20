@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 1 `proved` · 1 `disproved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
+| [An unbounded gap between sum and difference rainbow numbers](studies/rainbow-power-sums-differences/README.md) | `disproved` | `unverified-novel` | [K. Ansaldi, G. Cowley et al., Rainbow-Free Colorings and Rainbow Numbers for x-y=z^k, unnumbered conjecture on p. 16, definitions on pp. 1–2](https://doi.org/10.5281/zenodo.14339876) | chatgpt | [Lean](studies/rainbow-power-sums-differences/lean/Ansaldi.lean) · [Audit](studies/rainbow-power-sums-differences/verification/audit.txt) · [Notes](studies/rainbow-power-sums-differences/writeup/main.md) |
 <!-- CATALOG:END -->

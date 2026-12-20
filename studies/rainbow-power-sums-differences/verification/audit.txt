@@ -1,0 +1,208 @@
+def Rainbow.Repeat : {L : Type} → L → L → L → Prop :=
+fun {L} a b d => a = b ∨ b = d ∨ a = d
+def Rainbow.Free : {X L : Type} → Rainbow.Equation X → (X → L) → Prop :=
+fun {X L} E c => ∀ (x y z : X), E x y z → Rainbow.Repeat (c x) (c y) (c z)
+def Rainbow.Forces : {X : Type} → Rainbow.Equation X → ℕ → Prop :=
+fun {X} E r => ∀ (c : X → Fin r), Function.Surjective c → ¬Rainbow.Free E c
+def Rainbow.rb : {X : Type} → [Fintype X] → Rainbow.Equation X → ℕ :=
+fun {X} [Fintype X] E => Nat.find ⋯
+def Rainbow.pulse : {n : ℕ} → ZMod n → ZMod n :=
+fun {n} z => if z = 0 then 0 else 1
+def Rainbow.minus : (n : ℕ) → Rainbow.Equation (ZMod n) :=
+fun n x y z => x - y = Rainbow.pulse z
+def Rainbow.plus : (n : ℕ) → Rainbow.Equation (ZMod n) :=
+fun n x y z => x + y = Rainbow.pulse z
+def Rainbow.Mirror : {n : ℕ} → {L : Type} → (ZMod n → L) → Prop :=
+fun {n} {L} c => ∀ (x : ZMod n), c (1 - x) = c x
+def Rainbow.Avoid : {n : ℕ} → {L : Type} → (ZMod n → L) → Prop :=
+fun {n} {L} c => ∀ (x : ZMod n), Rainbow.Repeat (c x) (c (-x)) (c 0)
+def Rainbow.last : ℕ → ℕ :=
+fun n => (n - 1) / 2
+def Rainbow.foldIndex : {n : ℕ} → ZMod n → ℕ :=
+fun {n} x => min (-x).val (x - 1).val
+def Rainbow.Allowed : {L : Type} → (ℕ → L) → ℕ → Prop :=
+fun {L} w m => ∀ i < m, Rainbow.Repeat (w i) (w (i + 1)) (w 0)
+def Rainbow.cap : ℕ → ℕ :=
+fun m => (m + 1) / 2 + 1
+def Rainbow.stripe : (m : ℕ) → ℕ → Fin (Rainbow.cap m) :=
+fun m i => ⟨if i ≤ m ∧ i % 2 = 1 then (i + 1) / 2 else 0, ⋯⟩
+structure Rainbow.Word (m r : ℕ) : Type
+number of parameters: 2
+fields:
+  Rainbow.Word.w : ℕ → Fin r
+  Rainbow.Word.full : Rainbow.Covers self.w m
+  Rainbow.Word.edge : Rainbow.Allowed self.w m
+  Rainbow.Word.tail : ∀ (i : ℕ), m < i → self.w i = self.w 0
+constructor:
+  Rainbow.Word.mk {m r : ℕ} (w : ℕ → Fin r) (full : Rainbow.Covers w m) (edge : Rainbow.Allowed w m)
+    (tail : ∀ (i : ℕ), m < i → w i = w 0) : Rainbow.Word m r
+def Rainbow.A : ℕ → ℕ → ℕ :=
+fun m r => Fintype.card (Rainbow.Closed m r)
+def Rainbow.B : ℕ → ℕ → ℕ :=
+fun m r => Fintype.card (Rainbow.OpenEnd m r)
+@[reducible] def Rainbow.Colourings : ℕ → ℕ → Type :=
+fun n r => { c // Function.Surjective c ∧ Rainbow.Free (Rainbow.plus n) c }
+def Rainbow.totals : ℕ → ℕ → ℕ × ℕ :=
+fun x x_1 => Nat.brecOn (motive := fun x => ℕ → ℕ × ℕ) x Rainbow.totals._f x_1
+@[reducible] def Rainbow.Exact : {X : Type} → Rainbow.Equation X → ℕ → Type :=
+fun {X} E r => { c // Function.Surjective c ∧ Rainbow.Free E c }
+def Rainbow.shiftPlus : {n : ℕ} → ZMod n → ZMod n → Rainbow.Equation (ZMod n) :=
+fun {n} a b x y z => x + y = 2 * b + a * Rainbow.pulse (z - b)
+def Rainbow.shiftMinus : {n : ℕ} → ZMod n → ZMod n → Rainbow.Equation (ZMod n) :=
+fun {n} a b x y z => x - y = a * Rainbow.pulse (z - b)
+def Rainbow.powerMinus : (p : ℕ) → ℕ → Rainbow.Equation (ZMod p) :=
+fun p k x y z => x - y = z ^ k
+def Rainbow.powerPlus : (p : ℕ) → ℕ → Rainbow.Equation (ZMod p) :=
+fun p k x y z => x + y = z ^ k
+def Rainbow.conjecture : Prop :=
+∀ (p k : ℕ) [inst : Fact (Nat.Prime p)],
+  2 ≤ k → Rainbow.rb (Rainbow.powerMinus p k) = Rainbow.rb (Rainbow.powerPlus p k)
+Rainbow.rb_of_extremal {X : Type} {E : Rainbow.Equation X} {t : ℕ} [Fintype X] {c : X → Fin t} (hc : Rainbow.Free E c)
+  (hs : Function.Surjective c) (hu : Rainbow.Forces E (t + 1)) : Rainbow.rb E = t + 1
+Rainbow.rb_minus {n : ℕ} [NeZero n] (hn : 2 ≤ n) : Rainbow.rb (Rainbow.minus n) = 3
+Rainbow.plus_iff {n r : ℕ} [Fact (1 < n)] {c : ZMod n → Fin r} (hs : Function.Surjective c) (hr : 3 ≤ r) :
+  Rainbow.Free (Rainbow.plus n) c ↔ Rainbow.Mirror c ∧ Rainbow.Avoid c
+Rainbow.path_form {n r : ℕ} [NeZero n] [Fact (1 < n)] {c : ZMod n → Fin r} (hs : Function.Surjective c) (hr : 3 ≤ r) :
+  Rainbow.Free (Rainbow.plus n) c ↔
+    ∃ w, Rainbow.Covers w (Rainbow.last n) ∧ Rainbow.Allowed w (Rainbow.last n) ∧ c = w ∘ Rainbow.foldIndex
+Rainbow.cap_bound {m r : ℕ} {w : ℕ → Fin r} (hw : Rainbow.Allowed w m) (hs : Rainbow.Covers w m) : r ≤ Rainbow.cap m
+Rainbow.rb_plus {n : ℕ} [NeZero n] (hn : 3 ≤ n) : Rainbow.rb (Rainbow.plus n) = 2 + (n + 1) / 4
+Rainbow.liftWord_bijective {n r : ℕ} [NeZero n] [Fact (1 < n)] (hr : 3 ≤ r) : Function.Bijective Rainbow.liftWord
+Rainbow.step_closed (m r : ℕ) : Rainbow.A (m + 1) r = Rainbow.A m r + Rainbow.B m r
+Rainbow.step_open (m r : ℕ) :
+  Rainbow.B (m + 1) (r + 1) = Rainbow.A m (r + 1) * r + Rainbow.B m (r + 1) + Rainbow.A m r * (r + 1)
+Rainbow.totals_correct (m r : ℕ) : Rainbow.totals m r = (Rainbow.A m r, Rainbow.B m r)
+Rainbow.enumerate {r n : ℕ} [NeZero n] [Fact (1 < n)] (hr : 3 ≤ r) :
+  Fintype.card (Rainbow.Colourings n r) = (Rainbow.totals (Rainbow.last n) r).1 + (Rainbow.totals (Rainbow.last n) r).2
+Rainbow.affine_numbers {n : ℕ} {a : ZMod n} [NeZero n] (hn : 3 ≤ n) (ha : IsUnit a) (b : ZMod n) :
+  Rainbow.rb (Rainbow.shiftMinus a b) = 3 ∧ Rainbow.rb (Rainbow.shiftPlus a b) = 2 + (n + 1) / 4
+Rainbow.affine_count {r n : ℕ} {a : ZMod n} [NeZero n] (hn : 3 ≤ n) (ha : IsUnit a) (b : ZMod n) (hr : 3 ≤ r) :
+  Fintype.card (Rainbow.Exact (Rainbow.shiftPlus a b) r) =
+    (Rainbow.totals (Rainbow.last n) r).1 + (Rainbow.totals (Rainbow.last n) r).2
+Rainbow.power_numbers {p k : ℕ} [Fact (Nat.Prime p)] (hp : 3 ≤ p) (hk : 0 < k) (hd : p - 1 ∣ k) :
+  Rainbow.rb (Rainbow.powerMinus p k) = 3 ∧ Rainbow.rb (Rainbow.powerPlus p k) = 2 + (p + 1) / 4
+Rainbow.power_count {p k r : ℕ} [Fact (Nat.Prime p)] (hk : 0 < k) (hd : p - 1 ∣ k) (hr : 3 ≤ r) :
+  Fintype.card (Rainbow.Exact (Rainbow.powerPlus p k) r) =
+    (Rainbow.totals (Rainbow.last p) r).1 + (Rainbow.totals (Rainbow.last p) r).2
+Rainbow.scaled {p k : ℕ} [Fact (Nat.Prime p)] (hp : 3 ≤ p) (hk : 0 < k) (hd : p - 1 ∣ k) {a : ZMod p} (ha : a ≠ 0) :
+  (Rainbow.rb fun x y z => x - y = a * z ^ k) = 3 ∧ (Rainbow.rb fun x y z => x + y = a * z ^ k) = 2 + (p + 1) / 4
+Rainbow.strict {p k : ℕ} [Fact (Nat.Prime p)] (hp : 7 ≤ p) (hk : 2 ≤ k) (hd : p - 1 ∣ k) :
+  Rainbow.rb (Rainbow.powerMinus p k) < Rainbow.rb (Rainbow.powerPlus p k)
+Rainbow.seven : Rainbow.rb (Rainbow.powerMinus 7 6) = 3 ∧ Rainbow.rb (Rainbow.powerPlus 7 6) = 4
+Rainbow.refutation : ¬Rainbow.conjecture
+Rainbow.unbounded (M : ℕ) :
+  ∃ p,
+    ∃ (x : Fact (Nat.Prime p)),
+      7 ≤ p ∧ Rainbow.rb (Rainbow.powerMinus p (p - 1)) + M < Rainbow.rb (Rainbow.powerPlus p (p - 1))
+Rainbow.top_even (j : ℕ) :
+  Rainbow.A (2 * j) (j + 1) = (j + 1).factorial ∧ Rainbow.B (2 * j) (j + 1) = 2 * j * (j + 1).factorial
+Rainbow.top_odd (j : ℕ) : Rainbow.A (2 * j + 1) (j + 2) = 0 ∧ Rainbow.B (2 * j + 1) (j + 2) = (j + 2).factorial
+Rainbow.top_sum (m : ℕ) :
+  Rainbow.A m (Rainbow.cap m) + Rainbow.B m (Rainbow.cap m) = (Rainbow.cap m).factorial * if m % 2 = 0 then m + 1 else 1
+Rainbow.extremal {n : ℕ} [NeZero n] (hn : 7 ≤ n) :
+  Fintype.card (Rainbow.Colourings n (Rainbow.cap (Rainbow.last n))) =
+    (Rainbow.cap (Rainbow.last n)).factorial * if Rainbow.last n % 2 = 0 then Rainbow.last n + 1 else 1
+Rainbow.extremal_power {p k : ℕ} [Fact (Nat.Prime p)] (hp : 7 ≤ p) (hk : 2 ≤ k) (hd : p - 1 ∣ k) :
+  Fintype.card (Rainbow.Exact (Rainbow.powerPlus p k) (Rainbow.cap (Rainbow.last p))) =
+    (Rainbow.cap (Rainbow.last p)).factorial * if Rainbow.last p % 2 = 0 then Rainbow.last p + 1 else 1
+'Rainbow.forces_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.Repeat.map' does not depend on any axioms
+'Rainbow.Free.map' does not depend on any axioms
+'Rainbow.coarsen' depends on axioms: [propext]
+'Rainbow.rb_of_extremal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.rb_transport' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.third' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.Repeat.force' does not depend on any axioms
+'Rainbow.pulse_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.pulse_nonzero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.one_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.minus_constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.two_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.rb_minus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.free_plus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.plus_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.fold_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.fold_mirror' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.Mirror.fold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.Avoid.steps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.Repeat.flip' does not depend on any axioms
+'Rainbow.Allowed.close' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.fold_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.fold_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.fold_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.fold_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.Mirror.covers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.Covers.fold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.Allowed.fold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.path_form' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.representatives' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.cap_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.stripe_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.stripe_allowed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.stripe_covers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.plus_forces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.rb_plus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.Word.ext' depends on axioms: [Quot.sound]
+'Rainbow.word_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.unrestricted_get' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.liftWord_bijective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.count_plus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.initial_open' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.no_colours' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.no_open' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.initial_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.snoc_old' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.snoc_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.snoc_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.snoc_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.snoc_last_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.prefix_old' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.prefix_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.close_bijective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.step_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.fresh_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.restart_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.extend_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.fresh_new' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.restart_old' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.extend_old' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.restart_ne_extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.new_is_fresh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.branch_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.branch_surjective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.step_open' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.totals_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.enumerate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.affine_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.affine_pulse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.shiftPlus_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.shiftMinus_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.affine_numbers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.affine_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.power_pulse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.power_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.power_numbers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.power_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.scaled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.seven' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.refutation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.unbounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.too_many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.top_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.top_odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.top_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.extremal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.extremal_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Numbers 20 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Plateau 17 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Folding 31 26 0 [Quot.sound, Classical.choice, propext]
+CHECK PathCap 28 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Words 45 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Snoc 34 31 0 [Quot.sound, Classical.choice, propext]
+CHECK Fresh 33 29 0 [Quot.sound, Classical.choice, propext]
+CHECK Count 29 19 4 [Quot.sound, Classical.choice, propext]
+CHECK Affine 23 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Ansaldi 24 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Extremal 19 19 0 [Quot.sound, Classical.choice, propext]

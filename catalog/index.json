@@ -1,18 +1,19 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
+      "disproved": 1,
       "proved": 1
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 2
     },
     "by_novelty_status": {
-      "unverified-novel": 1
+      "unverified-novel": 2
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
@@ -256,6 +257,84 @@
         "circular-words",
         "avoidability",
         "dejean-theorem"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "rainbow-power-sums-differences",
+      "title": "An unbounded gap between sum and difference rainbow numbers",
+      "summary": "For prime p ≥ 7 and positive k divisible by p−1, the rainbow numbers for x−y=zᵏ and x+y=zᵏ are respectively 3 and 2+⌊(p+1)/4⌋. Their gap is unbounded.",
+      "kind": "conjecture",
+      "verdict": "disproved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "K. Ansaldi",
+          "G. Cowley",
+          "E. Green",
+          "K. Kim",
+          "J. Rapp"
+        ],
+        "venue": "INTEGERS 24 (2024), A105",
+        "reference": "Rainbow-Free Colorings and Rainbow Numbers for x-y=z^k, unnumbered conjecture on p. 16, definitions on pp. 1–2",
+        "url": "https://doi.org/10.5281/zenodo.14339876",
+        "doi": "10.5281/zenodo.14339876"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Checked the archived comparison and searched for the authors and equality of sum and difference rainbow numbers. The difference side is treated in the source. No earlier resolution of the equality question was identified. The catalog had no matching study. The search cannot establish priority."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Numbers",
+          "Plateau",
+          "Folding",
+          "PathCap",
+          "Words",
+          "Snoc",
+          "Fresh",
+          "Count",
+          "Affine",
+          "Ansaldi",
+          "Extremal"
+        ],
+        "entry_file": "lean/Ansaldi.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Rainbow.refutation",
+          "Rainbow.power_numbers",
+          "Rainbow.unbounded"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "ramsey-theory",
+        "colorings",
+        "additive-combinatorics"
       ],
       "related_studies": [],
       "audit_notes": []
