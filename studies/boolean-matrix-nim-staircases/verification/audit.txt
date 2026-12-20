@@ -1,0 +1,199 @@
+def MatrixNim.Live : {V : Type} → (V → V → Prop) → Finset V → V → Prop :=
+fun {V} E s x => x ∈ s ∧ ∃ y ∈ s, E x y
+def MatrixNim.trim : {V : Type} → (V → V → Prop) → Finset V → Finset V :=
+fun {V} E s => Finset.filter (MatrixNim.Live E s) s
+def MatrixNim.mex : Finset ℕ → ℕ :=
+fun s => Nat.find ⋯
+@[irreducible] def MatrixNim.gr : {V : Type} → [DecidableEq V] → (V → V → Prop) → Finset V → ℕ :=
+fun {V} [DecidableEq V] E =>
+  WellFounded.Nat.fix (fun x => x.card) fun s a =>
+    MatrixNim.mex (Finset.image (fun x => a (s.erase ↑x) ⋯) (MatrixNim.trim E s).attach)
+structure MatrixNim.Board {V : Type} (E : V → V → Prop) (side : V → Bool) : Prop
+number of parameters: 3
+fields:
+  MatrixNim.Board.symm : ∀ ⦃x y : V⦄, E x y → E y x
+  MatrixNim.Board.across : ∀ ⦃x y : V⦄, E x y → side x ≠ side y
+constructor:
+  MatrixNim.Board.mk {V : Type} {E : V → V → Prop} {side : V → Bool} (symm : ∀ ⦃x y : V⦄, E x y → E y x)
+    (across : ∀ ⦃x y : V⦄, E x y → side x ≠ side y) : MatrixNim.Board E side
+def MatrixNim.Same : {V : Type} → (V → V → Prop) → Finset V → Finset V → Prop :=
+fun {V} E s t => ∀ (x y : V), E x y → (x ∈ s ∧ y ∈ s ↔ x ∈ t ∧ y ∈ t)
+structure MatrixNim.Match {V : Type} (side : V → Bool) (s : Finset V) (p : V → V) : Prop
+number of parameters: 4
+fields:
+  MatrixNim.Match.mem : ∀ ⦃x : V⦄, x ∈ s → p x ∈ s
+  MatrixNim.Match.inv : ∀ ⦃x : V⦄, x ∈ s → p (p x) = x
+  MatrixNim.Match.diff : ∀ ⦃x : V⦄, x ∈ s → p x ≠ x
+  MatrixNim.Match.side_eq : ∀ ⦃x : V⦄, x ∈ s → side (p x) = side x
+constructor:
+  MatrixNim.Match.mk {V : Type} {side : V → Bool} {s : Finset V} {p : V → V} (mem : ∀ ⦃x : V⦄, x ∈ s → p x ∈ s)
+    (inv : ∀ ⦃x : V⦄, x ∈ s → p (p x) = x) (diff : ∀ ⦃x : V⦄, x ∈ s → p x ≠ x)
+    (side_eq : ∀ ⦃x : V⦄, x ∈ s → side (p x) = side x) : MatrixNim.Match side s p
+def MatrixNim.Block : {V : Type} → (V → V → Prop) → Finset V → (V → V) → Prop :=
+fun {V} E s p => ∀ x ∈ s, ∀ y ∈ s, E x y → E (p x) y ∨ E (p x) (p y)
+def MatrixNim.dropPair : {V : Type} → [DecidableEq V] → Finset V → (V → V) → V → Finset V :=
+fun {V} [DecidableEq V] s p x => (s.erase x).erase (p x)
+inductive MatrixNim.History : {V : Type} → [DecidableEq V] → (V → V → Prop) → Finset V → (V → V) → Finset V → Prop
+number of parameters: 5
+constructors:
+MatrixNim.History.start : ∀ {V : Type} [inst : DecidableEq V] {E : V → V → Prop} {s : Finset V} {p : V → V},
+  MatrixNim.History E s p s
+MatrixNim.History.round : ∀ {V : Type} [inst : DecidableEq V] {E : V → V → Prop} {s : Finset V} {p : V → V}
+  {t : Finset V} {x : V},
+  MatrixNim.History E s p t →
+    MatrixNim.Live E t x → MatrixNim.Live E (t.erase x) (p x) → MatrixNim.History E s p (MatrixNim.dropPair t p x)
+def MatrixNim.Works : {V : Type} → [DecidableEq V] → (V → V → Prop) → Finset V → (V → V) → Prop :=
+fun {V} [DecidableEq V] E s p =>
+  ∀ (t : Finset V), MatrixNim.History E s p t → ∀ (x : V), MatrixNim.Live E t x → MatrixNim.Live E (t.erase x) (p x)
+def MatrixNim.Defended : {V : Type} → [DecidableEq V] → (V → V → Prop) → (V → Bool) → Finset V → Prop :=
+fun {V} [DecidableEq V] E side s => ∃ p, MatrixNim.Match side s p ∧ MatrixNim.Works E s p
+def MatrixNim.Balance : {V : Type} → Finset V → (V → Prop) → Prop :=
+fun {V} s F => s.card % 2 = 0 ∧ s.card ≤ 2 * (Finset.filter F s).card
+def MatrixNim.bag : {V : Type} → [DecidableEq V] → Finset V → (V → MatrixNim.Label V) → MatrixNim.Label V → Finset V :=
+fun {V} [DecidableEq V] s K k => {x ∈ s | K x = k}
+def MatrixNim.Full : {V : Type} → (V → V → Prop) → Finset V → (V → MatrixNim.Label V) → V → Prop :=
+fun {V} E s K x => ∀ a ∈ s, K a = K x → ∀ b ∈ s, E a b → ∀ y ∈ s, K y = K b → E x y
+def MatrixNim.Thick : {V : Type} → [DecidableEq V] → (V → V → Prop) → (V → Bool) → Finset V → Prop :=
+fun {V} [DecidableEq V] E side s =>
+  ∃ K,
+    (∀ x ∈ s, (K x).1 = side x) ∧
+      ∀ (k : MatrixNim.Label V), MatrixNim.Balance (MatrixNim.bag s K k) (MatrixNim.Full E s K)
+def MatrixNim.Nested : {V : Type} → (V → V → Prop) → (V → Bool) → Finset V → Prop :=
+fun {V} E side s => ∀ x ∈ s, ∀ y ∈ s, side x = side y → (∀ z ∈ s, E x z → E y z) ∨ ∀ z ∈ s, E y z → E x z
+def MatrixNim.signature : {V : Type} → (V → V → Prop) → (V → Bool) → Finset V → (V → V) → V → MatrixNim.Label V :=
+fun {V} E side s p x => (side x, {y ∈ s | E x y ∨ E x (p y)})
+def MatrixNim.rect : ℕ → ℕ → Finset MatrixNim.Line :=
+fun m n => {false} ×ˢ Finset.range m ∪ {true} ×ˢ Finset.range n
+def MatrixNim.cell : (ℕ → ℕ → Prop) → MatrixNim.Line → MatrixNim.Line → Prop :=
+fun M x y => x.1 = false ∧ y.1 = true ∧ M x.2 y.2 ∨ y.1 = false ∧ x.1 = true ∧ M y.2 x.2
+def MatrixNim.matrix : ℕ → ℕ → (ℕ → ℕ → Prop) → ℕ :=
+fun m n M => MatrixNim.gr (MatrixNim.cell M) (MatrixNim.rect m n)
+def MatrixNim.upper : ℕ → ℕ → Prop :=
+fun i j => i ≤ j
+def MatrixNim.partner : ℕ → ℕ :=
+fun i => if i % 2 = 0 then i + 1 else i - 1
+def MatrixNim.adjacent : MatrixNim.Line → MatrixNim.Line :=
+fun x => (x.1, MatrixNim.partner x.2)
+def MatrixNim.idx : (MatrixNim.Line → MatrixNim.Line) → Bool → ℕ → ℕ :=
+fun f b i => (f (b, i)).2
+def MatrixNim.Initial : (MatrixNim.Line → MatrixNim.Line) → ℕ → Prop :=
+fun f r => ∀ (b : Bool), ∀ i < r, MatrixNim.idx f b i = MatrixNim.partner i
+MatrixNim.gr_zero {V : Type} [DecidableEq V] {s : Finset V} {E : V → V → Prop} :
+  MatrixNim.gr E s = 0 ↔ ∀ (x : V), MatrixNim.Live E s x → MatrixNim.gr E (s.erase x) ≠ 0
+MatrixNim.Same.value {V : Type} [DecidableEq V] {E : V → V → Prop} {s t : Finset V} (h : MatrixNim.Same E s t) :
+  MatrixNim.gr E s = MatrixNim.gr E t
+MatrixNim.trim_value {V : Type} [DecidableEq V] {E : V → V → Prop} {side : V → Bool} (B : MatrixNim.Board E side)
+  (s : Finset V) : MatrixNim.gr E s = MatrixNim.gr E (MatrixNim.trim E s)
+MatrixNim.local_sufficient {V : Type} [DecidableEq V] {s : Finset V} {E : V → V → Prop} {p : V → V} {side : V → Bool}
+  (B : MatrixNim.Board E side) (f : MatrixNim.Match side s p) (r : MatrixNim.Block E s p) : MatrixNim.Works E s p
+MatrixNim.winning {V : Type} [DecidableEq V] {s : Finset V} {E : V → V → Prop} {p : V → V} (r : MatrixNim.Works E s p)
+  {t : Finset V} (h : MatrixNim.History E s p t) : MatrixNim.gr E t = 0
+MatrixNim.defended_zero {V : Type} [DecidableEq V] {s : Finset V} {E : V → V → Prop} {side : V → Bool}
+  (h : MatrixNim.Defended E side s) : MatrixNim.gr E s = 0
+MatrixNim.local_iff {V : Type} [DecidableEq V] {s : Finset V} {E : V → V → Prop} {p : V → V} {side : V → Bool}
+  (B : MatrixNim.Board E side) (f : MatrixNim.Match side s p) : MatrixNim.Works E s p ↔ MatrixNim.Block E s p
+MatrixNim.block_zero {V : Type} [DecidableEq V] {s : Finset V} {E : V → V → Prop} {p : V → V} {side : V → Bool}
+  (B : MatrixNim.Board E side) (f : MatrixNim.Match side s p) (r : MatrixNim.Block E s p) : MatrixNim.gr E s = 0
+MatrixNim.Match.balance {V : Type} [DecidableEq V] {s : Finset V} {p : V → V} {F : V → Prop} {side : V → Bool}
+  (f : MatrixNim.Match side s p) (good : ∀ x ∈ s, F x ∨ F (p x)) : MatrixNim.Balance s F
+MatrixNim.Balance.pair {V : Type} [DecidableEq V] {F : V → Prop} {s : Finset V} (h : MatrixNim.Balance s F) :
+  ∃ p, ∀ x ∈ s, p x ∈ s ∧ p (p x) = x ∧ p x ≠ x ∧ (F x ∨ F (p x))
+MatrixNim.pack {V : Type} [DecidableEq V] {s : Finset V} {E : V → V → Prop} {side : V → Bool}
+  {K : V → MatrixNim.Label V} (tag : ∀ x ∈ s, (K x).1 = side x)
+  (h : ∀ (k : MatrixNim.Label V), MatrixNim.Balance (MatrixNim.bag s K k) (MatrixNim.Full E s K)) :
+  ∃ p, MatrixNim.Match side s p ∧ ∀ x ∈ s, K (p x) = K x ∧ (MatrixNim.Full E s K x ∨ MatrixNim.Full E s K (p x))
+MatrixNim.thick_sufficient {V : Type} [DecidableEq V] {s : Finset V} {E : V → V → Prop} {side : V → Bool}
+  (B : MatrixNim.Board E side) (h : MatrixNim.Thick E side s) : MatrixNim.Defended E side s
+MatrixNim.half_full {V : Type} {s : Finset V} {E : V → V → Prop} {p : V → V} {x : V} {side : V → Bool}
+  (B : MatrixNim.Board E side) (h : MatrixNim.Nested E side s) (f : MatrixNim.Match side s p)
+  (r : MatrixNim.Block E s p) (a : x ∈ s) :
+  MatrixNim.Full E s (MatrixNim.signature E side s p) x ∨ MatrixNim.Full E s (MatrixNim.signature E side s p) (p x)
+MatrixNim.thick_necessary {V : Type} [DecidableEq V] {s : Finset V} {E : V → V → Prop} {side : V → Bool}
+  (B : MatrixNim.Board E side) (h : MatrixNim.Nested E side s) (d : MatrixNim.Defended E side s) :
+  MatrixNim.Thick E side s
+MatrixNim.ferrers_criterion {V : Type} [DecidableEq V] {s : Finset V} {E : V → V → Prop} {side : V → Bool}
+  (B : MatrixNim.Board E side) (h : MatrixNim.Nested E side s) : MatrixNim.Defended E side s ↔ MatrixNim.Thick E side s
+MatrixNim.cell_board (M : ℕ → ℕ → Prop) : MatrixNim.Board (MatrixNim.cell M) Prod.fst
+MatrixNim.in_square {n : ℕ} {x : MatrixNim.Line} : x ∈ MatrixNim.rect n n ↔ x.2 < n
+MatrixNim.nested_upper (n : ℕ) : MatrixNim.Nested (MatrixNim.cell MatrixNim.upper) Prod.fst (MatrixNim.rect n n)
+MatrixNim.adjacent_match (n : ℕ) (ev : n % 2 = 0) : MatrixNim.Match Prod.fst (MatrixNim.rect n n) MatrixNim.adjacent
+MatrixNim.adjacent_block (n : ℕ) :
+  MatrixNim.Block (MatrixNim.cell MatrixNim.upper) (MatrixNim.rect n n) MatrixNim.adjacent
+MatrixNim.conjecture_one (n : ℕ) (_hn : 2 ≤ n) (ev : n % 2 = 0) : (MatrixNim.matrix n n fun i j => i ≤ j) = 0
+MatrixNim.row_constraint {n i j : ℕ} {f : MatrixNim.Line → MatrixNim.Line}
+  (h : MatrixNim.Match Prod.fst (MatrixNim.rect n n) f)
+  (d : MatrixNim.Block (MatrixNim.cell MatrixNim.upper) (MatrixNim.rect n n) f) (a : i < n) (c : j < n) (le : i ≤ j) :
+  MatrixNim.idx f false i ≤ j ∨ MatrixNim.idx f false i ≤ MatrixNim.idx f true j
+MatrixNim.col_constraint {n i j : ℕ} {f : MatrixNim.Line → MatrixNim.Line}
+  (h : MatrixNim.Match Prod.fst (MatrixNim.rect n n) f)
+  (d : MatrixNim.Block (MatrixNim.cell MatrixNim.upper) (MatrixNim.rect n n) f) (a : i < n) (c : j < n) (le : i ≤ j) :
+  i ≤ MatrixNim.idx f true j ∨ MatrixNim.idx f false i ≤ MatrixNim.idx f true j
+MatrixNim.next_pair {n r : ℕ} {f : MatrixNim.Line → MatrixNim.Line}
+  (h : MatrixNim.Match Prod.fst (MatrixNim.rect n n) f)
+  (d : MatrixNim.Block (MatrixNim.cell MatrixNim.upper) (MatrixNim.rect n n) f) (u : MatrixNim.Initial f r)
+  (ev : r % 2 = 0) (a : r < n) : r + 1 < n ∧ MatrixNim.Initial f (r + 2)
+MatrixNim.complete_pairs {n : ℕ} {f : MatrixNim.Line → MatrixNim.Line}
+  (h : MatrixNim.Match Prod.fst (MatrixNim.rect n n) f)
+  (d : MatrixNim.Block (MatrixNim.cell MatrixNim.upper) (MatrixNim.rect n n) f) {r : ℕ} (u : MatrixNim.Initial f r)
+  (ev : r % 2 = 0) (a : r ≤ n) : n % 2 = 0 ∧ MatrixNim.Initial f n
+MatrixNim.unique_defense {n : ℕ} {f : MatrixNim.Line → MatrixNim.Line}
+  (h : MatrixNim.Match Prod.fst (MatrixNim.rect n n) f) :
+  MatrixNim.Works (MatrixNim.cell MatrixNim.upper) (MatrixNim.rect n n) f ↔
+    n % 2 = 0 ∧ ∀ x ∈ MatrixNim.rect n n, f x = MatrixNim.adjacent x
+MatrixNim.defended_iff (n : ℕ) :
+  MatrixNim.Defended (MatrixNim.cell MatrixNim.upper) Prod.fst (MatrixNim.rect n n) ↔ n % 2 = 0
+'MatrixNim.mem_trim' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.missing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.mex_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.gr_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.Same.live' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.Same.erase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.Same.value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.trim_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.drop_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.Match.drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.History.sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.History.matching' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.local_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.winning' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.defended_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.local_descent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.local_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.block_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.two_less' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.Match.even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.Match.balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.Balance.choose_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.Balance.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.thick_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.see' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.mate_tag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.half_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.thick_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.ferrers_criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.cell_board' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.in_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.nested_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.partner_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.adjacent_match' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.adjacent_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.conjecture_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.index_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.index_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.index_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.index_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.row_constraint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.col_constraint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.next_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.complete_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.unique_defense' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MatrixNim.defended_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Matrix 32 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Defense 48 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Pairs 19 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Structure 17 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Triangle 36 29 0 [Quot.sound, Classical.choice, propext]
+CHECK Unique 33 31 0 [Quot.sound, Classical.choice, propext]
