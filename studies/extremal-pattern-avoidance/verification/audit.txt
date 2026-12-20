@@ -1,0 +1,208 @@
+@[reducible] def Patterns.Pattern : Type :=
+List Nat
+def Patterns.Admits : {α : Type} → Bool → Patterns.Pattern → (Nat → List α) → Prop :=
+fun {α} strict p f =>
+  (∀ (i : Nat), i ∈ p → f i ≠ []) ∧ (strict = true → ∀ (i : Nat), i ∈ p → ∀ (j : Nat), j ∈ p → f i = f j → i = j)
+def Patterns.Contains : {α : Type} → Bool → Patterns.Pattern → List α → Prop :=
+fun {α} strict p w => ∃ f, Patterns.Admits strict p f ∧ List.flatMap f p <:+: w
+def Patterns.Avoid : {α : Type} → Bool → Patterns.Pattern → List α → Prop :=
+fun {α} strict p w => ¬Patterns.Contains strict p w
+def Patterns.Arbitrary : Bool → Patterns.Pattern → Nat → Prop :=
+fun strict p n => ∀ (m : Nat), ∃ w, m ≤ w.length ∧ Patterns.Avoid strict p w
+def Patterns.Index : Bool → Patterns.Pattern → Nat → Prop :=
+fun strict p k => Patterns.Arbitrary strict p k ∧ ∀ (n : Nat), Patterns.Arbitrary strict p n → k ≤ n
+def Patterns.Extremal : {α : Type} → Bool → Patterns.Pattern → List α → Prop :=
+fun {α} strict p w =>
+  Patterns.Avoid strict p w ∧ ∀ (u v : List α), w = u ++ v → ∀ (a : α), Patterns.Contains strict p (u ++ a :: v)
+def Patterns.Conjecture15 : Bool → Prop :=
+fun s =>
+  ∀ (p : Patterns.Pattern),
+    p ≠ [] → ∀ (k : Nat), Patterns.Index s p k → ∀ (w : List (Fin (k + 1))), ¬Patterns.Extremal s p w
+def Patterns.pat : Nat → Patterns.Pattern :=
+fun q => 0 :: 1 :: 1 :: (List.map (fun x => x + 2) (List.range q) ++ [0])
+def Patterns.Legal : {α : Type} → Bool → List (List α) → Prop :=
+fun {α} s ws => (∀ (z : List α), z ∈ ws → z ≠ []) ∧ (s = true → ws.Nodup)
+def Patterns.Greedy : {n : Nat} → Bool → Patterns.Pattern → Patterns.Word n → Patterns.Word n → Prop :=
+fun {n} s p w w' =>
+  ∃ u v a,
+    w = u ++ v ∧
+      w' = u ++ a :: v ∧
+        Patterns.Avoid s p w' ∧
+          ∀ (x y : Patterns.Word n) (b : Fin n),
+            w = x ++ y →
+              Patterns.Avoid s p (x ++ b :: y) → List.length x ≤ List.length u ∧ (List.length x = List.length u → a ≤ b)
+inductive Patterns.Steps : {n : Nat} → Bool → Patterns.Pattern → Patterns.Word n → Nat → Patterns.Word n → Prop
+number of parameters: 3
+constructors:
+Patterns.Steps.done : ∀ {n : Nat} {s : Bool} {p : Patterns.Pattern} (w : Patterns.Word n), Patterns.Steps s p w 0 w
+Patterns.Steps.step : ∀ {n : Nat} {s : Bool} {p : Patterns.Pattern} {w u v : Patterns.Word n} {m : Nat},
+  Patterns.Greedy s p w u → Patterns.Steps s p u m v → Patterns.Steps s p w (m + 1) v
+def Patterns.Infinite : {n : Nat} → Bool → Patterns.Pattern → Patterns.Word n → Prop :=
+fun {n} s p w => ∃ f, f 0 = w ∧ ∀ (i : Nat), Patterns.Greedy s p (f i) (f (i + 1))
+def Patterns.Limit : {n : Nat} → (Nat → Patterns.Word n) → (Nat → Fin n) → Prop :=
+fun {n} f g => ∀ (k : Nat), ∃ N, ∀ (i : Nat), i ≥ N → List.take k (f i) = List.map g (List.range k)
+def Patterns.InfiniteLimit : {n : Nat} → Bool → Patterns.Pattern → Patterns.Word n → Prop :=
+fun {n} s p w =>
+  ∃ f,
+    f 0 = w ∧
+      (∀ (i : Nat), Patterns.Greedy s p (f i) (f (i + 1))) ∧
+        ∃ g, Patterns.Limit f g ∧ ∀ (g' : Nat → Fin n), Patterns.Limit f g' → g' = g
+def Patterns.Conjecture16 : Bool → Prop :=
+fun s =>
+  ∀ (p : Patterns.Pattern),
+    p ≠ [] → ∀ (k : Nat), Patterns.Index s p k → ∀ (n : Nat), k ≤ n → ∀ (h : 0 < n), Patterns.InfiniteLimit s p [⟨0, h⟩]
+def Patterns.terminal : Bool → Nat → (n : Nat) → List (Fin n) :=
+fun s q n => Patterns.runs (Patterns.cap s q) (List.finRange n)
+def Patterns.runs : {α : Type} → Nat → List α → List α :=
+fun {α} L xs => List.flatMap (List.replicate L) xs
+def Patterns.cap : Bool → Nat → Nat :=
+fun s q => 1 + 2 * Patterns.delta s + Patterns.width s q
+Patterns.contains_pat {α : Type} {q : Nat} {s : Bool} {w : List α} :
+  Patterns.Contains s (Patterns.pat q) w ↔
+    ∃ x y zs, zs.length = q ∧ Patterns.Legal s (x :: y :: zs) ∧ x ++ y ++ y ++ zs.flatten ++ x <:+: w
+Patterns.length_min {α : Type} {s : Bool} {x y : List α} {zs : List (List α)} (h : Patterns.Legal s (x :: y :: zs))
+  (a : α) (u : ∀ (z : List α), z ∈ x :: y :: zs → ∀ (b : α), b ∈ z → b = a) :
+  Patterns.cap s zs.length < (x ++ y ++ y ++ zs.flatten ++ x).length
+Patterns.cap_formula (q : Nat) : Patterns.cap true q = (q + 2) * (q + 3) / 2 + 2 ∧ Patterns.cap false q = q + 3
+Patterns.extremal (s : Bool) (t n : Nat) : Patterns.Extremal s (Patterns.pat (t + 1)) (Patterns.terminal s (t + 1) n)
+Patterns.exact_index (s : Bool) (t : Nat) : Patterns.Index s (Patterns.pat (t + 1)) 3
+Patterns.from_first (s : Bool) (t n : Nat) (h : 0 < n) :
+  Patterns.Steps s (Patterns.pat (t + 1)) [⟨0, h⟩] (n * Patterns.cap s (t + 1) - 1) (Patterns.terminal s (t + 1) n)
+Patterns.obstruction_family (s : Bool) (t n : Nat) (h : 0 < n) :
+  Patterns.Index s (Patterns.pat (t + 1)) 3 ∧
+    Patterns.Extremal s (Patterns.pat (t + 1)) (Patterns.terminal s (t + 1) n) ∧
+      (Patterns.terminal s (t + 1) n).length = n * Patterns.cap s (t + 1) ∧
+        Patterns.Steps s (Patterns.pat (t + 1)) [⟨0, h⟩] (n * Patterns.cap s (t + 1) - 1)
+            (Patterns.terminal s (t + 1) n) ∧
+          ¬Patterns.Infinite s (Patterns.pat (t + 1)) [⟨0, h⟩]
+Patterns.refute15 (s : Bool) : ¬Patterns.Conjecture15 s
+Patterns.refute16 (s : Bool) : ¬Patterns.Conjecture16 s
+Patterns.journal : ¬Patterns.Conjecture15 true ∧ ¬Patterns.Conjecture16 true
+Patterns.unrestricted : ¬Patterns.Conjecture15 false ∧ ¬Patterns.Conjecture16 false
+'Thue.SF.part' depends on axioms: [propext]
+'Thue.SF.rev' depends on axioms: [propext]
+'Thue.reverse_exp' depends on axioms: [propext]
+'Thue.revCode' depends on axioms: [propext, Quot.sound]
+'Thue.short_prefix' depends on axioms: [propext]
+'Thue.short_suffix' depends on axioms: [propext]
+'Thue.Markers.parse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Thue.PrefixCode.decode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Thue.Local.rev' depends on axioms: [propext]
+'Thue.near_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Thue.end_marker' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Thue.right_half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Thue.center' depends on axioms: [propext, Quot.sound]
+'Thue.Coding.lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Thue.Match.cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Thue.later_cons' does not depend on any axioms
+'Thue.hit_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Thue.hit_full' does not depend on any axioms
+'Thue.scan_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Thue.later_square' depends on axioms: [propext]
+'Thue.square_later' depends on axioms: [propext]
+'Thue.free_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Thue.allN_spec' depends on axioms: [propext, Quot.sound]
+'Thue.markB_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Thue.checked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Thue.SF.different' depends on axioms: [propext]
+'Thue.testSmall_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Thue.substitution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Thue.leech_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Thue.leech_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Thue.leech_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Thue.source' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.Contains.part' depends on axioms: [propext]
+'Patterns.Contains.around' depends on axioms: [propext]
+'Patterns.unique_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.images_from_list' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.support' depends on axioms: [propext, Quot.sound]
+'Patterns.tokens' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.admits_pat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.contains_pat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.long_member' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.min_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.loose_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.width_step' depends on axioms: [propext]
+'Patterns.cap_grows' depends on axioms: [propext]
+'Patterns.cap_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.cap_loose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.short_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.lengths_distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.length_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.distinct_of_map' depends on axioms: [propext, Quot.sound]
+'Patterns.by_lengths' depends on axioms: [propext, Quot.sound]
+'Patterns.tape_length' depends on axioms: [propext]
+'Patterns.tape_sizes' depends on axioms: [propext, Quot.sound]
+'Patterns.tape_word' depends on axioms: [propext]
+'Patterns.dims_pos' depends on axioms: [propext, Quot.sound]
+'Patterns.dims_long' depends on axioms: [propext, Quot.sound]
+'Patterns.dims_distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.tape_letter' depends on axioms: [propext, Quot.sound]
+'Patterns.tape_long' depends on axioms: [propext, Quot.sound]
+'Patterns.legal_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.base_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.Legal.snoc' depends on axioms: [propext, Quot.sound]
+'Patterns.inside_base' depends on axioms: [propext, Quot.sound]
+'Patterns.right_trap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.tail_head' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.left_trap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.runs_cons' depends on axioms: [propext]
+'Patterns.runs_add' depends on axioms: [propext]
+'Patterns.runs_length' depends on axioms: [propext]
+'Patterns.terminal_length' depends on axioms: [propext]
+'Patterns.runs_mem' depends on axioms: [propext, Quot.sound]
+'Patterns.runs_sorted' depends on axioms: [propext, Quot.sound]
+'Patterns.single_run' depends on axioms: [propext, Quot.sound]
+'Patterns.terminal_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.constant_factor' depends on axioms: [propext, Quot.sound]
+'Patterns.terminal_avoids' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.split_run' depends on axioms: [propext]
+'Patterns.cut_runs' depends on axioms: [propext, Quot.sound]
+'Patterns.inside_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.after' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.before' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.extremal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.subdivide' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.spacer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.gap_pattern' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.Avoid.part' depends on axioms: [propext]
+'Patterns.two_letters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.change_of_nonconstant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.two_options' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.frequent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.must_return' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.binary_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.small_impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.exact_index' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.Greedy.unique' depends on axioms: [propext]
+'Patterns.Steps.stops' depends on axioms: [propext]
+'Patterns.before_suffix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.blocked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.traverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.from_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.twice_tri' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.cap_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.obstruction_family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.refute15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.refute16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.journal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patterns.unrestricted' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Syn 26 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Meaning 29 19 0 [Quot.sound, Classical.choice, propext]
+CHECK CheckSF 51 39 5 [Quot.sound, Classical.choice, propext]
+CHECK Resync 9 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Lengths 45 34 2 [Quot.sound, Classical.choice, propext]
+CHECK Coding 15 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Tape 19 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Finite 25 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Traps 10 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Thue 15 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Runs 15 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Spacer 11 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Extremal 8 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Binary 22 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Greedy 34 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Patterns 9 9 0 [Quot.sound, Classical.choice, propext]
