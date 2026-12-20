@@ -1,0 +1,77 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "kalai-size-increasing-injection",
+  "title": "A 36-point counterexample to Kalai's size-increasing injection conjecture",
+  "summary": "A union-closed family on 36 points has no point for which the sets omitting it inject into strictly larger sets containing it. The six diagonal points fail at size threshold 30 and the other thirty points fail at threshold 0.",
+  "kind": "conjecture",
+  "verdict": "disproved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "Gil Kalai",
+      "Timothy Gowers"
+    ],
+    "venue": "Polymath 11, Gowers's Weblog (February 2016)",
+    "reference": "Kalai's FUNC3 comments 154506, 154548, 154567 and 154616. Gowers, FUNC4, section “A weakening of Gil’s conjecture” (22 February), unnumbered injection question.",
+    "url": "https://gowers.wordpress.com/2016/02/22/func4-further-variants/"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Searched the existing studies, Polymath 11 discussions and wiki, arXiv, MathOverflow, zbMATH Open, Zenodo, OEIS, Erdős Problems, GitHub and the web. No earlier resolution of the strict size-increasing injection question was located. Edgington's example against the superset version passes the size test. Direct Google Scholar, MathSciNet and OpenAlex queries were unavailable. See notes/STATUS.md for sources and limitations."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT (OpenAI Codex) developed the construction, formalized it in Lean, checked the literature and prepared the technical notes."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "KalaiMatching",
+      "KalaiBoards",
+      "KalaiCounting",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Kalai.diag",
+      "Kalai.bigCard",
+      "Kalai.missingCard",
+      "Kalai.offDiag",
+      "Kalai.counterexample",
+      "Kalai.kalai_false"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 22,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "combinatorics",
+    "union-closed-families",
+    "set-systems",
+    "injections",
+    "polymath11"
+  ],
+  "related_studies": [],
+  "audit_notes": [
+    {
+      "date": "2026-12-20",
+      "summary": "Audit.lean restates the negative answer with Function.Injective and exercises the two closure rules on small boards. The two thresholds may depend on the point. The proof leaves Frankl's frequency conjecture and the minimum counterexample size undecided."
+    }
+  ]
+}

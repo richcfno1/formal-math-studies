@@ -1,0 +1,14 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+KalaiMatching compiled  a491bc1ba166a87a2bc6a09d8af920599b697c34bb038e88afdc4ef29b0eb19b
+KalaiBoards compiled  6bbab33ef581186be2e30673b341af71edaaf8b508a86dc45aede06033f2c5cb
+KalaiCounting compiled  2b14b2ab21ece19ae84baefc7a8919f839096d39f6a1831504c18248bf854479
+Main compiled  2098a0a06d44b1bbd5eb1271ef0b1d58690d320b97aff55f9582c6bd53a632bc
+Audit compiled  360f980db46999a51d0758b86e9df2b6fd61bae7eaaff41bee7a24b919a3d47d
+22 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying KalaiCounting
+replaying KalaiBoards
+replaying KalaiMatching
+PASS: replay exit code 0.
