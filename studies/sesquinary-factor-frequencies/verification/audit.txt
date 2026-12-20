@@ -1,0 +1,197 @@
+def SQ.value : List SQ.Digit → ℝ :=
+fun x => List.brecOn x SQ.value._f
+def SQ.total : List SQ.Digit → ℕ :=
+fun ds => (List.map Fin.val ds).sum
+def SQ.X : ℕ → Bool :=
+fun n => decide (SQ.total (SQ.digits n) % 2 = 1)
+def SQ.t : ℕ → Bool :=
+fun n => SQ.X (2 * n)
+def SQ.read : ℕ → SQ.Word → List Bool :=
+fun x x_1 => Nat.brecOn (motive := fun x => SQ.Word → List Bool) x SQ.read._f x_1
+def SQ.tail : SQ.Word → ℕ → SQ.Word :=
+fun u a j => u (a + j)
+def SQ.count : SQ.Word → List Bool → ℕ → ℕ → ℕ → ℕ :=
+fun w b p d N => {i ∈ Finset.range N | SQ.read b.length (SQ.tail w (p * i + d)) = b}.card
+def SQ.density : SQ.Word → List Bool → ℕ → ℕ → ℕ → ℝ :=
+fun w b p d N => ↑(SQ.count w b p d N) / ↑N
+def SQ.freq : SQ.Word → List Bool → ℝ :=
+fun w b => SQ.μ w (SQ.test b)
+def SQ.rate : SQ.Test → SQ.Word → ℕ → ℕ → ℕ → ℝ :=
+fun P w p d N => (∑ i ∈ Finset.range N, SQ.meas P w p d i) / ↑N
+def SQ.Uniform : (ℕ → ℕ → ℝ) → ℝ → Prop :=
+fun H c => ∀ (ε : ℝ), 0 < ε → ∃ K, ∀ N ≥ K, ∀ (d : ℕ), |H d N - c| < ε
+@[irreducible] def SQ.den : ℕ → ℕ :=
+WellFounded.Nat.fix (fun x => x) fun a a_1 =>
+  (match (motive := (x : ℕ) → ((y : ℕ) → InvImage (fun x1 x2 => x1 < x2) (fun x => x) y x → ℕ) → ℕ) a with
+    | 0 => fun x => 10
+    | 1 => fun x => 10
+    | 2 => fun x => 10
+    | 3 => fun x => 80
+    | n.succ.succ.succ.succ => fun x => 3 * x (2 * (n + 4) / 3 + 1) ⋯)
+    a_1
+def SQ.Fits : ℝ → ℕ → Prop :=
+fun x D => ∃ a, ↑a = ↑D * x
+SQ.original (n : ℕ) (ds : List SQ.Digit) (h : SQ.value ds = ↑n) : SQ.X n = decide (SQ.total ds % 2 = 1)
+SQ.digits_correct (n : ℕ) : SQ.value (SQ.digits n) = ↑n
+SQ.direct_count (w : SQ.Word) (b : List Bool) (N : ℕ) :
+  SQ.count w b 1 0 N = {i ∈ Finset.range N | (SQ.read b.length fun j => w (i + j)) = b}.card
+SQ.all_coprime (x : Bool) (b : List Bool) {p : ℕ} (hp : Nat.Coprime 3 p) :
+  SQ.Uniform (SQ.density (SQ.seq x) b p) (SQ.freq (SQ.seq x) b)
+SQ.arithmetic (x : Bool) (b : List Bool) (p d : ℕ) (hp : 0 < p) :
+  ∃ a,
+    SQ.Uniform (fun u => SQ.density (SQ.seq x) b p (p * u + d)) (↑a / ↑(3 * SQ.den b.length)) ∧
+      SQ.Uniform (fun u => SQ.density (SQ.seq x) (List.map not b) p (p * u + d)) (↑a / ↑(3 * SQ.den b.length))
+SQ.denom_t {P : SQ.Test} {l : ℕ} (h : SQ.Local P l) (g : SQ.Integral P) : SQ.Fits (SQ.μ SQ.t P) (SQ.den l)
+SQ.denom_x {P : SQ.Test} {l : ℕ} (h : SQ.Local P l) (g : SQ.Integral P) : SQ.Fits (SQ.μ SQ.X P) (3 * SQ.den l)
+SQ.pair_t (a b : Bool) : SQ.freq SQ.t [a, b] = if a = b then 3 / 10 else 2 / 10
+SQ.pair_x (a b : Bool) : SQ.freq SQ.X [a, b] = if a = b then 1 / 10 else 4 / 10
+SQ.conjecture7 :
+  (∀ (b : List Bool), Filter.Tendsto (SQ.density SQ.X b 1 0) Filter.atTop (nhds (SQ.freq SQ.X b))) ∧
+    SQ.freq SQ.X [false, false] = 1 / 10 ∧ SQ.freq SQ.X [false, true] = 4 / 10
+SQ.conjecture8 (b : List Bool) : SQ.freq SQ.X (List.map not b) = SQ.freq SQ.X b
+SQ.conjecture9 (b : List Bool) : SQ.freq SQ.X b.reverse = SQ.freq SQ.X b
+'SQ.scaled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.represents' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.tail_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.repr_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.digits_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.total_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.original' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.digit_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.x_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Agree.edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t_different' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.interval_residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t_short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.back_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.back_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.t_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.profile_t' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.profile_x' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Profile.gap_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.permute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.ratio_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.not_multiple' depends on axioms: [propext, Quot.sound]
+'SQ.many_hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.many_cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.certified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.abs_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.tile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.adjacent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.f_abs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.sum_ancestral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.bound_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.pair_abs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.vanish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.pair_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.thin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.contract' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.power_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.shrink_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.cancellation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Local.swap_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Local.avg_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.avg_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Local.slope_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.read_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Profile.exact_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.unit_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Profile.row_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.center_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Local.center_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.decompose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Profile.column' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Profile.grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Profile.close' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.system_t' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.system_x' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.large_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.System.approx' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Uniform.tendsto' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Close.rate_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Approx.around' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Approx.cauchy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Approx.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.System.uniform_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.System.limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.residue_rates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.System.scaled_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.System.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.System.sum_means' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.step_coprime' does not depend on any axioms
+'SQ.system_seq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.block_seq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Local.reduce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Local.pull_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.pull_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.pull_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.phase_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Local.weaken' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.mean_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.pull_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.mean_t2_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.mean_t2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.mean_x2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.den_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Integral.pull_integral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.denom_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.boundary_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.denom_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.denom_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.denom_t' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.denom_x' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.filtered_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.coprime_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Uniform.filtered_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.denominated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.all_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.read_congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.read_neg' does not depend on any axioms
+'SQ.test_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.test_integral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.twice' does not depend on any axioms
+'SQ.test_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.density_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.direct_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.all_coprime' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.complement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.arithmetic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Local.rev_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.Local.width_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.reflect_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.reflection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.perm_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.reflect_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.short_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.triple_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.reverse_t' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.reverse_x' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.read_mirror' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.test_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.reversal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.pair_x' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.pair_t' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.conjecture7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.conjecture8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SQ.conjecture9' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Digits 66 45 4 [Quot.sound, Classical.choice, propext]
+CHECK Ancestors 66 53 2 [Quot.sound, Classical.choice, propext]
+CHECK Mismatch 17 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Sums 12 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Contraction 10 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Windows 32 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Centers 11 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Approximation 6 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Uniform 8 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Means 9 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Recursion 24 19 0 [Quot.sound, Classical.choice, propext]
+CHECK PairMeans 15 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Denominators 41 35 6 [Quot.sound, Classical.choice, propext]
+CHECK Filtered 13 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Factors 35 25 2 [Quot.sound, Classical.choice, propext]
+CHECK Mirror 41 35 0 [Quot.sound, Classical.choice, propext]
+CHECK Conjectures 11 11 0 [Quot.sound, Classical.choice, propext]
