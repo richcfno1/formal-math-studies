@@ -1,0 +1,37 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Syn compiled  07cf647923ed822770a1dac33a624d712ef8eeb53f18c2638522df746fe17b44
+Meaning compiled  f0cd3c12403ce7ae1e188804d1dd458d881ee05927ebdd875a2cd738857abc31
+CheckSF compiled  526bb4673b9ee8f959baca2b5671e056772ecc1b4d0163b4065f060c7c91346c
+Resync compiled  cd62c953b8084864077e0dfde36bea1de7f309de74c25b261dbdcc8663eb0621
+Lengths compiled  36b2958ba809bc2cdea0d94a8de2cd68b80a38f2281d3c844ce069fad6ef1dd0
+Coding compiled  bf6e121000dfdd338d6b72fea6b3fe32fc8da560a2ca44a68048a23dee96b9ed
+Tape compiled  68f747e6aeb7fe11d5e982693ad98e5a0274976a12275213a2a129121579610a
+Finite compiled  2c5e50899eb4de20ddc4fbd1917660886be2e20d80a616a9f319a8f2ecb36953
+Traps compiled  be48668212678696c9d1ff6e41068b2e15385a19f15c2ec559290c43148c16a7
+Thue compiled  c2e9f9e7e46ecda60c2ed4d0fea3b7dc1b464e34d24e64a7238531d6768370ef
+Runs compiled  6e96524d812e581cbeced22aab22e421a70646efb102b30b4faea554e1e7e285
+Spacer compiled  084e99ab28c7574114045eea1c266215309b31c85bd9cd5db51da4e0b9104bf8
+Extremal compiled  87d35bc61bf3529144f5954af0f8fa32a5ea04b8eb2079b57c5caa12bfbffb01
+Binary compiled  e6cb4a367f6378dadc5b77e70744d13fac95e9edbee8b6770f9d8ceaa3dd1385
+Greedy compiled  f02104a195d68d5336e5db02840e9a0cdf3e8982054ddab3d9972904b97a8750
+Patterns compiled  6a232b111116d74684819173002f1cb3ec9e32bb08222e98db58d4465feff4ed
+Audit compiled  b344b32743eab79f58e86aa8a1951e085468bc94b98ad71b6f5c67f2f5bd2a4e
+111 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Patterns
+replaying Greedy
+replaying Binary
+replaying Extremal
+replaying Spacer
+replaying Runs
+replaying Thue
+replaying Traps
+replaying Finite
+replaying Tape
+replaying Coding
+replaying Lengths
+replaying Resync
+replaying CheckSF
+replaying Meaning
+replaying Syn
+PASS: replay exit code 0.
