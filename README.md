@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 1 `proved` · 1 `disproved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
+| [Progression-free sequences near power curves](studies/progression-free-power-curves/README.md) | `disproved` | `unverified-novel` | [Kota Saito, Yuuya Yoshida, Arithmetic Progressions in the Graphs of Slightly Curved Sequences, Question 11 on p. 14 and discussion on p. 15](https://cs.uwaterloo.ca/journals/JIS/VOL22/Yoshida/yoshida4.pdf#page=14) | chatgpt | [Lean](studies/progression-free-power-curves/lean/Journal.lean) · [Audit](studies/progression-free-power-curves/verification/audit.txt) · [Notes](studies/progression-free-power-curves/writeup/main.md) |
 <!-- CATALOG:END -->
