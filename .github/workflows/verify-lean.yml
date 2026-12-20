@@ -82,14 +82,21 @@ jobs:
         id: meta
         shell: python
         run: |
-          import json, os
+          import json, os, re
           from pathlib import Path
-          meta = json.loads(Path("studies/${{ matrix.slug }}/metadata.json").read_text(encoding="utf-8"))
+          study_dir = Path("studies/${{ matrix.slug }}")
+          meta = json.loads((study_dir / "metadata.json").read_text(encoding="utf-8"))
           uses = bool(meta["lean"]["uses_mathlib"])
           rev = meta["lean"].get("mathlib_rev") or Path("mathlib-pin.txt").read_text(encoding="utf-8").strip()
+          imports = set()
+          if uses:
+              pat = re.compile(r"^\s*(?:public\s+)?import\s+(Mathlib(?:\.[A-Za-z0-9_]+)*)", re.MULTILINE)
+              for lf in sorted((study_dir / "lean").rglob("*.lean")):
+                  imports.update(pat.findall(lf.read_text(encoding="utf-8", errors="replace")))
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
               f.write(f"uses_mathlib={'true' if uses else 'false'}\n")
               f.write(f"mathlib_rev={rev}\n")
+              f.write(f"mathlib_imports={' '.join(sorted(imports))}\n")
 
       - name: Prepare pinned Mathlib cache (if needed)
         if: steps.meta.outputs.uses_mathlib == 'true'
@@ -97,8 +104,18 @@ jobs:
           git clone --filter=blob:none --no-checkout https://github.com/leanprover-community/mathlib4.git "$RUNNER_TEMP/mathlib4"
           git -C "$RUNNER_TEMP/mathlib4" checkout "${{ steps.meta.outputs.mathlib_rev }}"
           cd "$RUNNER_TEMP/mathlib4"
-          lake exe cache get
+          if [ -n "${{ steps.meta.outputs.mathlib_imports }}" ]; then
+            lake exe cache get ${{ steps.meta.outputs.mathlib_imports }}
+          else
+            lake exe cache get
+          fi
           echo "MATHLIB_DIR=$RUNNER_TEMP/mathlib4" >> "$GITHUB_ENV"
 
       - name: Verify study with Lean and leanchecker replay
-        run: python -B tools/verify_study.py "studies/${{ matrix.slug }}"
+        env:
+          PYTHONUNBUFFERED: "1"
+          LEAN_JOBS: "1"
+        run: |
+          free -h
+          df -h . "$RUNNER_TEMP"
+          python -u -B tools/verify_study.py "studies/${{ matrix.slug }}"
