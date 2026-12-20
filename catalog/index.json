@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 111,
+    "total": 112,
     "by_verdict": {
       "disproved": 30,
       "disproved-with-nuance": 13,
       "nuanced": 6,
-      "proved": 61,
+      "proved": 62,
       "resolved": 1
     },
     "by_kind": {
-      "conjecture": 99,
+      "conjecture": 100,
       "known-theorem": 6,
       "open-problem": 6
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 8,
-      "unverified-novel": 102
+      "unverified-novel": 103
     },
     "by_ai_model": {
-      "chatgpt": 111,
+      "chatgpt": 112,
       "claude": 1,
       "gemini": 1
     }
@@ -432,6 +432,88 @@
         "digit-dynamics",
         "kaprekar-cycles",
         "partitions"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "base-phi-negative-prefixes",
+      "title": "Lucas gaps for negative prefixes in base phi",
+      "summary": "For every nonempty admissible word after the radix point, the occurrence set has Dekking’s prescribed single or three-arm form with Lucas gaps. The proof covers both positive integers and integers starting at two.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [
+        {
+          "citation": "trureturing, Classify negative base-phi prefix occurrence sequences, release 8f61e708e239",
+          "url": "https://www.trureturing.org/research/base-phi-negative-prefix-trident/",
+          "note": "The existing Lean result imposes a last-nonzero-digit depth condition that excludes some padded occurrences."
+        }
+      ],
+      "source": {
+        "authors": [
+          "F. Michel Dekking"
+        ],
+        "venue": "INTEGERS 24 (2024), A24",
+        "reference": "The Structure of Base Phi Expansions, unnumbered conjecture on p. 27, with Proposition 3 on p. 26",
+        "url": "https://doi.org/10.5281/zenodo.10821672",
+        "doi": "10.5281/zenodo.10821672"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Reviewed Dekking’s examples and searched for Lucas gaps and negative prefixes. The trureturing dossier distinguishes its strict-depth proof from the two padded questions. No earlier solution of the padded versions was identified. The catalog had no matching study. The search cannot establish priority."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Lattice",
+          "Head",
+          "Tail",
+          "Trace",
+          "Coverage",
+          "Blocks",
+          "Replay",
+          "Param",
+          "Lucas",
+          "Fibonacci",
+          "Arms",
+          "Dekking"
+        ],
+        "entry_file": "lean/Dekking.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Phi.dekking",
+          "Phi.positive_dekking",
+          "Phi.scope",
+          "Phi.classification"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "numeration-systems",
+        "combinatorics-on-words",
+        "lucas-numbers"
       ],
       "related_studies": [],
       "audit_notes": []
