@@ -1,0 +1,223 @@
+def Wire.left : Fin 3 → ℕ :=
+![2, 6, 7]
+def Wire.right : Fin 3 → ℕ :=
+![1, 5, 7]
+def Wire.output : Fin 7 → ℕ :=
+![0, 1, 2, 4, 5, 6, 7]
+def Wire.op : Fin 3 → Fin 3 → Fin 7 :=
+![![0, 0, 2], ![0, 3, 5], ![1, 4, 6]]
+def Wire.a : Fin 7 → Fin 3 :=
+![0, 2, 0, 1, 2, 1, 2]
+def Wire.b : Fin 7 → Fin 3 :=
+![0, 0, 2, 1, 1, 2, 2]
+def Wire.f : Fin 3 → Fin 3 → ℤ :=
+![![1, -1, 0], ![0, 1, -1], ![0, 0, 1]]
+def Wire.g : Fin 3 → Fin 3 → ℤ :=
+Wire.f
+def Wire.l : Fin 7 → Fin 7 → ℤ :=
+fun z t => if Wire.output t &&& Wire.output z = Wire.output t then 1 else 0
+def Wire.f' : Fin 3 → Fin 3 → ℤ :=
+fun x i => if x ≤ i then 1 else 0
+def Wire.g' : Fin 3 → Fin 3 → ℤ :=
+Wire.f'
+def Wire.l' : Fin 7 → Fin 7 → ℤ :=
+![![1, 0, 0, 0, 0, 0, 0], ![-1, 1, 0, 0, 0, 0, 0], ![-1, 0, 1, 0, 0, 0, 0], ![-1, 0, 0, 1, 0, 0, 0],
+  ![1, -1, 0, -1, 1, 0, 0], ![1, 0, -1, -1, 0, 1, 0], ![0, 0, 0, 1, -1, -1, 1]]
+structure Wire.Presentation (E I J K : Type) : Type
+number of parameters: 4
+fields:
+  Wire.Presentation.first : E → I
+  Wire.Presentation.second : E → J
+  Wire.Presentation.third : E → K
+constructor:
+  Wire.Presentation.mk {E I J K : Type} (first : E → I) (second : E → J) (third : E → K) : Wire.Presentation E I J K
+def Wire.square : {E I J K : Type} → Wire.Presentation E I J K → Wire.Presentation (E × E) (I × I) (J × J) (K × K) :=
+fun {E I J K} P =>
+  { first := fun e => (P.first e.1, P.first e.2), second := fun e => (P.second e.1, P.second e.2),
+    third := fun e => (P.third e.1, P.third e.2) }
+def Wire.eval : {E I J K : Type} → [Fintype E] → Wire.Presentation E I J K → (I → ℤ) → (J → ℤ) → (K → ℤ) → ℤ :=
+fun {E I J K} [Fintype E] P X Y Z => ∑ e, X (P.first e) * Y (P.second e) * Z (P.third e)
+def Wire.Extracts : {E I J K : Type} → [Fintype E] → Wire.Presentation E I J K → ℕ → ℕ → Prop :=
+fun {E I J K} [Fintype E] P p q =>
+  ∃ A B C,
+    ∀ (u : Fin p) (v : Fin q) (t : Fin p × Fin q),
+      (Wire.eval P (fun i => A i u) (fun j => B j v) fun k => C k t) = if (u, v) = t then 1 else 0
+def Wire.act : {I : Type} → [Fintype I] → (I → I → ℤ) → (I → ℤ) → I → ℤ :=
+fun {I} [Fintype I] M X i => ∑ j, M i j * X j
+def Wire.Restricts : {E D I J K : Type} →
+  [Fintype E] →
+    [Fintype D] →
+      [Fintype I] → [Fintype J] → [Fintype K] → Wire.Presentation E I J K → Wire.Presentation D I J K → Prop :=
+fun {E D I J K} [Fintype E] [Fintype D] [Fintype I] [Fintype J] [Fintype K] P Q =>
+  ∃ M N O,
+    ∀ (X : I → ℤ) (Y : J → ℤ) (Z : K → ℤ), Wire.eval P (Wire.act M X) (Wire.act N Y) (Wire.act O Z) = Wire.eval Q X Y Z
+def Wire.both : {I : Type} → (I → I → ℤ) → I × I → I × I → ℤ :=
+fun {I} M i j => M i.1 j.1 * M i.2 j.2
+def Wire.table : Wire.Presentation (Fin 3 × Fin 3) (Fin 3) (Fin 3) (Fin 7) :=
+{ first := Prod.fst, second := Prod.snd, third := fun ij => Wire.op ij.1 ij.2 }
+def Wire.edges : Wire.Presentation (Fin 7) (Fin 3) (Fin 3) (Fin 7) :=
+{ first := Wire.a, second := Wire.b, third := id }
+def Wire.d : Fin 3 → ℕ :=
+![2, 2, 3]
+def Wire.cap : ℕ → ℕ :=
+fun n => 2 * min n 2 + min n 3
+def Wire.cap₂ : ℕ → ℕ :=
+fun n => 4 * min n 4 + 4 * min n 6 + min n 9
+def Wire.allowed : ℕ → ℕ → Prop :=
+fun p q => p ≤ 2 ∧ q ≤ 3 ∨ p ≤ 3 ∧ q ≤ 2
+def Wire.allowed₂ : ℕ → ℕ → Prop :=
+fun p q => p ≤ 6 ∧ q ≤ 7 ∨ p ≤ 7 ∧ q ≤ 6 ∨ p ≤ 8 ∧ q ≤ 5 ∨ p ≤ 5 ∧ q ≤ 8 ∨ p ≤ 9 ∧ q ≤ 4 ∨ p ≤ 4 ∧ q ≤ 9
+def Wire.flipEdge : Fin 7 → Fin 7 :=
+![0, 2, 1, 3, 5, 4, 6]
+def Wire.mirror : Fin 7 ≃ Fin 7 :=
+{ toFun := Wire.flipEdge, invFun := Wire.flipEdge, left_inv := Wire.mirror._proof_1, right_inv := Wire.mirror._proof_2 }
+def Wire.weight : {E : Type} → [DecidableEq E] → List (E × ℤ) → E → ℤ :=
+fun {E} [DecidableEq E] w e => (List.map (fun t => if t.1 = e then t.2 else 0) w).sum
+def Wire.rows67 : Fin 3 × Fin 3 → Fin 6 → ℤ :=
+fun x =>
+  ![![![1, 0, 0, 0, 0, 0], ![0, 1, 0, 0, 0, 0], ![0, 0, 1, 1, 0, 0]],
+      ![![0, 0, 1, 0, 0, 0], ![0, 0, 0, 1, 0, 0], ![0, 0, 0, 0, 1, 0]],
+      ![![0, 1, 0, 1, 0, 0], ![1, 0, 0, 0, 1, 0], ![0, 0, 0, 0, 0, 1]]]
+    x.1 x.2
+def Wire.label67 : Fin 3 × Fin 3 → Fin 7 :=
+fun y => ![![0, 1, 2], ![1, 0, 3], ![4, 5, 6]] y.1 y.2
+def Wire.coeff67 : Fin 6 × Fin 7 → List ((Fin 7 × Fin 7) × ℤ) :=
+fun t =>
+  ![![[((0, 0), 1)], [((1, 3), 1), ((3, 1), -1)], [((0, 2), 1)], [((3, 6), -1), ((4, 5), 1)], [((2, 0), 1)],
+        [((5, 4), -1), ((6, 3), 1)], [((2, 2), 1)]],
+      ![[((1, 0), 1), ((3, 3), -1)], [((0, 3), 1)], [((0, 5), 1)], [((3, 5), -1), ((4, 2), 1)],
+        [((2, 1), -1), ((5, 0), 1), ((6, 0), 1)], [((2, 3), 1)], [((2, 5), 1)]],
+      ![[((0, 1), 1), ((3, 3), -1)], [((3, 0), 1)], [((0, 5), 1), ((0, 6), 1), ((1, 2), -1)], [((3, 2), 1)],
+        [((5, 0), 1)], [((2, 4), 1), ((5, 3), -1)], [((5, 2), 1)]],
+      ![[((3, 3), 1)], [((0, 4), 1), ((3, 0), -1)], [((0, 5), -1), ((1, 2), 1)], [((3, 5), 1)],
+        [((2, 1), 1), ((5, 0), -1)], [((5, 3), 1)], [((2, 6), 1), ((5, 2), -1)]],
+      ![[((3, 4), 1)], [((3, 1), 1)], [((0, 2), -1), ((1, 5), 1)], [((3, 6), 1)], [((5, 1), 1)], [((5, 4), 1)],
+        [((5, 6), 1)]],
+      ![[((1, 1), 1)], [((1, 4), 1)], [((1, 6), 1)], [((4, 6), 1)], [((6, 1), 1)], [((6, 4), 1)], [((6, 6), 1)]]]
+    t.1 t.2
+def Wire.rows85 : Fin 3 × Fin 3 → Fin 8 → ℤ :=
+fun x =>
+  ![![![1, 0, 0, 0, 0, 0, 0, 0], ![0, 1, 0, 0, 0, 0, 0, 0], ![0, 0, 1, 0, 0, 0, 0, 0]],
+      ![![0, 0, 0, 1, 0, 0, 0, 0], ![0, 0, 0, 0, 1, 0, 0, 0], ![0, 0, 0, 0, 0, 1, 0, 0]],
+      ![![0, 0, 0, 0, 0, 0, 1, 0], ![0, 0, 0, 0, 0, 0, 0, 1], ![1, 1, 1, 1, 1, 1, 1, 1]]]
+    x.1 x.2
+def Wire.label85 : Fin 3 × Fin 3 → Fin 5 :=
+fun y => ![![0, 1, 3], ![2, 3, 0], ![1, 2, 4]] y.1 y.2
+def Wire.coeff85 : Fin 8 × Fin 5 → List ((Fin 7 × Fin 7) × ℤ) :=
+fun t =>
+  ![![[((0, 0), 1)], [((2, 0), 1)],
+        [((2, 3), -1), ((2, 4), -1), ((3, 0), -1), ((3, 1), -1), ((4, 0), -1), ((4, 1), 1), ((5, 3), -1), ((6, 3), -1)],
+        [((0, 2), 1)], [((2, 2), 1)]],
+      ![[((0, 0), -1), ((0, 1), -1), ((1, 0), -1), ((1, 1), 1), ((3, 2), -1), ((3, 5), -1), ((3, 6), -1), ((4, 5), -1)],
+        [((0, 3), 1)], [((2, 3), 1)], [((0, 5), 1)], [((2, 5), 1)]],
+      ![[((0, 1), 1)], [((0, 4), 1)], [((2, 4), 1)], [((0, 6), 1)], [((2, 6), 1)]],
+      ![[((3, 2), 1)], [((5, 0), 1)], [((3, 0), 1)],
+        [((0, 2), -1), ((0, 5), -1), ((0, 6), -1), ((1, 2), -1), ((1, 5), -1), ((1, 6), 1), ((3, 3), -1), ((3, 4), -1)],
+        [((5, 2), 1)]],
+      ![[((3, 5), 1)],
+        [((0, 3), -1), ((0, 4), -1), ((1, 3), -1), ((1, 4), 1), ((2, 0), -1), ((5, 0), -1), ((5, 1), -1), ((6, 0), -1)],
+        [((5, 3), 1)], [((3, 3), 1)], [((5, 5), 1)]],
+      ![[((3, 6), 1)], [((5, 1), 1)], [((3, 1), 1)], [((3, 4), 1)], [((5, 6), 1)]],
+      ![[((1, 0), 1)], [((6, 0), 1)], [((4, 0), 1)], [((1, 2), 1)], [((6, 2), 1)]],
+      ![[((4, 5), 1)], [((1, 3), 1)], [((6, 3), 1)], [((1, 5), 1)], [((6, 5), 1)]]]
+    t.1 t.2
+def Wire.rows94 : Fin 3 × Fin 3 → Fin 9 → ℤ :=
+fun x =>
+  ![![![1, 0, 0, 0, 0, 0, 0, 0, 0], ![0, 1, 0, 0, 0, 0, 0, 0, 0], ![0, 0, 1, 0, 0, 0, 0, 0, 0]],
+      ![![0, 0, 0, 1, 0, 0, 0, 0, 0], ![0, 0, 0, 0, 1, 0, 0, 0, 0], ![0, 0, 0, 0, 0, 1, 0, 0, 0]],
+      ![![0, 0, 0, 0, 0, 0, 1, 0, 0], ![0, 0, 0, 0, 0, 0, 0, 1, 0], ![0, 0, 0, 0, 0, 0, 0, 0, 1]]]
+    x.1 x.2
+def Wire.label94 : Fin 3 × Fin 3 → Fin 4 :=
+fun y => ![![0, 0, 1], ![0, 0, 1], ![2, 2, 3]] y.1 y.2
+def Wire.coeff94 : Fin 9 × Fin 4 → List ((Fin 7 × Fin 7) × ℤ) :=
+fun t =>
+  ![![[((0, 0), 1)], [((0, 2), 1)], [((2, 0), 1)], [((2, 2), 1)]],
+      ![[((0, 3), 1)], [((0, 5), 1)], [((2, 3), 1)], [((2, 5), 1)]],
+      ![[((0, 1), 1)], [((0, 6), 1)], [((2, 1), 1)], [((2, 6), 1)]],
+      ![[((3, 0), 1)], [((3, 2), 1)], [((5, 0), 1)], [((5, 2), 1)]],
+      ![[((3, 3), 1)], [((3, 5), 1)], [((5, 3), 1)], [((5, 5), 1)]],
+      ![[((3, 1), 1)], [((3, 6), 1)], [((5, 1), 1)], [((5, 6), 1)]],
+      ![[((1, 0), 1)], [((1, 2), 1)], [((6, 0), 1)], [((6, 2), 1)]],
+      ![[((1, 3), 1)], [((1, 5), 1)], [((6, 3), 1)], [((6, 5), 1)]],
+      ![[((1, 1), 1)], [((1, 6), 1)], [((6, 1), 1)], [((6, 6), 1)]]]
+    t.1 t.2
+def Wire.price : Fin 3 × Fin 3 → ℕ :=
+fun i => if i = (2, 2) then 2 else 1
+def Wire.NoMix : {I : Type} → {p : ℕ} → (I → Fin p → ℤ) → Prop :=
+fun {I} {p} A => ∀ (i : I) (u v : Fin p), A i u ≠ 0 → A i v ≠ 0 → u = v
+def Wire.Maximum : {E I J K : Type} → [Fintype E] → Wire.Presentation E I J K → ℕ → Prop :=
+fun {E I J K} [Fintype E] P m =>
+  (∃ p q, 0 < p ∧ 0 < q ∧ Wire.Extracts P p q ∧ p * q = m) ∧
+    ∀ (p q : ℕ), 0 < p → 0 < q → Wire.Extracts P p q → p * q ≤ m
+Wire.output_op (i j : Fin 3) : Wire.output (Wire.op i j) = Wire.left i &&& Wire.right j
+Wire.op_to_edges (i j : Fin 3) (t : Fin 7) :
+  ∑ x, ∑ y, Wire.f x i * Wire.g y j * Wire.l (Wire.op x y) t = if Wire.a t = i ∧ Wire.b t = j then 1 else 0
+Wire.edges_to_op (i j : Fin 3) (t : Fin 7) :
+  ∑ e, Wire.f' (Wire.a e) i * Wire.g' (Wire.b e) j * Wire.l' e t = if Wire.op i j = t then 1 else 0
+Wire.square_restriction {E D I J K : Type} [Fintype E] [Fintype D] [Fintype I] [Fintype J] [Fintype K]
+  {P : Wire.Presentation E I J K} {Q : Wire.Presentation D I J K} (h : Wire.Restricts P Q) :
+  Wire.Restricts (Wire.square P) (Wire.square Q)
+Wire.wire_bound {I J U V E : Type} [Fintype I] [Fintype U] [Fintype V] [Fintype E] [DecidableEq I] [DecidableEq U]
+  [DecidableEq V] (a : E → I) (b : E → J) (A : I → U → ℤ) (B : J → V → ℤ) (C : E → U × V → ℤ)
+  (h : ∀ (u : U) (v : V) (t : U × V), ∑ e, A (a e) u * B (b e) v * C e t = if (u, v) = t then 1 else 0) :
+  Fintype.card U * Fintype.card V ≤ ∑ i, min (Fintype.card V) (Fintype.card { e // a e = i })
+Wire.wire_bound_right {I J U V E : Type} [Fintype J] [Fintype U] [Fintype V] [Fintype E] [DecidableEq J] [DecidableEq U]
+  [DecidableEq V] (a : E → I) (b : E → J) (A : I → U → ℤ) (B : J → V → ℤ) (C : E → U × V → ℤ)
+  (h : ∀ (u : U) (v : V) (t : U × V), ∑ e, A (a e) u * B (b e) v * C e t = if (u, v) = t then 1 else 0) :
+  Fintype.card U * Fintype.card V ≤ ∑ j, min (Fintype.card U) (Fintype.card { e // b e = j })
+Wire.mixing_required (A : Fin 3 × Fin 3 → Fin 6 → ℤ) (B : Fin 3 × Fin 3 → Fin 7 → ℤ)
+  (C : Fin 7 × Fin 7 → Fin 6 × Fin 7 → ℤ)
+  (h :
+    ∀ (u : Fin 6) (v : Fin 7) (t : Fin 6 × Fin 7),
+      (Wire.eval (Wire.square Wire.edges) (fun i => A i u) (fun j => B j v) fun e => C e t) =
+        if (u, v) = t then 1 else 0) :
+  ¬Wire.NoMix A
+Wire.wires67 : Wire.Extracts (Wire.square Wire.edges) 6 7
+Wire.one_iff {p q : ℕ} (hp : 0 < p) (hq : 0 < q) : Wire.Extracts Wire.table p q ↔ Wire.allowed p q
+Wire.two_iff {p q : ℕ} (hp : 0 < p) (hq : 0 < q) : Wire.Extracts (Wire.square Wire.table) p q ↔ Wire.allowed₂ p q
+Wire.one_max : Wire.Maximum Wire.table 6
+Wire.two_max : Wire.Maximum (Wire.square Wire.table) 42
+Wire.gain :
+  Wire.Maximum Wire.table 6 ∧ Wire.Maximum (Wire.square Wire.table) 42 ∧ 6 ^ 2 < 42 ∧ 6 ^ 3 < 3 ^ 5 ∧ 3 ^ 10 < 42 ^ 3
+'Wire.output_op' depends on axioms: [propext, Classical.choice]
+'Wire.left_contains' depends on axioms: [propext, Classical.choice]
+'Wire.right_contains' depends on axioms: [propext, Classical.choice]
+'Wire.inputs_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.outputs_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.op_to_edges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.edges_to_op' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.both_act' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.square_restriction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.backward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.split_fibre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.wire_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.wire_bound_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.degree_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.cap_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.cap₂_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.necessary_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.positive_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.positive_limit₂' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.smaller' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.swap_once' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.swap_twice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.weight_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.wires23' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.wires67' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.wires85' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.wires94' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.active' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.row_price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.mixing_required' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.one_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.two_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.one_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.two_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wire.gain' depends on axioms: [propext, Classical.choice, Quot.sound]
