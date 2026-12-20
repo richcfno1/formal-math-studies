@@ -1,0 +1,152 @@
+inductive Twos.Build : ℕ → ℕ → Prop
+number of parameters: 0
+constructors:
+Twos.Build.two : Twos.Build 2 1
+Twos.Build.add : ∀ {a b i j : ℕ}, Twos.Build a i → Twos.Build b j → Twos.Build (a + b) (i + j)
+Twos.Build.mul : ∀ {a b i j : ℕ}, Twos.Build a i → Twos.Build b j → Twos.Build (a * b) (i + j)
+def Twos.cost : ℕ → ℕ :=
+fun x => if h : ∃ c, Twos.Build x c then Nat.find h else 0
+@[irreducible] def Twos.bits : ℕ → ℕ :=
+WellFounded.Nat.fix (fun x => x) fun n a => if h : n = 0 then 0 else a (n / 2) ⋯ + n % 2
+def Twos.rho : ℕ → ℕ → ℕ :=
+fun n c => (2 ^ c) ^ 3 / n ^ 3
+def Twos.Core : ℕ → ℕ → Prop :=
+fun n c =>
+  ∃ h q y t,
+    3 ≤ q ∧ Odd q ∧ Twos.Build (2 ^ h * q) y ∧ n = 2 ^ (h + t) * q ∧ y + t ≤ c ∧ 2 * h + 1 ≤ y + Twos.rho (2 ^ h * q) y
+def Twos.cutoff : ℕ → ℕ :=
+fun q => Twos.cost (2 * q) - 1 + Twos.rho q (Twos.cost (2 * q) - 1) - 1
+def Twos.Pack : ℕ → ℕ → ℕ → Prop :=
+fun r s k => ∃ a b u v, 16 * a + 8 * u + 2 * v ≤ r ∧ 10 * b + u + 6 * v ≤ s ∧ a + b + u + v = k
+def Twos.fits : ℕ → ℕ → ℕ → Prop :=
+fun r s k =>
+  if 8 * k ≤ r then 16 * k ≤ r + 8 * s
+  else
+    if r < 2 * k then 10 * k ≤ s + 4 * (r / 2)
+    else
+      have z := (r - 2 * k) / 6;
+      6 * k ≤ s + 5 * z ∨ 2 * k + 6 * z + 4 ≤ r ∧ z + 2 ≤ k ∧ 6 * k ≤ s + 5 * z + 1
+def Twos.envelope : ℕ → ℕ → ℕ :=
+fun r s => min ((r + 8 * s) / 16) (min ((5 * r + 6 * s) / 46) ((2 * r + s) / 10))
+def Twos.saving : ℕ → ℕ → ℕ :=
+fun r s =>
+  have k := Twos.envelope r s;
+  if Twos.fits r s k then k else k - 1
+def Twos.Small : ℕ → ℕ → Prop :=
+fun x c => Twos.Build x c ∨ x = 1 ∧ c = 0
+def Twos.conjecture_two : Prop :=
+∀ (m r : ℕ), 1 ≤ r → Twos.cost (2 ^ m * 6 ^ r) = m + 3 * r ∧ Twos.cost (2 ^ m * 10 ^ r) = m + 4 * r
+Twos.Build.lower {x c : ℕ} (e : Twos.Build x c) : 2 ≤ x ∧ 1 ≤ c ∧ 2 ∣ x
+Twos.Build.upper {x c : ℕ} (e : Twos.Build x c) : x ≤ 2 ^ c
+Twos.Build.optimal {x c : ℕ} (e : Twos.Build x c) : Twos.Build x (Twos.cost x)
+Twos.Build.cubic {n c : ℕ} (e : Twos.Build n c) : Twos.bits n * n ^ 3 ≤ (2 ^ c) ^ 3
+Twos.bits_tail {a b h j q : ℕ} (hb : 0 < b) (hb' : b ≤ 2 ^ j) (he : a + b = 2 ^ h * q) (hq : 0 < q) :
+  h ≤ j + Twos.bits a
+Twos.sum_bound {a b i j : ℕ} (ea : Twos.Build a i) (eb : Twos.Build b j) (h : b ≤ a) {q k : ℕ} (he : a + b = 2 ^ k * q)
+  (hq : 3 ≤ q) : 2 * k + 1 ≤ i + j + Twos.rho (a + b) (i + j)
+Twos.compress {n c : ℕ} (e : Twos.Build n c) : (∃ d, n = 2 ^ d) ∨ Twos.Core n c
+Twos.stable {H q t s : ℕ} (e : Twos.Build (2 ^ s * q) (s + t)) (hq : 3 ≤ q) (ho : Odd q) (hs : s ≤ H + 1)
+  (hh : t + Twos.rho q t ≤ H + 1) (k : ℕ) : Twos.cost (2 ^ (H + k) * q) = Twos.cost (2 ^ H * q) + k
+Twos.stable_odds {H q : ℕ} (hq : 3 ≤ q) (ho : Odd q) (hh : q - 1 + Twos.rho q (q - 1) ≤ H + 1) (k : ℕ) :
+  Twos.cost (2 ^ (H + k) * q) = Twos.cost (2 ^ H * q) + k
+Twos.stable_cutoff {H q : ℕ} (hq : 3 ≤ q) (ho : Odd q) (hh : Twos.cutoff q ≤ H) (k : ℕ) :
+  Twos.cost (2 ^ (H + k) * q) = Twos.cost (2 ^ H * q) + k
+Twos.three16 : Twos.Build (2 * 3 ^ 16) 32
+Twos.five10 : Twos.Build (2 * 5 ^ 10) 30
+Twos.mixed81 : Twos.Build (2 * 3 ^ 8 * 5) 19
+Twos.mixed26 : Twos.Build (2 * 3 ^ 2 * 5 ^ 6) 22
+Twos.six16 : Twos.Build (6 ^ 16) 47
+Twos.ten10 : Twos.Build (10 ^ 10) 39
+Twos.product81 : Twos.Build (6 ^ 8 * 10) 27
+Twos.product26 : Twos.Build (6 ^ 2 * 10 ^ 6) 29
+Twos.packing_test (r s k : ℕ) : Twos.Pack r s k ↔ Twos.fits r s k
+Twos.within_one (r s : ℕ) : Twos.Pack r s (Twos.envelope r s - 1)
+Twos.best (r s : ℕ) : Twos.Pack r s (Twos.saving r s) ∧ ∀ (k : ℕ), Twos.Pack r s k → k ≤ Twos.saving r s
+Twos.mixed_best {r s : ℕ} (m : ℕ) (h : 0 < r + s) :
+  Twos.cost (2 ^ m * 6 ^ r * 10 ^ s) + Twos.saving r s ≤ m + 3 * r + 4 * s
+Twos.six_bound (m r : ℕ) (h : 1 ≤ r) : Twos.cost (2 ^ m * 6 ^ r) + r / 16 ≤ m + 3 * r
+Twos.ten_bound (m r : ℕ) (h : 1 ≤ r) : Twos.cost (2 ^ m * 10 ^ r) + r / 10 ≤ m + 4 * r
+Twos.six_strict (m r : ℕ) (h : 16 ≤ r) : Twos.cost (2 ^ m * 6 ^ r) < m + 3 * r
+Twos.ten_strict (m r : ℕ) (h : 10 ≤ r) : Twos.cost (2 ^ m * 10 ^ r) < m + 4 * r
+Twos.both_false (m : ℕ) :
+  (¬∀ (r : ℕ), 1 ≤ r → Twos.cost (2 ^ m * 6 ^ r) = m + 3 * r) ∧
+    ¬∀ (r : ℕ), 1 ≤ r → Twos.cost (2 ^ m * 10 ^ r) = m + 4 * r
+Twos.refutation : ¬Twos.conjecture_two
+'Twos.Build.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.Build.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.by_twos' does not depend on any axioms
+'Twos.even_build' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.Build.cost_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.Build.optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.Build.scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.shifted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.two_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.pow_optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.bits_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.bits_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.bits_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.bits_odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.bits_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.bits_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.bits_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.bits_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.bits_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.bits_div' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.bits_ones' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.bits_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.weight_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.Build.cubic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.rho_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.weight_le_rho' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.sum_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.twos_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.split_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.nonpower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.Build.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.rho_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.core_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.core_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.core_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.compress' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.rho_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.Build.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.reduce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.stable_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.stable_odds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.stable_cutoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.three16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.five10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.mixed81' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.mixed26' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.six' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.ten' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.six16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.ten10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.product81' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.product26' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.packing_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.Pack.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.within_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.best' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.Small.mul' depends on axioms: [propext]
+'Twos.Build.power' depends on axioms: [propext]
+'Twos.Small.valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.pack_build' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.mixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.mixed_best' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.six_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.ten_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.six_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.ten_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.both_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twos.refutation' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Expression 31 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Certificates 10 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Weight 48 46 0 [Quot.sound, Classical.choice, propext]
+CHECK Packing 29 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Cubic 16 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Blocks 13 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Compress 19 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Stability 22 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Zhang 19 18 0 [Quot.sound, Classical.choice, propext]

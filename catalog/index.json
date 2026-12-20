@@ -1,18 +1,19 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
+      "disproved": 1,
       "proved": 1
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 2
     },
     "by_novelty_status": {
-      "unverified-novel": 1
+      "unverified-novel": 2
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
@@ -256,6 +257,86 @@
         "circular-words",
         "avoidability",
         "dejean-theorem"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "two-complexity-powers",
+      "title": "Counterexamples to the 2-complexity formulas for powers of six and ten",
+      "summary": "Expressions using 47 twos for 6¹⁶ and 39 twos for 10¹⁰ refute both equalities. The resulting savings grow linearly and persist after multiplication by any power of two.",
+      "kind": "conjecture",
+      "verdict": "disproved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [
+        {
+          "citation": "The Omega Institute, Zhang L-Complexity Eventual Stability, Theorem 1.5",
+          "url": "https://the-omega-institute.github.io/trureturing-mdbook/Blueprint/D5/S3/Arith/Congruence/ZhangLComplexityEventualStability.html",
+          "note": "Qualitative stability was known for general leaf labels. The principal target here is Conjecture 2."
+        }
+      ],
+      "source": {
+        "authors": [
+          "Pengcheng Zhang"
+        ],
+        "venue": "INTEGERS 24 (2024), A109",
+        "reference": "The 2-Complexity of Even Positive Integers, Conjecture 2 on p. 2",
+        "url": "https://doi.org/10.5281/zenodo.14340011",
+        "doi": "10.5281/zenodo.14340011"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Checked the MathDB listing, archived citation notes and web results for Zhang and powers of six and ten. The trureturing stability result addresses Question 3. No prior refutation of Conjecture 2 was found. The catalog had no matching study. The search cannot establish priority."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Expression",
+          "Certificates",
+          "Weight",
+          "Packing",
+          "Cubic",
+          "Blocks",
+          "Compress",
+          "Stability",
+          "Zhang"
+        ],
+        "entry_file": "lean/Zhang.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Twos.refutation",
+          "Twos.both_false",
+          "Twos.six16",
+          "Twos.ten10",
+          "Twos.stable_cutoff"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "integer-complexity",
+        "arithmetic",
+        "optimization"
       ],
       "related_studies": [],
       "audit_notes": []
