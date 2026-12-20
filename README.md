@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 2 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
+| [Frobenius numbers of Beatty tails](studies/beatty-tail-frobenius/README.md) | `proved` | `unverified-novel` | [Jeffrey Shallit, Frobenius Numbers and Automatic Sequences, unnumbered conjecture in §6, p. 14, referring to Corollary 3 on p. 10](https://math.colgate.edu/~integers/v124/v124.pdf#page=14) | chatgpt | [Lean](studies/beatty-tail-frobenius/lean/Shallit.lean) · [Audit](studies/beatty-tail-frobenius/verification/audit.txt) · [Notes](studies/beatty-tail-frobenius/writeup/main.md) |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
 <!-- CATALOG:END -->

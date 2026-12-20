@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Coins compiled  6a02d9cc3a545c438e52f786de203a86a36a975afba397437bc56f1f430e9799
+Windows compiled  7016b628087e840a38f9616a93fad72fc1430059dc4172d58999e2b6f0a9c2e0
+Irrational compiled  5dc55b5396ca6d94962e4b7ae10538f2b0d427516c12156f57fe14c819e37b60
+Rational compiled  2f44003566bda7beaef38b10c8b0a98c49a043f7639e2e6913e9c4ef65ef2808
+Threshold compiled  349d404f0f335e1d373e5b2dc96a01807a176ca3b1713984979fc5bce9f54672
+Limit compiled  fd164fc33c81c430f34bd96f2f407bb2a4a70637a48e9a8f34b162189f42e2e1
+Endpoints compiled  ae835e8315029893429725c9a67a856f708bebb0b68e33a3ebc744f508c1ad3c
+Translate compiled  996ced8a3a1e958b49aac9145220f619a7263b374b41f812699693fccc1c1fbc
+Period compiled  a50918b54dd71698b87d8d6432f9b69f2cf1d64e768e8a25464dcde1bead385f
+Shallit compiled  7a336876ae0ee38a13720403a87b19bb27f391e1be4c3fe77984dcbf0798c3cb
+Audit compiled  4019d36d15026ab2e2f47450502db02d317440d4d6ebfe5161e44ccabb6a1178
+58 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Shallit
+replaying Period
+replaying Translate
+replaying Endpoints
+replaying Limit
+replaying Threshold
+replaying Rational
+replaying Irrational
+replaying Windows
+replaying Coins
+PASS: replay exit code 0.
