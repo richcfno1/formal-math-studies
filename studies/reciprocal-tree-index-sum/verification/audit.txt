@@ -1,0 +1,190 @@
+def Gao.Sym : Gao.Weight → Prop :=
+fun f => ∀ (x y : ℝ), f x y = f y x
+def Gao.Admissible : Gao.Weight → Prop :=
+fun f => Gao.Sym f ∧ ∀ (x y : ℝ), 1 ≤ x → 1 ≤ y → 0 < f x y
+def Gao.ti : {V : Type} → [Fintype V] → Gao.Weight → SimpleGraph V → ℝ :=
+fun {V} [Fintype V] f G => (∑ x, ∑ y ∈ G.neighborFinset x, f ↑(G.degree x) ↑(G.degree y)) / 2
+def Gao.recip : Gao.Weight → Gao.Weight :=
+fun f x y => 1 / f x y
+def Gao.total : {V : Type} → [Fintype V] → Gao.Weight → SimpleGraph V → ℝ :=
+fun {V} [Fintype V] f G => Gao.ti f G + Gao.ti (Gao.recip f) G
+def Gao.Star.tree : (s : ℕ) → SimpleGraph (Gao.Star.V s) :=
+fun s => { Adj := fun x y => x = none ∧ y ≠ none ∨ y = none ∧ x ≠ none, symm := ⋯, loopless := ⋯ }
+@[reducible] def Gao.star : (n : ℕ) → SimpleGraph (Gao.Star.V (n - 1)) :=
+fun n => Gao.Star.tree (n - 1)
+def Gao.Premise : Gao.Weight → ℕ → Prop :=
+fun f n =>
+  ∀ (V : Type) [inst : Fintype V] (G : SimpleGraph V),
+    Fintype.card V = n →
+      G.IsTree →
+        (Gao.ti f (SimpleGraph.pathGraph n) ≤ Gao.ti f G ∧ Gao.ti f G ≤ Gao.ti f (Gao.star n)) ∧
+          Gao.ti (Gao.recip f) (Gao.star n) ≤ Gao.ti (Gao.recip f) G ∧
+            Gao.ti (Gao.recip f) G ≤ Gao.ti (Gao.recip f) (SimpleGraph.pathGraph n)
+def Gao.Conclusion : Gao.Weight → ℕ → Prop :=
+fun f n =>
+  ∀ (V : Type) [inst : Fintype V] (G : SimpleGraph V),
+    Fintype.card V = n →
+      G.IsTree → Gao.total f (SimpleGraph.pathGraph n) ≤ Gao.total f G ∧ Gao.total f G ≤ Gao.total f (Gao.star n)
+def Gao.Conjecture : Prop :=
+∀ (f : Gao.Weight), Gao.Admissible f → ∀ (n : ℕ), Gao.Premise f n → Gao.Conclusion f n
+def Gao.F : ℝ → ℝ → ℝ :=
+fun x y => 1 + (x - 1 + (y - 1) + 2 * (x - 1) * (y - 1) - Gao.frac (x - 1) * Gao.frac (y - 1)) / 10
+def Gao.frac : ℝ → ℝ :=
+fun u => u / (1 + u)
+structure Gao.Rooted {V : Type} [Fintype V] (G : SimpleGraph V) : Type
+number of parameters: 3
+fields:
+  Gao.Rooted.root : V
+  Gao.Rooted.tree : G.IsTree
+  Gao.Rooted.size : 2 ≤ G.degree self.root
+  Gao.Rooted.largest : ∀ (x : V), G.degree x ≤ G.degree self.root
+  Gao.Rooted.par : V → V
+  Gao.Rooted.back : ∀ (x : V),
+      x ≠ self.root → G.Adj x (self.par x) ∧ G.dist x self.root = G.dist (self.par x) self.root + 1
+constructor:
+  Gao.Rooted.mk {V : Type} [Fintype V] {G : SimpleGraph V} (root : V) (tree : G.IsTree) (size : 2 ≤ G.degree root)
+    (largest : ∀ (x : V), G.degree x ≤ G.degree root) (par : V → V)
+    (back : ∀ (x : V), x ≠ root → G.Adj x (par x) ∧ G.dist x root = G.dist (par x) root + 1) : Gao.Rooted G
+def Gao.penalty : ℝ → ℝ → ℝ → ℝ :=
+fun a b c => 2 * (a - b) * c + Gao.frac b * Gao.frac c
+def Gao.Double.tree : (s : ℕ) → SimpleGraph (Gao.Double.V s) :=
+fun s =>
+  { Adj := fun x y => x.1 = y.1 ∧ (Gao.Star.tree s).Adj x.2 y.2 ∨ x.1 ≠ y.1 ∧ x.2 = none ∧ y.2 = none, symm := ⋯,
+    loopless := ⋯ }
+def Gao.Double.gap : ℕ → ℝ :=
+fun s => Gao.total Gao.F (Gao.Double.tree s) - Gao.total Gao.F (Gao.star (2 * s + 2))
+def Gao.Works : ℝ → Prop :=
+fun c =>
+  ∀ (U : Type) [inst : Fintype U] (T : SimpleGraph U),
+    T.IsTree → Gao.total Gao.F T ≤ Gao.total Gao.F (Gao.star (Fintype.card U)) + c
+Gao.crossing : Gao.total Gao.F (SimpleGraph.pathGraph 4) = Gao.total Gao.F (Gao.star 4) + 9 / 440
+Gao.good : Gao.Admissible Gao.F
+Gao.increasing {a x y : ℝ} (hx : 1 ≤ x) (h : x < y) (ha : 1 ≤ a) : Gao.F x a < Gao.F y a
+Gao.premises (n : ℕ) : Gao.Premise Gao.F n
+Gao.refute : ¬Gao.Conjecture
+Gao.refuteGlobal : ¬∀ (f : Gao.Weight), Gao.Admissible f → (∀ (n : ℕ), Gao.Premise f n) → ∀ (n : ℕ), Gao.Conclusion f n
+Gao.family {s : ℕ} (p : 1 ≤ s) :
+  Gao.Premise Gao.F (2 * s + 2) ∧
+    (Gao.Double.tree s).IsTree ∧
+      Fintype.card (Gao.Double.V s) = 2 * s + 2 ∧
+        Gao.total Gao.F (Gao.star (2 * s + 2)) < Gao.total Gao.F (Gao.Double.tree s)
+Gao.universal {V : Type} [Fintype V] {G : SimpleGraph V} (h : G.IsTree) :
+  Gao.total Gao.F G - Gao.total Gao.F (Gao.star (Fintype.card V)) < 99 / 10
+Gao.sharp (c : ℝ) : Gao.Works c ↔ 99 / 10 ≤ c
+Gao.Double.near (s : ℕ) : 99 / 10 - 200 / (10 + ↑s) < Gao.Double.gap s
+'Gao.degreeTree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Star.edge' depends on axioms: [propext, Quot.sound]
+'Gao.Star.center' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Star.leaf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Star.centerD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Star.leafD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Star.connected' depends on axioms: [propext, Quot.sound]
+'Gao.Star.isTree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.sym' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Sym.reciprocal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.starValue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.starCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.closer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.rootExists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.kid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.child' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.rootNbr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.notChild' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.nbr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.rootCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.parLarge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.collect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.degreePos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.sizeTail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.countBy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.degrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.fracRange' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.fracMono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.fracInc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.increasing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.leaf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.largeSlope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.largeValue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.twoBig' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.smallValue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.point' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.pathPoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.pathDegrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.incidence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.pathBounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.pathEquality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.pathValues' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.tax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.nz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.maxW' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.sumW' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.incident' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.starTI' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.deficit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.deficitLB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.starBest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.hubMono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.sizeReal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.posReal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.starVal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.starLeast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.starHub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.extra' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.crossTerms' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.netBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Rooted.capSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.tiny' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.premises' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.universal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Double.connected' depends on axioms: [propext, Quot.sound]
+'Gao.Double.inj' depends on axioms: [propext]
+'Gao.Double.center' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Double.side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Double.out' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Double.hubD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Double.tipD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Double.card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Double.isTree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Double.degL' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Double.value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Double.base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Double.loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Double.formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Double.simple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Double.reserve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Double.violate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.Double.near' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.crossing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.refute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.refuteGlobal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gao.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Definition 35 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Point 24 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Root 54 38 0 [Quot.sound, Classical.choice, propext]
+CHECK Path 11 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Slack 21 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Reciprocal 13 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Cap 17 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Bounds 12 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Double 21 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Gap 10 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Answer 8 7 0 [Quot.sound, Classical.choice, propext]

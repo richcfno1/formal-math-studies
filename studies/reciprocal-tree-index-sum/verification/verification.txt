@@ -1,0 +1,28 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Definition compiled  98af51b8788447514c604a73400cb131128f246f208c8332e824e330fee947ea
+Point compiled  3f6dc00d1851d5e6c8f32c126558f5220fbc3ac7b5f317abbf6a95ce737297f9
+Root compiled  aca47a0efabf908c1fa435cffeb15cd49f05002bcd1bde79f9eb97c3abc419ad
+Path compiled  bbdd617731f0b327ed75b0fe32572bfc6f0ac37ef9d2786d72ac0572680010d1
+Slack compiled  88e8f54a34116fe57ab3c2273905139f22d20d86a38e6c5db62b33ea0bfae930
+Reciprocal compiled  dfdb2e32a8879bbf4e1cd53fa6bf700f258ea004344a9c441813a4f14e0aa2ee
+Cap compiled  5b685f5c3c9c5ce807639943408d7deecdd54f1c84ea3bbb93b23433c904dd5b
+Bounds compiled  62c1a42043ba06eef14c9962afb5c32cb9550ff2fd2031462c5bb03bd3c95950
+Double compiled  f3012db3c8b414110e4d65dcfa1e0a7105e867c5d42ef5ba699a2c08bdf563cc
+Gap compiled  3d90b51ad2d75ef23cd50a576f99d3565769f75ff32228d3dbd34247586f20c5
+Answer compiled  57ea9aa307112615fb5d3f5d5788c0d7140767195723a539db315018915c715f
+Audit compiled  c92ca37028abe7d025cdc1df895510636fdbdb9d1a2299e5d6512cfbafdb1766
+105 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Answer
+replaying Gap
+replaying Double
+replaying Bounds
+replaying Cap
+replaying Reciprocal
+replaying Slack
+replaying Path
+replaying Root
+replaying Point
+replaying Definition
+PASS: replay exit code 0.
