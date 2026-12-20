@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 1 `proved` · 1 `disproved-with-nuance` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
+| [Cyclotomic orders for partitions with short profile steps](studies/short-profile-cyclotomic-orders/README.md) | `disproved-with-nuance` | `reproof` | [William J. Keith, A Note on Partitions with Short Profile Steps, Conjectures 1 and 2 on pp. 6–7](https://math.colgate.edu/~integers/u78/u78.pdf#page=7) | chatgpt | [Lean](studies/short-profile-cyclotomic-orders/lean/Keith.lean) · [Audit](studies/short-profile-cyclotomic-orders/verification/audit.txt) · [Notes](studies/short-profile-cyclotomic-orders/writeup/main.md) |
 <!-- CATALOG:END -->
