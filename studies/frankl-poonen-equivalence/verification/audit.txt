@@ -1,0 +1,297 @@
+@[reducible] def StrictMajority.Family : Type → Type :=
+fun I => Finset (I → Bool)
+def StrictMajority.join : {I : Type} → (I → Bool) → (I → Bool) → I → Bool :=
+fun {I} x y i => x i || y i
+def StrictMajority.freq : {I : Type} → Family I → I → ℕ :=
+fun {I} A i => {x ∈ A | x i = true}.card
+def StrictMajority.Bound : ℕ → ℕ → Prop :=
+fun c d =>
+  ∀ (I : Type) [Fintype I] [DecidableEq I] (F : Family I),
+    (∃ x ∈ F, ∃ i, x i = true) → (∀ x ∈ F, ∀ y ∈ F, join x y ∈ F) → ∃ i, c * Finset.card F ≤ d * freq F i
+def StrictMajority.copies : {I : Type} → (k : ℕ) → Family I → Finset (Fin (k + 1) → I → Bool) :=
+fun {I} k A => Fintype.piFinset fun x => A
+def StrictMajority.power : {I : Type} → [Fintype I] → (k : ℕ) → Finset (Family I) → Family (Fin (k + 1) × I) :=
+fun {I} [Fintype I] k P => Finset.image Function.uncurry (P.biUnion (copies k))
+def StrictMajority.Compatible : {I : Type} → Finset (Family I) → Prop :=
+fun {I} P => ∀ A ∈ P, ∀ B ∈ P, ∃ C ∈ P, ∀ x ∈ A, ∀ y ∈ B, join x y ∈ C
+def StrictMajority.big : {I : Type} → Finset (Family I) → ℕ → Finset (Family I) :=
+fun {I} P n => {A ∈ P | Finset.card A = n + 1}
+def StrictMajority.small : (I : Type) → [Fintype I] → [DecidableEq I] → ℕ → Finset (Family I) :=
+fun I [Fintype I] [DecidableEq I] n => {A | Finset.card A ≤ n}
+def StrictMajority.box : {I J L : Type} →
+  [Fintype I] → [Fintype J] → [DecidableEq J] → (L → Family I) → (J → L) → Family (J × I) :=
+fun {I J L} [Fintype I] [Fintype J] [DecidableEq J] A b =>
+  Finset.image Function.uncurry (Fintype.piFinset fun t => A (b t))
+def StrictMajority.mass : {I : Type} → Family I → I → ℝ :=
+fun {I} B i => ↑(freq B i) / ↑(Finset.card B)
+def StrictMajority.sizeLog : {I : Type} → Family I → ℝ :=
+fun {I} B => Real.log ↑(Finset.card B)
+def StrictMajority.addBlank : {J α : Type} → α → (J → α) → (r : ℕ) → Option (Fin r × J) → α :=
+fun {J α} d a r x =>
+  match x with
+  | none => d
+  | some x => a x.2
+def StrictMajority.pairBlank : {J : Type} → ℝ → (J → J → ℝ) → (r : ℕ) → Option (Fin r × J) → Option (Fin r × J) → ℝ :=
+fun {J} M g r x x_1 =>
+  match x, x_1 with
+  | some x, some y => g x.2 y.2
+  | x, x_2 => M
+def StrictMajority.word : {L J : Type} → (J → L) → J → Equiv.Perm J → L :=
+fun {L J} t j e => t (e j)
+def StrictMajority.allowed : {L J : Type} → [SemilatticeSup L] → (J → L) → (Equiv.Perm J → L) → Prop :=
+fun {L J} [SemilatticeSup L] t b => (∃ j, b = word t j) ∨ ∃ j k, j ≠ k ∧ word t j ≤ b ∧ word t k ≤ b
+def StrictMajority.cover : {I L J : Type} →
+  [Fintype I] →
+    [Fintype L] →
+      [SemilatticeSup L] →
+        [Fintype J] → [DecidableEq J] → (L → Family I) → (J → L) → Finset (Family (Equiv.Perm J × I)) :=
+fun {I L J} [Fintype I] [Fintype L] [SemilatticeSup L] [Fintype J] [DecidableEq J] A t =>
+  Finset.image (box A) (Finset.filter (allowed t) Finset.univ)
+def StrictMajority.liftFamily : {I L : Type} → (L → Family I) → WithBot L → Family I :=
+fun {I L} A n => WithBot.recBotCoe {fun x => false} A n
+def StrictMajority.slice : {I L : Type} → [DecidableEq L] → Family I → ((I → Bool) → L) → L → Family I :=
+fun {I L} [DecidableEq L] F t l => {x ∈ F | t x = l}
+def StrictMajority.Decrease : {I L : Type} →
+  [Fintype L] → [SemilatticeSup L] → [DecidableEq L] → Family I → ((I → Bool) → L) → Prop :=
+fun {I L} [Fintype L] [SemilatticeSup L] [DecidableEq L] F t =>
+  (∀ (l : L), 0 < Finset.card (slice F t l)) ∧
+    ∃ g,
+      (∀ (a b l : L), a ≤ l → b ≤ l → sizeLog (slice F t l) ≤ g a b) ∧
+        ∑ a, ∑ b, ↑(Finset.card (slice F t a)) * ↑(Finset.card (slice F t b)) * g a b <
+          ↑(Finset.card F) * ∑ a, ↑(Finset.card (slice F t a)) * sizeLog (slice F t a)
+def StrictMajority.Balanced : Prop :=
+∀ (I : Type) [Fintype I] [DecidableEq I] (F : Family I),
+  (∀ x ∈ F, ∀ y ∈ F, join x y ∈ F) →
+    (∀ (i : I), 2 * freq F i ≤ Finset.card F) → ∀ (i : I), 0 < freq F i → 2 * freq F i = Finset.card F
+def StrictMajority.PairLower : Prop :=
+∀ (I : Type) [Fintype I] [DecidableEq I] (F : Family I),
+  (∀ x ∈ F, ∀ y ∈ F, join x y ∈ F) →
+    (∀ (i : I), 2 * freq F i ≤ Finset.card F) →
+      (∀ (i : I), 0 < freq F i → 2 * freq F i = Finset.card F) →
+        ∀ (i j : I), 0 < freq F i → 0 < freq F j → Finset.card F ≤ 4 * freq ({x ∈ F | x i = true}) j
+def StrictMajority.Poonen : Prop :=
+∀ (I : Type) [inst : Fintype I] [inst_1 : DecidableEq I] (F : Family I),
+  Finset.Nonempty F →
+    (∀ x ∈ F, ∀ y ∈ F, join x y ∈ F) →
+      (∀ (i : I), 2 * freq F i ≤ Finset.card F) →
+        (∀ (i : I), 0 < freq F i) → (∀ (i j : I), i ≠ j → ∃ x ∈ F, x i ≠ x j) → F = Finset.univ
+def StrictMajority.ones : {I : Type} → Family I → I → Finset (I → Bool) :=
+fun {I} F i => {x ∈ F | x i = true}
+def StrictMajority.zeros : {I : Type} → Family I → I → Finset (I → Bool) :=
+fun {I} F i => {x ∈ F | ¬x i = true}
+def StrictMajority.Pattern : {I : Type} → Family I → (I → Bool) → Prop :=
+fun {I} F x => (∀ (i : I), x i = true → 0 < freq F i) ∧ ∀ (i j : I), (∀ y ∈ F, y i = y j) → x i = x j
+def StrictMajority.restrictRow : {I : Type} → Family I → (I → Bool) → I → Bool :=
+fun {I} F x j => if 0 < freq F j then x j else false
+StrictMajority.gap (n M : ℕ) : ∃ k, M * n ^ k < (n + 1) ^ k
+StrictMajority.copies_card {I : Type} (k : ℕ) (A : Family I) : (copies k A).card = Finset.card A ^ (k + 1)
+StrictMajority.copies_freq {I : Type} (k : ℕ) (A : Family I) (t : Fin (k + 1)) (i : I) :
+  {x ∈ copies k A | x t i = true}.card = freq A i * Finset.card A ^ k
+StrictMajority.uncurry_inj {I : Type} (k : ℕ) : Function.Injective Function.uncurry
+StrictMajority.power_closed {I : Type} [Fintype I] {P : Finset (Family I)} (hP : Compatible P) (k : ℕ)
+  (x : Fin (k + 1) × I → Bool) : x ∈ power k P → ∀ y ∈ power k P, join x y ∈ power k P
+StrictMajority.power_nonempty {I : Type} [Fintype I] {P : Finset (Family I)} (hP : ∃ A ∈ P, ∃ x ∈ A, ∃ i, x i = true)
+  (k : ℕ) : ∃ y ∈ power k P, ∃ j, y j = true
+StrictMajority.power_lower {I : Type} [Fintype I] [DecidableEq I] (P : Finset (Family I)) (n k : ℕ) :
+  (big P n).card * (n + 1) ^ (k + 1) ≤ Finset.card (power k P) + (big P n).card * (small I n).card * n ^ (k + 1)
+StrictMajority.power_upper {I : Type} [Fintype I] {P : Finset (Family I)} {n : ℕ} (hn : ∀ A ∈ P, Finset.card A ≤ n + 1)
+  (k : ℕ) (t : Fin (k + 1)) (i : I) :
+  freq (power k P) (t, i) ≤ (∑ A ∈ big P n, freq A i) * (n + 1) ^ k + P.card * n ^ (k + 1)
+StrictMajority.Bound.transfer {I : Type} [Fintype I] {P : Finset (Family I)} {n : ℕ} [DecidableEq I] {c d : ℕ}
+  (h : Bound c d) (hp : Compatible P) (hu : ∃ A ∈ P, ∃ x ∈ A, ∃ i, x i = true) (hn : ∀ A ∈ P, Finset.card A ≤ n + 1) :
+  ∃ i, c * (big P n).card * (n + 1) ≤ d * ∑ A ∈ big P n, freq A i
+StrictMajority.uncurry_box_inj {I J : Type} : Function.Injective Function.uncurry
+StrictMajority.box_mem {I J L : Type} [Fintype I] [Fintype J] [DecidableEq J] (A : L → Family I) (b : J → L)
+  (x : J × I → Bool) : x ∈ box A b ↔ ∀ (j : J), (fun i => x (j, i)) ∈ A (b j)
+StrictMajority.box_card {I J L : Type} [Fintype I] [Fintype J] [DecidableEq J] (A : L → Family I) (b : J → L) :
+  Finset.card (box A b) = ∏ j, Finset.card (A (b j))
+StrictMajority.box_freq {I J L : Type} [Fintype I] [Fintype J] [DecidableEq J] (A : L → Family I) (b : J → L) (t : J)
+  (i : I) : freq (box A b) (t, i) * Finset.card (A (b t)) = freq (A (b t)) i * Finset.card (box A b)
+StrictMajority.box_positive {I J L : Type} [Fintype I] [Fintype J] [DecidableEq J] (A : L → Family I)
+  (hA : ∀ (l : L), 0 < Finset.card (A l)) (b : J → L) : 0 < Finset.card (box A b)
+StrictMajority.box_log {I J L : Type} [Fintype I] [Fintype J] [DecidableEq J] (A : L → Family I)
+  (hA : ∀ (l : L), 0 < Finset.card (A l)) (b : J → L) : sizeLog (box A b) = ∑ j, sizeLog (A (b j))
+StrictMajority.box_mass {I J L : Type} [Fintype I] [Fintype J] [DecidableEq J] (A : L → Family I)
+  (hA : ∀ (l : L), 0 < Finset.card (A l)) (b : J → L) (t : J) (i : I) : mass (box A b) (t, i) = mass (A (b t)) i
+StrictMajority.Bound.mix {I J : Type} [Fintype I] [Fintype J] [DecidableEq I] (h : Bound 1 2) (P : Finset (Family I))
+  (B : J → Family I) (N : ℕ) (hp : Compatible P) (hu : ∃ A ∈ P, ∃ x ∈ A, ∃ i, x i = true)
+  (hs : ∀ A ∈ P, Finset.card A ≤ N + 1) (he : big P N = Finset.image B Finset.univ)
+  (hc : ∀ (j : J), Finset.card (B j) = N + 1) (hinj : Function.Injective B) :
+  ∃ i, ↑(Fintype.card J) ≤ 2 * ∑ j, mass (B j) i
+StrictMajority.sum_addBlank {J : Type} [Fintype J] (f : J → ℝ) (r : ℕ) : ∑ a, addBlank 0 f r a = ↑r * ∑ a, f a
+StrictMajority.sum_pairBlank {J : Type} [Fintype J] (M : ℝ) (g : J → J → ℝ) (r : ℕ) :
+  ∑ a, ∑ b, pairBlank M g r a b = (1 + 2 * ↑r * ↑(Fintype.card J)) * M + ↑r ^ 2 * ∑ a, ∑ b, g a b
+StrictMajority.blank_gap {J : Type} [Fintype J] (f : J → ℝ) (g : J → J → ℝ) (M : ℝ)
+  (hh : ∑ a, ∑ b, g a b < ↑(Fintype.card J) * ∑ a, f a) :
+  ∃ r, 0 < r ∧ ∑ a, ∑ b, pairBlank M g r a b < ↑(Fintype.card (Option (Fin r × J))) * ∑ a, addBlank 0 f r a
+StrictMajority.blank_strict {J : Type} [Fintype J] (p : J → ℝ) (r : ℕ) (hh : 2 * ∑ a, p a ≤ ↑(Fintype.card J)) :
+  2 * ∑ a, addBlank 0 p r a < ↑(Fintype.card (Option (Fin r × J)))
+StrictMajority.shuffle_sum {J : Type} [Fintype J] [DecidableEq J] (f : J → ℝ) (j : J) :
+  ↑(Fintype.card J) * ∑ e, f (e j) = ↑(Fintype.card (Equiv.Perm J)) * ∑ a, f a
+StrictMajority.shuffle_lt {J : Type} [Fintype J] [DecidableEq J] (f : J → ℝ) (g : J → J → ℝ)
+  (hd : ∀ (j : J), f j ≤ g j j) (hlt : ∑ a, ∑ b, g a b < ↑(Fintype.card J) * ∑ a, f a) {j k : J} (hne : j ≠ k) :
+  ∑ e, g (e j) (e k) < ∑ e, f (e j)
+StrictMajority.allowed_sup {L J : Type} [SemilatticeSup L] {t : J → L} {b c : Equiv.Perm J → L} (hb : allowed t b)
+  (hc : allowed t c) : allowed t (b ⊔ c)
+StrictMajority.box_join {I L J : Type} [Fintype I] [SemilatticeSup L] [Fintype J] [DecidableEq J] (A : L → Family I)
+  (hc : ∀ (a b : L), ∀ x ∈ A a, ∀ y ∈ A b, join x y ∈ A (a ⊔ b)) (b c : Equiv.Perm J → L) (x : Equiv.Perm J × I → Bool)
+  (hx : x ∈ box A b) (y : Equiv.Perm J × I → Bool) (hy : y ∈ box A c) : join x y ∈ box A (b ⊔ c)
+StrictMajority.cover_compatible {I L J : Type} [Fintype I] [Fintype L] [SemilatticeSup L] [Fintype J] [DecidableEq J]
+  (A : L → Family I) (t : J → L) (hc : ∀ (a b : L), ∀ x ∈ A a, ∀ y ∈ A b, join x y ∈ A (a ⊔ b)) : Compatible (cover A t)
+StrictMajority.word_mem {I L J : Type} [Fintype I] [Fintype L] [SemilatticeSup L] [Fintype J] [DecidableEq J]
+  (A : L → Family I) (t : J → L) (j : J) : box A (word t j) ∈ cover A t
+StrictMajority.cover_used {I L J : Type} [Fintype I] [Fintype L] [SemilatticeSup L] [Fintype J] [DecidableEq J]
+  (A : L → Family I) (t : J → L) (hA : ∀ (l : L), 0 < Finset.card (A l)) (hu : ∃ j, ∃ x ∈ A (t j), ∃ i, x i = true) :
+  ∃ C ∈ cover A t, ∃ y ∈ C, ∃ p, y p = true
+StrictMajority.word_size {I L J : Type} [Fintype I] [Fintype J] [DecidableEq J] (A : L → Family I) (t : J → L)
+  (hA : ∀ (l : L), 0 < Finset.card (A l)) (j k : J) : Finset.card (box A (word t j)) = Finset.card (box A (word t k))
+StrictMajority.conflict {I L J : Type} [Fintype I] [SemilatticeSup L] [Fintype J] [DecidableEq J] (A : L → Family I)
+  (t : J → L) (hA : ∀ (l : L), 0 < Finset.card (A l)) (g : J → J → ℝ)
+  (hg : ∀ (j k : J) (l : L), t j ≤ l → t k ≤ l → sizeLog (A l) ≤ g j k)
+  (hlt : ∑ j, ∑ k, g j k < ↑(Fintype.card J) * ∑ j, sizeLog (A (t j))) {j k : J} (hne : j ≠ k) {b : Equiv.Perm J → L}
+  (hj : word t j ≤ b) (hk : word t k ≤ b) : Finset.card (box A b) < Finset.card (box A (word t j))
+StrictMajority.Bound.shuffle {I L J : Type} [Fintype I] [Fintype L] [SemilatticeSup L] [Fintype J] [DecidableEq J]
+  (A : L → Family I) (t : J → L) (hc : ∀ (a b : L), ∀ x ∈ A a, ∀ y ∈ A b, join x y ∈ A (a ⊔ b)) [DecidableEq I]
+  (h : Bound 1 2) (hA : ∀ (l : L), 0 < Finset.card (A l)) (hu : ∃ j, ∃ x ∈ A (t j), ∃ i, x i = true) (g : J → J → ℝ)
+  (hg : ∀ (j k : J) (l : L), t j ≤ l → t k ≤ l → sizeLog (A l) ≤ g j k)
+  (hlt : ∑ j, ∑ k, g j k < ↑(Fintype.card J) * ∑ j, sizeLog (A (t j))) :
+  ∃ i, ↑(Fintype.card J) ≤ 2 * ∑ j, mass (A (t j)) i
+StrictMajority.lift_positive {I L : Type} (A : L → Family I) (hA : ∀ (l : L), 0 < Finset.card (A l)) (l : WithBot L) :
+  0 < Finset.card (liftFamily A l)
+StrictMajority.lift_closed {I L : Type} [SemilatticeSup L] (A : L → Family I)
+  (hc : ∀ (a b : L), ∀ x ∈ A a, ∀ y ∈ A b, join x y ∈ A (a ⊔ b)) (a b : WithBot L) (x : I → Bool) :
+  x ∈ liftFamily A a → ∀ y ∈ liftFamily A b, join x y ∈ liftFamily A (a ⊔ b)
+StrictMajority.lift_log {I L J : Type} (A : L → Family I) (t : J → L) (r : ℕ) (j : Option (Fin r × J)) :
+  sizeLog (liftFamily A (addBlank ⊥ (fun a => ↑(t a)) r j)) = addBlank 0 (fun a => sizeLog (A (t a))) r j
+StrictMajority.lift_mass {I L J : Type} (A : L → Family I) (t : J → L) (r : ℕ) (i : I) (j : Option (Fin r × J)) :
+  mass (liftFamily A (addBlank ⊥ (fun a => ↑(t a)) r j)) i = addBlank 0 (fun a => mass (A (t a)) i) r j
+StrictMajority.Bound.strict {I L J : Type} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J] [Fintype L]
+  [SemilatticeSup L] (h : Bound 1 2) (A : L → Family I) (t : J → L)
+  (hc : ∀ (a b : L), ∀ x ∈ A a, ∀ y ∈ A b, join x y ∈ A (a ⊔ b)) (hA : ∀ (l : L), 0 < Finset.card (A l))
+  (hu : ∃ j, ∃ x ∈ A (t j), ∃ i, x i = true) (g : J → J → ℝ)
+  (hg : ∀ (j k : J) (l : L), t j ≤ l → t k ≤ l → sizeLog (A l) ≤ g j k)
+  (hlt : ∑ j, ∑ k, g j k < ↑(Fintype.card J) * ∑ j, sizeLog (A (t j))) :
+  ∃ i, ↑(Fintype.card J) < 2 * ∑ j, mass (A (t j)) i
+StrictMajority.by_label {I L : Type} [Fintype L] [DecidableEq L] (F : Family I) (t : (I → Bool) → L) (f : L → ℝ) :
+  ∑ a, f (t ↑a) = ∑ l, ↑(Finset.card (slice F t l)) * f l
+StrictMajority.pairs_by_label {I L : Type} [Fintype L] [DecidableEq L] (F : Family I) (t : (I → Bool) → L)
+  (g : L → L → ℝ) :
+  ∑ a, ∑ b, g (t ↑a) (t ↑b) = ∑ l, ∑ k, ↑(Finset.card (slice F t l)) * ↑(Finset.card (slice F t k)) * g l k
+StrictMajority.mass_by_label {I L : Type} [Fintype L] [DecidableEq L] (F : Family I) (t : (I → Bool) → L)
+  (hp : ∀ (l : L), 0 < Finset.card (slice F t l)) (i : I) : ∑ a, mass (slice F t (t ↑a)) i = ↑(freq F i)
+StrictMajority.slices_closed {I L : Type} [DecidableEq L] (F : Family I) (t : (I → Bool) → L) [SemilatticeSup L]
+  (hc : ∀ x ∈ F, ∀ y ∈ F, join x y ∈ F) (ht : ∀ (x y : I → Bool), t (join x y) = t x ⊔ t y) (a b : L) (x : I → Bool) :
+  x ∈ slice F t a → ∀ y ∈ slice F t b, join x y ∈ slice F t (a ⊔ b)
+StrictMajority.Bound.projection {I L : Type} [Fintype L] [DecidableEq L] (F : Family I) (t : (I → Bool) → L)
+  [SemilatticeSup L] [Fintype I] [DecidableEq I] (h : Bound 1 2) (hc : ∀ x ∈ F, ∀ y ∈ F, join x y ∈ F)
+  (hu : ∃ x ∈ F, ∃ i, x i = true) (ht : ∀ (x y : I → Bool), t (join x y) = t x ⊔ t y) (hd : Decrease F t) :
+  ∃ i, Finset.card F < 2 * freq F i
+StrictMajority.split_size {I : Type} (F : Family I) (i : I) :
+  {x ∈ F | x i = true}.card + {x ∈ F | x i = false}.card = Finset.card F
+StrictMajority.single_decrease {I : Type} (F : Family I) (i : I) (hi : 0 < freq F i)
+  (hm : 2 * freq F i < Finset.card F) : Decrease F fun x => x i
+StrictMajority.pair_decrease {I : Type} (F : Family I) (i j : I) (hi : 2 * freq F i = Finset.card F)
+  (hj : 2 * freq F j = Finset.card F) (hp : 0 < freq ({x ∈ F | x i = true}) j)
+  (hm : 4 * freq ({x ∈ F | x i = true}) j < Finset.card F) : Decrease F fun x => (x i, x j)
+StrictMajority.split_card {I : Type} (F : Family I) (i : I) : (ones F i).card + (zeros F i).card = Finset.card F
+StrictMajority.split_freq {I : Type} (F : Family I) (i j : I) : freq (ones F i) j + freq (zeros F i) j = freq F j
+StrictMajority.positive_iff {I : Type} (F : Family I) (i : I) : 0 < freq F i ↔ ∃ x ∈ F, x i = true
+StrictMajority.closed_zeros {I : Type} {F : Family I} (hc : ∀ x ∈ F, ∀ y ∈ F, join x y ∈ F) (i : I) (x : I → Bool) :
+  x ∈ zeros F i → ∀ y ∈ zeros F i, join x y ∈ zeros F i
+StrictMajority.pattern_of_mem {I : Type} {F : Family I} {x : I → Bool} (hx : x ∈ F) : Pattern F x
+StrictMajority.half_zeros {I : Type} {F : Family I} [Fintype I] [DecidableEq I] (hb : Balanced) (hp : PairLower)
+  (hc : ∀ x ∈ F, ∀ y ∈ F, join x y ∈ F) (hh : ∀ (i : I), 2 * freq F i ≤ Finset.card F) (i : I) (hi : 0 < freq F i)
+  (j : I) : 2 * freq (zeros F i) j ≤ (zeros F i).card
+StrictMajority.vanishes_or_copy {I : Type} {F : Family I} (h : ∀ (i : I), 0 < freq F i → 2 * freq F i = Finset.card F)
+  {i j : I} (hi : 0 < freq F i) (hj : 0 < freq F j) (hz : ¬0 < freq (zeros F i) j) (x : I → Bool) : x ∈ F → x j = x i
+StrictMajority.pair_exact {I : Type} {F : Family I} [Fintype I] [DecidableEq I] (hb : Balanced) (hp : PairLower)
+  (hc : ∀ x ∈ F, ∀ y ∈ F, join x y ∈ F) (hh : ∀ (i : I), 2 * freq F i ≤ Finset.card F) {i j : I} (hi : 0 < freq F i)
+  (hj : 0 < freq F j) (hne : ¬∀ x ∈ F, x i = x j) : 4 * freq (ones F i) j = Finset.card F
+StrictMajority.same_zeros {I : Type} {F : Family I} [Fintype I] [DecidableEq I] (hb : Balanced) (hp : PairLower)
+  (hc : ∀ x ∈ F, ∀ y ∈ F, join x y ∈ F) (hh : ∀ (i : I), 2 * freq F i ≤ Finset.card F) {i j k : I} (hi : 0 < freq F i)
+  (hj : 0 < freq (zeros F i) j) (he : ∀ x ∈ zeros F i, x j = x k) (x : I → Bool) : x ∈ F → x j = x k
+StrictMajority.pattern_restrict {I : Type} {F : Family I} [Fintype I] [DecidableEq I] (hb : Balanced) (hp : PairLower)
+  (hc : ∀ x ∈ F, ∀ y ∈ F, join x y ∈ F) (hh : ∀ (i : I), 2 * freq F i ≤ Finset.card F) {i : I} (hi : 0 < freq F i)
+  {x : I → Bool} (hx : Pattern F x) : Pattern (zeros F i) (restrictRow (zeros F i) x)
+StrictMajority.restrict_inj {I : Type} {F : Family I} (h : ∀ (i : I), 0 < freq F i → 2 * freq F i = Finset.card F)
+  {i : I} (hi : 0 < freq F i) {x y : I → Bool} (hx : Pattern F x) (hy : Pattern F y) (hxy : x i = y i)
+  (he : restrictRow (zeros F i) x = restrictRow (zeros F i) y) : x = y
+StrictMajority.equality_patterns {I : Type} [Fintype I] [DecidableEq I] (hb : Balanced) (hp : PairLower) (F : Family I)
+  (hne : Finset.Nonempty F) (hc : ∀ x ∈ F, ∀ y ∈ F, join x y ∈ F) (hh : ∀ (i : I), 2 * freq F i ≤ Finset.card F)
+  (x : I → Bool) : Pattern F x ↔ x ∈ F
+StrictMajority.equality_cube {I : Type} [Fintype I] [DecidableEq I] (hb : Balanced) (hp : PairLower) (F : Family I)
+  (hne : Finset.Nonempty F) (hc : ∀ x ∈ F, ∀ y ∈ F, join x y ∈ F) (hh : ∀ (i : I), 2 * freq F i ≤ Finset.card F)
+  (hu : ∀ (i : I), 0 < freq F i) (hs : ∀ (i j : I), i ≠ j → ∃ x ∈ F, x i ≠ x j) : F = Finset.univ
+StrictMajority.poonen_of_pair (hb : Balanced) (hp : PairLower) : Poonen
+StrictMajority.cube_balanced {I : Type} [Fintype I] [DecidableEq I] (i : I) : 2 * freq Finset.univ i = Finset.univ.card
+StrictMajority.Poonen.bound (h : Poonen) : Bound 1 2
+StrictMajority.Bound.balanced (h : Bound 1 2) : Balanced
+StrictMajority.Bound.pairLower (h : Bound 1 2) : PairLower
+StrictMajority.Bound.patterns (h : Bound 1 2) {I : Type} [Fintype I] [DecidableEq I] (F : Family I)
+  (hne : Finset.Nonempty F) (hc : ∀ x ∈ F, ∀ y ∈ F, join x y ∈ F) (hh : ∀ (i : I), 2 * freq F i ≤ Finset.card F)
+  (x : I → Bool) : Pattern F x ↔ x ∈ F
+StrictMajority.frankl_iff_poonen : Bound 1 2 ↔ Poonen
+'StrictMajority.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.copies_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.copies_freq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.uncurry_inj' depends on axioms: [Quot.sound]
+'StrictMajority.power_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.power_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.power_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.power_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.Bound.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.uncurry_box_inj' depends on axioms: [Quot.sound]
+'StrictMajority.box_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.box_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.box_freq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.box_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.box_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.box_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.Bound.mix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.sum_addBlank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.sum_pairBlank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.blank_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.blank_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.shuffle_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.shuffle_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.allowed_sup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.box_join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.cover_compatible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.word_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.cover_used' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.word_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.conflict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.Bound.shuffle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.lift_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.lift_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.lift_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.lift_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.Bound.strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.by_label' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.pairs_by_label' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.mass_by_label' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.slices_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.Bound.projection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.split_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.single_decrease' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.pair_decrease' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.split_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.split_freq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.positive_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.closed_zeros' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.pattern_of_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.half_zeros' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.vanishes_or_copy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.pair_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.same_zeros' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.pattern_restrict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.restrict_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.equality_patterns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.equality_cube' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.poonen_of_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.cube_balanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.Poonen.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.Bound.balanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.Bound.pairLower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.Bound.patterns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'StrictMajority.frankl_iff_poonen' depends on axioms: [propext, Classical.choice, Quot.sound]
