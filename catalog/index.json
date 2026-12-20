@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 84,
+    "total": 85,
     "by_verdict": {
       "disproved": 19,
       "disproved-with-nuance": 9,
       "nuanced": 6,
-      "proved": 49,
+      "proved": 50,
       "resolved": 1
     },
     "by_kind": {
-      "conjecture": 73,
+      "conjecture": 74,
       "known-theorem": 6,
       "open-problem": 5
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 7,
-      "unverified-novel": 76
+      "unverified-novel": 77
     },
     "by_ai_model": {
-      "chatgpt": 84,
+      "chatgpt": 85,
       "claude": 1,
       "gemini": 1
     }
@@ -5255,6 +5255,89 @@
         "thue-morse",
         "factor-frequencies",
         "numeration"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "shevelev-moses-rational-roots",
+      "title": "All rational roots of the Shevelev–Moses polynomials",
+      "summary": "The only rational zeros occur at −4/3 for n = 3 and at −n/2 for indices divisible by four. Each of these zeros is simple.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "Vladimir Shevelev",
+          "Peter J. C. Moses"
+        ],
+        "venue": "INTEGERS 13 (2013), A9",
+        "reference": "On a Sequence of Polynomials with Hypothetically Integer Coefficients, Conjecture (4) on p. 2",
+        "url": "https://math.colgate.edu/~integers/n9/n9.pdf#page=2"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-20",
+        "notes": "Checked the stated conjecture and searched by the authors, polynomial family, A174531 and rational roots. The sequence record and coefficient results do not supply the full rational-root classification. No earlier solution surfaced in these searches."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Basis",
+          "Identities",
+          "Jet",
+          "Expansion",
+          "Reduction",
+          "Lifting",
+          "Two",
+          "Odd",
+          "Leading",
+          "Arithmetic",
+          "Radical",
+          "Journal",
+          "Center",
+          "Clear",
+          "Plus",
+          "Minus",
+          "RationalZero",
+          "RootTheorem",
+          "Simple"
+        ],
+        "entry_file": "lean/RootTheorem.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Shevelev.classification",
+          "Shevelev.fourth",
+          "Shevelev.simple",
+          "Shevelev.slope"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "polynomials",
+        "rational-roots",
+        "divisibility"
       ],
       "related_studies": [],
       "audit_notes": []

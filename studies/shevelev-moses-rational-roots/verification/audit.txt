@@ -1,0 +1,269 @@
+def Shevelev.Source.{u_1} : {R : Type u_1} → [inst : CommRing R] → (ℕ → Polynomial R) → Prop :=
+fun {R} [CommRing R] f =>
+  f 1 = 1 ∧
+    f 2 = 1 ∧
+      (∀ (m : ℕ),
+          1 ≤ m →
+            4 * (2 * Polynomial.X + (2 * ↑m + 1)) * f (2 * m + 2) =
+              2 * (Polynomial.X + (2 * ↑m + 1)) * f (2 * m + 1) +
+                  (2 * Polynomial.X + (2 * ↑m + 1)) * shift (f (2 * m + 1)) +
+                (4 * Polynomial.X + (2 * ↑m + 1)) * ell m) ∧
+        ∀ (m : ℕ),
+          4 * f (2 * m + 3) =
+            4 * (Polynomial.X + (2 * ↑m + 2)) * f (2 * m + 2) +
+                2 * (2 * Polynomial.X + (2 * ↑m + 2) + 1) * shift (f (2 * m + 2)) +
+              (4 * Polynomial.X + (2 * ↑m + 2)) * ell m
+def Shevelev.shift.{u_1} : {R : Type u_1} → [inst : CommRing R] → Polynomial R → Polynomial R :=
+fun {R} [CommRing R] f => f.comp (Polynomial.X + 1)
+def Shevelev.ell.{u_1} : {R : Type u_1} → [inst : CommRing R] → ℕ → Polynomial R :=
+fun {R} [CommRing R] m => ∏ i ∈ Finset.range m, (Polynomial.X + ↑i + 1)
+def Shevelev.D.{u_1} : {R : Type u_1} → [CommRing R] → R → ℕ → R :=
+fun {R} [CommRing R] x x_1 => Nat.brecOn x_1 (D._f x)
+def Shevelev.B.{u_1} : {R : Type u_1} → [CommRing R] → R → ℕ → R :=
+fun {R} [CommRing R] y x => Nat.brecOn x (B._f y)
+def Shevelev.S.{u_1} : {R : Type u_1} → [CommRing R] → R → R → ℕ → R :=
+fun {R} [CommRing R] x y x_1 => Nat.brecOn x_1 (S._f x y)
+def Shevelev.E.{u_1} : {R : Type u_1} → [CommRing R] → R → ℕ → R :=
+fun {R} [CommRing R] x m => S (x + ↑m) (x + ↑m) m
+def Shevelev.O.{u_1} : {R : Type u_1} → [CommRing R] → R → ℕ → R :=
+fun {R} [CommRing R] x m => 2 * (x + 2 * ↑m) * E x m + D (x + ↑m) m
+structure Shevelev.Step.{u_1} {R : Type u_1} [CommRing R] (x : R) (n : ℕ) (w g : R) : Prop
+number of parameters: 6
+fields:
+  Shevelev.Step.ww : w * w = 0
+  Shevelev.Step.wg : w * g = 0
+  Shevelev.Step.db : ∀ (k : ℕ), D (x - ↑(k * n)) n = B x n - (↑k + 1) * w
+  Shevelev.Step.bb : ∀ (k : ℕ), B (x + ↑(k * n)) n = B x n + ↑k * w
+  Shevelev.Step.ss : ∀ (k : ℕ), S (x - ↑(k * n)) (x + ↑(k * n)) n = S x x n + ↑k * g
+constructor:
+  Shevelev.Step.mk.{u_1} {R : Type u_1} [CommRing R] {x : R} {n : ℕ} {w g : R} (ww : w * w = 0) (wg : w * g = 0)
+    (db : ∀ (k : ℕ), D (x - ↑(k * n)) n = B x n - (↑k + 1) * w) (bb : ∀ (k : ℕ), B (x + ↑(k * n)) n = B x n + ↑k * w)
+    (ss : ∀ (k : ℕ), S (x - ↑(k * n)) (x + ↑(k * n)) n = S x x n + ↑k * g) : Step x n w g
+def Shevelev.Aff.{u_1} : {R : Type u_1} → [CommRing R] → R → (R → R) → Prop :=
+fun {R} [CommRing R] m f => ∃ b, ∀ (t : R), f t = f 0 + t * m * b
+def Shevelev.F : ℕ → Polynomial ℤ :=
+fun n => S Polynomial.X Polynomial.X n
+def Shevelev.mass : Polynomial ℤ → ℕ :=
+fun f => f.content.natAbs
+def Shevelev.rad : ℕ → ℕ :=
+fun n => ∏ p ∈ n.primeFactors, p
+def Shevelev.P : ℕ → Polynomial ℤ :=
+fun n => if n % 2 = 0 then E Polynomial.X (n / 2) else O Polynomial.X (n / 2)
+def Shevelev.conjectureOne : Prop :=
+∀ (f : ℕ → Polynomial ℤ), Source f → ∀ (n : ℕ), 0 < n → mass (f n) = n / rad n
+def Shevelev.T.{u_1} : {R : Type u_1} → [CommRing R] → R → ℕ → R :=
+fun {R} [CommRing R] x m => 2 * (x + ↑m) * S x x m + D x m
+def Shevelev.U : ℚ → ℕ → ℚ :=
+fun z x => Nat.brecOn x (U._f z)
+def Shevelev.J : ℕ → Polynomial ℤ :=
+fun m => T Polynomial.X m
+def Shevelev.G : ℕ → Polynomial ℚ :=
+fun m => S Polynomial.X Polynomial.X m
+def Shevelev.RationalZeros : ℕ → ℚ → Prop :=
+fun n x => n = 3 ∧ x = -4 / 3 ∨ 4 ∣ n ∧ x = -↑n / 2
+def Shevelev.conjectureFour : Prop :=
+∀ (f : ℕ → Polynomial ℚ),
+  Source f →
+    ∀ (n : ℕ),
+      0 < n →
+        ((∃ x, Polynomial.eval x (f n) = 0) ↔ n = 3 ∨ 4 ∣ n) ∧
+          (4 ∣ n → ∀ (x : ℚ), Polynomial.eval x (f n) = 0 ↔ x = -↑n / 2)
+Shevelev.fold_odd.{u_1} {R : Type u_1} [CommRing R] (x : R) (m : ℕ) (h : 2 * ↑m + 1 = 0) :
+  S (x + ↑m) (x + ↑m) (2 * m + 1) = D (x + ↑m) m * O x m
+Shevelev.Step.expansion.{u_1} {R : Type u_1} [CommRing R] {n : ℕ} {x w g : R} (h : Step x n w g) (k : ℕ) :
+  B x n ^ 2 * S x x (k * n) = B x n ^ k * (B x n * (↑k * S x x n + ↑(k.choose 2) * g) + ↑(k.choose 3) * w * S x x n)
+Shevelev.lift_two {n : ℕ} (hn : 2 ∣ n) (hs : 2 ∣ mass (F n)) : 2 * n ∣ mass (F (2 * n)) ↔ n ∣ mass (F n)
+Shevelev.lift_odd {p n : ℕ} (hp : Nat.Prime p) (ho : 2 < p) (hn : p ∣ n) (hs : 3 < p ∨ p ∣ mass (F n)) :
+  p * n ∣ mass (F (p * n)) ↔ n ∣ mass (F n)
+Shevelev.base_odd {p : ℕ} (hp : Nat.Prime p) (ho : 2 < p) : ¬p ∣ mass (F p)
+Shevelev.nine : ¬9 ∣ mass (F 9)
+Shevelev.full_two (n e : ℕ) : 2 ^ e ∣ mass (F n) ↔ 2 ^ e ∣ n
+Shevelev.full_odd {p : ℕ} (hp : Nat.Prime p) (ho : 2 < p) (n e : ℕ) : p ^ (e + 1) ∣ mass (F n) ↔ p ^ (e + 2) ∣ n
+Shevelev.odd_mass (q m : ℕ) : q ∣ mass (O Polynomial.X m) ↔ q ∣ mass (F (2 * m + 1))
+Shevelev.exponent {p : ℕ} (hp : Nat.Prime p) (n e : ℕ) : p ^ (e + 1) ∣ mass (P n) ↔ p ^ (e + 2) ∣ n
+Shevelev.formula {n : ℕ} (hn : 0 < n) : mass (P n) = n / rad n
+Shevelev.even_rule.{u_1} {R : Type u_1} [CommRing R] (x : R) (m : ℕ) :
+  4 * O x (m + 1) =
+    4 * (x + (2 * ↑m + 2)) * E x (m + 1) + 2 * (2 * x + (2 * ↑m + 2) + 1) * E (x + 1) (m + 1) +
+      (4 * x + (2 * ↑m + 2)) * B (x + 1) m
+Shevelev.odd_rule.{u_1} {R : Type u_1} [CommRing R] (x : R) (m : ℕ) :
+  4 * (2 * x + (2 * ↑m + 1)) * E x (m + 1) =
+    2 * (x + (2 * ↑m + 1)) * O x m + (2 * x + (2 * ↑m + 1)) * O (x + 1) m + (4 * x + (2 * ↑m + 1)) * B (x + 1) m
+Shevelev.sourceP : Source P
+Shevelev.determine.{u_1} {R : Type u_1} [CommRing R] [IsDomain R] [CharZero R] {f g : ℕ → Polynomial R} (h : Source f)
+  (j : Source g) (n : ℕ) : f (n + 1) = g (n + 1)
+Shevelev.conjecture : conjectureOne
+Shevelev.all_coefficients (f : ℕ → Polynomial ℤ) (h : Source f) (n : ℕ) (hn : 0 < n) (p : ℕ) (hp : Nat.Prime p)
+  (e : ℕ) : (∀ (j : ℕ), ↑p ^ (e + 1) ∣ (f n).coeff j) ↔ p ^ (e + 2) ∣ n
+Shevelev.baseChange.{u_1} {R : Type u_1} [CommRing R] (a : ℤ →+* R) : Source fun n => Polynomial.map a (P n)
+Shevelev.rational (g : ℕ → Polynomial ℚ) (h : Source g) (n : ℕ) (hn : 0 < n) :
+  ∃ f, Polynomial.map (Int.castRingHom ℚ) f = g n ∧ mass f = n / rad n
+Shevelev.massJ (m : ℕ) : mass (J m) = (2 * m + 1) / rad (2 * m + 1)
+Shevelev.nextT.{u_1} {R : Type u_1} [CommRing R] (x : R) (m : ℕ) : T x (m + 1) = (x + (↑m + 1)) * T x m + 2 * x * D x m
+Shevelev.second (m : ℕ) : 6 * (J (m + 1)).coeff m = (2 * (↑m + 1) + 1) * (↑m + 1) * (↑m + 2)
+Shevelev.last_two (f : Polynomial ℤ) (m : ℕ) (d : f.natDegree ≤ m + 1) (r : ℚ)
+  (h : Polynomial.eval₂ (Int.castRingHom ℚ) r f = 0) :
+  ↑(mass f) * ↑r.den ^ 2 ∣ f.coeff (m + 1) * r.num ^ (m + 1) + f.coeff m * r.num ^ m * ↑r.den
+Shevelev.den_lift (a : ℤ) (b c d : ℕ) (z t : ℤ) (u : b.Coprime a.natAbs) (hc : c ≠ 0) (hb : 0 < b) (hd : Squarefree d)
+  (k : ↑c ∣ z) (e : 6 * z = ↑c * ↑d * t) (f : ↑c * ↑b ^ 2 ∣ ↑c * ↑d * a + z * ↑b) : b ∣ d ∧ b ∣ 6
+Shevelev.odd_den (m : ℕ) (r : ℚ) (h : T r (m + 1) = 0) : r.den ∣ 3
+Shevelev.positive (x : ℚ) (h : 0 < x) (m : ℕ) : 0 < T x m ∧ 0 < S x x (m + 1)
+Shevelev.factor (z : ℚ) (hz : 0 < z) (m : ℕ) : T (-z) m = D (-z) m * U z m
+Shevelev.low (z : ℚ) (hz : 0 < z) (hs : 2 * z ≤ 1) (m : ℕ) : -1 < U z m ∧ U z m ≤ 1
+Shevelev.high (z : ℚ) (hs : 1 < 2 * z) (m : ℕ) : 0 < U z m ∧ U z m ≤ 2 * z
+Shevelev.third (m : ℕ) : U (1 / 3) m = 0 ↔ m = 1
+Shevelev.T_roots (x : ℚ) (m : ℕ) : T x m = 0 ↔ m = 1 ∧ x = -1 / 3
+Shevelev.S_roots (x : ℚ) (m : ℕ) : S x x (m + 1) = 0 ↔ x = 0 ∧ Odd m
+Shevelev.eval_P (f : ℕ → Polynomial ℚ) (h : Source f) (x : ℚ) :
+  (∀ (m : ℕ), Polynomial.eval x (f (2 * (m + 1))) = E x (m + 1)) ∧ ∀ (m : ℕ), Polynomial.eval x (f (2 * m + 1)) = O x m
+Shevelev.classification (f : ℕ → Polynomial ℚ) (h : Source f) (n : ℕ) (hn : 0 < n) (x : ℚ) :
+  Polynomial.eval x (f n) = 0 ↔ RationalZeros n x
+Shevelev.fourth : conjectureFour
+Shevelev.slope_step (k : ℕ) :
+  Polynomial.eval 0 (Polynomial.derivative (G (2 * (k + 1 + 1)))) =
+    2 * ↑(2 * (k + 1)).factorial +
+      (↑(2 * (k + 1)) + 1) * ↑(2 * (k + 1)) * Polynomial.eval 0 (Polynomial.derivative (G (2 * (k + 1))))
+Shevelev.growth (k : ℕ) : 0 < Polynomial.eval 0 (Polynomial.derivative (G (2 * (k + 1))))
+Shevelev.sum_slope (k : ℕ) :
+  Polynomial.eval 0 (Polynomial.derivative (G (2 * (k + 1)))) =
+    2 * ↑(2 * k + 1).factorial * ∑ i ∈ Finset.range (k + 1), 1 / (2 * ↑i + 1)
+Shevelev.identify (f : ℕ → Polynomial ℚ) (h : Source f) (m : ℕ) :
+  f (2 * (m + 1)) = (G (m + 1)).comp (Polynomial.X + ↑(m + 1))
+Shevelev.simple (f : ℕ → Polynomial ℚ) (h : Source f) (n : ℕ) (hn : 0 < n) (x : ℚ) (e : Polynomial.eval x (f n) = 0) :
+  0 < Polynomial.eval x (Polynomial.derivative (f n))
+Shevelev.slope (f : ℕ → Polynomial ℚ) (h : Source f) (k : ℕ) :
+  Polynomial.eval (-(2 * (↑k + 1))) (Polynomial.derivative (f (4 * (k + 1)))) =
+    2 * ↑(2 * k + 1).factorial * ∑ i ∈ Finset.range (k + 1), 1 / (2 * ↑i + 1)
+'Shevelev.D_add' depends on axioms: [propext, Quot.sound]
+'Shevelev.B_add' depends on axioms: [propext]
+'Shevelev.S_add' depends on axioms: [propext, Quot.sound]
+'Shevelev.B_rev' depends on axioms: [propext, Quot.sound]
+'Shevelev.D_rev' depends on axioms: [propext, Quot.sound]
+'Shevelev.S_rev' depends on axioms: [propext, Quot.sound]
+'Shevelev.fold_odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.map_D' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.map_S' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.Aff.plus' depends on axioms: [propext]
+'Shevelev.Aff.times' depends on axioms: [propext]
+'Shevelev.affine' depends on axioms: [propext, Quot.sound]
+'Shevelev.steps' depends on axioms: [propext, Quot.sound]
+'Shevelev.choose2' depends on axioms: [propext]
+'Shevelev.Step.diag' depends on axioms: [propext, Quot.sound]
+'Shevelev.Step.expansion' depends on axioms: [propext, Quot.sound]
+'Shevelev.mass_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.mass_poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.mass_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.redX' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.pc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.translate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.monoD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.monoB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.cancel_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.mult_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.expand_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.repeats' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.lift_odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.unchanged' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.two_g' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.lift_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.pow_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.base_odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.nine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.lower_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.upper_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.Top.linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.topD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.topF' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.topO' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.capF' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.extend_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.full_odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.full_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.even_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.capO' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.odd_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.even_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.odd_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.exponent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.rest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.quotient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.by_powers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.stepE' depends on axioms: [propext, Quot.sound]
+'Shevelev.stepB' depends on axioms: [propext]
+'Shevelev.moveE' depends on axioms: [propext, Quot.sound]
+'Shevelev.stepO' depends on axioms: [propext, Quot.sound]
+'Shevelev.even_rule' depends on axioms: [propext, Quot.sound]
+'Shevelev.transition' depends on axioms: [propext, Quot.sound]
+'Shevelev.odd_rule' depends on axioms: [propext, Quot.sound]
+'Shevelev.ell_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.shift_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.shift_odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.sourceP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.determine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.conjecture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.all_coefficients' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.baseChange' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.rational' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.center' depends on axioms: [propext]
+'Shevelev.twice' depends on axioms: [propext]
+'Shevelev.startT' depends on axioms: [propext]
+'Shevelev.nextT' depends on axioms: [propext, Quot.sound]
+'Shevelev.topJ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.massJ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.nextD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.scaled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.last_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.cancel_num' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.den_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.odd_den' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.dpos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.grow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.T_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.D_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.S_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.d_nonzero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.pairU' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.odd_third' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.third' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.T_roots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.S_roots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.eval_P' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.fourth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.nextG' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.zeros' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.slope_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.sum_slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.identify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.simple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shevelev.slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Basis 40 24 2 [Quot.sound, Classical.choice, propext]
+CHECK Identities 9 9 0 [Quot.sound, propext]
+CHECK Jet 17 10 0 [Quot.sound, propext]
+CHECK Expansion 3 3 0 [Quot.sound, propext]
+CHECK Reduction 14 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Lifting 7 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Two 4 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Odd 11 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Leading 8 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Arithmetic 20 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Radical 7 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 25 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Center 14 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Clear 9 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Plus 6 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Minus 27 21 2 [Quot.sound, Classical.choice, propext]
+CHECK RationalZero 5 5 0 [Quot.sound, Classical.choice, propext]
+CHECK RootTheorem 14 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Simple 21 20 0 [Quot.sound, Classical.choice, propext]
