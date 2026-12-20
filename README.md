@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 1 `proved` · 1 `resolved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
+| [Digit agreement for factorial trailing-zero counts](studies/factorial-zero-digit-agreement/README.md) | `resolved` | `reproof` | [Antonio M. Oller-Marcén, José María Grau, On the Base-b Expansion of the Number of Trailing Zeros of bᵏ!, Conjectures 23 and 26 on p. 15 and digit convention on p. 4](https://cs.uwaterloo.ca/journals/JIS/VOL14/Oller/oller3.pdf#page=15) | chatgpt | [Lean](studies/factorial-zero-digit-agreement/lean/Journal.lean) · [Audit](studies/factorial-zero-digit-agreement/verification/audit.txt) · [Notes](studies/factorial-zero-digit-agreement/writeup/main.md) |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
 <!-- CATALOG:END -->
