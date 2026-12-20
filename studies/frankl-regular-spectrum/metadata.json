@@ -1,0 +1,105 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "frankl-regular-spectrum",
+  "title": "Frankl's conjecture via product mixtures and exact frequencies under deletion",
+  "summary": "Two equivalent tests for Frankl's conjecture use absorbing pairs of union-closed families and exact half-frequency families with prescribed behavior under every bounded deletion. The proof also transfers rational frequency bounds to mixtures and treats regular inputs. The general half bound remains open here.",
+  "kind": "conjecture",
+  "verdict": "partial",
+  "novelty_status": "reproof",
+  "prior_art": [
+    {
+      "citation": "Mira, Exact frequencies and pairs differing in one element, 12 December 2026, theorem and linear-size construction.",
+      "url": "https://github.com/Mira-Cult/math/blob/e0f9cb2e03045303d44c3dd2002ed0d7418c5465/notes/combinatorics/union-closed-families/manuscripts/regular-frequencies.md",
+      "note": "Exact regular frequencies and a balanced-family reduction. The present proof uses iterated singleton complements and treats arbitrary bounded deletions and nonregular inputs."
+    },
+    {
+      "citation": "Xuyang Peng, Frequent elements in union-closed families via random prefixes and coupled unions, Hexagon 2612.00255v1 (2026), Theorem 1.2 and Appendix E.",
+      "url": "https://hexagonmath.org/pdf/2612.00255v1",
+      "note": "Closure of the regular frequency spectrum and a product and column duplication construction. No regularization theorem is assumed in the Lean proof."
+    },
+    {
+      "citation": "Sepehr Jahangiri, A Tilted Entropy Lemma for Union-Closed Families, arXiv:2612.17059 (2026), Sections 1-3.",
+      "url": "https://arxiv.org/abs/2612.17059",
+      "note": "Related entropy result for tilts. Here product counting transfers any universal rational bound to all rational tilts of a minority pivot."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Henning Bruhn",
+      "Oliver Schaudt"
+    ],
+    "venue": "The journey of the union-closed sets conjecture, arXiv:1309.3297v2 (2013)",
+    "reference": "Section 1, page 1, unnumbered Union-closed sets conjecture attributed to Peter Frankl. We require a nonempty member.",
+    "url": "https://arxiv.org/pdf/1309.3297#page=1"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked this repository and its PRs, arXiv, Hexagon, Zenodo, public Lean projects, Mira's notes and indexed searches for union-closed regular families, exact frequencies, tilts and point deletions. MathSciNet was inaccessible. The exact regular-frequency conclusion has prior art. The reductions are recorded without a priority claim."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT developed the finite product, mixture and iterated padding arguments, checked related sources, implemented the Lean proofs and prepared the exhaustive small-family tests."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Families",
+      "Trace",
+      "Growth",
+      "Threshold",
+      "Products",
+      "Tilt",
+      "Pivot",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Spectrum.frankl_iff",
+      "Spectrum.regular_frankl_iff",
+      "Spectrum.universal_test",
+      "Spectrum.threshold_iff",
+      "Spectrum.Below.realize",
+      "Spectrum.Stable.drop",
+      "Spectrum.Stable.gap",
+      "Spectrum.Stable.attained",
+      "Spectrum.balanced_drop",
+      "Spectrum.above_half",
+      "Spectrum.four_points",
+      "FranklProduct.Bound.transfer",
+      "FranklProduct.Bound.tilt",
+      "FranklProduct.Bound.mix",
+      "FranklProduct.Bound.pivot",
+      "FranklProduct.frankl_iff_pair",
+      "Spectrum.boolean_iff",
+      "Spectrum.frankl_pair",
+      "Spectrum.pair_test"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 66,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "extremal-set-theory",
+    "union-closed-families",
+    "frankl-conjecture",
+    "tensor-powers",
+    "regular-families"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
