@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 85,
+    "total": 86,
     "by_verdict": {
-      "disproved": 19,
+      "disproved": 20,
       "disproved-with-nuance": 9,
       "nuanced": 6,
       "proved": 50,
       "resolved": 1
     },
     "by_kind": {
-      "conjecture": 74,
+      "conjecture": 75,
       "known-theorem": 6,
       "open-problem": 5
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 7,
-      "unverified-novel": 77
+      "unverified-novel": 78
     },
     "by_ai_model": {
-      "chatgpt": 85,
+      "chatgpt": 86,
       "claude": 1,
       "gemini": 1
     }
@@ -4387,6 +4387,83 @@
         "discrete-geometry",
         "extremal-combinatorics",
         "grids"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "prime-power-map-first-hits",
+      "title": "Positive lower densities of first hits for the prime-power map",
+      "summary": "At least half of every initial segment of length at least two reaches a prime power. Every individual first-hit value, including one, occurs with positive lower density.",
+      "kind": "conjecture",
+      "verdict": "disproved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "Steven",
+          "Jonathan Hoseana"
+        ],
+        "venue": "Journal of Integer Sequences 24 (2021), 21.2.2",
+        "reference": "The Prime-Power Map, Conjecture 19 on p. 19",
+        "url": "https://cs.uwaterloo.ca/journals/JIS/VOL24/Hoseana/hoseana4.pdf#page=19"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-20",
+        "notes": "Checked the orbit and density definitions against Conjecture 19 and searched for first hits, attractors and prime-power-map densities. The preprint and A336825 are related records. No prior disproof or equivalent density theorem was found in the consulted material."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Orbit",
+          "Count",
+          "Conjecture",
+          "Totient",
+          "Sieve",
+          "Global",
+          "Scale",
+          "Step",
+          "Fibres",
+          "Residence"
+        ],
+        "entry_file": "lean/Conjecture.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "PrimeMap.refuted",
+          "PrimeMap.not_sparse",
+          "PrimeMap.half_sharp",
+          "PrimeMap.frequency_lower",
+          "PrimeMap.density_upper",
+          "PrimeMap.mean_bound"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "number-theory",
+        "arithmetic-dynamics",
+        "natural-density",
+        "prime-powers"
       ],
       "related_studies": [],
       "audit_notes": []
