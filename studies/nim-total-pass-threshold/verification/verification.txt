@@ -1,0 +1,17 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Nim compiled  1d0df34e8445b58f25a091cb93d5bffb494c3e075afbbc349a1dd4ecd85249e2
+Moves compiled  2d6ad2e013d6b40c9136ec5a5e3da643e50d7e68d5c50878284bf8a358ecabd9
+Coordinates compiled  1faffb78ef899bf52c9dffd5c7cf8adc815f237c2d03d1a3d36a6573a67d55e8
+Game compiled  792c3dd1b18da826d643806f43ddf97998f10dc030c716d5760284c1b801312a
+Classification compiled  72737fd9fead8ea87e494b3091fbd6e22ead9ada861c1c57b7544da7a76ef125
+Gates compiled  006f33fd0b25ba96cc153f19d4eb0faeedc3c10980e722109048d2eba04277ba
+Audit compiled  7f301c19edb719cecfe9af177873ae8dec3ad79673655fd48454174d3f8da9d9
+49 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Gates
+replaying Classification
+replaying Game
+replaying Coordinates
+replaying Moves
+replaying Nim
+PASS: replay exit code 0.
