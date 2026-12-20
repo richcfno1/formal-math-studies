@@ -1,23 +1,98 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
-      "proved": 1
+      "proved": 2
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 2
     },
     "by_novelty_status": {
-      "unverified-novel": 1
+      "unverified-novel": 2
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
   },
   "studies": [
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "broom-hitting-time-monotonicity",
+      "title": "Strict monotonicity of the hitting time index of broom graphs",
+      "summary": "Increasing the handle of an n-vertex broom from d to d+1 vertices raises its hitting time index by at least (d−1)(n−d−1). A leaf relocation argument applies to arbitrary connected cores.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "A. Petojević",
+          "J. L. Palacios",
+          "S. Orlić"
+        ],
+        "venue": "Mathematics 14 (2026), Article 2174",
+        "reference": "Unnumbered monotonicity conjecture at the end of Section 3, p. 13",
+        "url": "https://doi.org/10.3390/math14122174",
+        "doi": "10.3390/math14122174"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Searched broom hitting-time monotonicity and reviewed partial handle ranges in the source and later edge-relocation work. The abstract of arXiv:2611.34295 addresses extrema over all graphs. No solution covering every broom step was identified in the results reviewed."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "RandomWalk",
+          "Dirichlet",
+          "Graft",
+          "Flow",
+          "Bridge",
+          "Gain",
+          "Labels",
+          "Monotonicity",
+          "Trajectory"
+        ],
+        "entry_file": "lean/Trajectory.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Broom.literal",
+          "Broom.increment",
+          "Broom.gain"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "graph-theory",
+        "hitting-times",
+        "random-walks",
+        "trees"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
     {
       "$schema": "../../tools/schema/metadata.schema.json",
       "slug": "intermediate-circular-threshold",
