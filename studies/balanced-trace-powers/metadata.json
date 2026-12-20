@@ -1,0 +1,89 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "balanced-trace-powers",
+  "title": "Repeated intersections on balanced columns with small overlaps",
+  "summary": "A family closed under intersection has at least (1 + n/2^r)^r traces on n balanced columns with pair overlaps at most one quarter, for every positive integer r. A small trace family therefore forces a pair with strictly larger overlap.",
+  "kind": "known-theorem",
+  "verdict": "proved",
+  "novelty_status": "reproof",
+  "prior_art": [
+    {
+      "citation": "Dmytro Gavinsky and Pavel Pudlák, On the Joint Entropy of d-Wise-Independent Variables, Theorem 3.2 and the unbiased case, preprint p. 5.",
+      "url": "https://arxiv.org/pdf/1503.08154#page=5",
+      "note": "The all-ones atom of k unbiased pairwise independent bits has probability at most 1/(k+1). The proof here permits nonpositive pair correlations for that atom and counts intersections of repeated samples."
+    },
+    {
+      "citation": "Henning Bruhn and Oliver Schaudt, The journey of the union-closed sets conjecture, Section 1.",
+      "url": "https://arxiv.org/pdf/1309.3297#page=1",
+      "note": "Background on the set-family setting. The result only concerns marked balanced columns."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Dmytro Gavinsky",
+      "Pavel Pudlák"
+    ],
+    "venue": "Commentationes Mathematicae Universitatis Carolinae 57 (2016), 333–343",
+    "reference": "On the Joint Entropy of d-Wise-Independent Variables, Theorem 3.2, preprint p. 5. Formal application of the unbiased atom estimate to repeated intersections. The repeated-sample trace inequality is derived here, not attributed to the source.",
+    "url": "https://arxiv.org/pdf/1503.08154#page=5"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked local study metadata and searched arXiv, indexed mathematical literature, the formal-conjectures repository, OEIS, and web results for orthogonal arrays, closure under intersection and pairwise independence. Direct access to some indexes including MathSciNet and Erdős Problems was restricted. An exhaustive priority check is unavailable. Treated as a formal reproof and application of a known moment method. No claim of priority or of a solution to the union-closed sets conjecture."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT derived the repeated intersection estimate, formalized the finite counting proof in Lean with integer moments and a natural-number power mean lemma, and ran the repository verifier and independent kernel replay."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Moment",
+      "Draw",
+      "Jensen",
+      "Count",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "TracePower.moment",
+      "TracePower.draw_count",
+      "TracePower.draw_size",
+      "TracePower.power_mean",
+      "TracePower.fibre",
+      "TracePower.price",
+      "TracePower.power_bound",
+      "TracePower.trace_bound",
+      "TracePower.uniform_bound",
+      "TracePower.uniform_gap",
+      "TracePower.high_pair",
+      "TracePower.parity_example"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 27,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "intersection-closed-families",
+    "extremal-set-theory",
+    "pairwise-independence",
+    "second-moment"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
