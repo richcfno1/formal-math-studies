@@ -1,0 +1,285 @@
+@[reducible] def Permutations.Perm : ℕ → Type :=
+fun n => Equiv.Perm (Fin n)
+def Permutations.Common : {n : ℕ} → Permutations.Perm n → Permutations.Perm n → ℕ → Prop :=
+fun {n} π τ m => ∃ f g, StrictMono f ∧ StrictMono g ∧ ∀ (i : Fin m), π (f i) = τ (g i)
+def Permutations.lengths : {n : ℕ} → Permutations.Perm n → Permutations.Perm n → Finset ℕ :=
+fun {n} π τ => Finset.filter (Permutations.Common π τ) (Finset.range (n + 1))
+def Permutations.lcs : {n : ℕ} → Permutations.Perm n → Permutations.Perm n → ℕ :=
+fun {n} π τ => (Permutations.lengths π τ).sup id
+def Permutations.Probability : {A : Type} → [Fintype A] → (A → ℝ) → Prop :=
+fun {A} [Fintype A] p => (∀ (a : A), 0 ≤ p a) ∧ ∑ a, p a = 1
+def Permutations.expected : {n : ℕ} → (Permutations.Perm n → ℝ) → ℝ :=
+fun {n} p => ∑ π, ∑ τ, p π * p τ * ↑(Permutations.lcs π τ)
+def Permutations.Conjecture : Prop :=
+∀ (n : ℕ), 0 < n → ∀ (p : Permutations.Perm n → ℝ), Permutations.Probability p → √↑n ≤ Permutations.expected p
+def Permutations.law : {A B : Type} → [Fintype B] → (B → A) → A → ℝ :=
+fun {A B} [Fintype B] w a => ∑ b, if w b = a then 1 / ↑(Fintype.card B) else 0
+@[reducible] def Permutations.F : Type :=
+ZMod 127
+@[reducible] def Permutations.Quad : Type :=
+Permutations.F × Permutations.F × Permutations.F
+@[reducible] def Permutations.Mask : Type :=
+Permutations.Bits 7
+@[reducible] def Permutations.Seed : Type :=
+Permutations.F × Permutations.Mask × Permutations.Mask
+@[reducible] def Permutations.N : ℕ :=
+2048383
+def Permutations.rank : {k : ℕ} → Permutations.Bits k → Permutations.Bits k → ℕ :=
+fun x x_1 x_2 =>
+  Nat.brecOn (motive := fun x => Permutations.Bits x → Permutations.Bits x → ℕ) x Permutations.rank._f x_1 x_2
+def Permutations.capacity : {k : ℕ} → Permutations.Bits k → Permutations.Bits k → ℕ :=
+fun x x_1 x_2 =>
+  Nat.brecOn (motive := fun x => Permutations.Bits x → Permutations.Bits x → ℕ) x Permutations.capacity._f x_1 x_2
+def Permutations.pack : {k : ℕ} → Permutations.Bits k → Permutations.Bits k → Permutations.Bits k → ℕ :=
+fun x x_1 x_2 x_3 =>
+  Nat.brecOn (motive := fun x => Permutations.Bits x → Permutations.Bits x → Permutations.Bits x → ℕ) x
+    Permutations.pack._f x_1 x_2 x_3
+def Permutations.value : Permutations.F → Permutations.Quad → Permutations.F :=
+fun t x => x.1 * t ^ 2 + x.2.1 * t + x.2.2
+def Permutations.slope : Permutations.F → Permutations.Quad → Permutations.F :=
+fun t x => 2 * x.1 * t + x.2.1
+def Permutations.binary : Permutations.F → Permutations.Mask :=
+fun x i => (ZMod.val x).testBit ↑i
+def Permutations.ord : Permutations.Mask → Permutations.F → ℕ :=
+fun u x => Permutations.rank u (Permutations.binary x)
+def Permutations.key : Permutations.Seed → Permutations.Quad → ℕ :=
+fun z x =>
+  16384 * Permutations.ord z.2.1 (Permutations.value z.1 x) + 128 * ZMod.val (Permutations.slope z.1 x) +
+    Permutations.ord z.2.2 x.1
+def Permutations.label : Permutations.Quad ≃ Fin Permutations.N :=
+Fintype.equivFinOfCardEq Permutations.size_symbols
+def Permutations.word : Permutations.Seed → Permutations.Perm Permutations.N :=
+fun z => ⋯.choose
+def Permutations.distinctCode : Permutations.Seed → Permutations.Seed → Permutations.Quad → Fin 256 × Fin 2 :=
+fun z w x =>
+  (⟨Permutations.ord z.2.1 (Permutations.value z.1 x) + Permutations.ord w.2.1 (Permutations.value w.1 x), ⋯⟩,
+    ⟨(ZMod.val (Permutations.slope z.1 x) + ZMod.val (Permutations.slope w.1 x)) / 127, ⋯⟩)
+def Permutations.sameCode : Permutations.F →
+  (u v a b : Permutations.Mask) →
+    Permutations.Quad → Fin (Permutations.capacity u a) × Permutations.F × Fin (Permutations.capacity v b) :=
+fun t u v a b x =>
+  (⟨Permutations.pack u a (Permutations.binary (Permutations.value t x)), ⋯⟩, Permutations.slope t x,
+    ⟨Permutations.pack v b (Permutations.binary x.1), ⋯⟩)
+def Permutations.extra : Permutations.Seed → Permutations.Seed → ℕ :=
+fun z w => if z.1 = w.1 then Permutations.capacity z.2.1 w.2.1 * (127 * Permutations.capacity z.2.2 w.2.2) else 0
+def Permutations.witness : Permutations.Perm Permutations.N → ℝ :=
+Permutations.law Permutations.word
+def Permutations.Coded : {A : Type} → (A → ℕ) → (A → ℕ) → ℕ → Prop :=
+fun {A} r s m => ∃ c, ∀ (x y : A), r x ≤ r y → s x ≤ s y → c x = c y → x = y
+def Permutations.Rated : ℕ → ℕ → Prop :=
+fun n m =>
+  ∃ A B x x_1,
+    Nonempty B ∧
+      Fintype.card A = n ∧
+        ∃ r c,
+          (∀ (b : B), Function.Injective (r b)) ∧
+            (∀ (b d : B), Permutations.Coded (r b) (r d) (c b d)) ∧ ∀ (b : B), ∑ d, c b d ≤ m * Fintype.card B
+def Permutations.Prime.score : {p : ℕ} →
+  [Fact (Nat.Prime p)] → {B : Type} → (B → ZMod p → ℕ) → Permutations.Prime.Input p B → Permutations.Prime.Poly p → ℕ :=
+fun {p} [Fact (Nat.Prime p)] {B} r z x =>
+  p * (p * r z.2.1 (Permutations.Prime.value z.1 x) + (Permutations.Prime.slope z.1 x).val) + r z.2.2 x.1
+def Permutations.Prime.surcharge : {p : ℕ} →
+  {B : Type} → (B → B → ℕ) → Permutations.Prime.Input p B → Permutations.Prime.Input p B → ℕ :=
+fun {p} {B} c z w => if z.1 = w.1 then c z.2.1 w.2.1 * (p * c z.2.2 w.2.2) else 0
+def Permutations.Prefix : {n : ℕ} → Permutations.Perm n → Permutations.Perm n → Fin n → ℕ → Prop :=
+fun {n} π τ x m =>
+  ∃ f,
+    StrictMono (⇑(Equiv.symm π) ∘ f) ∧
+      StrictMono (⇑(Equiv.symm τ) ∘ f) ∧
+        ∀ (i : Fin m), (Equiv.symm π) (f i) < (Equiv.symm π) x ∧ (Equiv.symm τ) (f i) < (Equiv.symm τ) x
+def Permutations.height : {n : ℕ} → Permutations.Perm n → Permutations.Perm n → Fin n → ℕ :=
+fun {n} π τ x => (Permutations.past π τ x).sup id
+def Permutations.levels : {n : ℕ} → (π τ : Permutations.Perm n) → Fin n → Fin (Permutations.lcs π τ) :=
+fun {n} π τ x => ⟨Permutations.height π τ x, ⋯⟩
+Permutations.mask_sum {k : ℕ} (u : Permutations.Bits k) : ∑ v, Permutations.capacity u v = 3 ^ k
+Permutations.pair_inj {k : ℕ} {u v x y : Permutations.Bits k} (h : Permutations.rank u x ≤ Permutations.rank u y)
+  (h' : Permutations.rank v x ≤ Permutations.rank v y) (eq : Permutations.pack u v x = Permutations.pack u v y) : x = y
+Permutations.slope_sum (s t : Permutations.F) (x : Permutations.Quad) :
+  (s - t) * (Permutations.slope s x + Permutations.slope t x) = 2 * (Permutations.value s x - Permutations.value t x)
+Permutations.two_sites {s t : Permutations.F} (d : s ≠ t) {x y : Permutations.Quad}
+  (hs : Permutations.value s x = Permutations.value s y) (ht : Permutations.value t x = Permutations.value t y)
+  (ls : ZMod.val (Permutations.slope s x) ≤ ZMod.val (Permutations.slope s y))
+  (lt : ZMod.val (Permutations.slope t x) ≤ ZMod.val (Permutations.slope t y))
+  (carry :
+    (ZMod.val (Permutations.slope s x) + ZMod.val (Permutations.slope t x)) / 127 =
+      (ZMod.val (Permutations.slope s y) + ZMod.val (Permutations.slope t y)) / 127) :
+  x = y
+Permutations.common_bounded {n : ℕ} {π τ : Permutations.Perm n} {m : ℕ} (h : Permutations.Common π τ m) : m ≤ n
+Permutations.lcs_attained {n : ℕ} (π τ : Permutations.Perm n) : Permutations.Common π τ (Permutations.lcs π τ)
+Permutations.lcs_le {n : ℕ} {π τ : Permutations.Perm n} {b : ℕ} :
+  Permutations.lcs π τ ≤ b ↔ ∀ (m : ℕ), Permutations.Common π τ m → m ≤ b
+Permutations.sorted_order (z : Permutations.Seed) :
+  ∃ π, StrictMono ((Permutations.key z ∘ ⇑Permutations.label.symm) ∘ ⇑π)
+Permutations.symbols {z w : Permutations.Seed} {m : ℕ}
+  (h : Permutations.Common (Permutations.word z) (Permutations.word w) m) :
+  ∃ x, StrictMono (Permutations.key z ∘ x) ∧ StrictMono (Permutations.key w ∘ x)
+Permutations.distinct_sites (z w : Permutations.Seed) (d : z.1 ≠ w.1) :
+  Permutations.lcs (Permutations.word z) (Permutations.word w) ≤ 512
+Permutations.same_site (t : Permutations.F) (u v a b : Permutations.Mask) :
+  Permutations.lcs (Permutations.word (t, u, v)) (Permutations.word (t, a, b)) ≤
+    Permutations.capacity u a * (127 * Permutations.capacity v b)
+Permutations.normalized {A B : Type} [Fintype A] [Fintype B] (w : B → A) [Nonempty B] :
+  Permutations.Probability (Permutations.law w)
+Permutations.integrate_iid {B : Type} [Fintype B] {n : ℕ} (w : B → Permutations.Perm n) :
+  Permutations.expected (Permutations.law w) =
+    ∑ z, (∑ b, ↑(Permutations.lcs (w z) (w b)) / ↑(Fintype.card B)) / ↑(Fintype.card B)
+Permutations.by_rows {B : Type} [Fintype B] {n b : ℕ} [Nonempty B] (w : B → Permutations.Perm n)
+  (h : ∀ (z : B), ∑ y, Permutations.lcs (w z) (w y) ≤ b * Fintype.card B) :
+  Permutations.expected (Permutations.law w) ≤ ↑b
+Permutations.sum_extra (z : Permutations.Seed) : ∑ w, Permutations.extra z w = 3 ^ 7 * (127 * 3 ^ 7)
+Permutations.row_bound (z : Permutations.Seed) :
+  ∑ w, Permutations.lcs (Permutations.word z) (Permutations.word w) ≤ 804 * Fintype.card Permutations.Seed
+Permutations.witness_probability : Permutations.Probability Permutations.witness
+Permutations.small_expected : Permutations.expected Permutations.witness ≤ 804
+Permutations.sqrt_bound : 804 < √↑Permutations.N
+Permutations.conjecture9_false : ¬Permutations.Conjecture
+Permutations.rated_mul {n m k l : ℕ} (h : Permutations.Rated n m) (h' : Permutations.Rated k l) :
+  Permutations.Rated (n * k) (m * l)
+Permutations.rated_power {n m : ℕ} (h : Permutations.Rated n m) (k : ℕ) : Permutations.Rated (n ^ k) (m ^ k)
+Permutations.rated_restrict {n m k : ℕ} (h : Permutations.Rated n m) {U : Type} [Fintype U] (hu : Fintype.card U = k)
+  (le : k ≤ n) :
+  ∃ B x,
+    Nonempty B ∧
+      ∃ r c,
+        (∀ (b : B), Function.Injective (r b)) ∧
+          (∀ (b : B) (x : U), r b x < k) ∧
+            (∀ (b d : B), Permutations.Coded (r b) (r d) (c b d)) ∧ ∀ (b : B), ∑ d, c b d ≤ m * Fintype.card B
+Permutations.realize {n m k : ℕ} (h : Permutations.Rated n m) (le : k ≤ n) :
+  ∃ p, Permutations.Probability p ∧ Permutations.expected p ≤ ↑m
+Permutations.rated_127 : Permutations.Rated Permutations.N 804
+Permutations.Prime.lift_rated {p : ℕ} [Fact (Nat.Prime p)] (hp : 2 < p) {n m : ℕ} (h : Permutations.Rated n m)
+  (le : p ≤ n) : Permutations.Rated (p ^ 3) (4 * p + m ^ 2)
+Permutations.cube_rated {p : ℕ} (prime : Nat.Prime p) (hp : 2 < p) {k : ℕ} (le : p ≤ Permutations.N ^ k) :
+  Permutations.Rated (p ^ 3) (4 * p + (804 ^ k) ^ 2)
+Permutations.finite_bound {p : ℕ} (prime : Nat.Prime p) (hp : 2 < p) {k : ℕ} (le : p ≤ Permutations.N ^ k) {n : ℕ}
+  (hn : n ≤ p ^ 3) : ∃ q, Permutations.Probability q ∧ Permutations.expected q ≤ ↑(4 * p + (804 ^ k) ^ 2)
+Permutations.triple {n : ℕ} (π τ σ : Permutations.Perm n) :
+  n ≤ Permutations.lcs π τ * (Permutations.lcs π σ * Permutations.lcs τ σ)
+Permutations.lower {n : ℕ} {q : Permutations.Perm n → ℝ} (h : Permutations.Probability q) :
+  ↑n ≤ Permutations.expected q ^ 3
+Permutations.power_budget {g K p : ℕ} (hk : g * Permutations.N ≤ 2 ^ K) (hp : Permutations.N ^ K < p) :
+  ∃ k, p ≤ Permutations.N ^ k ∧ g * (804 ^ k) ^ 2 ≤ p
+Permutations.eventual_budget {g K p : ℕ} (hk : g * Permutations.N ≤ 2 ^ K) (hp : Permutations.N ^ K < p)
+  (prime : Nat.Prime p) (h2 : 2 < p) {n : ℕ} (hn : n ≤ p ^ 3) :
+  ∃ q, Permutations.Probability q ∧ ↑g * Permutations.expected q ≤ (4 * ↑g + 1) * ↑p
+Permutations.prime_cube_upper (ε : ℝ) (he : 0 < ε) :
+  ∃ M, ∀ p > M, Nat.Prime p → ∃ q, Permutations.Probability q ∧ Permutations.expected q ≤ (4 + ε) * ↑p
+Permutations.bertrand_cube (n : ℕ) (hn : 0 < n) : ∃ p, Nat.Prime p ∧ n ≤ p ^ 3 ∧ p ^ 3 ≤ 64 * n
+Permutations.cube_root_order :
+  ∃ M,
+    ∀ n > M,
+      (∀ (q : Permutations.Perm n → ℝ), Permutations.Probability q → ↑n ≤ Permutations.expected q ^ 3) ∧
+        ∃ q, Permutations.Probability q ∧ Permutations.expected q ^ 3 ≤ 8000 * ↑n
+'Permutations.same_bits' depends on axioms: [propext, Quot.sound]
+'Permutations.digit_le' does not depend on any axioms
+'Permutations.digit_inj' does not depend on any axioms
+'Permutations.digit_pair' does not depend on any axioms
+'Permutations.rank_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.rank_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.pack_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.pair_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.card_masks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.mask_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.reconstruct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.slope_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.slope_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.two_sites' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.binary_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.ord_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.ord_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.first_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.second_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.third_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.key_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.common_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.mem_lengths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.lcs_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.lcs_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.exists_sorted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.size_symbols' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.sorted_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.increasing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.symbols' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.count_by' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.distinct_sites' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.same_site' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.integrate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.normalized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.integrate_iid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.by_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.size_seeds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.sum_extra' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.combine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.row_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.witness_probability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.small_expected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.sqrt_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.failure_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.conjecture9_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.code_from' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.lex_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.lex_second' depends on axioms: [propext]
+'Permutations.row_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.rated_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.singleton_rated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.rated_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.rated_restrict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.coded_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.distinct_rated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.same_rated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.combine_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.row_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.make_rated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.rated_127' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.Prime.two_nonzero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.Prime.reconstruct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.Prime.slope_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.Prime.slope_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.Prime.two_sites' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.Prime.top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.Prime.middle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.Prime.bottom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.Prime.score_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.Prime.two_codes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.Prime.one_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.Prime.coded_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.Prime.uniform_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.Prime.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.Prime.cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.Prime.lift_rated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.cube_rated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.finite_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.into_common' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.mem_past' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.prefix_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.append_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.height_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.rises' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.disagree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.triple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.mean3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.some_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.some_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.power_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.eventual_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.prime_cube_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.bertrand_cube' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Permutations.cube_root_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Subsequences 13 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Masks 59 40 4 [Quot.sound, Classical.choice, propext]
+CHECK Law 10 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Quadratics 27 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Products 12 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Triples 16 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Orders 23 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Realization 3 3 0 [Quot.sound, Classical.choice, propext]
+CHECK Lower 4 4 0 [Quot.sound, Classical.choice, propext]
+CHECK Average 16 14 0 [Quot.sound, Classical.choice, propext]
+CHECK BaseCase 8 8 0 [Quot.sound, Classical.choice, propext]
+CHECK ArbitraryPrime 17 12 0 [Quot.sound, Classical.choice, propext]
+CHECK SiteCodes 18 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Bound 7 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Asymptotic 16 16 0 [Quot.sound, Classical.choice, propext]
