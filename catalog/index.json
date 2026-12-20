@@ -1,18 +1,19 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
+      "disproved": 1,
       "proved": 1
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 2
     },
     "by_novelty_status": {
-      "unverified-novel": 1
+      "unverified-novel": 2
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
@@ -256,6 +257,82 @@
         "circular-words",
         "avoidability",
         "dejean-theorem"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "labeled-fibonacci-tree-joins",
+      "title": "Upper bounds and prefix order in labeled Fibonacci trees",
+      "summary": "The subtree order is a binary prefix order on the universal strip, where some pairs lack common upper bounds. The paper's own example has infinitely many minimal upper bounds and no least one.",
+      "kind": "conjecture",
+      "verdict": "disproved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "Stéphane Legendre"
+        ],
+        "venue": "The Fibonacci Quarterly 53 (2015), 152–167",
+        "reference": "Labeled Fibonacci Trees, §8, unnumbered conjecture on p. 166",
+        "url": "https://www.fq.math.ca/Papers1/53-2/Legendre10222014.pdf#page=15"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-20",
+        "notes": "Compared the labeling and subtree conventions in the journal version and preprint. Searches by author, labeled Fibonacci tree orders, joins and prefix representations located no previous disproof or replacement classification in the records checked."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Basis",
+          "Interval",
+          "Descent",
+          "Binary",
+          "Order",
+          "Finite",
+          "Band",
+          "Cones",
+          "Example",
+          "Correction"
+        ],
+        "entry_file": "lean/Order.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "FibTrees.journal",
+          "FibTrees.sub_prefix",
+          "FibTrees.intervals",
+          "FibTrees.printed_minima",
+          "FibTrees.printed_failure",
+          "FibTrees.conditional_failure"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "fibonacci-numbers",
+        "trees",
+        "order-theory",
+        "binary-words"
       ],
       "related_studies": [],
       "audit_notes": []

@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 1 `proved` · 1 `disproved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
+| [Upper bounds and prefix order in labeled Fibonacci trees](studies/labeled-fibonacci-tree-joins/README.md) | `disproved` | `unverified-novel` | [Stéphane Legendre, Labeled Fibonacci Trees, §8, unnumbered conjecture on p. 166](https://www.fq.math.ca/Papers1/53-2/Legendre10222014.pdf#page=15) | chatgpt | [Lean](studies/labeled-fibonacci-tree-joins/lean/Order.lean) · [Audit](studies/labeled-fibonacci-tree-joins/verification/audit.txt) · [Notes](studies/labeled-fibonacci-tree-joins/writeup/main.md) |
 <!-- CATALOG:END -->
