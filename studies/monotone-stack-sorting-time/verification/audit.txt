@@ -1,0 +1,321 @@
+@[reducible] def MonoStack.Word : Type :=
+List ℤ
+@[reducible] def MonoStack.Asc : MonoStack.Word → Prop :=
+fun p => List.Pairwise (fun x1 x2 => x1 < x2) p
+@[reducible] def MonoStack.Desc : MonoStack.Word → Prop :=
+fun p => List.Pairwise (fun x1 x2 => x1 > x2) p
+def MonoStack.Mono : MonoStack.Word → Prop :=
+fun p => MonoStack.Asc p ∨ MonoStack.Desc p
+def MonoStack.Small : ℤ → MonoStack.Word → Prop :=
+fun a s => ∀ b ∈ s, a < b
+def MonoStack.Large : ℤ → MonoStack.Word → Prop :=
+fun a s => ∀ b ∈ s, b < a
+def MonoStack.Endpt : ℤ → MonoStack.Word → Prop :=
+fun a s => MonoStack.Small a s ∨ MonoStack.Large a s
+def MonoStack.First : MonoStack.Word → ℤ → Prop :=
+fun p a => ∃ s, p = a :: s
+def MonoStack.Last : MonoStack.Word → ℤ → Prop :=
+fun p a => ∃ s, p = s ++ [a]
+def MonoStack.Lead : MonoStack.Word → Prop :=
+fun p => ∃ a s, p = a :: s ∧ MonoStack.Endpt a s
+def MonoStack.Tail : MonoStack.Word → Prop :=
+fun p => ∃ a s, p = s ++ [a] ∧ MonoStack.Endpt a s
+def MonoStack.Admissible : MonoStack.Word → Prop :=
+fun p => ¬((∃ a b, [a, b].Sublist p ∧ a < b) ∧ ∃ a b, [a, b].Sublist p ∧ b < a)
+def MonoStack.Fits : ℤ → MonoStack.Word → Prop :=
+fun x x_1 =>
+  match x_1 with
+  | [] => True
+  | [head] => True
+  | a :: b :: tail => x < a ∧ a < b ∨ b < a ∧ a < x
+def MonoStack.trim : ℤ → MonoStack.Word → MonoStack.Word × MonoStack.Word :=
+fun x x_1 => List.brecOn x_1 (MonoStack.trim._f x)
+def MonoStack.scan : MonoStack.Word → MonoStack.Word → MonoStack.Word × MonoStack.Word :=
+fun s x => List.brecOn (motive := fun x => MonoStack.Word → MonoStack.Word × MonoStack.Word) x MonoStack.scan._f s
+def MonoStack.run : MonoStack.Word → MonoStack.Word → MonoStack.Word :=
+fun s p => (MonoStack.scan s p).1 ++ (MonoStack.scan s p).2
+def MonoStack.t : MonoStack.Word → MonoStack.Word :=
+fun p => MonoStack.run [] p
+def MonoStack.neg : MonoStack.Word → MonoStack.Word :=
+fun p => List.map (fun x => -x) p
+inductive MonoStack.Twin : ℤ → ℤ → MonoStack.Word → MonoStack.Word → Prop
+number of parameters: 2
+constructors:
+MonoStack.Twin.before : ∀ {x y : ℤ} (u v : MonoStack.Word),
+  v ≠ [] → MonoStack.Large y (u ++ v) → MonoStack.Twin x y (u ++ x :: y :: v) (u ++ y :: v)
+MonoStack.Twin.after : ∀ {x y : ℤ} (u : MonoStack.Word),
+  MonoStack.Large y u → MonoStack.Twin x y (u ++ [y, x]) (u ++ [y])
+def MonoStack.pass : MonoStack.Word → ℕ → MonoStack.Word :=
+fun p x => Nat.brecOn (motive := fun x => MonoStack.Word → MonoStack.Word) x MonoStack.pass._f p
+def MonoStack.Time : MonoStack.Word → ℕ → Prop :=
+fun p k => MonoStack.Mono (MonoStack.pass p k) ∧ ∀ j < k, ¬MonoStack.Mono (MonoStack.pass p j)
+def MonoStack.Slow : MonoStack.Word → ℕ → Prop :=
+fun p k => MonoStack.Time p k ∧ MonoStack.Desc (MonoStack.pass p k)
+def MonoStack.Equivalent : MonoStack.Word → MonoStack.Word → Prop :=
+fun p q =>
+  ∀ (k : ℕ),
+    (MonoStack.Asc (MonoStack.pass p k) ↔ MonoStack.Asc (MonoStack.pass q k)) ∧
+      (MonoStack.Desc (MonoStack.pass p k) ↔ MonoStack.Desc (MonoStack.pass q k))
+def MonoStack.Record : MonoStack.Word → ℤ → Prop :=
+fun p a => ∃ u v, p = u ++ a :: v ∧ MonoStack.Endpt a v
+def MonoStack.records : MonoStack.Word → Finset ℤ :=
+fun p => Finset.filter (MonoStack.Record p) (List.toFinset p)
+def MonoStack.countR : MonoStack.Word → ℕ :=
+fun p => (MonoStack.records p).card
+def MonoStack.fuel : MonoStack.Word → ℕ :=
+fun p => 2 * List.length p - MonoStack.countR p
+def MonoStack.Sharp : MonoStack.Word → Prop :=
+fun p =>
+  (List.length p % 2 = 0 → MonoStack.countR p = 3 ∧ MonoStack.Lead p ∧ MonoStack.Tail p) ∧
+    (List.length p % 2 = 1 →
+      MonoStack.countR p ≤ 4 ∧
+        (MonoStack.Tail p → MonoStack.countR p = 2) ∧
+          (MonoStack.countR p = 4 → ∀ (s : MonoStack.Word), MonoStack.t s = p → MonoStack.Tail s → MonoStack.Mono s))
+def MonoStack.Solved : MonoStack.Word → Prop :=
+fun p =>
+  ∃ k,
+    MonoStack.Time p k ∧ k + 2 ≤ MonoStack.fuel p ∧ (k + 2 = MonoStack.fuel p → 3 ≤ List.length p → MonoStack.Sharp p)
+def MonoStack.limit : ℕ → ℕ :=
+fun n => if n % 2 = 0 then 2 * n - 4 else 2 * n - 3
+inductive MonoStack.Machine : MonoStack.Word → MonoStack.Word → MonoStack.Word → Prop
+number of parameters: 0
+constructors:
+MonoStack.Machine.finish : ∀ (s : MonoStack.Word), MonoStack.Machine s [] s
+MonoStack.Machine.push : ∀ {s p o : MonoStack.Word} {x : ℤ},
+  MonoStack.Admissible (x :: s) → MonoStack.Machine (x :: s) p o → MonoStack.Machine s (x :: p) o
+MonoStack.Machine.pop : ∀ {s p o : MonoStack.Word} {x a : ℤ},
+  ¬MonoStack.Admissible (x :: a :: s) → MonoStack.Machine s (x :: p) o → MonoStack.Machine (a :: s) (x :: p) (a :: o)
+def MonoStack.StackRule : (MonoStack.Word → MonoStack.Word) → Prop :=
+fun f => ∀ (p : MonoStack.Word), List.Nodup p → MonoStack.Machine [] p (f p)
+def MonoStack.identity : ℕ → MonoStack.Word :=
+fun n => List.map (fun j => ↑j + 1) (List.range n)
+def MonoStack.Sn : ℕ → MonoStack.Word → Prop :=
+fun n p => List.Perm p (MonoStack.identity n)
+def MonoStack.FirstHit : (MonoStack.Word → MonoStack.Word) → ℕ → MonoStack.Word → ℕ → Prop :=
+fun f n p k => f^[k] p = MonoStack.identity n ∧ ∀ j < k, f^[j] p ≠ MonoStack.identity n
+def MonoStack.times : (MonoStack.Word → MonoStack.Word) → ℕ → Set ℕ :=
+fun f n => {k | ∃ p, MonoStack.Sn n p ∧ MonoStack.FirstHit f n p k}
+MonoStack.admissible_iff {p : MonoStack.Word} (h : List.Nodup p) : MonoStack.Admissible p ↔ MonoStack.Mono p
+MonoStack.fits_iff {s : MonoStack.Word} {x : ℤ} (hs : MonoStack.Mono s) (hd : (x :: s).Nodup) :
+  MonoStack.Fits x s ↔ MonoStack.Admissible (x :: s)
+MonoStack.valid_machine {s p : MonoStack.Word} (hs : MonoStack.Mono s) (d : List.Nodup (p ++ s)) :
+  MonoStack.Machine s p (MonoStack.run s p)
+MonoStack.machine_iff {p o : MonoStack.Word} (h : List.Nodup p) : MonoStack.Machine [] p o ↔ MonoStack.t p = o
+MonoStack.iterate_pass {f : MonoStack.Word → MonoStack.Word} (hf : MonoStack.StackRule f) {p : MonoStack.Word}
+  (d : List.Nodup p) (k : ℕ) : f^[k] p = MonoStack.pass p k
+MonoStack.record_step {p : MonoStack.Word} {a : ℤ} (h : List.Nodup p) (hr : MonoStack.Record p a) :
+  MonoStack.Record (MonoStack.t p) a
+MonoStack.solve {p : MonoStack.Word} (d : List.Nodup p) (n : 2 ≤ List.length p) : MonoStack.Solved p
+MonoStack.upper_mono {p : MonoStack.Word} (d : List.Nodup p) (n : 3 ≤ List.length p) :
+  ∃ k, MonoStack.Time p k ∧ k + 1 ≤ MonoStack.limit (List.length p)
+MonoStack.slow_odd {a d : ℤ} {s : MonoStack.Word} (hs : MonoStack.Asc s) (lo : MonoStack.Small a s)
+  (hi : MonoStack.Large d s) (len : List.length s % 2 = 1) : MonoStack.Slow (s ++ [a, d]) (2 * List.length s)
+MonoStack.slow_even {a c d : ℤ} {s : MonoStack.Word} (hs : MonoStack.Asc s) (lo : MonoStack.Small a s)
+  (hi : MonoStack.Large c s) (ac : a < c) (cd : c < d) (len : List.length s % 2 = 1) :
+  MonoStack.Slow (d :: s ++ [c, a]) (2 * List.length s + 1)
+MonoStack.lower_exists {p : MonoStack.Word} (hp : MonoStack.Asc p) (n : 3 ≤ List.length p) :
+  ∃ w, w.Perm p ∧ MonoStack.Slow w (MonoStack.limit (List.length p) - 1)
+MonoStack.total_bound {f : MonoStack.Word → MonoStack.Word} (hf : MonoStack.StackRule f) {n : ℕ} (hn : 3 ≤ n)
+  {p : MonoStack.Word} (sp : MonoStack.Sn n p) : ∃ k ≤ MonoStack.limit n, MonoStack.FirstHit f n p k
+MonoStack.attained {f : MonoStack.Word → MonoStack.Word} (hf : MonoStack.StackRule f) {n : ℕ} (hn : 3 ≤ n) :
+  MonoStack.limit n ∈ MonoStack.times f n
+MonoStack.journal {f : MonoStack.Word → MonoStack.Word} (hf : MonoStack.StackRule f) {n : ℕ} (hn : 3 ≤ n) :
+  IsGreatest (MonoStack.times f n) (if n % 2 = 1 then 2 * n - 3 else 2 * n - 4)
+MonoStack.conjecture_4_1 {n : ℕ} (hn : 3 ≤ n) :
+  IsGreatest (MonoStack.times MonoStack.t n) (if n % 2 = 1 then 2 * n - 3 else 2 * n - 4)
+'MonoStack.mono_cons' does not depend on any axioms
+'MonoStack.mono_length' depends on axioms: [propext, Quot.sound]
+'MonoStack.mono_reverse' depends on axioms: [propext, Quot.sound]
+'MonoStack.admissible_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.fits_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.run_empty' does not depend on any axioms
+'MonoStack.run_cons' depends on axioms: [propext]
+'MonoStack.push' depends on axioms: [propext]
+'MonoStack.pop' depends on axioms: [propext]
+'MonoStack.t_cons' depends on axioms: [propext]
+'MonoStack.scan_append' depends on axioms: [propext]
+'MonoStack.run_append' depends on axioms: [propext]
+'MonoStack.trim_eq' depends on axioms: [propext]
+'MonoStack.run_perm' depends on axioms: [propext]
+'MonoStack.t_perm' depends on axioms: [propext]
+'MonoStack.t_length' depends on axioms: [propext]
+'MonoStack.neg_cons' does not depend on any axioms
+'MonoStack.neg_nil' does not depend on any axioms
+'MonoStack.neg_neg' depends on axioms: [propext]
+'MonoStack.neg_length' depends on axioms: [propext]
+'MonoStack.neg_append' depends on axioms: [propext]
+'MonoStack.neg_reverse' depends on axioms: [propext]
+'MonoStack.mem_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.nodup_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.asc_neg' depends on axioms: [propext, Quot.sound]
+'MonoStack.desc_neg' depends on axioms: [propext, Quot.sound]
+'MonoStack.mono_neg' depends on axioms: [propext, Quot.sound]
+'MonoStack.small_neg' depends on axioms: [propext, Quot.sound]
+'MonoStack.large_neg' depends on axioms: [propext, Quot.sound]
+'MonoStack.endpt_neg' depends on axioms: [propext, Quot.sound]
+'MonoStack.lead_flip' depends on axioms: [propext, Quot.sound]
+'MonoStack.tail_flip' depends on axioms: [propext, Quot.sound]
+'MonoStack.lead_neg' depends on axioms: [propext, Quot.sound]
+'MonoStack.tail_neg' depends on axioms: [propext, Quot.sound]
+'MonoStack.fits_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.trim_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.scan_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.run_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.t_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.small_cons' depends on axioms: [propext, Quot.sound]
+'MonoStack.large_cons' depends on axioms: [propext, Quot.sound]
+'MonoStack.small_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.large_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.mono_push' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.mono_fits' depends on axioms: [propext, Quot.sound]
+'MonoStack.mono_tail' does not depend on any axioms
+'MonoStack.mono_input' depends on axioms: [propext, Quot.sound]
+'MonoStack.prefix_mono' depends on axioms: [propext, Quot.sound]
+'MonoStack.t_mono' depends on axioms: [propext, Quot.sound]
+'MonoStack.trim_fits' depends on axioms: [propext]
+'MonoStack.trim_last' depends on axioms: [propext]
+'MonoStack.scan_last' depends on axioms: [propext]
+'MonoStack.t_last' depends on axioms: [propext]
+'MonoStack.scan_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.trim_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.stack_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.last_mem' depends on axioms: [propext]
+'MonoStack.last_uniq' depends on axioms: [propext]
+'MonoStack.last_cons' depends on axioms: [propext]
+'MonoStack.mem_of_trim' depends on axioms: [propext]
+'MonoStack.not_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.peel_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.peel_bottom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.barrier' depends on axioms: [propext, Quot.sound]
+'MonoStack.nonempty_trim' depends on axioms: [propext]
+'MonoStack.large_trim' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.mono_last_max' depends on axioms: [propext]
+'MonoStack.last_maximal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.y_not_mem' depends on axioms: [propext]
+'MonoStack.twin_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.large_scan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.scan_ne' depends on axioms: [propext]
+'MonoStack.twin_nonfirst' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.twin_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.pass_zero' does not depend on any axioms
+'MonoStack.pass_step' does not depend on any axioms
+'MonoStack.pass_succ' does not depend on any axioms
+'MonoStack.pass_perm' depends on axioms: [propext]
+'MonoStack.pass_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.time_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.time_zero' depends on axioms: [propext, Quot.sound]
+'MonoStack.time_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.time_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.mono_split' depends on axioms: [propext]
+'MonoStack.twin_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.twin_iter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.equiv_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.equiv_time' depends on axioms: [propext, Quot.sound]
+'MonoStack.equiv_slow' depends on axioms: [propext, Quot.sound]
+'MonoStack.slow_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.slow_twin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.maximal_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.tail_perm' depends on axioms: [propext]
+'MonoStack.contract_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.contract' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.record_mem' depends on axioms: [propext]
+'MonoStack.record_neg' depends on axioms: [propext, Quot.sound]
+'MonoStack.record_end' does not depend on any axioms
+'MonoStack.record_last' depends on axioms: [propext, Quot.sound]
+'MonoStack.record_head' depends on axioms: [propext]
+'MonoStack.record_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.middle_preserved' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.record_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.mem_records' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.count_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.count_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.count_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.passive_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.count_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.record_two' depends on axioms: [propext, Quot.sound]
+'MonoStack.split_two' depends on axioms: [propext]
+'MonoStack.count_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.min_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.min_penult' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.min_stack' depends on axioms: [propext, Quot.sound]
+'MonoStack.last_stack_len' depends on axioms: [propext]
+'MonoStack.maximal_suffix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.pivot_unique' depends on axioms: [propext, Quot.sound]
+'MonoStack.tail_prev_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.tail_prev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.trim_stays' depends on axioms: [propext]
+'MonoStack.scan_stays' depends on axioms: [propext]
+'MonoStack.no_pop_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.first_of_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.last_turn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.run_sorted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.valley' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.head_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.tail_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.obstruct_active_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.obstruct_passive_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.obstruct_active' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.obstruct_passive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.passive_tail' depends on axioms: [propext]
+'MonoStack.passive_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.active_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.fuel_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.active_solution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.solve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.upper_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.flush' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.flush_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.turn_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.turn_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.run_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.run_change_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.run_up' depends on axioms: [propext]
+'MonoStack.run_down' depends on axioms: [propext]
+'MonoStack.asc_wrap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.small_weaken' depends on axioms: [propext]
+'MonoStack.large_weaken' depends on axioms: [propext]
+'MonoStack.route1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.route2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.route3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.route4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.interior_head' depends on axioms: [propext]
+'MonoStack.not_three' depends on axioms: [propext, Quot.sound]
+'MonoStack.not_four' depends on axioms: [propext, Quot.sound]
+'MonoStack.slow_cycle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.slow_start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.split_mid' depends on axioms: [propext, Quot.sound]
+'MonoStack.slow_odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.even_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.slow_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.lower_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.valid_machine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.unique_machine' does not depend on any axioms
+'MonoStack.machine_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.t_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.iterate_pass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.identity_asc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.identity_length' depends on axioms: [propext]
+'MonoStack.id_of_asc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.sn_length' depends on axioms: [propext]
+'MonoStack.sn_nodup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.at_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.total_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.exact_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.journal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MonoStack.conjecture_4_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Stack 74 44 5 [Quot.sound, Classical.choice, propext]
+CHECK Orientation 63 60 0 [Quot.sound, Classical.choice, propext]
+CHECK Prefix 14 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Outer 23 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Twin 14 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Distance 39 30 0 [Quot.sound, Classical.choice, propext]
+CHECK Records 26 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Ends 20 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Turning 15 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Obstructions 10 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Equality 43 40 0 [Quot.sound, Classical.choice, propext]
+CHECK Routes 22 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Lower 27 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Machine 21 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 30 26 0 [Quot.sound, Classical.choice, propext]
