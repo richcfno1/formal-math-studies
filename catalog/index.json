@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 68,
+    "total": 69,
     "by_verdict": {
       "disproved": 15,
       "disproved-with-nuance": 5,
       "nuanced": 5,
-      "proved": 42,
+      "proved": 43,
       "resolved": 1
     },
     "by_kind": {
-      "conjecture": 59,
+      "conjecture": 60,
       "known-theorem": 5,
       "open-problem": 4
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 5,
-      "unverified-novel": 62
+      "unverified-novel": 63
     },
     "by_ai_model": {
-      "chatgpt": 68,
+      "chatgpt": 69,
       "claude": 1,
       "gemini": 1
     }
@@ -424,6 +424,80 @@
         "combinatorics-on-words",
         "termination",
         "finite-certificates"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "binary-pseudostandard-complexity",
+      "title": "A factor bound for binary generalized pseudostandard words",
+      "summary": "Every binary generalized pseudostandard word has at most 6n−2 distinct factors of length n for every positive n. This proves the conjectured strict bound of 6n.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "J. Florian",
+          "Ľ. Dvořáková"
+        ],
+        "venue": "INTEGERS 17 (2017), A61",
+        "reference": "Conjecture 2, p. 26",
+        "url": "https://math.colgate.edu/~integers/r61/r61.pdf#page=26"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Compared Definition 5 and Conjecture 2 with later work on pseudostandard factor complexity. The earlier refutation of a 4n bound concerns a separate statement. Citation access was incomplete and no prior proof of the 6n estimate was located."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Closures",
+          "Slots",
+          "Overlap",
+          "Tail",
+          "Mass",
+          "Credit",
+          "Budget",
+          "Windows",
+          "Complexity",
+          "Directive",
+          "Journal"
+        ],
+        "entry_file": "lean/Journal.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "SixN.journal",
+          "SixN.improved",
+          "SixN.exact_definition"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "combinatorics-on-words",
+        "factor-complexity",
+        "binary-words"
       ],
       "related_studies": [],
       "audit_notes": []

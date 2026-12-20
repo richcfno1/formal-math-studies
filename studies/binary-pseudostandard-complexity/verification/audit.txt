@@ -1,0 +1,166 @@
+@[reducible] def SixN.Stream : Type :=
+ℕ → Bool
+def SixN.Mirror : SixN.Stream → ℕ → Bool → Prop :=
+fun u l e => ∀ (i j : ℕ), i + j + 1 = l → u i = (u j ^^ e)
+def SixN.Closes : SixN.Stream → ℕ → ℕ → Bool → Prop :=
+fun u m p e =>
+  m < p ∧ SixN.Mirror u p e ∧ ∀ (v : SixN.Stream) (q : ℕ), m < q → SixN.Mirror v q e → (∀ i ≤ m, v i = u i) → p ≤ q
+def SixN.Directed : SixN.Stream → SixN.Stream → SixN.Stream → (ℕ → ℕ) → Prop :=
+fun u letters flips lengths =>
+  lengths 0 = 0 ∧ ∀ (k : ℕ), u (lengths k) = letters k ∧ SixN.Closes u (lengths k) (lengths (k + 1)) (flips k)
+def SixN.Generalized : SixN.Stream → Prop :=
+fun u => ∃ letters flips lengths, SixN.Directed u letters flips lengths
+def SixN.Pal : SixN.Stream → ℕ → Prop :=
+fun u l => ∃ e, SixN.Mirror u l e
+def SixN.Next : SixN.Stream → ℕ → ℕ → Prop :=
+fun u m p => m < p ∧ SixN.Pal u m ∧ SixN.Pal u p ∧ ∀ (i : ℕ), m < i → i < p → ¬SixN.Pal u i
+SixN.Generalized.normal {u : SixN.Stream} {m p : ℕ} {e : Bool} (g : SixN.Generalized u) (a : SixN.Next u m p)
+  (b : SixN.Mirror u p e) : SixN.Closes u m p e
+def SixN.Fits : SixN.Stream → Bool → Bool → ℕ → Prop :=
+fun u e f r => r = 0 ∨ r = 1 ∧ e = false ∨ ∃ j, r = j + 2 ∧ SixN.Mirror u j e ∧ (u j ^^ e) = f
+def SixN.slot : SixN.Stream → ℕ → Bool → Bool → ℕ :=
+fun u m e f => Nat.findGreatest (SixN.Fits u e f) (m + 1)
+SixN.overlap {u : SixN.Stream} {m p : ℕ} {e t : Bool} (b : SixN.Mirror u m e) (c : SixN.Closes u m p t) :
+  SixN.slot u m t (u m ^^ e) + p = 2 * m + 2
+def SixN.part : SixN.Stream → ℕ → Bool → Bool → ℕ → Bool :=
+fun u r e f i => if i = 0 then f else if r + i < 2 then !f else u (r + i - 2) ^^ e
+def SixN.tailAt : SixN.Stream → ℕ → Bool → Bool → ℕ → Bool :=
+fun u m e f => SixN.part u (SixN.slot u m e f) e f
+SixN.forward {u : SixN.Stream} {m p i : ℕ} {e t : Bool} (b : SixN.Mirror u m e) (c : SixN.Closes u m p t)
+  (a : m + i < p) : SixN.tailAt u m t (u m ^^ e) i = (u (m + i) ^^ e)
+def SixN.Credit : SixN.Stream → ℕ → (Bool → ℕ) → Prop :=
+fun u m H =>
+  (∀ (f : Bool), SixN.Match u m f (H f)) ∧
+    (∀ (e f : Bool), SixN.slot u m e f + H f ≤ m + 2) ∧ m + 6 ≤ SixN.both (SixN.mass u m) + SixN.both H
+SixN.credit {u : SixN.Stream} {p : ℕ} (g : SixN.Generalized u) (y : SixN.Pal u p) (hp : 0 < p) : ∃ H, SixN.Credit u p H
+structure SixN.Budget (u : SixN.Stream) (n : ℕ) (B : SixN.Size) (H : Bool → ℕ) : Prop
+number of parameters: 4
+fields:
+  SixN.Budget.cover : ∀ (e f : Bool), n + 1 ≤ SixN.slot u n e f + B e f
+  SixN.Budget.extra : ∀ (m p : ℕ) (e : Bool),
+      m < n → n ≤ p → SixN.Next u m p → SixN.Mirror u m e → SixN.Mirror u p e → p - m ≤ B e (u m ^^ e)
+  SixN.Budget.match_eq : ∀ (f : Bool), SixN.Match u n f (H f)
+  SixN.Budget.fit : ∀ (e f : Bool), H f ≤ B e f
+  SixN.Budget.cheap : SixN.total B < 3 * n + SixN.both H
+constructor:
+  SixN.Budget.mk {u : SixN.Stream} {n : ℕ} {B : SixN.Size} {H : Bool → ℕ}
+    (cover : ∀ (e f : Bool), n + 1 ≤ SixN.slot u n e f + B e f)
+    (extra :
+      ∀ (m p : ℕ) (e : Bool),
+        m < n → n ≤ p → SixN.Next u m p → SixN.Mirror u m e → SixN.Mirror u p e → p - m ≤ B e (u m ^^ e))
+    (match_eq : ∀ (f : Bool), SixN.Match u n f (H f)) (fit : ∀ (e f : Bool), H f ≤ B e f)
+    (cheap : SixN.total B < 3 * n + SixN.both H) : SixN.Budget u n B H
+SixN.budget {u : SixN.Stream} {n : ℕ} (g : SixN.Generalized u) (hn : 1 < n) : ∃ B H, SixN.Budget u n B H
+@[reducible] def SixN.Block : ℕ → Type :=
+fun n => Fin n → Bool
+def SixN.factor : SixN.Stream → ℕ → (n : ℕ) → SixN.Block n :=
+fun u i n j => u (i + ↑j)
+def SixN.window : SixN.Stream → (n : ℕ) → Bool → Bool → ℕ → Bool → SixN.Block n :=
+fun u n t f k z j => (if k + ↑j < n then u (n - 1 - (k + ↑j)) else SixN.tailAt u n t f (k + ↑j - n)) ^^ z
+SixN.reach {u : SixN.Stream} {p n i : ℕ} {H : Bool → ℕ} {B : SixN.Size} (g : SixN.Generalized u)
+  (d : SixN.Budget u n B H) (hn : 1 < n) (y : SixN.Pal u p) (ip : i + n ≤ p) : SixN.Listed u n B (SixN.factor u i n)
+def SixN.language : SixN.Stream → (n : ℕ) → Finset (SixN.Block n) :=
+fun u n => {w | ∃ i, w = SixN.factor u i n}
+def SixN.complexity : SixN.Stream → ℕ → ℕ :=
+fun u n => (SixN.language u n).card
+SixN.mem_language {u : SixN.Stream} {n : ℕ} {w : SixN.Block n} : w ∈ SixN.language u n ↔ ∃ i, w = SixN.factor u i n
+SixN.six_n {u : SixN.Stream} {n : ℕ} (g : SixN.Generalized u) (hn : 0 < n) : SixN.complexity u n < 6 * n
+SixN.stronger {u : SixN.Stream} {n : ℕ} (g : SixN.Generalized u) (hn : 0 < n) : SixN.complexity u n + 2 ≤ 6 * n
+SixN.empty_factor (u : SixN.Stream) : SixN.complexity u 0 = 1
+def SixN.Goes : SixN.Stage → Bool → Bool → SixN.Stage → Prop :=
+fun x d e y => SixN.Closes y.word x.len y.len e ∧ y.word x.len = d ∧ ∀ i < x.len, y.word i = x.word i
+def SixN.grow : SixN.Stream → SixN.Stream → ℕ → SixN.Stage :=
+fun d e x => Nat.brecOn x (SixN.grow._f d e)
+def SixN.generated : SixN.Stream → SixN.Stream → SixN.Stream :=
+fun d e i => (SixN.grow d e (i + 1)).word i
+SixN.construction (d e : SixN.Stream) : SixN.Directed (SixN.generated d e) d e fun k => (SixN.grow d e k).len
+SixN.unique {d t u v : SixN.Stream} {l r : ℕ → ℕ} (a : SixN.Directed u d t l) (b : SixN.Directed v d t r) : u = v
+SixN.exact_definition (u : SixN.Stream) : SixN.Generalized u ↔ ∃ d t, u = SixN.generated d t
+SixN.journal (letters flips : SixN.Stream) (n : ℕ) (hn : 0 < n) :
+  SixN.complexity (SixN.generated letters flips) n < 6 * n
+SixN.improved (letters flips : SixN.Stream) (n : ℕ) (hn : 0 < n) :
+  SixN.complexity (SixN.generated letters flips) n + 2 ≤ 6 * n
+'SixN.one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Mirror.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Closes.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Closes.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Mirror.shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Closes.intermediate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Directed.grows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Generalized.long' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Generalized.normal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Fits.le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.at_least' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.slot_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Mirror.enter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Next.replace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Next.keep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.next_before' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.xor_swap' does not depend on any axioms
+'SixN.candidate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.slot_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.overlap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.match_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.recent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.keep_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.loop_match' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.switch_match' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.both_eq' does not depend on any axioms
+'SixN.mass_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.mass_other' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Next.mass_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Next.switched_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Next.trim' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Credit.loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.both_rebate' depends on axioms: [propext]
+'SixN.Next.switch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.credit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.total_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Next.same_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.make_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Match.same_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Listed.translate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.span' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.reach' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.row_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.row_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.rows_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.rows_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.mem_language' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.letters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.six_n' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.stronger' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.empty_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Closes.congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Closes.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.Closes.exists_extension' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.can_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.grows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.reached' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.stable_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.agrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.construction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.exact_definition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.journal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SixN.improved' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Closures 42 35 0 [Quot.sound, Classical.choice, propext]
+CHECK Slots 30 28 0 [Quot.sound, Classical.choice, propext]
+CHECK Overlap 29 29 0 [Quot.sound, Classical.choice, propext]
+CHECK Tail 20 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Mass 16 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Credit 22 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Budget 41 32 0 [Quot.sound, Classical.choice, propext]
+CHECK Windows 31 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Complexity 28 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Directive 57 36 2 [Quot.sound, Classical.choice, propext]
+CHECK Journal 6 6 0 [Quot.sound, Classical.choice, propext]
