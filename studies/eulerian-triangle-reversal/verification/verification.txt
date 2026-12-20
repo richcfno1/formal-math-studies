@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Exponential compiled  1acc651b29100cfea6383d5ba3a3e1c5c82cf334d8fd7fb3915109688c66d961
+Solution compiled  e2c9159cdf66ef4beb58daddb7689341d3538f3fad1ae2a4fdc8528de23363f0
+Riccati compiled  5ebe72253851bd91806358a1037f174c234a11b6ee31d85d75216c94d7d93010
+Jacobi compiled  5ac71677512807b06235087c962b7a0ad13ff9e4d6e397067d3ff6d1f10bce25
+Gamma compiled  ae4ebe0d3cb10d03e0e8e62ba8b1c7f9bada9895c82affb635a991a8bcf418e7
+Expansion compiled  5ee71ab49fa874904553b6196840e42181b137c8ad5f88327bb013fe18dae781
+Forms compiled  86ec23d75335d4ff0f39765507f1aa84854bd66689e207a920d6cf71a3dcb434
+Coefficients compiled  2a0d43a3d49041a63d81e08aa3677730127e7110250acac90d2f27177a4686c1
+ArrayEntries compiled  9ce5053ad655709b11eff491dcaa28615f3768c10c2f5c99e95574d4c9e832ed
+Increasing compiled  cf807cacea8573303c7876041f1ce37d712e7ae1d4b46caa5563e93b2412cab7
+Regimes compiled  ef2f68b10c4e97c47119db9d6cac6b81c8ce6a200b069d0ae118c616d2db8d71
+Journal compiled  ea032c58f569a511ce5b2bd35d149a3ed468d79224785f07589d9fc99968bfc8
+Audit compiled  a516b271466aecc3e98cb87b270a774de31b4b1f5d1a05deb01b057d31b50638
+99 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Journal
+replaying Regimes
+replaying Increasing
+replaying ArrayEntries
+replaying Coefficients
+replaying Forms
+replaying Expansion
+replaying Gamma
+replaying Jacobi
+replaying Riccati
+replaying Solution
+replaying Exponential
+PASS: replay exit code 0.

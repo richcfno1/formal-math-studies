@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 2 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
+| [Reversal and gamma positivity for generalized Eulerian triangles](studies/eulerian-triangle-reversal/README.md) | `proved` | `unverified-novel` | [Paul Barry, General Eulerian Polynomials as Moments Using Exponential Riordan Arrays, conjecture at the end of Example 18, p. 11, using Theorem 14 on p. 8](https://cs.uwaterloo.ca/journals/JIS/VOL16/Barry4/barry271.pdf#page=11) | chatgpt | [Lean](studies/eulerian-triangle-reversal/lean/Journal.lean) · [Audit](studies/eulerian-triangle-reversal/verification/audit.txt) · [Notes](studies/eulerian-triangle-reversal/writeup/main.md) |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
 <!-- CATALOG:END -->

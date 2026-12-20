@@ -1,0 +1,178 @@
+def EulerGamma.row : Series → ℕ → ℝ :=
+fun f n => (PowerSeries.coeff n) f * ↑n.factorial
+def EulerGamma.E : ℝ → Series :=
+fun c => (PowerSeries.rescale c) (PowerSeries.exp ℝ)
+def EulerGamma.mulE : ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun c f n => ∑ k ∈ Finset.range (n + 1), ↑(n.choose k) * c ^ (n - k) * f k
+def EulerGamma.invPow : Series → ℝ → Series :=
+fun D a => sol (PowerSeries.C (-a) * (PowerSeries.derivative D * D⁻¹))
+def EulerGamma.A : ℝ → Series :=
+fun c => PowerSeries.mk fun n => if n = 0 then 0 else c ^ (n - 1) / ↑n.factorial
+def EulerGamma.D : ℝ → ℝ → Series :=
+fun u v => 1 - PowerSeries.C v * A (u - v)
+def EulerGamma.P : ℝ → ℝ → ℝ → Series :=
+fun r u v => E (r * (v - u)) * invPow (D v u) (r + 1)
+def EulerGamma.B : ℝ → ℝ → ℝ → Series :=
+fun r u v => E (u - r * v) * invPow (D u v) (r + 1)
+def EulerGamma.R : ℝ → ℝ → Series :=
+fun u v => A (u - v) * (D u v)⁻¹
+def EulerGamma.J : ℝ → ℝ → ℝ → ℕ → Series :=
+fun r u v k => B r u v * R u v ^ k
+def EulerGamma.G : ℝ → ℕ → ℕ → ℕ → ℝ :=
+fun r x x_1 x_2 => Nat.brecOn (motive := fun x => ℕ → ℕ → ℝ) x (G._f r) x_1 x_2
+def EulerGamma.M : ℝ → ℝ → ℝ → ℕ → ℕ → ℝ :=
+fun r u v x x_1 => Nat.brecOn (motive := fun x => ℕ → ℝ) x (M._f r u v) x_1
+def EulerGamma.evaluate : ℕ → EulerGamma.Vector → ℝ → ℝ → ℝ :=
+fun n c u v => ∑ i ∈ Finset.range (n + 1), c i * u ^ (n - i) * v ^ i
+def EulerGamma.rev : ℕ → EulerGamma.Vector → EulerGamma.Vector :=
+fun n c i => c (n - i)
+def EulerGamma.source : ℝ → ℕ → EulerGamma.Vector :=
+fun r n => Exists.choose ⋯
+def EulerGamma.result : ℝ → ℕ → EulerGamma.Vector :=
+fun r n => Exists.choose ⋯
+def EulerGamma.transformed : ℝ → ℕ → ℕ → ℝ :=
+fun r n i => ∑ k ∈ Finset.range (n + 1), ↑(n.choose k) * (1 - r) ^ (n - k) * if i ≤ k then source r k (k - i) else 0
+def EulerGamma.input : ℝ → ℝ → Series :=
+fun r t => egf fun n => evaluate n (source r n) 1 t
+def EulerGamma.output : ℝ → ℝ → Series :=
+fun r t => egf fun n => evaluate n (transformed r n) 1 t
+def EulerGamma.PascalLike : (ℕ → EulerGamma.Vector) → Prop :=
+fun a => ∀ (n : ℕ), a n 0 = 1 ∧ a n n = 1 ∧ ∀ i ≤ n, a n i = a n (n - i)
+def EulerGamma.Prediction : ℝ → Prop :=
+fun r =>
+  PascalLike (transformed r) ∧ ∀ (t : ℝ), output r t = E (1 - r * t) * invPow (1 - PowerSeries.C t * A (1 - t)) (r + 1)
+EulerGamma.binomial (c : ℝ) (f : Series) (n : ℕ) : row (f * E c) n = mulE c (row f) n
+EulerGamma.natPower {D : Series} (h : PowerSeries.constantCoeff D = 1) (m : ℕ) : invPow D ↑m * D ^ m = 1
+EulerGamma.riccati (u v : ℝ) :
+  PowerSeries.derivative (R u v) = 1 + PowerSeries.C (u + v) * R u v + PowerSeries.C (u * v) * R u v ^ 2
+EulerGamma.homogeneousTransform (r u v : ℝ) (n : ℕ) : mulE ((1 - r) * u) (row (P r v u)) n = row (B r u v) n
+EulerGamma.rows (r u v : ℝ) (n k : ℕ) : row (J r u v k) n = M r u v n k
+EulerGamma.gammaExpansion (r u v : ℝ) (n k : ℕ) : M r u v n k = S r u v n k
+EulerGamma.reverse_eval (n : ℕ) (c : EulerGamma.Vector) (u v : ℝ) : evaluate n (rev n c) u v = evaluate n c v u
+EulerGamma.uniqueRow {n : ℕ} {c d : EulerGamma.Vector} (h : ∀ (t : ℝ), evaluate n c 1 t = evaluate n d 1 t) {i : ℕ}
+  (hi : i ≤ n) : c i = d i
+EulerGamma.transformedEntry (r : ℝ) (n i : ℕ) (hi : i ≤ n) : transformed r n i = result r n i
+EulerGamma.explicitEntry (r : ℝ) (n i : ℕ) (hi : i ≤ n) : result r n i = ∑ j ∈ Finset.range (n + 1), piece r n i j
+EulerGamma.eventuallyNegative {r : ℝ} (hr : r < -1) : ∃ N, 2 ≤ N ∧ ∀ n ≥ N, result r n 1 < 0
+EulerGamma.positive_iff (r : ℝ) : Positive r ↔ -1 ≤ r
+EulerGamma.rising_iff (r : ℝ) : Rising r ↔ -1 ≤ r
+EulerGamma.allNatural (r : ℝ) : (∀ (n i : ℕ), i ≤ n → ∃ z, result r n i = ↑z) ↔ ∃ a, r + 1 = ↑a
+EulerGamma.originalGF (r t : ℝ) {m : ℕ} (hm : r + 1 = ↑m) :
+  input r t * (PowerSeries.C t - E (t - 1)) ^ m = PowerSeries.C (t - 1) ^ m * E (r * (t - 1))
+EulerGamma.finalGF (r t : ℝ) {m : ℕ} (hm : r + 1 = ↑m) :
+  output r t * (1 - PowerSeries.C t * E (1 - t)) ^ m = PowerSeries.C (1 - t) ^ m * E (1 - r * t)
+EulerGamma.atOne (r : ℝ) : output r 1 = E (1 - r) * invPow (1 - PowerSeries.X) (r + 1)
+EulerGamma.barry (r : ℝ) : Prediction r
+EulerGamma.triangular (r : ℝ) (n i : ℕ) (hi : n < i) : transformed r n i = 0
+EulerGamma.pascalEntry (n i : ℕ) (hi : i ≤ n) : transformed (-1) n i = ↑(n.choose i)
+'EulerGamma.coeffE' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.constE' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.addE' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.diffE' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.zeroRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.stepRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.addRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.scaleRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.binomial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.convolution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.sol_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.solves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.invPow_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.diffPower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.natPower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.A_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.diffA' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.expShift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.constD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.constR' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.Dunit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.Rmul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.rawD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.expD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.diffD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.logD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.riccati' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.translate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.homogeneousTransform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.diffB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.constB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.constJ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.diffJ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.moments' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.symmetry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.outside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.gamma_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.integral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.cellStep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.pad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.highSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.gammaExpansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.reverse_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.blank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.Hom.scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.Hom.add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.Hom.swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.Hom.left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.Hom.right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.Hom.raise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.Hom.both' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.simple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.combine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.evalPoly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.coefficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.uniqueRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.homogeneousB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.inverseTranslate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.homogeneousP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.sourceEval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.resultEval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.reflected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.polyCoeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.transformedPoly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.transformedEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.expansionPoly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.explicitEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.edges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.dominates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.naturalEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.binomStrict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.rise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.rowPositive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.linearPath' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.gammaOne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.quadratic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.eventuallyNegative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.positive_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.rising_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.allNatural' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.input_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.agrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.output_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.originalGF' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.finalGF' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.diagonalD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.atOne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.pascal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.barry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.triangular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.pascalGamma' depends on axioms: [propext, Classical.choice, Quot.sound]
+'EulerGamma.pascalEntry' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Exponential 31 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Solution 25 18 3 [Quot.sound, Classical.choice, propext]
+CHECK Riccati 26 23 0 [Quot.sound, Classical.choice, propext]
+CHECK Jacobi 27 18 2 [Quot.sound, Classical.choice, propext]
+CHECK Gamma 22 16 2 [Quot.sound, Classical.choice, propext]
+CHECK Expansion 16 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Forms 20 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Coefficients 16 13 0 [Quot.sound, Classical.choice, propext]
+CHECK ArrayEntries 15 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Increasing 17 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Regimes 12 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 22 17 0 [Quot.sound, Classical.choice, propext]
