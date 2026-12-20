@@ -1,0 +1,135 @@
+def Rainbow.mass : Rainbow.Ink → ℕ :=
+fun x => x.1.toNat + x.2.toNat
+def Rainbow.covered : Rainbow.Ink → Rainbow.Ink → Rainbow.Ink → Rainbow.Ink → Prop :=
+fun x a b c => x ≠ Rainbow.E ∨ (a.1 = true ∨ b.1 = true ∨ c.1 = true) ∧ (a.2 = true ∨ b.2 = true ∨ c.2 = true)
+def Rainbow.Period : ℕ → Rainbow.Word → Prop :=
+fun k x => ∀ (i : ℤ), x (i + 5 * ↑k) = x i
+def Rainbow.Dominating : ℕ → Rainbow.Word → Rainbow.Word → Prop :=
+fun k u v =>
+  Rainbow.Period k u ∧
+    Rainbow.Period k v ∧
+      ∀ (i : ℤ),
+        Rainbow.covered (u i) (u (i - 1)) (u (i + 1)) (v i) ∧ Rainbow.covered (v i) (v (i - ↑k)) (v (i + ↑k)) (u i)
+def Rainbow.weight : ℕ → Rainbow.Word → Rainbow.Word → ℕ :=
+fun k u v => ∑ i ∈ Finset.range (5 * k), (Rainbow.mass (u ↑i) + Rainbow.mass (v ↑i))
+def Rainbow.Attains : ℕ → ℕ → Prop :=
+fun k m => ∃ u v, Rainbow.Dominating k u v ∧ Rainbow.weight k u v = m
+def Rainbow.Minimum : ℕ → ℕ → Prop :=
+fun k m => Rainbow.Attains k m ∧ ∀ (r : ℕ), Rainbow.Attains k r → m ≤ r
+def Rainbow.proposed : ℕ → ℕ :=
+fun k =>
+  4 * k +
+    if k % 10 = 2 ∨ k % 10 = 8 then 0
+    else if k % 10 = 5 ∨ k % 10 = 9 then 1 else if k % 10 = 1 ∨ k % 10 = 6 ∨ k % 10 = 7 then 2 else 3
+def Rainbow.Sharpness : Prop :=
+∀ (k : ℕ), 3 < k → Rainbow.Minimum k (Rainbow.proposed k)
+def Rainbow.Twist : ℕ → (ℤ → Rainbow.Col) → Prop :=
+fun k F => ∀ (i : ℤ), F (i + ↑k) = Rainbow.turn (F i)
+def Rainbow.Legal : ℕ → (ℤ → Rainbow.Col) → Prop :=
+fun k F => Rainbow.Twist k F ∧ ∀ (i : ℤ), Rainbow.okay (F (i - 1)) (F i) (F (i + 1))
+Rainbow.counterexample : ¬Rainbow.Sharpness
+Rainbow.infinite (n : ℕ) :
+  (Rainbow.Minimum (10 * n + 4) (4 * (10 * n + 4) + 2) ∧ Rainbow.proposed (10 * n + 4) = 4 * (10 * n + 4) + 3) ∧
+    Rainbow.Minimum (10 * n + 10) (4 * (10 * n + 10) + 2) ∧ Rainbow.proposed (10 * n + 10) = 4 * (10 * n + 10) + 3
+Rainbow.classification {k : ℕ} (hk : 4 ≤ k) (h : k % 2 = 0) :
+  Rainbow.Minimum k (if k % 10 = 2 ∨ k % 10 = 8 then 4 * k else 4 * k + 2)
+Rainbow.columns {k m : ℕ} :
+  Rainbow.Attains k m ↔ ∃ g, Rainbow.Legal k g ∧ Rainbow.window k (fun i => Rainbow.cost (g i)) 0 = m
+Rainbow.balance {k : ℕ} {F : ℤ → Rainbow.Col} (h : Rainbow.Legal k F) :
+  Rainbow.window k (Rainbow.loss F) 0 + 3 * Rainbow.window k (fun i => Rainbow.low (F i)) 0 =
+    2 * Rainbow.window k (fun i => Rainbow.high (F i)) 0
+Rainbow.regularRun {k : ℕ} {F : ℤ → Rainbow.Col} (hk : 4 ≤ k) (h : Rainbow.Legal k F)
+  (w : Rainbow.window k (fun i => Rainbow.cost (F i)) 0 ≤ 4 * k + 1) :
+  (∀ (i : ℤ), Rainbow.cost (F i) ≤ 5) ∧ ∃ s, ∀ (i : ℤ), 0 ≤ i → i + 1 < ↑k → Rainbow.cost (F (s + i)) = 4
+Rainbow.triple (i j l : Fin 10) : Rainbow.fits i j l
+Rainbow.boundary {k : ℕ} {F : ℤ → Rainbow.Col} (hk : 4 ≤ k) (h : Rainbow.Legal k F) (run : Rainbow.Line k F)
+  (p : Rainbow.cost (F (↑k - 1)) ≤ 5) (even : k % 2 = 0) : k % 10 = 2 ∨ k % 10 = 8
+Rainbow.lower {k : ℕ} (hk : 4 ≤ k) (par : k % 2 = 0) (r : k % 10 ≠ 2) (s : k % 10 ≠ 8) {w : ℕ}
+  (a : Rainbow.Attains k w) : 4 * k + 2 ≤ w
+Rainbow.construction {k : ℕ} (hk : 4 ≤ k) (j e : ℤ) (c : Rainbow.Col) (d : Rainbow.Direction e)
+  (a : (↑k - 2) * e % 10 = j % 10) (r : Rainbow.ready j e c) : Rainbow.Attains k (4 * (k - 1) + Rainbow.cost c)
+Rainbow.heavy {k : ℕ} (hk : 4 ≤ k) (h : k % 10 = 0 ∨ k % 10 = 4 ∨ k % 10 = 6) : Rainbow.Attains k (4 * k + 2)
+Rainbow.baseline {k w : ℕ} (a : Rainbow.Attains k w) : 4 * k ≤ w
+Rainbow.exactValue {k : ℕ} (hk : 4 ≤ k) (a : k % 10 = 0 ∨ k % 10 = 4) :
+  Rainbow.Minimum k (4 * k + 2) ∧ Rainbow.proposed k = 4 * k + 3
+'Rainbow.testIn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.testOut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.rot_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.turn_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.five' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.rev_rot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.rot_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.turn_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.panelTwist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.onGraph' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.columns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.massLe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.missLe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.unionLe' does not depend on any axioms
+'Rainbow.rowLe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.upperCup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.reqBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.insideBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.demandBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.outsideBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.relation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.slide' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.same' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.zeroWindow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.straight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.chooseOrigin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.loss_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.pairBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.beside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.regularRun' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.sameTile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.idx_fin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.asTile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.rows_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.library' depends on axioms: [propext, Quot.sound]
+'Rainbow.perfect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.turn_tile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.tile_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.triple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.sameIndex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.congrIdx' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.slopes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.tileDiff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.both' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.separated' depends on axioms: [propext]
+'Rainbow.close' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.validTile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.threeRegular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.normal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.onset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.follow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.rollStep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.packTwist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.standard' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.reduceLegal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.packLegal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.construction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.light' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.heavy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.baseline' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.exactValue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.infinite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rainbow.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Basis 68 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Capacity 27 27 0 [Quot.sound, Classical.choice, propext]
+CHECK Columns 23 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Perfect 26 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Charge 55 52 0 [Quot.sound, Classical.choice, propext]
+CHECK Slopes 33 29 0 [Quot.sound, Classical.choice, propext]
+CHECK Construction 66 62 0 [Quot.sound, Classical.choice, propext]
+CHECK Lower 39 38 0 [Quot.sound, Classical.choice, propext]
+CHECK Answer 38 36 0 [Quot.sound, Classical.choice, propext]
