@@ -1,0 +1,87 @@
+def Kalai.Larger : {α : Type} → Finset (Finset α) → α → Prop :=
+fun {α} F x => ∃ f, Set.InjOn f {S | S ∈ F ∧ x ∉ S} ∧ ∀ S ∈ F, x ∉ S → f S ∈ F ∧ x ∈ f S ∧ #S < #(f S)
+def Kalai.HasInjection : {α : Type} → Finset (Finset α) → α → Prop :=
+fun {α} F x => ∃ f, ∀ (S : { S // S ∈ F ∧ x ∉ S }), #↑S < #↑(f S)
+@[reducible] def Kalai.I : Type :=
+Fin 6
+@[reducible] def Kalai.V : Type :=
+Kalai.I × Kalai.I
+@[reducible] def Kalai.Board : Type :=
+Finset Kalai.V
+def Kalai.Loose : Kalai.Board → Prop :=
+fun S => ∀ (i : Kalai.I), (∀ (j : Kalai.I), j ≠ i → (i, j) ∈ S) → (i, i) ∈ S
+def Kalai.Strict : Kalai.Board → Prop :=
+fun S => Kalai.Loose S ∧ ∀ (i j : Kalai.I), (i, i) ∈ S → (j, j) ∈ S → (i, j) ∈ S
+def Kalai.big : Finset Kalai.Board :=
+filter Kalai.Strict univ
+def Kalai.allBoards : Finset Kalai.Board :=
+{S | Kalai.Loose S ∧ (#S ≤ 6 ∨ Kalai.Strict S)}
+def Kalai.row : Kalai.Board → Kalai.I → Finset Kalai.I :=
+fun S i => {j | (i, j) ∈ S}
+def Kalai.active : Kalai.Board → Finset Kalai.I :=
+fun S => {i | (i, i) ∈ S}
+def Kalai.choices : Finset Kalai.I → Finset Kalai.I → Kalai.I → Finset (Finset Kalai.I) :=
+fun P L i => if i ∈ P then {R ∈ L.powerset | P ⊆ R} else (L.erase i).powerset.erase (univ.erase i)
+def Kalai.restricted : (Kalai.I → Finset Kalai.I) → Finset Kalai.Board :=
+fun L => {S ∈ Kalai.big | ∀ (i j : Kalai.I), (i, j) ∈ S → j ∈ L i}
+def Kalai.factor : Finset Kalai.I → Kalai.I → ℕ :=
+fun P i => if i ∈ P then 2 ^ (6 - #P) else 31
+def Kalai.factorMiss : Finset Kalai.I → Kalai.I → Kalai.I → ℕ :=
+fun P i j => if i ∈ P then if j ∈ P then 0 else 2 ^ (5 - #P) else 16
+def Kalai.total : ℕ :=
+∑ P, ∏ i, Kalai.factor P i
+def Kalai.missing : Kalai.I → Kalai.I → ℕ :=
+fun i j => ∑ P, ∏ k, if k = i then Kalai.factorMiss P i j else Kalai.factor P k
+def Kalai.exampleFamily : Finset Kalai.Board :=
+image (fun S => Sᶜ) Kalai.allBoards
+Kalai.obstruct {α : Type} [Fintype α] [DecidableEq α] {G : Finset (Finset α)} {x : α} {k : ℕ}
+  (h : #({S ∈ G | x ∉ S ∧ #S < k}) < #({S ∈ G | x ∈ S ∧ #S ≤ k})) : ¬Kalai.Larger (image (fun S => Sᶜ) G) x
+Kalai.dual {α : Type} [Fintype α] [DecidableEq α] {G : Finset (Finset α)} (cl : ∀ S ∈ G, ∀ T ∈ G, S ∩ T ∈ G)
+  (S : Finset α) : S ∈ image (fun S => Sᶜ) G → ∀ T ∈ image (fun S => Sᶜ) G, S ∪ T ∈ image (fun S => Sᶜ) G
+Kalai.smallBound {α : Type} [Fintype α] [DecidableEq α] (n : ℕ) :
+  #{S | #S ≤ n} ≤ ∑ j ∈ range (n + 1), (Fintype.card α).choose j
+Kalai.extend_map {α : Type} {F : Finset (Finset α)} {x : α} (h : Kalai.HasInjection F x) : Kalai.Larger F x
+Kalai.inter (S : Kalai.Board) : S ∈ Kalai.allBoards → ∀ T ∈ Kalai.allBoards, S ∩ T ∈ Kalai.allBoards
+Kalai.old_cell {i k j : Kalai.I} {S : Kalai.Board} (hne : j ≠ k) (h : (k, j) ∈ insert (i, i) S) : (k, j) ∈ S
+Kalai.diag (i : Kalai.I) :
+  #({S ∈ Kalai.allBoards | (i, i) ∉ S ∧ #S < 6}) < #({S ∈ Kalai.allBoards | (i, i) ∈ S ∧ #S ≤ 6})
+Kalai.mem_row {i j : Kalai.I} {S : Kalai.Board} : j ∈ Kalai.row S i ↔ (i, j) ∈ S
+Kalai.split_rows (L : Kalai.I → Finset Kalai.I) (S : Kalai.Board) (P : Finset Kalai.I) :
+  S ∈ {T ∈ Kalai.restricted L | Kalai.active T = P} ↔ ∀ (i : Kalai.I), Kalai.row S i ∈ Kalai.choices P (L i) i
+Kalai.row_product (L : Kalai.I → Finset Kalai.I) : #(Kalai.restricted L) = ∑ P, ∏ i, #(Kalai.choices P (L i) i)
+Kalai.interval (P L : Finset Kalai.I) : #({R ∈ L.powerset | P ⊆ R}) = if P ⊆ L then 2 ^ (#L - #P) else 0
+Kalai.card_choices (P : Finset Kalai.I) (i : Kalai.I) : #(Kalai.choices P univ i) = Kalai.factor P i
+Kalai.card_miss (P : Finset Kalai.I) (i j : Kalai.I) (hne : i ≠ j) :
+  #(Kalai.choices P (univ.erase j) i) = Kalai.factorMiss P i j
+Kalai.checkTotal : Kalai.total = 10239377346
+Kalai.checkMissing : Kalai.missing 0 1 = 5099040720
+Kalai.permute (e : Kalai.I ≃ Kalai.I) (i j : Kalai.I) : Kalai.missing i j = Kalai.missing (e i) (e j)
+Kalai.bigCard : #Kalai.big = 10239377346
+Kalai.missingCard (i j : Kalai.I) (hne : i ≠ j) : #({S ∈ Kalai.big | (i, j) ∉ S}) = 5099040720
+Kalai.offDiag (i j : Kalai.I) (hne : i ≠ j) :
+  #({S ∈ Kalai.allBoards | (i, j) ∉ S ∧ #S < 36}) < #({S ∈ Kalai.allBoards | (i, j) ∈ S ∧ #S ≤ 36})
+Kalai.no_larger (x : Kalai.V) : ¬Kalai.Larger Kalai.exampleFamily x
+Kalai.counterexample : ∃ F, ∅ ∈ F ∧ univ ∈ F ∧ (∀ S ∈ F, ∀ T ∈ F, S ∪ T ∈ F) ∧ ∀ (x : Fin 6 × Fin 6), ¬Kalai.Larger F x
+Kalai.kalai_false : ∃ F, ∅ ∈ F ∧ univ ∈ F ∧ (∀ S ∈ F, ∀ T ∈ F, S ∪ T ∈ F) ∧ ¬∃ x, Kalai.HasInjection F x
+'Kalai.obstruct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.dual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.smallBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.extend_map' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.inter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.old_cell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.diag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.mem_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.split_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.row_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.card_choices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.card_miss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.checkTotal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.checkMissing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.permute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.bigCard' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.missingCard' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.offDiag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.no_larger' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kalai.kalai_false' depends on axioms: [propext, Classical.choice, Quot.sound]
