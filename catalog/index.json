@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 114,
+    "total": 115,
     "by_verdict": {
       "disproved": 30,
       "disproved-with-nuance": 13,
-      "nuanced": 6,
+      "nuanced": 7,
       "proved": 64,
       "resolved": 1
     },
     "by_kind": {
-      "conjecture": 102,
+      "conjecture": 103,
       "known-theorem": 6,
       "open-problem": 6
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 8,
-      "unverified-novel": 105
+      "unverified-novel": 106
     },
     "by_ai_model": {
-      "chatgpt": 114,
+      "chatgpt": 115,
       "claude": 1,
       "gemini": 1
     }
@@ -5727,6 +5727,84 @@
         "discrete-geometry",
         "extremal-combinatorics",
         "grids"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "outer-independent-double-roman-bound",
+      "title": "A sharp bound for outer-independent double Roman domination",
+      "summary": "Every connected graph of order n ≥ 3 and size m satisfies 4γ ≤ 5n + 2(m − n + 1). This implies the cactus bound, with exactly two exceptions if the conjecture includes all orders.",
+      "kind": "conjecture",
+      "verdict": "nuanced",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "S. Nazari-Moghaddam",
+          "M. Chellali",
+          "S. M. Sheikholeslami"
+        ],
+        "venue": "Ars Combinatoria 162 (2025), 51–70",
+        "reference": "Outer Independent Double Roman Domination in Unicyclic and Bicyclic Graphs, Conjecture 3.3 on p. 70",
+        "url": "https://combinatorialpress.com/article/ars/Volume%20162/outer-independent-double-roman-domination-in-unicyclic-and-bicyclic-graphs.pdf#page=20",
+        "doi": "10.61091/ars162-05"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-20",
+        "notes": "Checked the cactus definition and the order hypothesis in the earlier tree bound against the conjecture. Searches for outer-independent double Roman domination and cactus bounds found no previous general solution among the records consulted."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Definition",
+          "Cover",
+          "Groups",
+          "Labels",
+          "Weight",
+          "Spanning",
+          "Exact",
+          "Example",
+          "Triangles",
+          "Answer"
+        ],
+        "entry_file": "lean/Exact.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Roman.cactusResult",
+          "Roman.literal",
+          "Roman.classification",
+          "Roman.allConnected",
+          "Roman.allCycles",
+          "Roman.Family.sharp"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "graph-theory",
+        "roman-domination",
+        "cactus-graphs"
       ],
       "related_studies": [],
       "audit_notes": []

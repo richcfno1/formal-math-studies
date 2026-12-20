@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Definition compiled  6fe3be60b04f24885679954de1170c2bb38602874fe66f8b35c59ffc2deee921
+Cover compiled  7605316767e504363e5427a6692929ac075316caa0942c4ef48602039c34e7ef
+Groups compiled  30d998910834bbe9703534662d95d28ae0fc5173093f654e65d7d8d6b7d11f8e
+Labels compiled  7fe1f6640899420948bfb67294bdf7660874cbebb0933de617f8a79b52f99cc1
+Weight compiled  a0b665c3cf37c6eb6cf2c5c67775dd511d8e6f51ba75afeca09e2047921e5b41
+Spanning compiled  bbc0c8557e8b0cedbb3e8dc17487d932f367e0e683ea91dc4fc2c9d4a4612af1
+Exact compiled  cd4268e036ef7403378abb596de9e1a9d130b2e04814733a7c6e43f7a631dcab
+Example compiled  9538f4e66feb830976850a24f17603e4a95d90cbd05091b8d896bfe3cf447488
+Triangles compiled  5f4a2bfcadd9ffcad802241311749d04b91499af5b3d0c53b9e50f03e0962d91
+Answer compiled  2c0196c85db4b3c3b39748c71da91b83fe0b56b1dd92cfb3e254f16bfc3150ab
+Audit compiled  5ccd9aecf5b1f427a6cf7508f0bfaf4be090e95142bdb953a321b793e84e85e2
+64 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Answer
+replaying Triangles
+replaying Example
+replaying Exact
+replaying Spanning
+replaying Weight
+replaying Labels
+replaying Groups
+replaying Cover
+replaying Definition
+PASS: replay exit code 0.
