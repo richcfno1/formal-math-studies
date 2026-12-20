@@ -1,0 +1,136 @@
+structure DeltaTotal.Graph (V : Type) : Type
+number of parameters: 1
+fields:
+  DeltaTotal.Graph.adj : V → V → Prop
+  DeltaTotal.Graph.symm : ∀ {x y : V}, self.adj x y → self.adj y x
+  DeltaTotal.Graph.loop : ∀ (x : V), ¬self.adj x x
+constructor:
+  DeltaTotal.Graph.mk {V : Type} (adj : V → V → Prop) (symm : ∀ {x y : V}, adj x y → adj y x)
+    (loop : ∀ (x : V), ¬adj x x) : DeltaTotal.Graph V
+def DeltaTotal.Graph.Live : {V : Type} → DeltaTotal.Graph V → Prop :=
+fun {V} G => ∀ (x : V), ∃ y, G.adj x y
+def DeltaTotal.Graph.Covers : {V : Type} → DeltaTotal.Graph V → Finset V → Finset V → Prop :=
+fun {V} G S D => ∀ x ∈ S, ∃ y ∈ D, G.adj x y
+def DeltaTotal.Graph.possible : {V : Type} → DeltaTotal.Graph V → Finset V → ℕ → Prop :=
+fun {V} G S n => ∃ D, G.Covers S D ∧ D.card = n
+def DeltaTotal.Graph.cost : {V : Type} → DeltaTotal.Graph V → Finset V → ℕ :=
+fun {V} G S => if p : ∃ n, G.possible S n then Nat.find p else 0
+def DeltaTotal.Graph.degree : {V : Type} → [Fintype V] → DeltaTotal.Graph V → V → ℕ :=
+fun {V} [Fintype V] G x => (Finset.filter (G.adj x) Finset.univ).card
+def DeltaTotal.Graph.delta : {V : Type} → [Fintype V] → DeltaTotal.Graph V → DeltaTotal.Graph V :=
+fun {V} [Fintype V] G =>
+  { adj := fun x y => x ≠ y ∧ if G.degree x = G.degree y then ¬G.adj x y else G.adj x y, symm := ⋯, loop := ⋯ }
+def DeltaTotal.Graph.k : {V : Type} → [Fintype V] → DeltaTotal.Graph V → ℕ :=
+fun {V} [Fintype V] G => (Finset.image G.degree Finset.univ).card
+def DeltaTotal.Graph.gamma : {V : Type} → [Fintype V] → DeltaTotal.Graph V → ℕ :=
+fun {V} [Fintype V] G => G.cost Finset.univ
+def DeltaTotal.Conjecture4 : Prop :=
+∀ (V : Type) [inst : Fintype V] (G : DeltaTotal.Graph V),
+  G.Live → G.delta.Live → G.gamma + G.delta.gamma ≤ Fintype.card V + 2 * G.k
+def DeltaTotal.Matching : {V : Type} → DeltaTotal.Graph V → Finset V → Prop :=
+fun {V} G S => DeltaTotal.Inside G S ∧ DeltaTotal.Sparse G S
+def DeltaTotal.Opposite : {V : Type} → DeltaTotal.Graph V → DeltaTotal.Graph V → Finset V → Prop :=
+fun {V} G H S => ∀ x ∈ S, ∀ y ∈ S, x ≠ y → (G.adj x y ↔ ¬H.adj x y)
+def DeltaTotal.Partners : {V K : Type} → [Fintype V] → DeltaTotal.Graph V → DeltaTotal.Graph V → (V → K) → Prop :=
+fun {V K} [Fintype V] G H c => ∀ i ∈ DeltaTotal.keys c, DeltaTotal.Opposite G H (DeltaTotal.part c i)
+def DeltaTotal.Shared : {V K : Type} → DeltaTotal.Graph V → DeltaTotal.Graph V → (V → K) → Prop :=
+fun {V K} G H c => ∀ (x y : V), c x ≠ c y → (G.adj x y ↔ H.adj x y)
+def DeltaTotal.Closed : {V K : Type} → DeltaTotal.Graph V → (V → K) → Prop :=
+fun {V K} G c => ∀ (x y : V), G.adj x y → c x = c y
+def DeltaTotal.Pattern : {V K : Type} → [Fintype V] → DeltaTotal.Graph V → DeltaTotal.Graph V → (V → K) → Prop :=
+fun {V K} [Fintype V] G H c =>
+  DeltaTotal.Closed G c ∧
+    DeltaTotal.Closed H c ∧
+      ∀ i ∈ DeltaTotal.keys c, DeltaTotal.Matching G (DeltaTotal.part c i) ∨ DeltaTotal.Matching H (DeltaTotal.part c i)
+DeltaTotal.chen : DeltaTotal.Conjecture4
+DeltaTotal.equality {V : Type} [Fintype V] {G : DeltaTotal.Graph V} (g : G.Live) (h : G.delta.Live) :
+  G.gamma + G.delta.gamma = Fintype.card V + 2 * G.k ↔ DeltaTotal.Pattern G G.delta G.degree
+DeltaTotal.Partners.bound {V K : Type} [Fintype V] {G H : DeltaTotal.Graph V} {c : V → K}
+  (p : DeltaTotal.Partners G H c) (g : G.Live) (h : H.Live) :
+  G.gamma + H.gamma ≤ Fintype.card V + 2 * (DeltaTotal.keys c).card
+DeltaTotal.Partners.equality {V K : Type} [Fintype V] {G H : DeltaTotal.Graph V} {c : V → K}
+  (p : DeltaTotal.Partners G H c) (r : DeltaTotal.Shared G H c) (g : G.Live) (h : H.Live) :
+  G.gamma + H.gamma = Fintype.card V + 2 * (DeltaTotal.keys c).card ↔ DeltaTotal.Pattern G H c
+DeltaTotal.Partners.no_shared {V K : Type} [Fintype V] {G H : DeltaTotal.Graph V} {c : V → K}
+  (p : DeltaTotal.Partners G H c) (g : G.Live) (h : H.Live)
+  (eq : G.gamma + H.gamma = Fintype.card V + 2 * (DeltaTotal.keys c).card) {x y : V} (a : G.adj x y) (b : H.adj x y) :
+  False
+'DeltaTotal.Graph.ne' does not depend on any axioms
+'DeltaTotal.Graph.mem_hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Graph.cost_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Graph.Live.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Graph.Live.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Graph.Live.minimizer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Graph.Covers.union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Graph.Live.subadd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Graph.Live.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Graph.Live.two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Opposite.flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Tight.flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Opposite.either' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Opposite.exclusive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Opposite.inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Universal.low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Opposite.pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.center' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.overlapG' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.overlapH' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Opposite.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.unique_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Tight.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Graph.Live.isolated_choice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Heavy.other' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Tight.limited' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Tight.joined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Tight.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Tight.sparse_other' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Tight.sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Sparse.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Sparse.low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Tight.orient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Tight.universal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Tight.sides' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Side.dense_choice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Side.thin_choice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Separated.swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Separated.no_common' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Side.cross_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Side.incompatible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Tight.forbid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.key' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.mem_part' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.in_own' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.blocks_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.blocks_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.sum_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Graph.Live.blocks_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Graph.Live.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Closed.exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Closed.inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Closed.outside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Graph.Live.separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.sum_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Partners.budgets' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Partners.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Partners.parts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Partners.no_shared' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Partners.closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.delta_partners' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.delta_shared' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.keys_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.chen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Closed.two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Closed.forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Closed.local_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.Partners.equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DeltaTotal.equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Total 44 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Pivot 26 19 0 [Quot.sound, Classical.choice, propext]
+CHECK LocalRigidity 14 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Orientation 24 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Crossing 8 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Partition 26 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Bound 15 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Equality 8 6 0 [Quot.sound, Classical.choice, propext]
