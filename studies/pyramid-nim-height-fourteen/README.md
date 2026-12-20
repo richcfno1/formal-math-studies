@@ -21,7 +21,7 @@ Read the [technical note](writeup/main.md). The [entry module](lean/Result.lean)
 
 ## Reproduction
 
-Use the [pinned Lean toolchain](lean/lean-toolchain) and Python 3.10 or later. Set `MATHLIB_DIR` to a built Mathlib checkout at `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`. Allow more than 16 GB of memory and keep `LEAN_NUM_THREADS=1`. From the repository root run
+Use the [pinned Lean toolchain](lean/lean-toolchain) and Python 3.10 or later. Set `MATHLIB_DIR` to a built Mathlib checkout at `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`. The verifier selects a single Lean thread and checks the two sweep directions separately to limit peak memory. Allow at least 1 GiB of temporary disk space. From the repository root run
 
 ```sh
 python tools/verify_study.py studies/pyramid-nim-height-fourteen

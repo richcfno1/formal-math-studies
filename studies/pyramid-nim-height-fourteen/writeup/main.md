@@ -103,7 +103,7 @@ The graph calculation agrees with the two parity predictions for all tested trun
 
 ## 7. Reproduction
 
-See the [study README](../README.md) for the verification commands and memory requirements. The loader converts the supplied bytes to natural-number literals. Lean checks the class identities for those literals by kernel reduction. Neither the decompression code nor the candidate generator enters the proof as an assumption.
+See the [study README](../README.md) for the verification commands and memory requirements. The loader converts the supplied bytes to natural-number literals. To limit peak memory, the verifier proposes the mask reached by each reverse sweep. For each of the eleven classes, Lean checks this intermediate value by kernel reduction and then checks the forward sweep against it in a separate declaration. The lemma `Pyramid.assemble` combines the two equalities into the original class identity. Lean checks the class identities for those literals by kernel reduction. Neither the decompression code nor the candidate generator enters the proof as an assumption.
 
 ### Reference
 
