@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 103,
+    "total": 104,
     "by_verdict": {
       "disproved": 28,
       "disproved-with-nuance": 12,
       "nuanced": 6,
-      "proved": 56,
+      "proved": 57,
       "resolved": 1
     },
     "by_kind": {
-      "conjecture": 91,
+      "conjecture": 92,
       "known-theorem": 6,
       "open-problem": 6
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 7,
-      "unverified-novel": 95
+      "unverified-novel": 96
     },
     "by_ai_model": {
-      "chatgpt": 103,
+      "chatgpt": 104,
       "claude": 1,
       "gemini": 1
     }
@@ -6578,6 +6578,82 @@
         "polynomials",
         "rational-roots",
         "divisibility"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "shevelev-polynomial-content",
+      "title": "The content of the Shevelev polynomials",
+      "summary": "The gcd of all ordinary power-basis coefficients of the nth Shevelev polynomial is n/rad(n) for every n ≥ 1. The recurrence over the rationals yields the same integral polynomials.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "V. Shevelev",
+          "P. J. C. Moses"
+        ],
+        "venue": "INTEGERS 13 (2013), A9",
+        "reference": "On a Sequence of Polynomials with Hypothetically Integer Coefficients, Conjecture (1) on p. 2, remaining clause identified on p. 3 after Theorem 2",
+        "url": "https://math.colgate.edu/~integers/n9/n9.pdf#page=2"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Reviewed the article and OEIS A174531 comparison and searched for Shevelev–Moses, gcd and content. Integrality was known from the source. No earlier proof of the full gcd formula was identified. The catalog had no matching study. The search cannot establish priority."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Basis",
+          "Identities",
+          "Jet",
+          "Expansion",
+          "Reduction",
+          "Lifting",
+          "Two",
+          "Odd",
+          "Leading",
+          "Arithmetic",
+          "Radical",
+          "Journal"
+        ],
+        "entry_file": "lean/Journal.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Shevelev.conjecture",
+          "Shevelev.formula",
+          "Shevelev.all_coefficients",
+          "Shevelev.rational"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "polynomials",
+        "divisibility",
+        "number-theory"
       ],
       "related_studies": [],
       "audit_notes": []
