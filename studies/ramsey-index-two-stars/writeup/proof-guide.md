@@ -1,0 +1,11 @@
+# Ramsey chains in a pair of stars
+
+For every red-blue coloring, each edge falls in one of four bins according to its color and incident center. We seek pairwise edge-disjoint monochromatic subgraphs of sizes $1,\ldots,k$ which embed successively, without regard to color.
+
+Let $T_k=\binom{k+1}2$. There is no chain of length $k+1$ if $m<T_{k+1}$. Three spare edges always suffice for a chain of $k$ single stars. At each step $j$ the remaining capacity is at least $T_j+3>4(j-1)$, so a single bin holds a full $j$-star. At $m=T_k$ this argument works for length $k-1$ when $k\ge4$. For $m>T_k$ discard down to $T_k+1$.
+
+1. If the largest bin holds $k$ but no single-star packing is possible, subtracting $k$ from that bin leaves a smaller exception. Invert this step by adding $k$ to any entry of a previous exception, retaining the candidate only if that entry becomes largest. For $k=2,3,4,5$ include the unique sorted list with no bin of size $k$ or greater. At larger lengths there is no such list.
+2. Through length seven this recurrence, followed by the ten explicit packings in [Section 2 of the technical note](main.md), leaves just six triples of smallest capacities at length seven. These are $111,122,222,233,333,444$. At all subsequent lengths the reduced largest bin cannot enter the first three places, since the sum would be at most $2k+16<T_k+1$. Conversely each triple $(a,b,c)$ has $a+b+c>T_c+1$, so the first $c$ layers alone cannot meet the necessary load in those three bins.
+3. Each exceptional coloring admits a chain if some layers use both stars of a color. At $k\ge7$, label the largest bin A and its partner B. After the first four layers, send all edges to A except for one edge to B in each of the final one to three layers. The eight choices in Section 3 of the technical note cover all possibilities. At $k=4,5,6$ use the 26 assignments in Section 4. Both ordered component sizes increase weakly, giving vertex injections into subsequent layers.
+
+Thus $AR(G)=k$ for $T_k<m<T_{k+1}$, and $AR(G)$ is $k-1$ or $k$ at $m=T_k$. This proves [JCMCC Conjecture 4.1](https://combinatorialpress.com/article/jcmcc/Volume%20129/on-ramsey-indexes-of-graphs.pdf#page=12) for every $k\ge4$.
