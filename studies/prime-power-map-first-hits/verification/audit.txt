@@ -1,0 +1,181 @@
+def PrimeMap.landmark : ℕ → Prop :=
+fun n => n = 1 ∨ IsPrimePow n
+def PrimeMap.q : ℕ → ℕ :=
+fun n => Nat.findGreatest PrimeMap.landmark n
+def PrimeMap.P : ℕ → ℕ :=
+fun n => if n = 1 then 1 else if IsPrimePow n then n / n.minFac else n - PrimeMap.q n
+def PrimeMap.S : ℕ → ℕ :=
+fun n => if h : 0 < n then Nat.find ⋯ + 1 else 0
+def PrimeMap.W : ℕ → ℕ :=
+fun n => PrimeMap.P^[PrimeMap.S n - 1] n
+def PrimeMap.count : (ℕ → Prop) → ℕ → ℕ :=
+fun f n => {i ∈ Finset.Ico 1 (n + 1) | f i}.card
+def PrimeMap.A : ℕ → ℕ :=
+PrimeMap.count PrimeMap.landmark
+def PrimeMap.H : (ℕ → Prop) → ℕ → ℕ :=
+fun v => PrimeMap.count fun i => v (PrimeMap.W i)
+def PrimeMap.F : ℕ → ℕ :=
+PrimeMap.H fun x => 2 ≤ x
+def PrimeMap.G : ℕ → ℕ → ℕ :=
+fun w => PrimeMap.H fun x => x = w
+def PrimeMap.Last : ℕ → ℕ → Prop :=
+fun b t => PrimeMap.landmark (b + 1) ∧ ∀ (i : ℕ), b + 1 < i → i ≤ b + 1 + t → ¬PrimeMap.landmark i
+def PrimeMap.density : ℕ → ℝ :=
+fun n => ↑(PrimeMap.F n) / ↑n
+def PrimeMap.Conjecture19 : Prop :=
+∃ c a,
+  (0 < c ∧ c < 1) ∧
+    (-10 ^ (-2) < a ∧ a < -10 ^ (-3)) ∧ Asymptotics.IsEquivalent Filter.atTop PrimeMap.density fun n => c * ↑n ^ a
+def PrimeMap.Y : ℕ → ℕ :=
+fun d => 2 ^ (4 * d)
+def PrimeMap.U : ℕ → ℕ :=
+fun d => 2 ^ PrimeMap.Y d ^ 4
+def PrimeMap.M : ℕ → ℕ :=
+fun d => (d + 1) * (PrimeMap.Y d).factorial
+def PrimeMap.L : ℕ → ℕ :=
+fun d => 6 * PrimeMap.Y d ^ 8
+def PrimeMap.D : ℕ → ℕ → ℕ :=
+fun k B => 4 * k * (B + 1)
+def PrimeMap.Credit : ℕ → ℕ → ℕ → ℕ → ℕ → Prop :=
+fun w k R d n =>
+  ∃ i ≤ n,
+    PrimeMap.L d * ((k + 1) * n + PrimeMap.A n + n + d * PrimeMap.A i) ≤
+      PrimeMap.L d * (k * R * PrimeMap.G w n + d * PrimeMap.A n + i) + n
+def PrimeMap.R : ℕ → ℕ :=
+fun w => 2 * PrimeMap.U (PrimeMap.D 2 w)
+def PrimeMap.frequency : ℕ → ℕ → ℝ :=
+fun w n => ↑(PrimeMap.G w n) / ↑n
+def PrimeMap.exponent : ℕ → ℕ :=
+fun w => w.factorization w.minFac
+def PrimeMap.T : ℕ → ℕ :=
+fun n => PrimeMap.S n + PrimeMap.exponent (PrimeMap.W n)
+PrimeMap.P_one : PrimeMap.P 1 = 1
+PrimeMap.P_power {p i : ℕ} (hp : Nat.Prime p) (hi : 0 < i) : PrimeMap.P (p ^ i) = p ^ i / p
+PrimeMap.P_sub {n : ℕ} (h : ¬PrimeMap.landmark n) : PrimeMap.P n = n - PrimeMap.q n
+PrimeMap.earliest {n i : ℕ} (hn : 0 < n) (hi : PrimeMap.landmark (PrimeMap.P^[i] n)) : PrimeMap.S n ≤ i + 1
+PrimeMap.W_landmark {n : ℕ} (hn : 0 < n) : PrimeMap.landmark (PrimeMap.W n)
+PrimeMap.W_fix {n : ℕ} (h : PrimeMap.landmark n) : PrimeMap.W n = n
+PrimeMap.visits_iff {n : ℕ} (hn : 0 < n) : (∃ i, IsPrimePow (PrimeMap.P^[i] n)) ↔ 2 ≤ PrimeMap.W n
+PrimeMap.Last.copy {b t : ℕ} (e : PrimeMap.Last b t) (v : ℕ → Prop) :
+  PrimeMap.H v (b + 1 + t) = (PrimeMap.H v b + if v (b + 1) then 1 else 0) + PrimeMap.H v t
+PrimeMap.half {n : ℕ} (hn : 2 ≤ n) : n ≤ 2 * PrimeMap.F n
+PrimeMap.half_sharp : PrimeMap.F 2 = 1
+PrimeMap.density_eq (n : ℕ) :
+  PrimeMap.density n = ↑(PrimeMap.count (fun i => ∃ j, IsPrimePow (PrimeMap.P^[j] i)) n) / ↑n
+PrimeMap.not_sparse : ¬Filter.Tendsto PrimeMap.density Filter.atTop (nhds 0)
+PrimeMap.no_negative_power (c a : ℝ) (h : a < 0) :
+  ¬Asymptotics.IsEquivalent Filter.atTop PrimeMap.density fun n => c * ↑n ^ a
+PrimeMap.refuted : ¬PrimeMap.Conjecture19
+PrimeMap.small_phi (r : ℕ) : r * (2 ^ r).factorial.totient ≤ 2 * (2 ^ r).factorial
+PrimeMap.A_local {n k D : ℕ} (h : k ≤ n) (hd : 0 < D) :
+  D * PrimeMap.A n ≤ D * PrimeMap.A k + (n - k) + (D + 1) * (2 ^ (4 * D)).factorial
+PrimeMap.A_global {n r : ℕ} (hn : 8 ≤ n) (bound : n ≤ 2 ^ r) : n ≤ 3 * r * PrimeMap.A n
+PrimeMap.total_error {d : ℕ} (hd : 0 < d) : PrimeMap.L d * (PrimeMap.M d + d) ≤ PrimeMap.U d
+PrimeMap.propagate {w k R d B n : ℕ} (hk : 0 < k) (hd : d = PrimeMap.D k B)
+  (old : ∀ (i : ℕ), B ≤ i → i ≤ PrimeMap.U d → (k + 2) * i ≤ k * R * PrimeMap.G w i) (hi : n ≤ PrimeMap.U (2 * d)) :
+  PrimeMap.Credit w k R d n ∧ (B ≤ n → (k + 1) * n ≤ k * R * PrimeMap.G w n)
+PrimeMap.stage {w : ℕ} (hw : PrimeMap.landmark w) (j n : ℕ) :
+  w ≤ n → n ≤ PrimeMap.U (PrimeMap.D (2 ^ (j + 1)) w) → (2 ^ j + 1) * n ≤ 2 ^ j * PrimeMap.R w * PrimeMap.G w n
+PrimeMap.fibre_bound {w n : ℕ} (hw : PrimeMap.landmark w) (h : w ≤ n) : n ≤ PrimeMap.R w * PrimeMap.G w n
+PrimeMap.frequency_lower {w n : ℕ} (hw : PrimeMap.landmark w) (h : w ≤ n) : 1 / ↑(PrimeMap.R w) ≤ PrimeMap.frequency w n
+PrimeMap.support (w : ℕ) : (∃ c, 0 < c ∧ ∀ᶠ (n : ℕ) in Filter.atTop, c ≤ PrimeMap.frequency w n) ↔ PrimeMap.landmark w
+PrimeMap.density_upper {n : ℕ} (hn : 0 < n) : PrimeMap.density n ≤ 1 - 1 / ↑(PrimeMap.R 1)
+PrimeMap.T_reaches {n : ℕ} (hn : 0 < n) : PrimeMap.P^[PrimeMap.T n - 1] n = 1
+PrimeMap.T_min {i n : ℕ} (hn : 0 < n) (h : PrimeMap.P^[i] n = 1) : PrimeMap.T n ≤ i + 1
+PrimeMap.time_power {p r n : ℕ} (hp : Nat.Prime p) (h : PrimeMap.W n = p ^ r) : PrimeMap.T n - PrimeMap.S n = r
+PrimeMap.time_fibres (r n : ℕ) (h : 2 ^ r ≤ n) :
+  n ≤ PrimeMap.R (2 ^ r) * PrimeMap.count (fun i => PrimeMap.T i - PrimeMap.S i = r) n
+PrimeMap.mean_bound {n : ℕ} (hn : 2 ≤ n) : n ≤ 2 * ∑ i ∈ Finset.Ico 1 (n + 1), (PrimeMap.T i - PrimeMap.S i)
+'PrimeMap.q_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.q_landmark' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.q_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.q_ge_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.above' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.P_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.P_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.P_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.P_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.reaches' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.S_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.W_landmark' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.earliest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.W_fix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.W_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.W_copy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.visits_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.count_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.count_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.count_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.count_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.count_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.last_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.Last.copy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.Last.inc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.G_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.G_copy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.half_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.complement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.density_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.density_half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.not_sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.no_negative_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.refuted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.phi_div' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.band' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.bands' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.small_phi' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.spare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.separates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.exceptions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.A_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.A_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.A_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.A_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.A_many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.A_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.A_contains' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.central_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.central_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.A_global' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.ylarge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.ypow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.next' depends on axioms: [propext]
+'PrimeMap.eight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.upow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.L_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.total_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.D_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.D_double' depends on axioms: [propext]
+'PrimeMap.D_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.initial_credit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.Credit.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.Credit.good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.Credit.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.Credit.big' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.propagate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.R_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.stage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.fibre_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.frequency_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.density_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.exponent_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.power_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.landmark_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.landmark_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.T_reaches' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.T_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.time_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.time_fibres' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeMap.mean_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Orbit 37 32 0 [Quot.sound, Classical.choice, propext]
+CHECK Count 46 40 0 [Quot.sound, Classical.choice, propext]
+CHECK Conjecture 10 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Totient 11 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Sieve 23 23 0 [Quot.sound, Classical.choice, propext]
+CHECK Global 9 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Scale 23 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Step 22 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Fibres 11 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Residence 22 20 0 [Quot.sound, Classical.choice, propext]

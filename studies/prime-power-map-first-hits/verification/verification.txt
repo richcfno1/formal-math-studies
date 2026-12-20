@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Orbit compiled  04a7f4d0e94b82ef5fd0da14533d7ffc87bfa6d3046065800c5be4efee19983f
+Count compiled  9119178967312aff7bebeee2e0f34c219d7dedd7d699c6730bba82ae12005d04
+Conjecture compiled  f1896fd5b125b51aab6f55f303e081709a986f0ac1b3d70832291e14223d4ae6
+Totient compiled  ba21f09bbebbd014d85f4bb7b49ef1500c9a3461de3b051225b4547714f08292
+Sieve compiled  435a5214730941247ee819350d9f7218fa0a3ea53a283d7d274c334e99265a7b
+Global compiled  1a8a315134c2c84afe3eb4bc133dd03c80554d001e41217238705921dc683f17
+Scale compiled  dacab8b626557e21036cfb0de58479fe0470ef2a1b9008552a1d0e55ae3c4d9f
+Step compiled  f6f177cbfa9a80d7ff6fe999962a1f1dabc6d417885cd76e8d45b16bda52c645
+Fibres compiled  55fd86f7d4ce6af19478c22d60048e3e0f2be147ad00bc94060b4ee213eb485b
+Residence compiled  2f7ffce0abcc975c994a723896d674def004f66e9ccd02da8a5ccf55f5327be1
+Audit compiled  9c1cc19b85707f73c2f637ffabefb8030626a6470621cfb0602b8d51833ae3a7
+83 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Residence
+replaying Fibres
+replaying Step
+replaying Scale
+replaying Global
+replaying Sieve
+replaying Totient
+replaying Conjecture
+replaying Count
+replaying Orbit
+PASS: replay exit code 0.
