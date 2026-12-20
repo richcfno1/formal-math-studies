@@ -1,0 +1,83 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "extended-bell-denominators",
+  "title": "Denominators and parameter recovery for extended Bell numbers",
+  "summary": "The input normalization distinguishes all parameter multisets but can yield fractions. A common weight-dependent adjustment gives integers and preserves parameter recovery even from the unordered set of values.",
+  "kind": "conjecture",
+  "verdict": "nuanced",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "J.-M. Sixdeniers",
+      "K. A. Penson",
+      "A. I. Solomon"
+    ],
+    "venue": "Journal of Integer Sequences 4 (2001), 01.1.4",
+    "reference": "Extended Bell and Stirling Numbers From Hypergeometric Exponentiation, conjecture between (49) and (50) on p. 7",
+    "url": "https://cs.uwaterloo.ca/journals/JIS/VOL4/SIXDENIERS/bell.pdf#page=7"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked the wording on adapting the denominator and the examples in (3) and (51). Searches by author, hypergeometric exponentiation, A061683 and extended Bell integrality located special sequences but no earlier treatment of both readings in the sources checked."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Hyper",
+      "Decode",
+      "Distinct",
+      "Floor",
+      "Box",
+      "Weight",
+      "Normalizer",
+      "Squares",
+      "Pairs",
+      "Todd",
+      "Prime",
+      "Collision",
+      "Denominators",
+      "Sixdeniers",
+      "Ranges"
+    ],
+    "entry_file": "lean/Sixdeniers.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "ExtendedBell.refuted",
+      "ExtendedBell.pair_iff",
+      "ExtendedBell.adaptation",
+      "ExtendedBell.distinct_range",
+      "ExtendedBell.preserved_range",
+      "ExtendedBell.adaptation_range"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "bell-numbers",
+    "generating-functions",
+    "integrality",
+    "combinatorics"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
