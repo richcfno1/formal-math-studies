@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 117,
+    "total": 118,
     "by_verdict": {
       "disproved": 30,
       "disproved-with-nuance": 14,
       "nuanced": 7,
-      "proved": 64,
+      "proved": 65,
       "resolved": 2
     },
     "by_kind": {
-      "conjecture": 104,
+      "conjecture": 105,
       "known-theorem": 7,
       "open-problem": 6
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 9,
-      "unverified-novel": 107
+      "unverified-novel": 108
     },
     "by_ai_model": {
-      "chatgpt": 117,
+      "chatgpt": 118,
       "claude": 1,
       "gemini": 1
     }
@@ -7063,6 +7063,90 @@
         "partitions",
         "polynomials",
         "digit-sums"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "s-lid-distance-k-minus-two",
+      "title": "Extremal legal sums when distance k − 2 is allowed",
+      "summary": "For k ≥ 8 a least-missing-sum sequence satisfies the proposed two-term recurrence starting at n = k + 2. The proof identifies the unique maximizing legal set and shows both boundaries are sharp.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "Guilherme Zeus Dantas e Moura",
+          "Andrew Keisling",
+          "Astrid Lilly",
+          "Annika Mauro",
+          "Steven J. Miller",
+          "Matthew Phang",
+          "Santiago Velazquez Iannuzzelli"
+        ],
+        "venue": "The Fibonacci Quarterly 61 (2023), 257–274",
+        "reference": "Recurrence Relations for S-Legal Index Difference Sequences, Conjecture 2.9 on p. 265",
+        "url": "https://fq.math.ca/Papers/61-3/miller01102023.pdf#page=9"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-20",
+        "notes": "The sufficient conditions of Theorem 3.10 leave out k = 8. Searches by S-LID, forbidden distances and conjecture number found no earlier proof at every parameter. Conjecture 2.8 allows a different short distance."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Basis",
+          "Growth",
+          "Gap",
+          "Last",
+          "Candidate",
+          "Four",
+          "Start",
+          "Span",
+          "Recurrence",
+          "Maximum",
+          "Seven",
+          "Failure",
+          "Journal"
+        ],
+        "entry_file": "lean/Journal.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Lid.journal",
+          "Lid.sharp_start",
+          "Lid.sharp_parameter",
+          "Lid.sharp_bound",
+          "Lid.maximum_unique"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "integer-sequences",
+        "extremal-combinatorics",
+        "recurrences",
+        "additive-combinatorics"
       ],
       "related_studies": [],
       "audit_notes": []
