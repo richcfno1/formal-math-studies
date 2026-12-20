@@ -1,0 +1,1068 @@
+inductive SUSP.Family : Type
+number of parameters: 0
+constructors:
+SUSP.Family.X : SUSP.Family
+SUSP.Family.Y : SUSP.Family
+SUSP.Family.Z : SUSP.Family
+@[reducible] def SUSP.Row : Type → Type :=
+fun I => SUSP.Family × I
+@[reducible] def SUSP.Edges : Type → Type :=
+fun I => I → I → I → Prop
+structure SUSP.Linear {I : Type} (E : SUSP.Edges I) : Prop
+number of parameters: 2
+fields:
+  SUSP.Linear.xy : ∀ {i j k l : I}, E i j k → E i j l → k = l
+  SUSP.Linear.yz : ∀ {i j k l : I}, E i j k → E l j k → i = l
+  SUSP.Linear.xz : ∀ {i j k l : I}, E i j k → E i l k → j = l
+constructor:
+  SUSP.Linear.mk {I : Type} {E : SUSP.Edges I} (xy : ∀ {i j k l : I}, E i j k → E i j l → k = l)
+    (yz : ∀ {i j k l : I}, E i j k → E l j k → i = l) (xz : ∀ {i j k l : I}, E i j k → E i l k → j = l) : SUSP.Linear E
+def SUSP.target : {I : Type} → Equiv.Perm I → SUSP.Edges I → SUSP.Row I → SUSP.Row I → SUSP.Row I → Prop :=
+fun {I} s E a b c =>
+  a = b ∧ b = c ∨
+    (∃ i j k, a = (SUSP.Family.X, i) ∧ b = (SUSP.Family.Y, j) ∧ c = (SUSP.Family.Z, k) ∧ E i j k) ∨
+      (∃ i, a = (SUSP.Family.Y, i) ∧ b = (SUSP.Family.Z, i) ∧ c = (SUSP.Family.X, i)) ∨
+        ∃ i, a = (SUSP.Family.Z, i) ∧ b = (SUSP.Family.X, i) ∧ c = (SUSP.Family.Y, s i)
+structure SUSP.Perfect {I : Type} (E M : SUSP.Edges I) : Prop
+number of parameters: 3
+fields:
+  SUSP.Perfect.sub : ∀ {x y z : I}, M x y z → E x y z
+  SUSP.Perfect.coverX : ∀ (x : I), ∃ y z, M x y z
+  SUSP.Perfect.coverY : ∀ (y : I), ∃ x z, M x y z
+  SUSP.Perfect.coverZ : ∀ (z : I), ∃ x y, M x y z
+  SUSP.Perfect.uniqX : ∀ {x y z y' z' : I}, M x y z → M x y' z' → y = y' ∧ z = z'
+  SUSP.Perfect.uniqY : ∀ {x y z x' z' : I}, M x y z → M x' y z' → x = x' ∧ z = z'
+  SUSP.Perfect.uniqZ : ∀ {x y z x' y' : I}, M x y z → M x' y' z → x = x' ∧ y = y'
+constructor:
+  SUSP.Perfect.mk {I : Type} {E M : SUSP.Edges I} (sub : ∀ {x y z : I}, M x y z → E x y z)
+    (coverX : ∀ (x : I), ∃ y z, M x y z) (coverY : ∀ (y : I), ∃ x z, M x y z) (coverZ : ∀ (z : I), ∃ x y, M x y z)
+    (uniqX : ∀ {x y z y' z' : I}, M x y z → M x y' z' → y = y' ∧ z = z')
+    (uniqY : ∀ {x y z x' z' : I}, M x y z → M x' y z' → x = x' ∧ z = z')
+    (uniqZ : ∀ {x y z x' y' : I}, M x y z → M x' y' z → x = x' ∧ y = y') : SUSP.Perfect E M
+def SUSP.HasPM : {I : Type} → SUSP.Edges I → Prop :=
+fun {I} E => ∃ M, SUSP.Perfect E M
+def SUSP.HasAlt : {I : Type} → SUSP.Edges I → Prop :=
+fun {I} E => ∃ M, SUSP.Perfect E M ∧ ∃ x y z, M x y z ∧ ¬(x = y ∧ y = z)
+inductive SUSP.Mark : Type
+number of parameters: 0
+constructors:
+SUSP.Mark.D : SUSP.Mark
+SUSP.Mark.P : SUSP.Mark
+SUSP.Mark.Q : SUSP.Mark
+inductive SUSP.Perm : Type
+number of parameters: 0
+constructors:
+SUSP.Perm.xyz : SUSP.Perm
+SUSP.Perm.yzx : SUSP.Perm
+SUSP.Perm.zxy : SUSP.Perm
+SUSP.Perm.xzy : SUSP.Perm
+SUSP.Perm.zyx : SUSP.Perm
+SUSP.Perm.yxz : SUSP.Perm
+def SUSP.Perm.run : SUSP.Perm → SUSP.Family → SUSP.Family :=
+fun x x_1 =>
+  match x, x_1 with
+  | SUSP.Perm.xyz, i => i
+  | SUSP.Perm.yzx, SUSP.Family.X => SUSP.Family.Y
+  | SUSP.Perm.yzx, SUSP.Family.Y => SUSP.Family.Z
+  | SUSP.Perm.yzx, SUSP.Family.Z => SUSP.Family.X
+  | SUSP.Perm.zxy, SUSP.Family.X => SUSP.Family.Z
+  | SUSP.Perm.zxy, SUSP.Family.Y => SUSP.Family.X
+  | SUSP.Perm.zxy, SUSP.Family.Z => SUSP.Family.Y
+  | SUSP.Perm.xzy, SUSP.Family.X => SUSP.Family.X
+  | SUSP.Perm.xzy, SUSP.Family.Y => SUSP.Family.Z
+  | SUSP.Perm.xzy, SUSP.Family.Z => SUSP.Family.Y
+  | SUSP.Perm.zyx, SUSP.Family.X => SUSP.Family.Z
+  | SUSP.Perm.zyx, SUSP.Family.Y => SUSP.Family.Y
+  | SUSP.Perm.zyx, SUSP.Family.Z => SUSP.Family.X
+  | SUSP.Perm.yxz, SUSP.Family.X => SUSP.Family.Y
+  | SUSP.Perm.yxz, SUSP.Family.Y => SUSP.Family.X
+  | SUSP.Perm.yxz, SUSP.Family.Z => SUSP.Family.Z
+def SUSP.slot : SUSP.Family → SUSP.Mark → SUSP.Family :=
+fun x x_1 =>
+  match x, x_1 with
+  | f, SUSP.Mark.D => f
+  | SUSP.Family.X, SUSP.Mark.P => SUSP.Family.Z
+  | SUSP.Family.Y, SUSP.Mark.P => SUSP.Family.X
+  | SUSP.Family.Z, SUSP.Mark.P => SUSP.Family.Y
+  | SUSP.Family.X, SUSP.Mark.Q => SUSP.Family.Y
+  | SUSP.Family.Y, SUSP.Mark.Q => SUSP.Family.Z
+  | SUSP.Family.Z, SUSP.Mark.Q => SUSP.Family.X
+inductive SUSP.Column : Type → Type
+number of parameters: 1
+constructors:
+SUSP.Column.unif : {I : Type} → SUSP.Perm → SUSP.Column I
+SUSP.Column.sp : {I : Type} → I → Bool → SUSP.Column I
+SUSP.Column.sq : {I : Type} → I → Bool → SUSP.Column I
+SUSP.Column.one : {I : Type} → SUSP.Row I → SUSP.Column I
+SUSP.Column.pair : {I : Type} → I → I → SUSP.Column I
+def SUSP.shift : {I : Type} → [DecidableEq I] → SUSP.Mark → SUSP.Mark → I → I → Bool → SUSP.Row I → SUSP.Mark :=
+fun {I} [DecidableEq I] a b i j d x =>
+  match x with
+  | (SUSP.Family.X, k) => if k = i ∧ d = true then b else a
+  | (SUSP.Family.Y, k) => if k = j then b else a
+  | (SUSP.Family.Z, k) => if k = i ∧ d = false then b else a
+def SUSP.fill : {I : Type} → (SUSP.Row I → Bool) → SUSP.Row I → SUSP.Mark :=
+fun {I} U x =>
+  match x with
+  | (SUSP.Family.X, i) =>
+    if U (SUSP.Family.X, i) = true then SUSP.Mark.D
+    else if U (SUSP.Family.Z, i) = true then SUSP.Mark.Q else SUSP.Mark.P
+  | (SUSP.Family.Y, i) => if U (SUSP.Family.Y, i) = true then SUSP.Mark.D else SUSP.Mark.P
+  | (SUSP.Family.Z, i) =>
+    if U (SUSP.Family.Z, i) = true then SUSP.Mark.D
+    else if (U (SUSP.Family.X, i) || U (SUSP.Family.Y, i)) = true then SUSP.Mark.Q else SUSP.Mark.P
+def SUSP.pick : {I : Type} →
+  [DecidableEq I] → (E : SUSP.Edges I) → [(i j k : I) → Decidable (E i j k)] → I → I → SUSP.Row I → Bool :=
+fun {I} [DecidableEq I] E [(i j k : I) → Decidable (E i j k)] i j x =>
+  match x with
+  | (SUSP.Family.X, k) => decide (k = i)
+  | (SUSP.Family.Y, k) => decide (k = j)
+  | (SUSP.Family.Z, k) => decide (E i j k)
+def SUSP.color : {I : Type} →
+  [DecidableEq I] →
+    Equiv.Perm I →
+      (E : SUSP.Edges I) → [(i j k : I) → Decidable (E i j k)] → SUSP.Row I → SUSP.Column I → SUSP.Family :=
+fun {I} [DecidableEq I] s E [(i j k : I) → Decidable (E i j k)] r x =>
+  match x with
+  | SUSP.Column.unif p => p.run r.1
+  | SUSP.Column.sp i d => SUSP.slot r.1 (SUSP.shift SUSP.Mark.P SUSP.Mark.Q i i d r)
+  | SUSP.Column.sq i d => SUSP.slot r.1 (SUSP.shift SUSP.Mark.Q SUSP.Mark.P i (s i) d r)
+  | SUSP.Column.one v => SUSP.slot r.1 (SUSP.fill (fun z => decide (z = v)) r)
+  | SUSP.Column.pair i j => SUSP.slot r.1 (SUSP.fill (SUSP.pick E i j) r)
+def SUSP.columnEquiv : (A : Type) → SUSP.Column A ≃ SUSP.Perm ⊕ A × Bool ⊕ A × Bool ⊕ SUSP.Family × A ⊕ A × A :=
+fun A =>
+  {
+    toFun := fun x =>
+      match x with
+      | SUSP.Column.unif p => Sum.inl p
+      | SUSP.Column.sp i b => Sum.inr (Sum.inl (i, b))
+      | SUSP.Column.sq i b => Sum.inr (Sum.inr (Sum.inl (i, b)))
+      | SUSP.Column.one r => Sum.inr (Sum.inr (Sum.inr (Sum.inl r)))
+      | SUSP.Column.pair i j => Sum.inr (Sum.inr (Sum.inr (Sum.inr (i, j)))),
+    invFun := fun x =>
+      match x with
+      | Sum.inl p => SUSP.Column.unif p
+      | Sum.inr (Sum.inl (i, b)) => SUSP.Column.sp i b
+      | Sum.inr (Sum.inr (Sum.inl (i, b))) => SUSP.Column.sq i b
+      | Sum.inr (Sum.inr (Sum.inr (Sum.inl r))) => SUSP.Column.one r
+      | Sum.inr (Sum.inr (Sum.inr (Sum.inr (i, j)))) => SUSP.Column.pair i j,
+    left_inv := ⋯, right_inv := ⋯ }
+def SUSP.good : Prop → Prop → Prop → Prop :=
+fun a b c => (a → b → c) ∧ (a → c → b) ∧ (b → c → a)
+def SUSP.survives : {R C : Type} → (R → C → SUSP.Family) → R → R → R → Prop :=
+fun {R C} p a b c => ∀ (v : C), SUSP.good (p a v = SUSP.Family.X) (p b v = SUSP.Family.Y) (p c v = SUSP.Family.Z)
+def SUSP.exactlyTwo : Prop → Prop → Prop → Prop :=
+fun a b c => a ∧ b ∧ ¬c ∨ a ∧ c ∧ ¬b ∨ b ∧ c ∧ ¬a
+def SUSP.Strong : {R C : Type} → (R → C → SUSP.Family) → Prop :=
+fun {R C} p =>
+  ∀ (f g h : Equiv.Perm R),
+    f = g ∧ g = h ∨
+      ∃ i v, SUSP.exactlyTwo (p (f i) v = SUSP.Family.X) (p (g i) v = SUSP.Family.Y) (p (h i) v = SUSP.Family.Z)
+@[reducible] def SUSP.Gadget : Type → Type :=
+fun I => I ⊕ (I × I × I) × Bool
+def SUSP.linearize : {I : Type} → SUSP.Edges I → SUSP.Edges (SUSP.Gadget I) :=
+fun {I} E x x_1 x_2 =>
+  match x, x_1, x_2 with
+  | Sum.inl a, Sum.inr ((i, j, k), t), Sum.inr w => a = i ∧ t = false ∧ w = ((i, j, k), true) ∧ E i j k
+  | Sum.inr ((i, j, k), t), Sum.inl b, Sum.inr w => j = b ∧ t = true ∧ w = ((i, j, k), false) ∧ E i j k
+  | Sum.inr ((i, j, k), t), Sum.inr w, Sum.inl c => k = c ∧ t = false ∧ w = ((i, j, k), true) ∧ E i j k
+  | Sum.inr v, Sum.inr w, Sum.inr u => v = w ∧ w = u
+  | x, x_3, x_4 => False
+@[reducible] def SUSP.Triple : Type :=
+ℕ × ℕ × ℕ
+def SUSP.listEdges : (size : ℕ) → List SUSP.Triple → SUSP.Edges (Fin size) :=
+fun size ts i j k => (↑i, ↑j, ↑k) ∈ ts
+def SUSP.ValidInput : ℕ → List SUSP.Triple → Prop :=
+fun size ts => ∀ t ∈ ts, t.1 < size ∧ t.2.1 < size ∧ t.2.2 < size
+def SUSP.ListWitness : {α : Type} → ℕ → List α → List α → (α → ℕ) → (α → ℕ) → (α → ℕ) → Prop :=
+fun {α} size ts M x y z =>
+  (∀ t ∈ M, t ∈ ts) ∧
+    (List.map x M).Perm (List.range size) ∧
+      (List.map y M).Perm (List.range size) ∧ (List.map z M).Perm (List.range size)
+@[reducible] def SUSP.ListMatch : ℕ → List SUSP.Triple → List SUSP.Triple → Prop :=
+fun size ts M => SUSP.ListWitness size ts M Prod.fst (fun t => t.2.1) fun t => t.2.2
+def SUSP.paddedEdges : (size : ℕ) → List SUSP.Triple → SUSP.Edges (Fin (size + 1)) :=
+fun size ts => SUSP.listEdges (size + 1) ((size, size, size) :: ts)
+def SUSP.inputEdges : (size : ℕ) → List SUSP.Triple → SUSP.Edges (Fin (size + 1)) :=
+fun size ts i j k => SUSP.ValidInput size ts ∧ SUSP.paddedEdges size ts i j k
+@[reducible] def SUSP.Cert.Word : Type :=
+List ℕ
+@[reducible] def SUSP.Cert.Table : Type :=
+List SUSP.Cert.Word
+@[reducible] def SUSP.Cert.Triple : Type :=
+SUSP.Cert.Word × SUSP.Cert.Word × SUSP.Cert.Word
+@[reducible] def SUSP.Cert.Witness : Type :=
+List SUSP.Cert.Triple
+def SUSP.Cert.code : SUSP.Family → ℕ :=
+fun x =>
+  match x with
+  | SUSP.Family.X => 0
+  | SUSP.Family.Y => 1
+  | SUSP.Family.Z => 2
+def SUSP.Cert.slotOK : SUSP.Cert.Triple → ℕ → Bool :=
+fun t i =>
+  have x := List.getD t.1 i 0;
+  have y := List.getD t.2.1 i 0;
+  have z := List.getD t.2.2 i 0;
+  decide ((x = 0 → y = 1 → z = 2) ∧ (x = 0 → z = 2 → y = 1) ∧ (y = 1 → z = 2 → x = 0))
+def SUSP.Cert.rowOK : ℕ → SUSP.Cert.Triple → Bool :=
+fun k t => (List.range k).all (SUSP.Cert.slotOK t)
+def SUSP.Cert.different : SUSP.Cert.Triple → Bool :=
+fun t => decide ¬(t.1 = t.2.1 ∧ t.2.1 = t.2.2)
+def SUSP.Cert.check : SUSP.Cert.Table → ℕ → SUSP.Cert.Witness → Bool :=
+fun T k w =>
+  (List.map Prod.fst w).isPerm T && (List.map (fun t => t.2.1) w).isPerm T && (List.map (fun t => t.2.2) w).isPerm T &&
+      List.all w (SUSP.Cert.rowOK k) &&
+    List.any w SUSP.Cert.different
+def SUSP.Cert.symbols : SUSP.Cert.Witness → ℕ :=
+fun w => (List.map (fun t => List.length t.1 + List.length t.2.1 + List.length t.2.2) w).sum
+def SUSP.Cert.word : {R C : Type} → (R → C → SUSP.Family) → List C → R → SUSP.Cert.Word :=
+fun {R C} p cols i => List.map (fun j => SUSP.Cert.code (p i j)) cols
+def SUSP.Cert.table : {R C : Type} → (R → C → SUSP.Family) → List R → List C → SUSP.Cert.Table :=
+fun {R C} p rows cols => List.map (SUSP.Cert.word p cols) rows
+def SUSP.dim : ℕ → ℕ :=
+fun size =>
+  have t := size + 1;
+  t + t * (t * t) * 2
+def SUSP.decode : (size : ℕ) → Fin (SUSP.dim size) ≃ SUSP.Gadget (Fin (size + 1)) :=
+fun size =>
+  have t := size + 1;
+  have pack := ((Equiv.refl (Fin t)).prodCongr finProdFinEquiv).trans finProdFinEquiv;
+  have extra := (pack.prodCongr finTwoEquiv.symm).trans finProdFinEquiv;
+  (((Equiv.refl (Fin (size + 1))).sumCongr extra).trans finSumFinEquiv).symm
+def SUSP.rawEdge : ℕ → List SUSP.Triple → ℕ → ℕ → ℕ → Bool :=
+fun size ts i j k =>
+  decide (size < i) && i == j && j == k ||
+    (ts.all fun a => decide (a.1 < size) && decide (a.2.1 < size) && decide (a.2.2 < size)) &&
+      ((size, size, size) :: ts).any fun a =>
+        have t := size + 1;
+        have p := t + 2 * (a.2.2 + t * a.2.1 + t * t * a.1);
+        i == a.1 && j == p && k == p + 1 || i == p + 1 && j == a.2.1 && k == p || i == p && j == p + 1 && k == a.2.2
+@[reducible] def SUSP.Arithmetic.Tensor : Type → Type :=
+fun I => I → I → I → ℤ
+def SUSP.Arithmetic.radix : ℕ → ℤ :=
+fun q => 2 ^ q
+def SUSP.Arithmetic.localTensor : ℕ → SUSP.Arithmetic.Tensor SUSP.Family :=
+fun q x y z =>
+  if SUSP.good (x = SUSP.Family.X) (y = SUSP.Family.Y) (z = SUSP.Family.Z) then 1 else SUSP.Arithmetic.radix q
+def SUSP.Arithmetic.IsLift : ℕ → SUSP.Arithmetic.Tensor SUSP.Family → Prop :=
+fun q T => ∀ (x y z : SUSP.Family), T x y z ≡ SUSP.Arithmetic.localTensor q x y z [ZMOD SUSP.Arithmetic.radix q]
+def SUSP.Arithmetic.restrictedPower : {R C : Type} →
+  [Fintype C] → SUSP.Arithmetic.Tensor SUSP.Family → (R → C → SUSP.Family) → SUSP.Arithmetic.Tensor R :=
+fun {R C} [Fintype C] T p a b c => ∏ v, T (p a v) (p b v) (p c v)
+def SUSP.Arithmetic.bit : Prop → ℤ :=
+fun P => if P then 1 else 0
+@[reducible] def SUSP.Arithmetic.Pair : Type → Type :=
+fun R => Equiv.Perm R × Equiv.Perm R
+def SUSP.Arithmetic.diagonal : (R : Type) → SUSP.Arithmetic.Pair R :=
+fun R => (Equiv.refl R, Equiv.refl R)
+def SUSP.Arithmetic.nonDiag : (R : Type) → [Fintype R] → Finset (SUSP.Arithmetic.Pair R) :=
+fun R [Fintype R] => Finset.univ.erase (SUSP.Arithmetic.diagonal R)
+def SUSP.Arithmetic.offPermanent : {R : Type} → [Fintype R] → SUSP.Arithmetic.Tensor R → ℤ :=
+fun {R} [Fintype R] A => ∑ e ∈ SUSP.Arithmetic.nonDiag R, ∏ i, A i (e.1 i) (e.2 i)
+def SUSP.Arithmetic.admitted : {R : Type} → SUSP.Edges R → SUSP.Arithmetic.Pair R → Prop :=
+fun {R} E e => ∀ (i : R), E i (e.1 i) (e.2 i)
+def SUSP.Arithmetic.witnesses : {R : Type} → [Fintype R] → SUSP.Edges R → Finset (SUSP.Arithmetic.Pair R) :=
+fun {R} [Fintype R] E => Finset.filter (SUSP.Arithmetic.admitted E) (SUSP.Arithmetic.nonDiag R)
+def SUSP.Arithmetic.Wide : (R : Type) → [Fintype R] → ℕ → Prop :=
+fun R [Fintype R] q => (Fintype.card R).factorial ^ 2 < 2 ^ q
+def SUSP.Arithmetic.precision : (R : Type) → [Fintype R] → ℕ :=
+fun R [Fintype R] => Nat.log 2 ((Fintype.card R).factorial ^ 2) + 1
+@[reducible] def SUSP.Arithmetic.Alternative : {R : Type} → SUSP.Edges R → Type :=
+fun {R} E => { M // SUSP.Perfect E M ∧ ∃ x y z, M x y z ∧ ¬(x = y ∧ y = z) }
+def SUSP.Arithmetic.graph : {R : Type} → SUSP.Arithmetic.Pair R → SUSP.Edges R :=
+fun {R} e x y z => e.1 x = y ∧ e.2 x = z
+def SUSP.Arithmetic.matchingEquiv : {R : Type} →
+  [inst : Fintype R] → (E : SUSP.Edges R) → ↥(SUSP.Arithmetic.witnesses E) ≃ SUSP.Arithmetic.Alternative E :=
+fun {R} [Fintype R] E => Equiv.ofBijective (SUSP.Arithmetic.witnessMatching✝ E) ⋯
+def SUSP.Arithmetic.readBlock : ℕ → ℕ → ℤ → ℤ :=
+fun q b a => (2 * a + SUSP.Arithmetic.radix b) / (2 * SUSP.Arithmetic.radix b) % SUSP.Arithmetic.radix q
+def SUSP.rowList : (n : ℕ) → List (SUSP.Row (Fin n)) :=
+fun n =>
+  List.map (Prod.mk SUSP.Family.X) (List.finRange n) ++ List.map (Prod.mk SUSP.Family.Y) (List.finRange n) ++
+    List.map (Prod.mk SUSP.Family.Z) (List.finRange n)
+def SUSP.fixedCols : {I : Type} → I → List (SUSP.Column I) :=
+fun {I} j =>
+  [SUSP.Column.sp j true, SUSP.Column.sp j false, SUSP.Column.sq j true, SUSP.Column.sq j false,
+    SUSP.Column.one (SUSP.Family.X, j), SUSP.Column.one (SUSP.Family.Y, j), SUSP.Column.one (SUSP.Family.Z, j)]
+def SUSP.baseCols : (I : Type) → List (SUSP.Column I) :=
+fun I =>
+  [SUSP.Column.unif SUSP.Perm.xyz, SUSP.Column.unif SUSP.Perm.yzx, SUSP.Column.unif SUSP.Perm.zxy,
+    SUSP.Column.unif SUSP.Perm.xzy, SUSP.Column.unif SUSP.Perm.zyx, SUSP.Column.unif SUSP.Perm.yxz]
+def SUSP.colList : (n : ℕ) → List (SUSP.Column (Fin n)) :=
+fun n =>
+  SUSP.baseCols (Fin n) ++ List.flatMap SUSP.fixedCols (List.finRange n) ++
+    List.flatMap (fun j => List.map (SUSP.Column.pair j) (List.finRange n)) (List.finRange n)
+def SUSP.headPart : SUSP.Family → List ℕ :=
+fun f =>
+  [SUSP.Cert.code f, SUSP.Cert.code (SUSP.Perm.yzx.run f), SUSP.Cert.code (SUSP.Perm.zxy.run f),
+    SUSP.Cert.code (SUSP.Perm.xzy.run f), SUSP.Cert.code (SUSP.Perm.zyx.run f), SUSP.Cert.code (SUSP.Perm.yxz.run f)]
+def SUSP.fixedPart : ℕ → SUSP.Family → ℕ → ℕ → List ℕ :=
+fun n f i j =>
+  [SUSP.Cert.code (SUSP.slot f (SUSP.shift SUSP.Mark.P SUSP.Mark.Q j j true (f, i))),
+    SUSP.Cert.code (SUSP.slot f (SUSP.shift SUSP.Mark.P SUSP.Mark.Q j j false (f, i))),
+    SUSP.Cert.code (SUSP.slot f (SUSP.shift SUSP.Mark.Q SUSP.Mark.P j ((j + 1) % n) true (f, i))),
+    SUSP.Cert.code (SUSP.slot f (SUSP.shift SUSP.Mark.Q SUSP.Mark.P j ((j + 1) % n) false (f, i))),
+    SUSP.Cert.code (SUSP.slot f (SUSP.fill (fun w => decide (w = (SUSP.Family.X, j))) (f, i))),
+    SUSP.Cert.code (SUSP.slot f (SUSP.fill (fun w => decide (w = (SUSP.Family.Y, j))) (f, i))),
+    SUSP.Cert.code (SUSP.slot f (SUSP.fill (fun w => decide (w = (SUSP.Family.Z, j))) (f, i)))]
+def SUSP.pairLetter : SUSP.Family → ℕ → ℕ → ℕ → Bool → ℕ :=
+fun f i j k test =>
+  match f with
+  | SUSP.Family.X => if i = j then 0 else if test = true then 1 else 2
+  | SUSP.Family.Y => if i = k then 1 else 0
+  | SUSP.Family.Z => if test = true then 2 else if i = j ∨ i = k then 0 else 1
+def SUSP.writeRow : ℕ → (ℕ → ℕ → ℕ → Bool) → SUSP.Family → ℕ → List ℕ :=
+fun n E f i =>
+  SUSP.headPart f ++ List.flatMap (SUSP.fixedPart n f i) (List.range n) ++
+    List.flatMap (fun j => List.map (fun k => SUSP.pairLetter f i j k (E j k i)) (List.range n)) (List.range n)
+def SUSP.writeTable : ℕ → (ℕ → ℕ → ℕ → Bool) → SUSP.Cert.Table :=
+fun n E =>
+  List.map (SUSP.writeRow n E SUSP.Family.X) (List.range n) ++
+      List.map (SUSP.writeRow n E SUSP.Family.Y) (List.range n) ++
+    List.map (SUSP.writeRow n E SUSP.Family.Z) (List.range n)
+def SUSP.graph : (n : ℕ) → (ℕ → ℕ → ℕ → Bool) → SUSP.Edges (Fin n) :=
+fun n E i j k => E ↑i ↑j ↑k = true
+@[reducible] def SUSP.digits : (n : ℕ) → (ℕ → ℕ → ℕ → Bool) → SUSP.Row (Fin n) → SUSP.Column (Fin n) → SUSP.Family :=
+fun n E => SUSP.color (finRotate n) (SUSP.graph n E)
+def SUSP.reduce : ℕ → List SUSP.Triple → ℕ × SUSP.Cert.Table :=
+fun s ts =>
+  have n := SUSP.dim s;
+  (6 + n * 7 + n * n, SUSP.writeTable n (SUSP.rawEdge s ts))
+def SUSP.Cert.nonStrong : Set (ℕ × SUSP.Cert.Table) :=
+{p | ∃ w, SUSP.Cert.check p.2 p.1 w = true}
+def SUSP.Cert.encTable : ℕ × SUSP.Cert.Table ↪ List Bool :=
+Cslib.Encoding.encProd Turing.MultiTapeTM.encUnary
+  (Cslib.Encoding.encList (Cslib.Encoding.encList Turing.MultiTapeTM.encUnary))
+@[reducible] def SUSP.Cert.encTriple : SUSP.Cert.Triple ↪ List Bool :=
+Cslib.Encoding.encProd (Cslib.Encoding.encList Turing.MultiTapeTM.encUnary)
+  (Cslib.Encoding.encProd (Cslib.Encoding.encList Turing.MultiTapeTM.encUnary)
+    (Cslib.Encoding.encList Turing.MultiTapeTM.encUnary))
+def SUSP.Cert.valid : ℕ × SUSP.Cert.Table → Prop :=
+fun p => List.Nodup p.2 ∧ ∀ row ∈ p.2, List.length row = p.1 ∧ ∀ d ∈ row, d < 3
+def SUSP.Cert.bad : Set (ℕ × SUSP.Cert.Table) :=
+{p | ¬SUSP.Cert.valid p ∨ p ∈ SUSP.Cert.nonStrong}
+def SUSP.Cert.validCheck : ℕ × SUSP.Cert.Table → Bool :=
+fun x =>
+  (List.all x.2 fun a => decide (List.countP (fun b => b == a) x.2 = 1)) &&
+    List.all x.2 fun row => decide (List.length row = x.1) && List.all row fun d => decide (d < 3)
+def SUSP.Cert.badCheck : (ℕ × SUSP.Cert.Table) × SUSP.Cert.Witness → Bool :=
+fun x => !SUSP.Cert.validCheck x.1 || SUSP.Cert.check x.1.2 x.1.1 x.2
+def SUSP.Cert.letter : ℕ → SUSP.Family :=
+fun x =>
+  match x with
+  | 0 => SUSP.Family.X
+  | 1 => SUSP.Family.Y
+  | x => SUSP.Family.Z
+def SUSP.Cert.puzzle : (x : ℕ × SUSP.Cert.Table) → Fin (List.length x.2) → Fin x.1 → SUSP.Family :=
+fun x i j => SUSP.Cert.letter (List.getD (List.get x.2 i) (↑j) 0)
+def SUSP.Cert.StrongUSP : Set (ℕ × SUSP.Cert.Table) :=
+{x | SUSP.Cert.valid x ∧ SUSP.Strong (SUSP.Cert.puzzle x)}
+def SUSP.encTriples : List (ℕ × ℕ × ℕ) ↪ List Bool :=
+Cslib.Encoding.encList
+  (Cslib.Encoding.encProd Turing.MultiTapeTM.encUnary
+    (Cslib.Encoding.encProd Turing.MultiTapeTM.encUnary Turing.MultiTapeTM.encUnary))
+def SUSP.compilePuzzle : Cslib.Complexity.ThreeDMInstance → ℕ × SUSP.Cert.Table :=
+fun I => SUSP.reduce I.size (List.map (fun t => (t.w, t.x, t.y)) I.triples)
+def SUSP.Arithmetic.repeatCols : {R C : Type} → (q : ℕ) → (R → C → SUSP.Family) → R → C × Fin q → SUSP.Family :=
+fun {R C} q p i v => p i v.1
+def SUSP.Arithmetic.fixed : SUSP.Arithmetic.Tensor SUSP.Family :=
+SUSP.Arithmetic.localTensor 1
+def SUSP.Arithmetic.ZeroBlock : Set (ℕ × SUSP.Cert.Table) :=
+{x |
+  SUSP.Cert.valid x ∧
+    have q := SUSP.Arithmetic.precision (Fin (List.length x.2));
+    SUSP.Arithmetic.radix q ∣
+      SUSP.Arithmetic.offPermanent
+        (SUSP.Arithmetic.restrictedPower SUSP.Arithmetic.fixed (SUSP.Arithmetic.repeatCols q (SUSP.Cert.puzzle x)))}
+def Cslib.Complexity.ThreeDM : Set Cslib.Complexity.ThreeDMInstance :=
+{inst |
+  (∀ t ∈ inst.triples, t.w < inst.size ∧ t.x < inst.size ∧ t.y < inst.size) ∧ ∃ M, Cslib.Complexity.IsThreeDM inst M}
+def Cslib.Complexity.PolyTimeReducible.{u_1, u_2} : {α : Type u_1} →
+  {β : Type u_2} → (α ↪ List Bool) → (β ↪ List Bool) → Set α → Set β → Prop :=
+fun {α} {β} encA encB A B => ∃ f, Turing.MultiTapeTM.ComputableInPolyTime f encA encB ∧ ∀ (a : α), a ∈ A ↔ f a ∈ B
+@[reducible] def Cslib.Complexity.coNPComplete.{u_2} : {β : Type u_2} → (β ↪ List Bool) → Set β → Prop :=
+fun {β} encB B => B ∈ Cslib.Complexity.coNP encB ∧ Cslib.Complexity.coNPHard encB B
+'Cslib.Complexity.ThreeDM_npComplete' depends on axioms: [propext, Classical.choice, Quot.sound]
+SUSP.strongUSP_coNPComplete : Cslib.Complexity.coNPComplete SUSP.Cert.encTable SUSP.Cert.StrongUSP
+SUSP.compiled_valid (I : Cslib.Complexity.ThreeDMInstance) : SUSP.Cert.valid (SUSP.compilePuzzle I)
+SUSP.compile_strong (I : Cslib.Complexity.ThreeDMInstance) :
+  SUSP.compilePuzzle I ∈ SUSP.Cert.StrongUSP ↔ I ∉ Cslib.Complexity.ThreeDM
+SUSP.compile_time :
+  Turing.MultiTapeTM.ComputableInPolyTime SUSP.compilePuzzle Cslib.Complexity.encThreeDM SUSP.Cert.encTable
+SUSP.Arithmetic.fixed_readBlock {R C : Type} [Fintype C] [Fintype R] {q : ℕ} (hq : SUSP.Arithmetic.Wide R q)
+  (p : R → C → SUSP.Family) (b : ℕ) (k err : ℤ) (herr : |2 * err| < SUSP.Arithmetic.radix b) :
+  SUSP.Arithmetic.readBlock q b
+      (SUSP.Arithmetic.radix b *
+          (SUSP.Arithmetic.offPermanent
+              (SUSP.Arithmetic.restrictedPower SUSP.Arithmetic.fixed (SUSP.Arithmetic.repeatCols q p)) +
+            SUSP.Arithmetic.radix q * k) +
+        err) =
+    ↑(Nat.card (SUSP.Arithmetic.Alternative (SUSP.survives p)))
+SUSP.Arithmetic.zeroBlock_coNPComplete : Cslib.Complexity.coNPComplete SUSP.Cert.encTable SUSP.Arithmetic.ZeroBlock
+SUSP.source_example : (2, [[0, 1], [2, 2]]) ∈ SUSP.Cert.StrongUSP
+SUSP.negative_example : (2, [[0, 0], [0, 1]]) ∉ SUSP.Cert.StrongUSP
+SUSP.support {I : Type} [DecidableEq I] (s : Equiv.Perm I) (E : SUSP.Edges I) [(i j k : I) → Decidable (E i j k)]
+  (hs : ∀ (i : I), s i ≠ i) (lin : SUSP.Linear E) (a b c : SUSP.Row I) :
+  SUSP.survives (SUSP.color s E) a b c ↔ SUSP.target s E a b c
+SUSP.target_iff {I : Type} [Nonempty I] (s : Equiv.Perm I) (hs : ∀ (i j : I), ∃ n, (⇑s)^[n] i = j) (E : SUSP.Edges I) :
+  SUSP.HasAlt (SUSP.target s E) ↔ SUSP.HasPM E
+SUSP.linearize_iff {I : Type} (E : SUSP.Edges I) : SUSP.HasPM (SUSP.linearize E) ↔ SUSP.HasPM E
+SUSP.Arithmetic.residue_eq_matching_count {R C : Type} {q : ℕ} {T : SUSP.Arithmetic.Tensor SUSP.Family} [Fintype R]
+  [Fintype C] (hq : SUSP.Arithmetic.Wide R q) (hT : SUSP.Arithmetic.IsLift q T) (p : R → C → SUSP.Family) :
+  SUSP.Arithmetic.offPermanent (SUSP.Arithmetic.restrictedPower T p) % SUSP.Arithmetic.radix q =
+    ↑(Nat.card (SUSP.Arithmetic.Alternative (SUSP.survives p)))
+SUSP.Cert.encoded_witness_length {T : SUSP.Cert.Table} {k : ℕ} {w : SUSP.Cert.Witness}
+  (h : SUSP.Cert.check T k w = true) :
+  ((Cslib.Encoding.encList SUSP.Cert.encTriple) w).length =
+    5 * ((Cslib.Encoding.encList (Cslib.Encoding.encList Turing.MultiTapeTM.encUnary)) T).length
+'SUSP.xx' does not depend on any axioms
+'SUSP.xy' does not depend on any axioms
+'SUSP.xz' does not depend on any axioms
+'SUSP.yx' does not depend on any axioms
+'SUSP.yy' does not depend on any axioms
+'SUSP.yz' does not depend on any axioms
+'SUSP.zx' does not depend on any axioms
+'SUSP.zy' does not depend on any axioms
+'SUSP.zz' does not depend on any axioms
+'SUSP.fillD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.color_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.family_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.column_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.describe' depends on axioms: [propext, Classical.choice]
+'SUSP.linearize_linear' depends on axioms: [propext, Classical.choice]
+'SUSP.expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.onX' depends on axioms: [propext, Classical.choice]
+'SUSP.onY' depends on axioms: [propext, Classical.choice]
+'SUSP.onZ' depends on axioms: [propext, Classical.choice]
+'SUSP.shrink' depends on axioms: [propext, Classical.choice]
+'SUSP.linearize_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.liftPerfect' depends on axioms: [propext, Quot.sound]
+'SUSP.p_of_d' depends on axioms: [Quot.sound]
+'SUSP.q_of_p' depends on axioms: [Quot.sound]
+'SUSP.p_of_q' depends on axioms: [Quot.sound]
+'SUSP.forceP' depends on axioms: [propext, Quot.sound]
+'SUSP.readback' depends on axioms: [Quot.sound]
+'SUSP.target_iff' depends on axioms: [propext, Quot.sound]
+'SUSP.perm_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.perm_coord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.hasPM_map_listEdges_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.hasPM_listEdges_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.perm_succ' depends on axioms: [propext]
+'SUSP.hasPM_paddedEdges_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.hasPM_inputEdges_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.hasPM_input_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.hasPM_map_inputEdges_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.paired' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.alt_iff_perms' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.strong_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.diag' depends on axioms: [propext, Quot.sound]
+'SUSP.dcase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.pcase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.qcase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.shape' depends on axioms: [propext]
+'SUSP.only_target' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.check_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.witness_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.witness_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.witness_symbols' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.word_length' depends on axioms: [propext]
+'SUSP.Cert.table_length' depends on axioms: [propext]
+'SUSP.Cert.table_valid' depends on axioms: [propext, Quot.sound]
+'SUSP.Cert.code_injective' depends on axioms: [propext]
+'SUSP.Cert.word_injective' depends on axioms: [propext, Quot.sound]
+'SUSP.Cert.word_getD' depends on axioms: [propext, Classical.choice]
+'SUSP.Cert.slot_iff' depends on axioms: [propext, Classical.choice]
+'SUSP.Cert.rowOK_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.paired' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.notStrong_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.perm_map' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.project' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.certificate_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.rawEdge_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.edgeShape' depends on axioms: [propext, Classical.choice]
+'SUSP.decode_old' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.decode_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.decode_true' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.decode_fresh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.onGadget_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.rawEdge_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.localTensor_isLift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.shifted_isLift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.localTensor_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.restrictedPower_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.mod_prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.mod_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.mod_bit_prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.restrictedPower_modEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.residue_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.mem_witnesses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.witness_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.offPermanent_modEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.precision_wide' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.Wide.one_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.residue_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.residue_eq_matching_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.readBlock_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.residue_zero_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.compatible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.strong_iff_residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.arithmetic_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.extraction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.rotation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.relabel' depends on axioms: [Quot.sound]
+'SUSP.rowList_all' depends on axioms: [propext, Quot.sound]
+'SUSP.rowList_nodup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.colList_all' depends on axioms: [propext, Quot.sound]
+'SUSP.colList_len' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.base_part' depends on axioms: [propext, Quot.sound]
+'SUSP.fixed_part' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.pair_part' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.list_vals' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.word_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.write_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.dim_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.induced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.encoded_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.strong_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.reduce_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.isPerm_eq_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.length_perm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.length_projections' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.encoded_witness_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.polytime_isPerm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.polytime_slotOK' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.polytime_check' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.nonStrong_mem_NP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.valid_table' depends on axioms: [propext, Quot.sound]
+'SUSP.Cert.bad_compl_table_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.validCheck_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.polytime_validCheck' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.badCheck_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.polytime_badCheck' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.bad_mem_NP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.bad_compl_mem_coNP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.code_letter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.word_puzzle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.table_puzzle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.puzzle_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Cert.StrongUSP_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.dim_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.rawEdge_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.fixed_rule' depends on axioms: [propext]
+'SUSP.fixed_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.pair_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.row_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.reduce_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.compile_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.compile_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.failure_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.failure_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.compiled_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.compile_bad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.compile_strong' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.reduction_to_bad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.bad_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.strongUSP_coNPComplete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.fixed_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.fixed_readBlock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.fixed_criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.zeroBlock_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.Arithmetic.zeroBlock_coNPComplete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.source_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SUSP.negative_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK USP.Basic (47 declarations, 13 theorems)
+CHECK USP.Defs (15 declarations, 7 theorems)
+CHECK USP.Puzzle (4 declarations, 0 theorems)
+CHECK USP.Permutation (4 declarations, 4 theorems)
+CHECK USP.Arithmetic (52 declarations, 33 theorems)
+CHECK USP.Linearize (42 declarations, 25 theorems)
+CHECK USP.Columns (267 declarations, 167 theorems)
+CHECK USP.Support (60 declarations, 58 theorems)
+CHECK USP.Matching (9 declarations, 8 theorems)
+CHECK USP.Core (5 declarations, 5 theorems)
+CHECK USP.Certificate (53 declarations, 39 theorems)
+CHECK USP.Table (82 declarations, 64 theorems)
+CHECK USP.Input (26 declarations, 15 theorems)
+CHECK USP.Index (30 declarations, 24 theorems)
+CHECK USP.Reduction (12 declarations, 11 theorems)
+CHECK Cslib.Foundations.Lint.Basic (3 declarations, 0 theorems)
+CHECK Cslib.Tactic.GrindAttrs (6 declarations, 0 theorems)
+CHECK Cslib.Tactic.Membership (0 declarations, 0 theorems)
+CHECK Cslib.Init (0 declarations, 0 theorems)
+CHECK CslibFrontier.Init (0 declarations, 0 theorems)
+CHECK Cslib.Computability.Encoding.Delimit (68 declarations, 50 theorems)
+CHECK Cslib.Computability.Encoding.Basic (66 declarations, 53 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Bool (6 declarations, 3 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.Configuration (145 declarations, 81 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.Nondeterministic (111 declarations, 49 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.Space (40 declarations, 30 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.Deterministic (92 declarations, 57 theorems)
+CHECK Cslib.Foundations.Data.Nat.PolynomialBound (8 declarations, 5 theorems)
+CHECK CslibFrontier.Foundations.Data.Nat.PolynomialBound.Closure (25 declarations, 24 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.ResourceBounds.Polynomial (18 declarations, 12 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.ResourceBounds.Degree (21 declarations, 12 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.ResourceBounds (6 declarations, 0 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Capabilities (29 declarations, 11 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Frame.Basic (2 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Words (2 declarations, 1 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.Plumbing.WordsCfg (38 declarations, 34 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.Plumbing.TransformsTapes (11 declarations, 9 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.Plumbing.Sequential (9 declarations, 8 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.TapeLemmas (11 declarations, 10 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Space (2 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Deterministic (27 declarations, 25 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Nondeterministic (8 declarations, 7 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.TapeLemmas (50 declarations, 45 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Tactic.Step.Init (6 declarations, 0 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Configuration (5 declarations, 4 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine (103 declarations, 27 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Tactic.Step (86 declarations, 15 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.TransformsTapes (2 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.Sequential (16 declarations, 14 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.Plumbing.ExtendTapes (66 declarations, 51 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.ExtendTapes (12 declarations, 8 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.Plumbing.Tidy.Defs (11 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.KernelFacts (5 declarations, 3 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.Plumbing.RewindInput (57 declarations, 30 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.Equivalence (74 declarations, 55 theorems)
+CHECK Cslib.Foundations.Control.Monad.IsMonadHom (72 declarations, 42 theorems)
+CHECK Cslib.Foundations.Data.PFunctor.Free (133 declarations, 68 theorems)
+CHECK Cslib.Foundations.Data.PFunctor.Free.Fold (13 declarations, 8 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.OracleComp (32 declarations, 26 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.Program (43 declarations, 30 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.Simulation (19 declarations, 16 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.Sequential (43 declarations, 31 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.Adapter (8 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.ExtendTapes (43 declarations, 34 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.KernelAppend (7 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.Id (24 declarations, 19 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.KernelZeroSpace (13 declarations, 11 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.KernelTransducer (72 declarations, 45 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.FrameMachines (50 declarations, 22 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.Combinators.AlmostConstant (118 declarations, 106 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.Combinators.Id (29 declarations, 25 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.PolyTime (14 declarations, 6 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.InputAt (26 declarations, 23 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Run (14 declarations, 13 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Run.FirstStep (1 declarations, 1 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.Shadow (50 declarations, 41 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.ClearShadowed (92 declarations, 61 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.Tidy.Defs (1 declarations, 1 theorems)
+CHECK Cslib.Foundations.Data.Fin.Tuple (4 declarations, 4 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.ExtendTapesView (14 declarations, 10 theorems)
+CHECK CslibFrontier.Tactic.FinIndex.Init (6 declarations, 0 theorems)
+CHECK CslibFrontier.Tactic.FinIndex (105 declarations, 9 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.KernelNormalForm (91 declarations, 56 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.ResourceFacts (8 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.NormalForm (14 declarations, 14 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.Plumbing.RewindWork (61 declarations, 39 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.Plumbing.ForwardWork (20 declarations, 17 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.Plumbing.ClearWork (9 declarations, 7 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.Plumbing.InputFromTape (78 declarations, 63 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.MarkWork (34 declarations, 12 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.WordsCfg (4 declarations, 3 theorems)
+CHECK CslibFrontier.Foundations.Data.Fin.Tuple (1 declarations, 1 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.InputFromTape (26 declarations, 21 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.Plumbing.OutputToTape (29 declarations, 21 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.OutputToTape (13 declarations, 10 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.WorkCursor (70 declarations, 60 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.InputFromTape (33 declarations, 27 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.OutputToTape (37 declarations, 29 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.KernelComp (53 declarations, 34 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.DegreeComposition (1 declarations, 1 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigOLe (26 declarations, 17 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.Bounds (29 declarations, 19 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Degree.Bounds (10 declarations, 7 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Degree.Primitives (6 declarations, 6 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.LinearPrimitives (5 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Pair (8 declarations, 8 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.CodecWordMachines (23 declarations, 16 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.TransformsWords (5 declarations, 4 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.Cursor (51 declarations, 34 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.Plumbing.RepeatUntilBlank (20 declarations, 17 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.RepeatUntilBlank (11 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.WhileInput (31 declarations, 24 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.WhileCond (10 declarations, 6 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.RunsBetween (54 declarations, 45 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.Branch (30 declarations, 25 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.KernelIte (41 declarations, 30 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.ConditionalMachine (9 declarations, 9 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.DegreeClosure (4 declarations, 4 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.LinearCodecPrimitives (5 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.List (6 declarations, 4 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Nat.Bits (23 declarations, 17 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Nat.Arithmetic (36 declarations, 28 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.KernelOnWords (7 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.CopyWord (21 declarations, 11 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.IterateWhileLayout (33 declarations, 27 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.KernelIterateWhile (45 declarations, 24 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.FoldCompiler (47 declarations, 37 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimePrimitives (34 declarations, 33 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.List.Size (17 declarations, 11 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Unary (3 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Option (6 declarations, 4 theorems)
+CHECK CslibFrontier.Foundations.Data.List.Fold (15 declarations, 13 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeLoops (24 declarations, 24 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.TidyZeroSpace (2 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.Transducer (18 declarations, 16 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.UnaryMachines (4 declarations, 3 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.Tidy.Basic (5 declarations, 3 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.Append (1 declarations, 1 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeListPrimitives (35 declarations, 29 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.OPrimitives (19 declarations, 19 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.DegreePrimitives (18 declarations, 18 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.OCombinators (19 declarations, 18 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.OLoops (12 declarations, 12 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.Transducer.Copy (1 declarations, 1 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Nat (32 declarations, 27 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.BinaryPrimitives (5 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.WordPredicates (6 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.DegreeUnaryPrimitives (11 declarations, 10 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime (4 declarations, 3 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.DegreeOptionPrimitives (4 declarations, 4 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Degree (0 declarations, 0 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Sum (0 declarations, 0 theorems)
+CHECK CslibFrontier.Tactic.EncLen (10 declarations, 0 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Fold (8 declarations, 8 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Primitives (39 declarations, 33 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Lists (56 declarations, 50 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO (3 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Basic (0 declarations, 0 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.ReadInput (102 declarations, 72 theorems)
+CHECK CslibFrontier.Foundations.Data.Fin.Embedding (11 declarations, 9 theorems)
+CHECK CslibFrontier.Foundations.Data.List.Flatten (6 declarations, 6 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.StreamFold (36 declarations, 17 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.Comp (15 declarations, 13 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.FramedCallback (2 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.SelectTapes (3 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.StreamFold (89 declarations, 76 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.KernelReverse (41 declarations, 37 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.Reverse (1 declarations, 1 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.WordMachines (29 declarations, 23 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.WordTransducers (6 declarations, 6 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Streaming (15 declarations, 15 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.DecoderWordMachines (15 declarations, 10 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.DecoderPrimitives (12 declarations, 12 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.WordEquality (6 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.EqualityPrimitives (10 declarations, 10 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Frame.Lookup (10 declarations, 10 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.OneWorkTape (35 declarations, 28 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.KernelZipTransducer (261 declarations, 203 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.ZipTransducer (5 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.BinaryAddition (29 declarations, 26 theorems)
+CHECK CslibFrontier.Foundations.Data.Nat.Doubling (5 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Quantitative (29 declarations, 29 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.BitListCodec (9 declarations, 7 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Degree.BitString (2 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.KernelTakeDropUnary (255 declarations, 207 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.TakeDropUnary (5 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Degree.BitString.Cut (2 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeNatFrontends (13 declarations, 13 theorems)
+CHECK CslibFrontier.Foundations.Data.Nat.Bits (20 declarations, 20 theorems)
+CHECK CslibFrontier.Foundations.Data.BitString.List.Binary (38 declarations, 34 theorems)
+CHECK Cslib.Foundations.Data.BitString (2 declarations, 0 theorems)
+CHECK CslibFrontier.Foundations.Data.BitString.Basic (36 declarations, 31 theorems)
+CHECK CslibFrontier.Foundations.Data.BitString.Counter (82 declarations, 50 theorems)
+CHECK CslibFrontier.Foundations.Data.BitString.Binary (12 declarations, 12 theorems)
+CHECK CslibFrontier.Foundations.Data.List.Append (15 declarations, 14 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Nat.Words (9 declarations, 8 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.BinaryNormalization (9 declarations, 9 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Nat.Subtraction (19 declarations, 16 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Nat.WordsRoundTrip (3 declarations, 3 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.BinarySubtraction (19 declarations, 16 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.BinaryComparison (33 declarations, 31 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeBinaryPrimitives (5 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeFinitePrimitives (3 declarations, 3 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Finite (0 declarations, 0 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.OOptionPrimitives (4 declarations, 4 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.PolyTime (4 declarations, 4 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeOptionPrimitives (7 declarations, 7 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.List.Index (4 declarations, 3 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeListLookup (8 declarations, 8 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeListMap (4 declarations, 4 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeListBinaryLookup (3 declarations, 3 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Plain (9 declarations, 8 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Basic (5 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Bounds (4 declarations, 3 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat (14 declarations, 14 theorems)
+CHECK CslibFrontier.Tactic.PolyTime.Init (72 declarations, 6 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List (58 declarations, 58 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeListToBits (1 declarations, 1 theorems)
+CHECK CslibFrontier.Foundations.Data.BitString.Block (24 declarations, 20 theorems)
+CHECK CslibFrontier.Foundations.Data.BitString.List (46 declarations, 40 theorems)
+CHECK CslibFrontier.Foundations.Data.BitString.List.Single (11 declarations, 10 theorems)
+CHECK CslibFrontier.Foundations.Data.BitString.Neg (2 declarations, 2 theorems)
+CHECK CslibFrontier.Foundations.Data.BitString.Weight (44 declarations, 41 theorems)
+CHECK CslibFrontier.Foundations.Data.BitString.Threshold (36 declarations, 30 theorems)
+CHECK CslibFrontier.Foundations.Data.BitString.List.Injectivity (1 declarations, 1 theorems)
+CHECK CslibFrontier.Foundations.Data.BitString.List.Operations (50 declarations, 38 theorems)
+CHECK CslibFrontier.Foundations.Data.BitString.Enumeration (33 declarations, 23 theorems)
+CHECK CslibFrontier.Foundations.Combinatorics.FiniteCover.Basic (3 declarations, 3 theorems)
+CHECK CslibFrontier.Tactic.LinarithCast (265 declarations, 24 theorems)
+CHECK CslibFrontier.Foundations.Combinatorics.MajorityVote (24 declarations, 24 theorems)
+CHECK CslibFrontier.Foundations.Data.List.Lookup (30 declarations, 30 theorems)
+CHECK CslibFrontier.Foundations.Data.BitString.List.BinaryOrder (25 declarations, 24 theorems)
+CHECK CslibFrontier.Foundations.Data.BitString.WeightedEnumeration (5 declarations, 5 theorems)
+CHECK CslibFrontier.Foundations.Data.BitString.WordCount (78 declarations, 77 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Padding (10 declarations, 9 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Decoder.Basic (49 declarations, 27 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Decoder.Nat (5 declarations, 4 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Degree.Sum (2 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Decoder.Sum (3 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Decoder (65 declarations, 32 theorems)
+CHECK CslibFrontier.Foundations.Data.Nat.PolynomialBound.Log (4 declarations, 4 theorems)
+CHECK CslibFrontier.Foundations.Data.Nat.BinarySize (19 declarations, 19 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeBinaryPower (1 declarations, 1 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Nat.Division (12 declarations, 11 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimeBinaryDivision (9 declarations, 9 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary (29 declarations, 29 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.BitString (40 declarations, 40 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Length (2 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Membership (4 declarations, 3 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div (11 declarations, 11 theorems)
+CHECK CslibFrontier.Foundations.Data.Nat.Log (17 declarations, 17 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log (6 declarations, 6 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Pi (5 declarations, 4 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.Pi (6 declarations, 6 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.PolyTimePiPrimitives (6 declarations, 6 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Pi (0 declarations, 0 theorems)
+CHECK CslibFrontier.Tactic.LogSpace.Init (1 declarations, 0 theorems)
+CHECK CslibFrontier.Tactic.PolyTime.CertificateRules (43 declarations, 3 theorems)
+CHECK CslibFrontier.Tactic.CertificatePreparation (63 declarations, 0 theorems)
+CHECK CslibFrontier.Tactic.PolyTime.PlainBoundary (205 declarations, 12 theorems)
+CHECK CslibFrontier.Tactic.PolyTime.Simp (19 declarations, 1 theorems)
+CHECK CslibFrontier.Tactic.PolyTime.ControlFlow (25 declarations, 1 theorems)
+CHECK CslibFrontier.Tactic.PolyTime (23 declarations, 3 theorems)
+CHECK CslibFrontier.Computability.Complexity.Classes.P (15 declarations, 8 theorems)
+CHECK CslibFrontier.Foundations.Data.Nat.PolynomialBound.Polynomial (2 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Complexity.Classes.PolyBalanced (37 declarations, 26 theorems)
+CHECK CslibFrontier.Computability.Complexity.Classes.NP (17 declarations, 9 theorems)
+CHECK CslibFrontier.Computability.Reduction.ManyOne (11 declarations, 6 theorems)
+CHECK CslibFrontier.Computability.Complexity.Reduction.ManyOne (11 declarations, 9 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Halting.Computable.Defs (5 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Map (37 declarations, 29 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Universal.Basic (158 declarations, 46 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Universal.Correct (111 declarations, 93 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Halting.Basic (21 declarations, 13 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.TotalComputability (1 declarations, 1 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Halting.Computable (25 declarations, 18 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Halting.Reduction (7 declarations, 6 theorems)
+CHECK CslibFrontier.Computability.Complexity.Reduction (42 declarations, 32 theorems)
+CHECK CslibFrontier.Foundations.Data.List.MaskSelect (12 declarations, 11 theorems)
+CHECK CslibFrontier.Foundations.Data.List.EraseDups (5 declarations, 5 theorems)
+CHECK CslibFrontier.Foundations.Data.List.SelectDistinct (10 declarations, 9 theorems)
+CHECK CslibFrontier.Computability.Complexity.AcceptCount (17 declarations, 16 theorems)
+CHECK CslibFrontier.Computability.Complexity.Classes.TruncatedVerifier (3 declarations, 3 theorems)
+CHECK CslibFrontier.Foundations.Data.List.TakeQuantifiers (9 declarations, 7 theorems)
+CHECK Cslib.Foundations.Data.Polynomial.Monotone (2 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Complexity.Classes.NP.Witness (28 declarations, 20 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF (75 declarations, 61 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.ExactOne (64 declarations, 52 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.Compact (9 declarations, 8 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.ModelCount (79 declarations, 46 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.ModelCount.Relabel (3 declarations, 3 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.ExactOne.ModelCount (10 declarations, 9 theorems)
+CHECK CslibFrontier.Foundations.Data.List.RowMajor (14 declarations, 14 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Length (13 declarations, 11 theorems)
+CHECK CslibFrontier.Computability.Complexity.Problems.SAT (14 declarations, 8 theorems)
+CHECK CslibFrontier.Logics.Propositional.DNF (33 declarations, 25 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.Encoding (2 declarations, 0 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.ExactlyOne (32 declarations, 29 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.FunProp (4 declarations, 4 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.BinarySizeFacts (9 declarations, 9 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.LinearSpaceArith (7 declarations, 7 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.BinaryCounter (26 declarations, 19 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.OCountedIteration (24 declarations, 24 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.InSpace (34 declarations, 21 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.Lists (15 declarations, 13 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.InSpaceLib (113 declarations, 104 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.InSpace.FunProp (2 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.DegreeLifts (1 declarations, 0 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Structure (59 declarations, 0 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.PolyTime (51 declarations, 48 theorems)
+CHECK CslibFrontier.Computability.Complexity.Problems.ThreeSATThree.Syntax (5 declarations, 4 theorems)
+CHECK CslibFrontier.Computability.Complexity.Classes.SharpP (17 declarations, 13 theorems)
+CHECK CslibFrontier.Computability.Complexity.Classes.SharpP.Combinators (24 declarations, 18 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.QueriesWith.Basic (25 declarations, 16 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.Deterministic (21 declarations, 18 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.Tidy.Run (2 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Complexity.Classes.Oracle (29 declarations, 19 theorems)
+CHECK Cslib.Probability.PMF (23 declarations, 20 theorems)
+CHECK CslibFrontier.Probability.PMF (7 declarations, 7 theorems)
+CHECK CslibFrontier.Probability.PMF.SupportTsum (11 declarations, 11 theorems)
+CHECK CslibFrontier.Probability.PMF.Bind (11 declarations, 11 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.Halting (26 declarations, 22 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.Basic (25 declarations, 18 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic (20 declarations, 10 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.Norm.Init (6 declarations, 0 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.Norm (0 declarations, 0 theorems)
+CHECK CslibFrontier.Probability.PMF.Map (13 declarations, 13 theorems)
+CHECK CslibFrontier.Probability.PMF.Support (7 declarations, 7 theorems)
+CHECK CslibFrontier.Foundations.Control.Monad.IsMonadHom.StateT (4 declarations, 3 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.Simulation (21 declarations, 16 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.Sum (26 declarations, 17 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.Semantics (82 declarations, 73 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.Oracle (19 declarations, 15 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.Oracle.InterpNorm.Init (6 declarations, 0 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.Oracle.InterpNorm (1 declarations, 1 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Deterministic (7 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Sequential (9 declarations, 6 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Closed (11 declarations, 10 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.Sum.Lift (3 declarations, 3 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.Oracle.Interaction (31 declarations, 29 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Oracle (28 declarations, 22 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.AuxiliaryTape (24 declarations, 19 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.Clock (36 declarations, 25 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Clock (3 declarations, 1 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.ExtendTapes (5 declarations, 4 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.PrepareClock (4 declarations, 3 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.PolynomialClock (14 declarations, 10 theorems)
+CHECK CslibFrontier.Computability.Probabilistic.Oracle (12 declarations, 10 theorems)
+CHECK CslibFrontier.Probability.PMF.Uniform (26 declarations, 24 theorems)
+CHECK CslibFrontier.Probability.BitString (23 declarations, 22 theorems)
+CHECK Cslib.Foundations.Control.Monad.IsMonadHom.List (3 declarations, 3 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.CoinTape (41 declarations, 33 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Replay.Deterministic (14 declarations, 11 theorems)
+CHECK CslibFrontier.Computability.Complexity.Classes.Oracle.Deterministic (22 declarations, 20 theorems)
+CHECK CslibFrontier.Probability.PMF.Event (20 declarations, 20 theorems)
+CHECK CslibFrontier.Probability.PMF.Finiteness (1 declarations, 1 theorems)
+CHECK CslibFrontier.Tactic.ENNRealToReal.Init (6 declarations, 0 theorems)
+CHECK CslibFrontier.Tactic.ENNRealToReal (54 declarations, 8 theorems)
+CHECK CslibFrontier.Probability.PMF.TotalProbability (3 declarations, 3 theorems)
+CHECK CslibFrontier.Probability.PMF.EventBind (9 declarations, 9 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.Iteration (35 declarations, 29 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Combinators.Ite (12 declarations, 11 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.OutputPrefix (17 declarations, 14 theorems)
+CHECK CslibFrontier.Tactic.SuppCases.Init (6 declarations, 0 theorems)
+CHECK CslibFrontier.Tactic.SuppCases (56 declarations, 18 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.RunsWords (54 declarations, 37 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.QueryTake (98 declarations, 63 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.OnWords (1 declarations, 1 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.InputFromTape (2 declarations, 1 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.OutputToTape (2 declarations, 1 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.MarkWork.ExtendTapes (2 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Tidy.Redirect (24 declarations, 13 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.BitString (15 declarations, 10 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Sampling (29 declarations, 26 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Tidy (48 declarations, 39 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.ResourceBounds.Polynomial.Init (15 declarations, 0 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.ResourceBounds.Polynomial.Automation (212 declarations, 39 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.Oracle.Phase (33 declarations, 30 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.Nondeterministic (36 declarations, 32 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.Nondeterministic (33 declarations, 26 theorems)
+CHECK Cslib.Foundations.Data.StackTape (132 declarations, 104 theorems)
+CHECK Cslib.Foundations.Data.BiTape (58 declarations, 28 theorems)
+CHECK CslibFrontier.Foundations.Data.StackTape (48 declarations, 40 theorems)
+CHECK CslibFrontier.Foundations.Data.BiTape (79 declarations, 71 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.FiniteConfiguration (113 declarations, 52 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Finite (12 declarations, 9 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Tape (8 declarations, 6 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Configuration (17 declarations, 14 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.OutputSummary (93 declarations, 55 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.Space (57 declarations, 44 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.Loop (7 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Loop (25 declarations, 22 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Sequential.CoinTape (9 declarations, 9 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Loop.Space (40 declarations, 31 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.PrepareInput (6 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.Composition (20 declarations, 13 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Composition (14 declarations, 10 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.ExpectedTime (20 declarations, 17 theorems)
+CHECK CslibFrontier.Foundations.Data.Finset.Expect (42 declarations, 42 theorems)
+CHECK CslibFrontier.Probability.PMF.RealExpect (58 declarations, 54 theorems)
+CHECK CslibFrontier.Probability.PMF.ToReal (3 declarations, 3 theorems)
+CHECK CslibFrontier.Probability.PMF.Expect (31 declarations, 30 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Composition.ExpectedTime (13 declarations, 13 theorems)
+CHECK CslibFrontier.Probability.PMF.Marginal (5 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Loop.ExpectedTime (7 declarations, 7 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.Oracle.Simulation (28 declarations, 20 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.Oracle.Support (10 declarations, 6 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.IterateWhile (47 declarations, 31 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.Oracle.Iteration (21 declarations, 21 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Tape (15 declarations, 15 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Configuration (23 declarations, 23 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Machine.Finite (18 declarations, 12 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.Transcript (13 declarations, 6 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.Oracle.Transcript (4 declarations, 2 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.QueryCount (54 declarations, 41 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.Oracle.QueryCount (29 declarations, 24 theorems)
+CHECK CslibFrontier.Languages.Probabilistic.Oracle.Substitution (12 declarations, 10 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.QueryBounds (30 declarations, 27 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Internal.Oracle.Normalization (19 declarations, 13 theorems)
+CHECK CslibFrontier.Computability.Probabilistic.Oracle.Normalization (1 declarations, 1 theorems)
+CHECK CslibFrontier.Probability.PMF.Bool (16 declarations, 16 theorems)
+CHECK CslibFrontier.Computability.Probabilistic.PPT (13 declarations, 12 theorems)
+CHECK CslibFrontier.Computability.Probabilistic.Oracle.Composition (18 declarations, 18 theorems)
+CHECK CslibFrontier.Computability.Complexity.Classes.Oracle.QueryBit (11 declarations, 8 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.OutputLength (1 declarations, 1 theorems)
+CHECK CslibFrontier.Computability.Complexity.Classes.Oracle.Closure (22 declarations, 18 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Probabilistic.Replay.Simulation (75 declarations, 44 theorems)
+CHECK CslibFrontier.Computability.Complexity.Classes.Oracle.PolyTime (5 declarations, 3 theorems)
+CHECK CslibFrontier.Computability.Complexity.Classes.SharpP.Oracle (19 declarations, 14 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.IntBinary (10 declarations, 9 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Int.Binary (61 declarations, 58 theorems)
+CHECK CslibFrontier.Computability.Complexity.Classes.SharpP.Oracle.Closure (10 declarations, 10 theorems)
+CHECK CslibFrontier.Computability.Complexity.Classes.SharpP.Closure (33 declarations, 31 theorems)
+CHECK CslibFrontier.Computability.Complexity.Classes.NP.Closure (13 declarations, 13 theorems)
+CHECK CslibFrontier.Computability.Complexity.Problems.SAT.PolyTime (18 declarations, 16 theorems)
+CHECK CslibFrontier.Computability.Complexity.Problems.OneInThreeSAT (87 declarations, 67 theorems)
+CHECK CslibFrontier.Computability.Complexity.Classes.SharpP.Completeness (10 declarations, 6 theorems)
+CHECK CslibFrontier.Computability.Complexity.Classes.Promise.Basic (62 declarations, 36 theorems)
+CHECK CslibFrontier.Computability.Complexity.Problems.USAT (14 declarations, 11 theorems)
+CHECK CslibFrontier.Computability.Complexity.Problems.SharpSAT (21 declarations, 17 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.BinaryPair (2 declarations, 2 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.BigO.Sum (10 declarations, 10 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Sum (9 declarations, 7 theorems)
+CHECK CslibFrontier.Tactic.NatLog (248 declarations, 13 theorems)
+CHECK CslibFrontier.Computability.Complexity.NatCodec (102 declarations, 70 theorems)
+CHECK CslibFrontier.Foundations.Data.List.OfFn (25 declarations, 25 theorems)
+CHECK CslibFrontier.Foundations.Data.List.Blocks (35 declarations, 31 theorems)
+CHECK CslibFrontier.Foundations.Data.List.Filter (20 declarations, 20 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.ThreeCNF (60 declarations, 41 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.OutView (100 declarations, 62 theorems)
+CHECK Cslib.Computability.Machines.Turing.MultiTape.ConfigBound (61 declarations, 32 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Feature (365 declarations, 278 theorems)
+CHECK CslibFrontier.Computability.Complexity.CookLevin.Tableau (45 declarations, 14 theorems)
+CHECK CslibFrontier.Computability.Complexity.CookLevin.Correctness (98 declarations, 84 theorems)
+CHECK CslibFrontier.Computability.Complexity.CookLevin.Reduction (52 declarations, 42 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Int (37 declarations, 34 theorems)
+CHECK CslibFrontier.Computability.Complexity.CookLevin.Encoding (13 declarations, 11 theorems)
+CHECK CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Window (10 declarations, 8 theorems)
+CHECK CslibFrontier.Computability.Complexity.CookLevin.Clauses (18 declarations, 18 theorems)
+CHECK CslibFrontier.Computability.Complexity.CookLevin.Parameters (1 declarations, 1 theorems)
+CHECK CslibFrontier.Computability.Complexity.CookLevin.PolyTime (3 declarations, 3 theorems)
+CHECK CslibFrontier.Computability.Complexity.CookLevin.Completeness (3 declarations, 3 theorems)
+CHECK CslibFrontier.Foundations.Data.List.EmitChain (6 declarations, 6 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.ThreeCNF.PolyTime (10 declarations, 8 theorems)
+CHECK CslibFrontier.Computability.Complexity.Problems.ThreeSAT (19 declarations, 14 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.ImplicationCycle (43 declarations, 34 theorems)
+CHECK CslibFrontier.Foundations.Data.List.NodupFlatMap (3 declarations, 3 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.Vars (3 declarations, 3 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.ThreeOccurrence (41 declarations, 36 theorems)
+CHECK CslibFrontier.Foundations.Data.List.IdxOfInjective (1 declarations, 1 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.Compact.Relabel (15 declarations, 15 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.ThreeOccurrence.PolyTime (5 declarations, 5 theorems)
+CHECK CslibFrontier.Computability.Complexity.Problems.ThreeSATThree (25 declarations, 18 theorems)
+CHECK CslibFrontier.Computability.Complexity.Problems.ThreeSATThree.Size (8 declarations, 8 theorems)
+CHECK CslibFrontier.Computability.Complexity.Problems.ThreeSATThree.Counting (14 declarations, 12 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.ExactOne.Gadgets (46 declarations, 31 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.ExactOne.FromSAT (121 declarations, 99 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.ExactOne.Positive (98 declarations, 79 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.ExactOne.Compile (20 declarations, 17 theorems)
+CHECK CslibFrontier.Logics.Propositional.CNF.ExactOne.PolyTime (23 declarations, 19 theorems)
+CHECK CslibFrontier.Computability.Complexity.Problems.OneInThreeSAT.Reduction (25 declarations, 24 theorems)
+CHECK CslibFrontier.Foundations.Data.List.Counting (24 declarations, 23 theorems)
+CHECK CslibFrontier.Foundations.Data.List.Finset (18 declarations, 10 theorems)
+CHECK CslibFrontier.Computability.Complexity.Problems.ThreeDimensionalMatching (242 declarations, 178 theorems)
+CHECK USP.IndexTime (3 declarations, 2 theorems)
+CHECK USP.Membership (23 declarations, 20 theorems)
+CHECK USP.Time (20 declarations, 16 theorems)
+CHECK USP.Hardness (3 declarations, 3 theorems)
+CHECK USP.Validity (25 declarations, 21 theorems)
+CHECK USP.Language (12 declarations, 8 theorems)
+CHECK USP.Main (8 declarations, 8 theorems)
+CHECK USP.Fixed (9 declarations, 6 theorems)
+CHECK Main (4 declarations, 4 theorems)
+Checked 9791 theorems across 493 modules.
