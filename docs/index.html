@@ -28,13 +28,33 @@
     }
     .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 64px; }
     h1 { margin: 0 0 8px; font-size: 1.85rem; }
-    .sub { color: var(--muted); margin: 0 0 24px; max-width: 780px; }
+    .sub { color: var(--muted); margin: 0 0 18px; max-width: 840px; }
     .sub a { color: var(--accent); text-decoration: none; }
+    .sub a:hover { text-decoration: underline; }
+    .summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .pill {
+      font-size: 0.84rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .pill.proved { color: #7ee787; border-color: var(--proved); }
+    .pill.disproved { color: #ffa198; border-color: var(--disproved); }
+    .pill.disproved-with-nuance, .pill.nuanced { color: #e3b341; border-color: var(--nuanced); }
+    .pill.resolved { color: #79c0ff; border-color: var(--resolved); }
+    .pill.partial { color: #d2a8ff; border-color: var(--partial); }
     .controls {
       display: grid;
       grid-template-columns: 1fr repeat(4, minmax(130px, 175px));
       gap: 10px;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
     @media (max-width: 760px) { .controls { grid-template-columns: 1fr; } }
     input, select {
@@ -90,9 +110,13 @@
       Open-source Lean 4 formalizations produced through AI-automated mathematical research (Gemini, ChatGPT, Claude) —
       conjectures, open problems, definition audits/upgrades, and formal secondary proofs.
       Apache-2.0 licensed code &amp; Markdown technical notes (not published papers).
-      <a href="../AI-CONTRIBUTING.md">AI Contribution &amp; Audit Guide</a> ·
-      <a href="../catalog/index.json">Raw JSON</a>
+      <a id="repo-link" href="https://github.com/richcfno1/formal-math-studies" target="_blank" rel="noopener">GitHub Repository</a> ·
+      <a id="guide-link" href="https://github.com/richcfno1/formal-math-studies/blob/main/AI-CONTRIBUTING.md" target="_blank" rel="noopener">AI Contribution &amp; Audit Guide</a> ·
+      <a href="./catalog.json">JSON</a> ·
+      <a href="./catalog.csv">CSV</a>
     </p>
+
+    <div id="summary-bar" class="summary-bar"></div>
 
     <div class="controls">
       <input id="q" type="search" placeholder="Search slug, title, author, tag, theorem...">
@@ -133,11 +157,34 @@
 
   <script>
     let studies = [];
+    let repoUrl = "https://github.com/richcfno1/formal-math-studies";
+    let defaultBranch = "main";
 
     function esc(s) {
       return String(s ?? "").replace(/[&<>"']/g, c => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[c]));
+    }
+
+    function blobUrl(relPath) {
+      return `${repoUrl}/blob/${defaultBranch}/${relPath}`;
+    }
+
+    function renderSummary(stats) {
+      const bar = document.getElementById("summary-bar");
+      if (!stats) {
+        bar.innerHTML = "";
+        return;
+      }
+      const order = ["proved", "disproved", "disproved-with-nuance", "nuanced", "resolved", "partial"];
+      const byVerdict = stats.by_verdict || {};
+      const pills = [`<span class="pill"><strong>${esc(stats.total || 0)}</strong> total studies</span>`];
+      for (const v of order) {
+        if (byVerdict[v]) {
+          pills.push(`<span class="pill ${esc(v)}">${esc(byVerdict[v])} ${esc(v)}</span>`);
+        }
+      }
+      bar.innerHTML = pills.join("");
     }
 
     function render() {
@@ -178,10 +225,14 @@
         const title = esc(s.title || s.slug);
         const models = (s.ai_research?.models || []).map(m => `<span class="badge">${esc(m)}</span>`).join("");
         const entry = s.lean?.entry_file || "lean/Audit.lean";
+        const readmeHref = blobUrl(`studies/${s.slug}/README.md`);
+        const leanHref = blobUrl(`studies/${s.slug}/${entry}`);
+        const auditHref = blobUrl(`studies/${s.slug}/verification/audit.txt`);
+        const notesHref = blobUrl(`studies/${s.slug}/writeup/main.md`);
         return `
           <article class="card">
             <div class="card-head">
-              <a class="card-title" href="../studies/${esc(s.slug)}/README.md">${title}</a>
+              <a class="card-title" href="${esc(readmeHref)}" target="_blank" rel="noopener">${title}</a>
               <div class="badges">
                 <span class="badge">${esc(s.kind)}</span>
                 <span class="badge ${esc(s.verdict)}">${esc(s.verdict)}</span>
@@ -195,10 +246,10 @@
             </div>
             ${s.summary ? `<p style="margin:0 0 10px;font-size:0.93rem;">${esc(s.summary)}</p>` : ""}
             <div class="links">
-              <a href="../studies/${esc(s.slug)}/README.md">README</a>
-              <a href="../studies/${esc(s.slug)}/${esc(entry)}">Lean Entry</a>
-              <a href="../studies/${esc(s.slug)}/verification/audit.txt">Axiom Audit</a>
-              <a href="../studies/${esc(s.slug)}/writeup/main.md">Notes</a>
+              <a href="${esc(readmeHref)}" target="_blank" rel="noopener">README</a>
+              <a href="${esc(leanHref)}" target="_blank" rel="noopener">Lean Entry</a>
+              <a href="${esc(auditHref)}" target="_blank" rel="noopener">Axiom Audit</a>
+              <a href="${esc(notesHref)}" target="_blank" rel="noopener">Notes</a>
               <a href="${esc(s.source?.url)}" target="_blank" rel="noopener">Source</a>
             </div>
           </article>
@@ -207,19 +258,29 @@
     }
 
     async function load() {
-      for (const url of ["../catalog/index.json", "./catalog.json"]) {
+      for (const url of ["./catalog.json", "../_site/catalog.json"]) {
         try {
           const resp = await fetch(url);
           if (resp.ok) {
             const data = await resp.json();
+            if (data.repo_url) {
+              repoUrl = data.repo_url.replace(/\/+$/, "");
+              document.getElementById("repo-link").href = repoUrl;
+              document.getElementById("guide-link").href = blobUrl("AI-CONTRIBUTING.md");
+            }
+            if (data.default_branch) {
+              defaultBranch = data.default_branch;
+              document.getElementById("guide-link").href = blobUrl("AI-CONTRIBUTING.md");
+            }
             studies = data.studies || [];
+            renderSummary(data.stats);
             render();
             return;
           }
         } catch (_) {}
       }
       document.getElementById("stats").textContent =
-        "Could not fetch catalog/index.json (serve the repo via HTTP or GitHub Pages).";
+        "Could not fetch catalog.json (build locally with `python tools/build_catalog.py --out-dir _site` and serve `_site/` via HTTP, or view on GitHub Pages).";
     }
 
     for (const id of ["q", "kind", "verdict", "novelty", "model"]) {

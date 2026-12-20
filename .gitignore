@@ -6,6 +6,10 @@
 /.edition-checks/
 /.statements/
 
+# Generated static catalog site (built and deployed by GitHub Pages)
+/_site/
+/catalog/
+
 # Lean 4 & Lake build artifacts
 **/.lake/
 **/.build/

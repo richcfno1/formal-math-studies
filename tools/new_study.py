@@ -104,8 +104,9 @@ def main() -> int:
     print("Next steps:")
     print(f"  1. Write your complete Lean 4 formalization in studies/{slug}/lean/ (no drafts or sorry).")
     print(f"  2. Complete studies/{slug}/metadata.json, README.md, and writeup/*.md (Markdown only, no PDFs).")
-    print(f"  3. Run: python tools/verify_study.py studies/{slug}")
-    print("  4. Run: python tools/build_catalog.py && python tools/validate_repo.py")
+    print(f"  3. Run: python -B tools/verify_study.py studies/{slug}")
+    print("  4. Run: python -B tools/validate_repo.py --strict-clean")
+    print("  5. Commit only studies/<slug>/ (do not edit root README.md or commit _site/ or catalog/).")
     return 0
 
 

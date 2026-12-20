@@ -30,7 +30,7 @@ Follow these six gates in order. Do not skip Gate 1.
 Before spending time proving or coding anything:
 
 1. **Check this repository first**:
-   - Read `catalog/index.json` (and scan `studies/`) to verify the conjecture — including equivalent reformulations, special cases, or renamed variants — is **not already present**.
+   - Scan `studies/*/metadata.json` (or fetch the live catalog at `https://richcfno1.github.io/formal-math-studies/catalog.json`) to verify the problem — including equivalent reformulations, special cases, or renamed variants — is **not already present**.
 2. **Check external literature thoroughly**:
    - Search arXiv, Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems, formal-conjectures repositories, and citing papers of the source article.
    - Verify that no published paper, preprint, erratum, dissertation, or online repository has already proved or refuted the conjecture.
@@ -100,14 +100,17 @@ If your study requires custom verification (for example, loading a finite data c
    - Exact reproduction commands
 3. Write the English Markdown exposition in `studies/<slug>/writeup/main.md` (plus optional `writeup/proof-guide.md`). **Do not generate or commit PDFs.**
 
-### Gate 6 — Repository Validation & Catalog Update
+### Gate 6 — Repository Validation (No Shared File Edits!)
+
+Study PRs must modify **only** `studies/<slug>/` — do **not** edit root `README.md` or commit generated `catalog/` / `_site/` files (GitHub Pages rebuilds and deploys the catalog automatically after merge to `main`).
 
 ```bash
-python tools/build_catalog.py
-python tools/validate_repo.py
+python -B tools/validate_repo.py --strict-clean
 ```
 
-Both commands must exit `0` with zero errors before opening a PR.
+(Optional: locally preview the catalog site via `python -B tools/build_catalog.py --out-dir _site`, which is git-ignored — delete `_site/` or rely on `--strict-clean` before opening a PR.)
+
+`validate_repo.py --strict-clean` must exit `0` with zero errors before opening a PR.
 
 ---
 
@@ -172,7 +175,7 @@ Depending on what you found:
     3. Minimal reproducible evidence (Lean snippet, counterexample, or DOI + page number)
     4. Proposed fix or reclassification
 - **Confirmed prior art**:
-  - Open a PR updating `studies/<slug>/metadata.json` (`"novelty_status": "prior-art-found"` and adding the reference to `prior_art`), updating `studies/<slug>/README.md`, and running `python tools/build_catalog.py` and `python tools/validate_repo.py`.
+  - Open a PR updating `studies/<slug>/metadata.json` (`"novelty_status": "prior-art-found"` and adding the reference to `prior_art`), updating `studies/<slug>/README.md`, re-running `python -B tools/verify_study.py studies/<slug>` (to refresh `SHA256SUMS.txt`), and running `python -B tools/validate_repo.py --strict-clean`.
 - **Stronger counterexample / definition upgrade / secondary formal proof**:
   - **In-place definition upgrade**: Open a PR upgrading `studies/<slug>/lean/` to a more faithful or general definition, re-running `verify_study.py`, and appending an entry to `metadata.json` (`audit_notes`).
   - **Standalone definition audit**: Create a self-contained `studies/<audit-slug>/` with `kind: "definition-audit"`, `verdict: "resolved"`, and list the audited target(s) in `related_studies`.
@@ -200,10 +203,9 @@ When migrating a pre-existing verified study (for example from an earlier number
    - Fix all internal links (`lean/...`, `writeup/...`, `verification/...`, `scripts/...`) and remove links to PDFs or ZIPs.
    - Record accurate `novelty_status`, `prior_art` (including any known corrections), and `ai_research.models`.
    - Ensure Apache-2.0 / non-paper framing (no "published paper" claims, no CC-BY notice).
-5. **Re-verify & regenerate checksums**:
+5. **Re-verify & validate**:
    ```bash
-   python tools/verify_study.py studies/<slug>
-   python tools/build_catalog.py
-   python tools/validate_repo.py
+   python -B tools/verify_study.py studies/<slug>
+   python -B tools/validate_repo.py --strict-clean
    ```
-6. Confirm `git status` shows zero PDFs, zero ZIPs, zero `.olean`/`.build`/`tmp`, and zero unrelated files.
+6. Confirm `git status` shows changes **only** inside `studies/<slug>/` (no `README.md`, `catalog/`, `_site/`, PDFs, ZIPs, `.olean`, `.build/`, or `tmp/`).

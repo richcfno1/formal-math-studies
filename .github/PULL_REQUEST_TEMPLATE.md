@@ -17,8 +17,8 @@
 - [ ] **Self-contained**: Everything for the study lives inside `studies/<slug>/` with lowercase kebab-case slug (no leading numbers, no `appendices/`, no `drafts/`, no cross-study Lean imports).
 - [ ] **English Markdown + Lean code only**: All docs and `writeup/main.md` are written in English; zero `.pdf`, `.zip`, `.olean`, `.ndjson`, or build cache files included.
 - [ ] **Apache-2.0 / non-paper framing**: Submitted under `LICENSE` (Apache-2.0) without adding any separate paper/report license or peer-reviewed publication claims.
-- [ ] **Deduplication & prior art** (for new studies): Checked `catalog/index.json` and external literature; recorded search date and scope honestly in `metadata.json`.
+- [ ] **Conflict-free scope** (for study PRs): Only files under `studies/<slug>/` are modified (no edits to root `README.md` and no committed `catalog/` or `_site/` files; GitHub Pages rebuilds the catalog automatically on merge).
+- [ ] **Deduplication & prior art** (for new studies): Checked `studies/*/metadata.json` (or the live catalog) and external literature; recorded search date and scope honestly in `metadata.json`.
 - [ ] **Verified locally**:
-  - `python tools/verify_study.py studies/<slug>` passed (including `leanchecker` replay and allowed axioms only)
-  - `python tools/build_catalog.py` updated `catalog/` and `README.md`
-  - `python tools/validate_repo.py --strict-clean` passed with 0 errors
+  - `python -B tools/verify_study.py studies/<slug>` passed (including `leanchecker` replay and allowed axioms only)
+  - `python -B tools/validate_repo.py --strict-clean` passed with 0 errors
