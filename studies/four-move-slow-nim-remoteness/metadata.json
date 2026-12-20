@@ -1,0 +1,75 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "four-move-slow-nim-remoteness",
+  "title": "Critical positions of remoteness eighteen in exact slow Nim",
+  "summary": "For moves on four piles, a position with eleven nonempty piles is 18-critical and has total 76, attaining the excluded endpoint. Adding empty piles gives further counterexamples.",
+  "kind": "conjecture",
+  "verdict": "disproved-with-nuance",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "V. Gurvich",
+      "D. Martynov",
+      "V. Maximchuk",
+      "M. Vyalyi"
+    ],
+    "venue": "INTEGERS 24 (2024), #G1",
+    "reference": "Conjecture 1, p. 18",
+    "url": "https://math.colgate.edu/~integers/yg1/yg1.pdf#page=18"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-19",
+    "notes": "Checked the journal statement and subsequent work on exact slow Nim. A companion study attains the same excluded endpoint for moves on nine piles. This proof gives a smaller counterexample and a general replacement upper bound. Citation access was incomplete."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Rules",
+      "Engine",
+      "Layers",
+      "Selection",
+      "Certificate",
+      "Masks",
+      "Bounds",
+      "Address",
+      "Sweep",
+      "Witness",
+      "Results"
+    ],
+    "entry_file": "lean/Results.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Slow.counterexamples",
+      "Slow.bounds"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-19"
+  },
+  "tags": [
+    "combinatorial-games",
+    "nim",
+    "remoteness"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
