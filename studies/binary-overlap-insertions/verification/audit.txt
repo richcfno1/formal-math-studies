@@ -1,0 +1,289 @@
+@[reducible] def Overlap.Word : Type :=
+List Bool
+def Overlap.block : Bool → Overlap.Word → Overlap.Word :=
+fun a u => [a] ++ u ++ [a] ++ u ++ [a]
+def Overlap.Free : Overlap.Word → Prop :=
+fun w => ∀ (a : Bool) (u : Overlap.Word), ¬Overlap.block a u <:+: w
+def Overlap.headOK : Overlap.Word → Bool :=
+fun x =>
+  match x with
+  | [] => true
+  | a :: w =>
+    (List.range (w.length / 2)).all fun k =>
+      have u := List.take k w;
+      !(u ++ [a] ++ u ++ [a]).isPrefixOf w
+def Overlap.check : Overlap.Word → Bool :=
+fun x => List.brecOn x Overlap.check._f
+def Overlap.ins : Overlap.Word → ℕ → Bool → Overlap.Word :=
+fun w p a => List.take p w ++ a :: List.drop p w
+def Overlap.Greedy : Overlap.Word → Overlap.Word → Prop :=
+fun w v =>
+  Overlap.Free v ∧
+    ∃ p a,
+      p ≤ List.length w ∧
+        v = Overlap.ins w p a ∧
+          ∀ (q : ℕ) (b : Bool), q ≤ List.length w → Overlap.Free (Overlap.ins w q b) → q ≤ p ∧ (q = p → a ≤ b)
+def Overlap.Step : Overlap.Word → Overlap.Word → Prop :=
+fun w v =>
+  Overlap.Free v ∧
+    ∃ p a,
+      p ≤ List.length w ∧
+        v = Overlap.ins w p a ∧ (p = 0 ∨ p = List.length w → a = true → ¬Overlap.Free (Overlap.ins w p false))
+def Overlap.forced : Overlap.Word → Bool :=
+fun v =>
+  Overlap.headOK (false :: v) && !Overlap.headOK (false :: List.take 11 (false :: v)) &&
+    !Overlap.headOK (true :: List.take 11 (false :: v))
+def Overlap.starts : ℕ → Overlap.Word → Bool :=
+fun x x_1 => Nat.brecOn (motive := fun x => Overlap.Word → Bool) x Overlap.starts._f x_1
+def Overlap.code : Overlap.Word → ℕ :=
+fun x => List.brecOn x Overlap.code._f
+def Overlap.rank : Overlap.Word → ℕ :=
+fun w =>
+  have a := Overlap.code w;
+  if a < 9857380 then
+    if a < 5027019 then
+      if a < 3329330 then
+        if a < 2937555 then
+          if a < 2528873 then
+            if a < 2513497 then if a < 2513318 then 12 else 4
+            else if a < 2513508 then 20 else if a < 2513509 then 0 else 1
+          else
+            if a < 2528922 then if a < 2528921 then 6 else 2
+            else if a < 2528923 then 2 else if a < 2937549 then 0 else 1
+        else
+          if a < 2962125 then if a < 2937645 then if a < 2937644 then 5 else 29 else if a < 2960594 then 29 else 13
+          else if a < 2962131 then if a < 2962130 then 17 else 25 else if a < 3329324 then 25 else 9
+      else
+        if a < 3459917 then
+          if a < 3453772 then
+            if a < 3330860 then if a < 3330765 then 1 else 17
+            else if a < 3330861 then 21 else if a < 3453771 then 21 else 0
+          else
+            if a < 3459892 then if a < 3454155 then 3 else 31
+            else if a < 3459915 then 15 else if a < 3459916 then 23 else 1
+        else
+          if a < 4934835 then if a < 4928691 then 1 else if a < 4928692 then 1 else if a < 4928715 then 7 else 31
+          else
+            if a < 5026636 then if a < 4934836 then 19 else if a < 5026635 then 27 else 11
+            else if a < 5026994 then 3 else 19
+    else
+      if a < 6658650 then
+        if a < 5875110 then
+          if a < 5859685 then
+            if a < 5057747 then if a < 5057746 then 0 else 5
+            else if a < 5057842 then 5 else if a < 5859684 then 1 else 0
+          else if a < 5859734 then 18 else if a < 5875098 then 22 else 0
+        else
+          if a < 5924250 then
+            if a < 5875290 then if a < 5875289 then 4 else 20
+            else if a < 5921189 then 28 else if a < 5921190 then 12 else 4
+          else if a < 5924261 then if a < 5924251 then 16 else 0 else if a < 5924262 then 24 else 2
+      else
+        if a < 6723227 then
+          if a < 6661721 then
+            if a < 6658661 then if a < 6658660 then 8 else 0
+            else if a < 6661530 then 32 else if a < 6661531 then 16 else 0
+          else if a < 6723177 then if a < 6661722 then 20 else 0 else if a < 6723225 then 6 else 2
+        else
+          if a < 6908310 then
+            if a < 6723945 then if a < 6723942 then 0 else 18
+            else if a < 6907542 then 26 else if a < 6907545 then 10 else 2
+          else if a < 6919833 then if a < 6919785 then 30 else if a < 6919830 then 14 else 22 else 0
+  else
+    if a < 11750220 then
+      if a < 10118565 then
+        if a < 10053988 then
+          if a < 9868905 then if a < 9857382 then 0 else if a < 9857385 then 0 else if a < 9857430 then 6 else 30
+          else
+            if a < 9869673 then if a < 9869670 then 14 else 18
+            else if a < 10053270 then 26 else if a < 10053273 then 10 else 2
+        else
+          if a < 10115494 then
+            if a < 10053990 then if a < 10053989 then 0 else 18
+            else if a < 10054038 then 18 else if a < 10115493 then 22 else 0
+          else
+            if a < 10115685 then if a < 10115684 then 4 else 0
+            else if a < 10118554 then 32 else if a < 10118555 then 16 else 0
+      else
+        if a < 10902105 then
+          if a < 10852965 then
+            if a < 10852953 then if a < 10118566 then 24 else 2
+            else if a < 10852954 then 2 else if a < 10852964 then 8 else 0
+          else
+            if a < 10856026 then if a < 10856025 then 32 else 20
+            else if a < 10901925 then 28 else if a < 10901926 then 12 else 4
+        else
+          if a < 10917530 then
+            if a < 10902117 then if a < 10902116 then 20 else 0
+            else if a < 10917481 then 0 else if a < 10917529 then 6 else 2
+          else
+            if a < 11719468 then if a < 10917531 then 2 else if a < 11719373 then 0 else 17
+            else if a < 11719469 then 21 else if a < 11750196 then 21 else 0
+    else
+      if a < 13447885 then
+        if a < 13317298 then
+          if a < 11842380 then if a < 11750579 then 3 else if a < 11750580 then 19 else if a < 11842379 then 27 else 11
+          else if a < 11848523 then if a < 11848500 then 3 else 15 else if a < 11848524 then 23 else 1
+        else
+          if a < 13323443 then if a < 13317300 then 1 else if a < 13317323 then 7 else if a < 13323060 then 31 else 15
+          else
+            if a < 13446354 then if a < 13323444 then 19 else 0
+            else if a < 13446355 then 5 else if a < 13446450 then 5 else 1
+      else
+        if a < 13839660 then
+          if a < 13815090 then if a < 13447891 then if a < 13447890 then 17 else 25 else if a < 13815084 then 25 else 9
+          else if a < 13816621 then if a < 13816620 then 1 else 29 else if a < 13839570 then 29 else 13
+        else
+          if a < 14248342 then if a < 14248292 then if a < 13839666 then 21 else 1 else if a < 14248293 then 0 else 18
+          else
+            if a < 14263718 then if a < 14263706 then 22 else if a < 14263707 then 1 else 0
+            else if a < 14263897 then 4 else if a < 14263898 then 20 else 28
+def Overlap.rule : Overlap.Word → ℕ → Bool → Bool :=
+fun w p a =>
+  have v := Overlap.ins w p a;
+  !Overlap.starts (p + 1) v || decide (Overlap.rank (List.take 24 v) < Overlap.rank w) ||
+    p == 0 && a && Overlap.forced w
+def Overlap.row : Overlap.Word → Bool :=
+fun w => decide (Overlap.rank w ≤ 32) && (List.range 5).all fun p => [false, true].all (Overlap.rule w p)
+def Overlap.scan : (Overlap.Word → Bool) → ℕ → Overlap.Word → Bool :=
+fun test x x_1 => Nat.brecOn (motive := fun x => Overlap.Word → Bool) x (Overlap.scan._f test) x_1
+def Overlap.front : Overlap.Word → ℕ :=
+fun w => Overlap.rank (List.take 24 w)
+def Overlap.ends : Overlap.Word → ℕ :=
+fun w => Overlap.front w + Overlap.front (List.reverse w)
+def Overlap.potential : Overlap.Word → ℕ :=
+fun w => if 28 ≤ List.length w then Overlap.ends w else 28 - List.length w + 64
+def Overlap.Run : (Overlap.Word → Overlap.Word → Prop) → (ℕ → Overlap.Word) → ℕ → Prop :=
+fun R u n => Overlap.Free (u 0) ∧ ∀ i < n, R (u i) (u (i + 1))
+def Overlap.Infinite : Overlap.Word → Prop :=
+fun w => ∃ u, u 0 = w ∧ ∀ (i : ℕ), Overlap.Greedy (u i) (u (i + 1))
+def Overlap.Stopped : Overlap.Word → Prop :=
+fun w => ∀ p ≤ List.length w, ∀ (a : Bool), ¬Overlap.Free (Overlap.ins w p a)
+def Overlap.terminal : Overlap.Word :=
+[false, false, true, false, false, true, true, false, false, true, false, false]
+def Overlap.standard : ℕ → Overlap.Word :=
+fun i => List.take (i + 1) Overlap.terminal
+Overlap.check_spec (w : Overlap.Word) : Overlap.check w = true ↔ Overlap.Free w
+Overlap.greedy_step {w v : Overlap.Word} (h : Overlap.Greedy w v) : Overlap.Step w v
+Overlap.copy_inside {w u : Overlap.Word} {a : Bool} (h : Overlap.block a u <+: a :: w) (hu : 10 ≤ List.length u) :
+  ∃ b, b :: List.take 11 (a :: w) <:+: w
+Overlap.forced_free {w : Overlap.Word} (hw : Overlap.Free w) (h : Overlap.forced (List.take 24 w) = true) :
+  Overlap.Free (false :: w)
+Overlap.words_complete {w : Overlap.Word} (hw : Overlap.Free w) : w ∈ Overlap.words (List.length w)
+Overlap.words_sound {n : ℕ} {w : Overlap.Word} (hw : w ∈ Overlap.words n) : Overlap.Free w ∧ List.length w = n
+Overlap.certificate : (Overlap.words 6).all (Overlap.scan Overlap.row 18) = true
+Overlap.interior_certificate :
+  ((Overlap.words 10).all fun w => [false, true].all fun a => !Overlap.starts 6 (Overlap.ins w 5 a)) = true
+Overlap.near_end {w : Overlap.Word} {p : ℕ} {a : Bool} (h : Overlap.Free w) (hf : Overlap.Free (Overlap.ins w p a)) :
+  p < 5 ∨ List.length w - p < 5
+Overlap.front_down {w : Overlap.Word} {p : ℕ} {a : Bool} (h : Overlap.Free w) (hl : 24 ≤ List.length w) (hp : p < 5)
+  (hf : Overlap.Free (Overlap.ins w p a)) (choose : p = 0 → a = true → ¬Overlap.Free (Overlap.ins w p false)) :
+  Overlap.front (Overlap.ins w p a) < Overlap.front w
+Overlap.ends_down {w v : Overlap.Word} (hw : Overlap.Free w) (h : Overlap.Step w v) (hl : 28 ≤ List.length w) :
+  Overlap.ends v < Overlap.ends w
+Overlap.potential_down {w v : Overlap.Word} (hw : Overlap.Free w) (h : Overlap.Step w v) :
+  Overlap.potential v < Overlap.potential w
+Overlap.steps_le {u : ℕ → Overlap.Word} {n : ℕ} (h : Overlap.Run Overlap.Step u n) : n ≤ 92
+Overlap.large_steps_le {u : ℕ → Overlap.Word} {n : ℕ} (h : Overlap.Run Overlap.Step u n) (hl : 28 ≤ List.length (u 0)) :
+  n ≤ 64
+Overlap.greedy_bound {u : ℕ → Overlap.Word} {n : ℕ} (h : Overlap.Run Overlap.Greedy u n) : n ≤ 92
+Overlap.no_infinite {w : Overlap.Word} (hw : Overlap.Free w) : ¬Overlap.Infinite w
+Overlap.greedy_unique {w u v : Overlap.Word} (h : Overlap.Greedy w u) (k : Overlap.Greedy w v) : u = v
+Overlap.greedy_exists {w : Overlap.Word} (h : ¬Overlap.Stopped w) : ∃ v, Overlap.Greedy w v
+Overlap.all_seeds {w : Overlap.Word} (h : Overlap.Free w) :
+  ∃ n ≤ 92, ∃ u, u 0 = w ∧ Overlap.Run Overlap.Greedy u n ∧ Overlap.Stopped (u n)
+Overlap.exact_standard :
+  Overlap.standard 0 = [false] ∧
+    Overlap.Run Overlap.Greedy Overlap.standard 11 ∧
+      Overlap.standard 11 = Overlap.terminal ∧ List.length Overlap.terminal = 12 ∧ Overlap.Stopped Overlap.terminal
+Overlap.question14_negative : ¬Overlap.Infinite [false]
+'Overlap.subfree' depends on axioms: [propext]
+'Overlap.free_take' depends on axioms: [propext]
+'Overlap.free_drop' depends on axioms: [propext]
+'Overlap.block_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.block_reverse' depends on axioms: [propext]
+'Overlap.free_reverse' depends on axioms: [propext]
+'Overlap.reverse_free' depends on axioms: [propext]
+'Overlap.free_nil' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.prefix_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.cons_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.check_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.ins_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.ins_zero' depends on axioms: [propext]
+'Overlap.ins_reverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.greedy_step' does not depend on any axioms
+'Overlap.step_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.step_reverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.insert_at' depends on axioms: [propext]
+'Overlap.insert_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.insert_front' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.insert_prefix_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.distant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.copy_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.forced_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.words_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.appears' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.words_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.starts_of_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.scan_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.scan_001001' does not depend on any axioms
+'Overlap.scan_001011' does not depend on any axioms
+'Overlap.scan_001100' does not depend on any axioms
+'Overlap.scan_001101' does not depend on any axioms
+'Overlap.scan_010010' does not depend on any axioms
+'Overlap.scan_010011' does not depend on any axioms
+'Overlap.scan_010110' does not depend on any axioms
+'Overlap.scan_011001' does not depend on any axioms
+'Overlap.scan_011010' does not depend on any axioms
+'Overlap.scan_011011' does not depend on any axioms
+'Overlap.scan_100100' does not depend on any axioms
+'Overlap.scan_100101' does not depend on any axioms
+'Overlap.scan_100110' does not depend on any axioms
+'Overlap.scan_101001' does not depend on any axioms
+'Overlap.scan_101100' does not depend on any axioms
+'Overlap.scan_101101' does not depend on any axioms
+'Overlap.scan_110010' does not depend on any axioms
+'Overlap.scan_110011' does not depend on any axioms
+'Overlap.scan_110100' does not depend on any axioms
+'Overlap.scan_110110' does not depend on any axioms
+'Overlap.six_tails' does not depend on any axioms
+'Overlap.certificate' depends on axioms: [propext]
+'Overlap.interior_certificate' does not depend on any axioms
+'Overlap.row_true' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.no_middle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.near_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.front_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.front_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.ends_reverse' depends on axioms: [propext]
+'Overlap.ends_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.left_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.ends_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.potential_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.potential_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.run_decrease' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.steps_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.large_steps_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.greedy_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.no_infinite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.greedy_unique' depends on axioms: [propext, Classical.choice]
+'Overlap.greedy_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.stops_by_potential' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.all_seeds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.append_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.standard_test' does not depend on any axioms
+'Overlap.stop_test' does not depend on any axioms
+'Overlap.standard_run' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.terminal_stopped' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.exact_standard' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Overlap.question14_negative' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK BinaryWord 41 29 2 [Quot.sound, Classical.choice, propext]
+CHECK Move 16 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Boundary 4 3 0 [Quot.sound, Classical.choice, propext]
+CHECK Enumerator 40 22 4 [Quot.sound, Classical.choice, propext]
+CHECK Ranking 1 0 0 []
+CHECK Scan 16 8 2 [Quot.sound, Classical.choice, propext]
+CHECK Certificate 51 50 2 [propext]
+CHECK LocalRules 15 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Potential 32 28 0 [Quot.sound, Classical.choice, propext]
+CHECK Termination 8 7 0 [Quot.sound, Classical.choice, propext]
+CHECK Question 14 11 0 [Quot.sound, Classical.choice, propext]

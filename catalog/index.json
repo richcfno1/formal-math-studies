@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 53,
+    "total": 54,
     "by_verdict": {
-      "disproved": 14,
+      "disproved": 15,
       "disproved-with-nuance": 4,
       "nuanced": 4,
       "proved": 31
@@ -11,15 +11,15 @@
     "by_kind": {
       "conjecture": 48,
       "known-theorem": 3,
-      "open-problem": 2
+      "open-problem": 3
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 3,
-      "unverified-novel": 49
+      "unverified-novel": 50
     },
     "by_ai_model": {
-      "chatgpt": 53,
+      "chatgpt": 54,
       "claude": 1,
       "gemini": 1
     }
@@ -101,6 +101,88 @@
         "graph-theory",
         "eulerian-circuits",
         "extremal-combinatorics"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "binary-overlap-insertions",
+      "title": "Uniform termination of greedy overlap-free binary insertions",
+      "summary": "The standard nonchalant construction stops after eleven insertions at length twelve. Even when the insertion gap is arbitrary, the endpoint preference rule permits at most 92 moves from an overlap-free seed.",
+      "kind": "open-problem",
+      "verdict": "disproved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [
+        {
+          "citation": "L. Mol, N. Rampersad and J. Shallit, Extremal overlap-free and extremal β-free binary words, EJC 27 (2020), P4.42",
+          "url": "https://doi.org/10.37236/9703",
+          "note": "Prior extremality of the terminal word. The contribution here includes the general termination bound."
+        }
+      ],
+      "source": {
+        "authors": [
+          "J. Grytczuk",
+          "H. Kordulewski",
+          "B. Pawlik"
+        ],
+        "venue": "Journal of Integer Sequences 24 (2021), Article 21.8.7",
+        "reference": "Squarefree Extensions of Words, Question 14 on p. 11 and the recursion in §2.1 on p. 3",
+        "url": "https://cs.uwaterloo.ca/journals/JIS/VOL24/Grytczuk/grytczuk7.pdf#page=11"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Checked the archived prior-art record and searched for nonchalant binary overlap-free extensions and Question 14. Extremality of the terminal word was known. No earlier general bound for this insertion rule was found. The catalog had no matching study. The search cannot establish priority."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "BinaryWord",
+          "Move",
+          "Boundary",
+          "Enumerator",
+          "Ranking",
+          "Scan",
+          "Certificate",
+          "LocalRules",
+          "Potential",
+          "Termination",
+          "Question"
+        ],
+        "entry_file": "lean/Question.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Overlap.exact_standard",
+          "Overlap.question14_negative",
+          "Overlap.steps_le",
+          "Overlap.large_steps_le"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "combinatorics-on-words",
+        "termination",
+        "finite-certificates"
       ],
       "related_studies": [],
       "audit_notes": []
