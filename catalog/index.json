@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 90,
+    "total": 91,
     "by_verdict": {
       "disproved": 23,
-      "disproved-with-nuance": 9,
+      "disproved-with-nuance": 10,
       "nuanced": 6,
       "proved": 51,
       "resolved": 1
     },
     "by_kind": {
-      "conjecture": 79,
+      "conjecture": 80,
       "known-theorem": 6,
       "open-problem": 5
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 7,
-      "unverified-novel": 82
+      "unverified-novel": 83
     },
     "by_ai_model": {
-      "chatgpt": 90,
+      "chatgpt": 91,
       "claude": 1,
       "gemini": 1
     }
@@ -1666,6 +1666,84 @@
         "eulerian-polynomials",
         "generating-functions",
         "combinatorics"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "exact-slow-nim-critical-equality",
+      "title": "A critical exact slow Nim position attaining the excluded weight",
+      "summary": "For nine-pile moves a fourteen-pile position is 10-critical with weight 99, the excluded upper endpoint. The lower weight bound and the individual height bound hold for all parameters.",
+      "kind": "conjecture",
+      "verdict": "disproved-with-nuance",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "Vladimir Gurvich",
+          "Denis Martynov",
+          "Vladislav Maximchuk",
+          "Michael Vyalyi"
+        ],
+        "venue": "INTEGERS 24 (2024), G1",
+        "reference": "On Remoteness Functions of Exact Slow k-NIM with k + 1 Piles, Conjecture 1 in §4 on p. 18",
+        "url": "https://math.colgate.edu/~integers/yg1/yg1.pdf#page=18",
+        "doi": "10.5281/zenodo.13909093"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-20",
+        "notes": "Checked the scope of the journal conjecture and searched for later remoteness formulas and critical-position bounds. Results for two-pile moves and n = k + 1 cover narrower ranges. A companion study gives a different counterexample to the same conjecture, so this witness carries no separate priority claim."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Game",
+          "Truncate",
+          "Delay",
+          "Peeling",
+          "Encoding",
+          "Selection",
+          "Drops",
+          "Certificate",
+          "Strategy",
+          "Disproof"
+        ],
+        "entry_file": "lean/Disproof.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Critical.conjecture1_false",
+          "Critical.counterexample",
+          "Critical.strict_failure",
+          "Critical.remaining_bounds"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "combinatorial-games",
+        "nim",
+        "remoteness",
+        "certificates"
       ],
       "related_studies": [],
       "audit_notes": []
