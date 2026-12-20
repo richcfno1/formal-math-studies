@@ -1,0 +1,73 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "greedy-nested-sum-coefficients",
+  "title": "Greedy maximization of coefficients of nested partial sums",
+  "summary": "Every tie-breaking choice in Fried’s greedy algorithm produces a largest coefficient of x₁(x₁+x₂)⋯(x₁+⋯+xₙ). Local optimality under unit transfers is sufficient at fixed degree.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [],
+  "source": {
+    "authors": [
+      "Sela Fried"
+    ],
+    "venue": "Journal of Integer Sequences 25 (2022), Article 22.4.2",
+    "reference": "On the Coefficients of the Distinct Monomials in the Expansion of x1(x1+x2) … (x1+…+xn), p. 2 and §3, Question 2 and Algorithm 1, pp. 11–12",
+    "url": "https://cs.uwaterloo.ca/journals/JIS/VOL25/Fried/fried3.pdf#page=2"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-19",
+    "notes": "Reviewed the source comparison and searched for Fried, greedy maximization and distinct monomial coefficients. No earlier proof for all tie choices surfaced. The catalog had no matching study. The search cannot establish priority."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Polynomial",
+      "Expansion",
+      "Formula",
+      "Exchange",
+      "Adjacent",
+      "Pruning",
+      "Fried",
+      "Local",
+      "Criterion",
+      "Example"
+    ],
+    "entry_file": "lean/Fried.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Fried.conjecture",
+      "Fried.all_best",
+      "Fried.local_global",
+      "Fried.correction"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-19"
+  },
+  "tags": [
+    "combinatorics",
+    "polynomials",
+    "greedy-algorithms"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

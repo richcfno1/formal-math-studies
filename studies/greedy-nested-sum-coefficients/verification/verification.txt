@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Polynomial compiled  8062442ae0d7e44fceba8177513558299a2fae1a22af5eed47fffd0330ec6921
+Expansion compiled  437f590c6e536c496d25ad2e063ff2ce2dbc05cb46a3968423730aa876055c9a
+Formula compiled  259eaaf6f2e1ebee4c9a7deae2a19a75f59c7b799cf8784abf3e7b979ad09749
+Exchange compiled  ca512609ecf93d7b395d5235e0e181f336f649ab54433831ec54fe073b875383
+Adjacent compiled  07d7024dd8da39ad91ed6434e61eccfcba508a482ac9591a88dda491ad54eb0d
+Pruning compiled  fd1ac74f8928b2efc9d757d69fbfb5b6ac38aefbbf32deb87b10c5d4c7810095
+Fried compiled  049f3b157ccec481e5c54e1a31e1fb4a5596e11cfc46296db9e04c68d00b055f
+Local compiled  6d9aec0ade941f7cb33562b9453cc8edb85325ee823c7f186f792bfdb40f0b87
+Criterion compiled  555bc48623cd0615f2a2f00a608703b3096dc35023862be1dbbfa3ed103cabc8
+Example compiled  edf983444cfa8744a05fe59980b83b5b0fefc8bb2a394674c3ebfe0c81deebaa
+Audit compiled  36042cbd22fa067333c20c84de9bdf9fd0400acf716903a5c6bdad3dad1d1632
+77 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Example
+replaying Criterion
+replaying Local
+replaying Fried
+replaying Pruning
+replaying Adjacent
+replaying Exchange
+replaying Formula
+replaying Expansion
+replaying Polynomial
+PASS: replay exit code 0.
