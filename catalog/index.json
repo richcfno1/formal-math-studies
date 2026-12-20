@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
-      "proved": 1
+      "proved": 2
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 2
     },
     "by_novelty_status": {
-      "unverified-novel": 1
+      "unverified-novel": 2
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
@@ -256,6 +256,91 @@
         "circular-words",
         "avoidability",
         "dejean-theorem"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "zagreb-connection-near-perfect-matchings",
+      "title": "The second Zagreb connection index near a perfect matching",
+      "summary": "For trees of order 2m + r with matching number at least m ≥ 4 and r = 1 or 2, the maximum is (m−1)(m+r−1)(m+r+1). The unique maximizing tree has m−1 two-edge arms and r+1 direct leaves.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [
+        {
+          "citation": "LuminaBench, Counterexample to the general Zagreb tree conjecture, 2 December 2026",
+          "url": "https://github.com/LuminaBench/solved-conjectures/tree/main/solves/zagreb-tree",
+          "note": "The counterexample has n = 17 and m = 6. It leaves both special-order statements considered here undecided."
+        }
+      ],
+      "source": {
+        "authors": [
+          "Xia Wang",
+          "Lingping Zhong",
+          "Guoqing Ding"
+        ],
+        "venue": "Ars Combinatoria 164 (2025), 117–131",
+        "reference": "On Maximum Zagreb Connection Indices for Trees with Fixed Matching Number, Conjecture 3.1(1)–(2) on p. 128 and Figure 10",
+        "url": "https://combinatorialpress.com/article/ars/volume%20164/on-maximum-zagreb-connection-indices-for-trees-with-fixed-matching-number.pdf#page=12",
+        "doi": "10.61091/ars164-07"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-20",
+        "notes": "Checked the two special orders against the paper's examples and the public counterexample at (17,6). Searches under second Zagreb connection index, second leap Zagreb index and fixed matching number found no earlier complete proof for these two orders among the sources checked."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Journal",
+          "Paths3",
+          "Triples",
+          "Bipart",
+          "Weights",
+          "Sides",
+          "Gap",
+          "Fan",
+          "Shape",
+          "Model",
+          "Rigidity",
+          "Sharp"
+        ],
+        "entry_file": "lean/Sharp.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Zagreb.first",
+          "Zagreb.second",
+          "Zagreb.classification",
+          "Zagreb.rigid"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "trees",
+        "matchings",
+        "zagreb-index",
+        "extremal-graph-theory"
       ],
       "related_studies": [],
       "audit_notes": []

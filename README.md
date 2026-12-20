@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 2 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
+| [The second Zagreb connection index near a perfect matching](studies/zagreb-connection-near-perfect-matchings/README.md) | `proved` | `unverified-novel` | [Xia Wang, Lingping Zhong et al., On Maximum Zagreb Connection Indices for Trees with Fixed Matching Number, Conjecture 3.1(1)–(2) on p. 128 and Figure 10](https://combinatorialpress.com/article/ars/volume%20164/on-maximum-zagreb-connection-indices-for-trees-with-fixed-matching-number.pdf#page=12) | chatgpt | [Lean](studies/zagreb-connection-near-perfect-matchings/lean/Sharp.lean) · [Audit](studies/zagreb-connection-near-perfect-matchings/verification/audit.txt) · [Notes](studies/zagreb-connection-near-perfect-matchings/writeup/main.md) |
 <!-- CATALOG:END -->

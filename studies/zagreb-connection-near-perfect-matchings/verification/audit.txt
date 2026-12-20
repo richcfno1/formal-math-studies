@@ -1,0 +1,159 @@
+def Zagreb.conn : {V : Type} → [Fintype V] → (G : SimpleGraph V) → [DecidableEq V] → [DecidableRel G.Adj] → V → ℕ :=
+fun {V} [Fintype V] G [DecidableEq V] [DecidableRel G.Adj] x =>
+  {z | x ≠ z ∧ ¬G.Adj x z ∧ ∃ y, G.Adj x y ∧ G.Adj y z}.card
+def Zagreb.ZC2 : {V : Type} → [Fintype V] → (G : SimpleGraph V) → [DecidableEq V] → [DecidableRel G.Adj] → ℕ :=
+fun {V} [Fintype V] G [DecidableEq V] [DecidableRel G.Adj] =>
+  (∑ x, ∑ y ∈ G.neighborFinset x, Zagreb.conn G x * Zagreb.conn G y) / 2
+def Zagreb.hasMatching : {V : Type} → SimpleGraph V → ℕ → Prop :=
+fun {V} G m =>
+  ∃ f g, Function.Injective f ∧ Function.Injective g ∧ (∀ (i j : Fin m), f i ≠ g j) ∧ ∀ (i : Fin m), G.Adj (f i) (g i)
+def Zagreb.matchingNumber : {V : Type} → SimpleGraph V → ℕ → Prop :=
+fun {V} G m => Zagreb.hasMatching G m ∧ ∀ (k : ℕ), Zagreb.hasMatching G k → k ≤ m
+def Zagreb.figure : {V : Type} → [Fintype V] → (G : SimpleGraph V) → [DecidableRel G.Adj] → ℕ → ℕ → Prop :=
+fun {V} [Fintype V] G [DecidableRel G.Adj] m r =>
+  ∃ c,
+    G.degree c = m + r ∧
+      (∀ (x : V), x ≠ c → G.degree x ≤ 2) ∧
+        (∀ (x : V), x ≠ c → ¬G.Adj c x → G.degree x = 1) ∧
+          {x ∈ G.neighborFinset c | G.degree x = 2}.card = m - 1 ∧
+            {x ∈ G.neighborFinset c | G.degree x = 1}.card = r + 1
+def Zagreb.excess : {V : Type} → [Fintype V] → (G : SimpleGraph V) → [DecidableRel G.Adj] → V → ℕ :=
+fun {V} [Fintype V] G [DecidableRel G.Adj] x => G.degree x - 1
+def Zagreb.core : {V : Type} → [Fintype V] → (G : SimpleGraph V) → [DecidableRel G.Adj] → Finset V → Finset V :=
+fun {V} [Fintype V] G [DecidableRel G.Adj] A => {x ∈ A | 0 < Zagreb.excess G x}
+def Zagreb.bound : ℕ → ℕ → ℕ :=
+fun m r => (m - 1) * (m + r - 1) * (m + r + 1)
+def Zagreb.cut : {V : Type} → [Fintype V] → SimpleGraph V → [DecidableEq V] → Finset V → Finset V → Prop :=
+fun {V} [Fintype V] G [DecidableEq V] A B => G.IsBipartiteWith ↑A ↑B ∧ A ∪ B = Finset.univ
+def Zagreb.walks3 : {V : Type} → [Fintype V] → (G : SimpleGraph V) → [DecidableRel G.Adj] → V → V → ℕ :=
+fun {V} [Fintype V] G [DecidableRel G.Adj] x w =>
+  ∑ y ∈ G.neighborFinset x, ∑ z ∈ G.neighborFinset w, if G.Adj y z then 1 else 0
+def Zagreb.squares : {V : Type} → [Fintype V] → (G : SimpleGraph V) → [DecidableRel G.Adj] → Finset V → ℕ :=
+fun {V} [Fintype V] G [DecidableRel G.Adj] A => ∑ x ∈ A, Zagreb.excess G x ^ 2
+def Zagreb.joined : {k r : ℕ} → Option (Fin k) → Fin k ⊕ Fin (r + 1) → Prop :=
+fun {k r} x x_1 =>
+  match x, x_1 with
+  | none, x => True
+  | some i, w => w = Sum.inl i
+def Zagreb.model : (k r : ℕ) → SimpleGraph (Zagreb.nodes k r) :=
+fun k r =>
+  {
+    Adj := fun x y =>
+      match x, y with
+      | Sum.inl a, Sum.inr b => Zagreb.joined a b
+      | Sum.inr b, Sum.inl a => Zagreb.joined a b
+      | x, x_1 => False,
+    symm := ⋯, loopless := ⋯ }
+def Zagreb.L : (k r : ℕ) → Finset (Zagreb.nodes k r) :=
+fun k r => Finset.image Sum.inl Finset.univ
+def Zagreb.R : (k r : ℕ) → Finset (Zagreb.nodes k r) :=
+fun k r => Finset.image Sum.inr Finset.univ
+def Zagreb.partner : {k r : ℕ} → Option (Fin k) → Fin k ⊕ Fin (r + 1) :=
+fun {k r} x =>
+  match x with
+  | none => Sum.inr 0
+  | some i => Sum.inl i
+def Zagreb.spider : (m r : ℕ) → SimpleGraph (Zagreb.nodes (m - 1) r) :=
+fun m r => Zagreb.model (m - 1) r
+Zagreb.triple_sum {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableEq V] [DecidableRel G.Adj] {A B : Finset V}
+  (h : G.IsTree) (ht : Zagreb.cut G A B) :
+  Zagreb.ZC2 G = ∑ x ∈ A, ∑ w ∈ B, Zagreb.excess G x * Zagreb.excess G w * Zagreb.walks3 G x w
+Zagreb.moment_loss {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableEq V] [DecidableRel G.Adj] {A B : Finset V}
+  (h : G.IsTree) (ht : Zagreb.cut G A B) {s t p q u v : ℕ} (hs : ∑ x ∈ A, Zagreb.excess G x = s)
+  (ht' : ∑ x ∈ B, Zagreb.excess G x = t) (hp : (Zagreb.core G A).card = p + 1) (hq : (Zagreb.core G B).card = q + 1)
+  (hu : s = p + 1 + u) (hv : t = q + 1 + v) : Zagreb.ZC2 G + t * (u * p) + s * (v * q) ≤ s * t * (3 + u + v)
+Zagreb.upper {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableEq V] [DecidableRel G.Adj] {A B : Finset V}
+  [Nontrivial V] {m r : ℕ} (hm : 4 ≤ m) (hr : r = 1 ∨ r = 2) (hn : Fintype.card V = 2 * m + r) (h : G.IsTree)
+  (mat : Zagreb.hasMatching G m) (ht : Zagreb.cut G A B) (ord : A.card ≤ B.card) :
+  Zagreb.ZC2 G ≤ Zagreb.bound m r ∧
+    (Zagreb.ZC2 G = Zagreb.bound m r →
+      A.card = m ∧ B.card = m + r ∧ (Zagreb.core G A).card = 1 ∧ (Zagreb.core G B).card = m - 1)
+Zagreb.max_of_centre {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableEq V] [DecidableRel G.Adj] [Nontrivial V]
+  {m r : ℕ} {c : V} (hm : 4 ≤ m) (hn : Fintype.card V = 2 * m + r) (h : G.IsTree) (mat : Zagreb.hasMatching G m)
+  (hc : G.degree c = m + r) : Zagreb.ZC2 G = Zagreb.bound m r
+Zagreb.two_orders {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableEq V] [DecidableRel G.Adj] [Nontrivial V]
+  {m r : ℕ} (hm : 4 ≤ m) (hr : r = 1 ∨ r = 2) (hn : Fintype.card V = 2 * m + r) (h : G.IsTree)
+  (mat : Zagreb.hasMatching G m) :
+  Zagreb.ZC2 G ≤ Zagreb.bound m r ∧
+    (Zagreb.ZC2 G = Zagreb.bound m r ↔ Zagreb.figure G m r) ∧ (Zagreb.figure G m r ↔ ∃ c, G.degree c = m + r)
+Zagreb.rigid {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableEq V] [DecidableRel G.Adj] {k r : ℕ} {c : V}
+  [Nontrivial V] (hm : 4 ≤ k + 1) (hn : Fintype.card V = 2 * (k + 1) + r) (h : G.IsTree)
+  (mat : Zagreb.hasMatching G (k + 1)) (hc : G.degree c = k + 1 + r) : Nonempty (Zagreb.model k r ≃g G)
+Zagreb.all_orders {m r : ℕ} (hm : 4 ≤ m) :
+  Fintype.card (Zagreb.nodes (m - 1) r) = 2 * m + r ∧
+    (Zagreb.spider m r).IsTree ∧
+      Zagreb.matchingNumber (Zagreb.spider m r) m ∧
+        Zagreb.figure (Zagreb.spider m r) m r ∧ Zagreb.ZC2 (Zagreb.spider m r) = Zagreb.bound m r
+Zagreb.classification {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableEq V] [DecidableRel G.Adj] {m r : ℕ}
+  (hm : 4 ≤ m) (hr : r = 1 ∨ r = 2) (hn : Fintype.card V = 2 * m + r) (h : G.IsTree) (mat : Zagreb.hasMatching G m) :
+  Zagreb.ZC2 G ≤ Zagreb.bound m r ∧ (Zagreb.ZC2 G = Zagreb.bound m r ↔ Nonempty (Zagreb.spider m r ≃g G))
+Zagreb.first {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableEq V] [DecidableRel G.Adj] {m : ℕ} (hm : 4 ≤ m)
+  (hn : Fintype.card V = 2 * m + 1) (h : G.IsTree) (mat : Zagreb.matchingNumber G m) :
+  Zagreb.ZC2 G ≤ m * (m - 1) * (m + 2) ∧ (Zagreb.ZC2 G = m * (m - 1) * (m + 2) ↔ Nonempty (Zagreb.spider m 1 ≃g G))
+Zagreb.second {V : Type} [Fintype V] {G : SimpleGraph V} [DecidableEq V] [DecidableRel G.Adj] {m : ℕ} (hm : 4 ≤ m)
+  (hn : Fintype.card V = 2 * m + 2) (h : G.IsTree) (mat : Zagreb.matchingNumber G m) :
+  Zagreb.ZC2 G ≤ (m - 1) * (m + 1) * (m + 3) ∧
+    (Zagreb.ZC2 G = (m - 1) * (m + 1) * (m + 3) ↔ Nonempty (Zagreb.spider m 2 ≃g G))
+'Zagreb.path2_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.path2_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.path3_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.conn_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.adjacent_walks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.walks_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.cut_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.cut_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.cut_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.tree_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.sum_excess' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.no_leaf_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.hit_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.matching_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.matching_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.sum_neigh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.reflect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.three_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.triple_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.weight_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.moment_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.sum_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.core_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.core_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.excess_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.square_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.moment_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.even_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.sharp_side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.centre_of_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.cut_from_centre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.left_leaves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.right_twigs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.figure_of_centre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.max_of_centre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.two_orders' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.size_nodes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.model_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.central_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.endpoint_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.model_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.model_match' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.assembled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.enumerate_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.all_orders' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Zagreb.second' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Journal 9 0 0 [Quot.sound, Classical.choice, propext]
+CHECK Paths3 9 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Triples 9 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Bipart 16 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Weights 13 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Sides 13 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Gap 34 34 0 [Quot.sound, Classical.choice, propext]
+CHECK Fan 16 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Shape 16 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Model 49 35 7 [Quot.sound, Classical.choice, propext]
+CHECK Rigidity 6 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Sharp 10 8 0 [Quot.sound, Classical.choice, propext]
