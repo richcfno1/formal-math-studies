@@ -1,25 +1,25 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 50,
+    "total": 51,
     "by_verdict": {
       "disproved": 13,
       "disproved-with-nuance": 4,
       "nuanced": 4,
-      "proved": 29
+      "proved": 30
     },
     "by_kind": {
-      "conjecture": 45,
+      "conjecture": 46,
       "known-theorem": 3,
       "open-problem": 2
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 3,
-      "unverified-novel": 46
+      "unverified-novel": 47
     },
     "by_ai_model": {
-      "chatgpt": 50,
+      "chatgpt": 51,
       "claude": 1,
       "gemini": 1
     }
@@ -557,6 +557,85 @@
         "integer-sequences",
         "iteration",
         "number-theory"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "composition-maximum-log-concavity",
+      "title": "Log-concavity of the largest part in fixed-length compositions",
+      "summary": "The number of compositions of a fixed total and length, indexed by their largest part, forms a log-concave sequence. This proves the weak unimodality assertion of Li’s Conjecture 4.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [
+        {
+          "citation": "Trureturing, Li’s fixed-length composition mode",
+          "url": "https://the-omega-institute.github.io/trureturing-mdbook/Blueprint/D5/S3/Combinatorics/Partitions/LiCompositionModeRefutation.html",
+          "note": "The location prediction fails at a small parameter value. This leaves the unimodality assertion addressed here."
+        }
+      ],
+      "source": {
+        "authors": [
+          "J. Li"
+        ],
+        "venue": "Journal of Integer Sequences 23 (2020), Article 20.1.3",
+        "reference": "Conjecture 4, p. 3, restricted to the unimodality assertion",
+        "url": "https://cs.uwaterloo.ca/journals/JIS/VOL23/Li/li14.pdf#page=3"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Reviewed the Trureturing mode counterexample and its source record, which explicitly separates weak unimodality from the predicted location. Searches for Li, Conjecture 4, OEIS A180281 and largest-part unimodality yielded no previous proof of the weak assertion. The verdict applies only to that assertion."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Windows",
+          "Compare",
+          "LiftCaps",
+          "Maximum",
+          "Peak",
+          "Parts",
+          "PolynomialCount",
+          "Marked",
+          "Li"
+        ],
+        "entry_file": "lean/Li.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "FixedParts.conjecture4_unimodal",
+          "FixedParts.li_log_concave",
+          "FixedParts.li_compositions",
+          "FixedParts.li_strong"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "enumerative-combinatorics",
+        "compositions",
+        "unimodality",
+        "log-concavity"
       ],
       "related_studies": [],
       "audit_notes": []
