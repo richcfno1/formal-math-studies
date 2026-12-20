@@ -1,0 +1,32 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Words compiled  3ee0bbe383b4611daa5566f76c258ab3ae85b508565a699f8da1425937d4aa37
+Local compiled  892cadac180247288c51699c12072d359ca3c271a9589f254eb31734a1c114fe
+Ends compiled  14e0a6a69c9804a040e2491c7789983512c4889d93734b6dd3311089bcb12da7
+Align compiled  79bc0c2424c1a32b4a4f718759182eca617c20fcf1be1aee24c01559375d346d
+Decode compiled  ee8e26722d5b779522a078d5a6118ae244230b7b4decc4d1a920f707c930822e
+Split compiled  da57d2cf43ace6b9497dc8bf31332496620be8e0d7ea98d3f014e4c5096aabeb
+Weights compiled  c3bd420cd4219b722e932b9239740f1c021418d5c0b87b31fc27f0e32c80a267
+Lower compiled  6fb2bb9b33a337260b2b067383000f5e847725aaa63af3e37a9006643111406b
+Morphism compiled  2acd5158e323eade8825fc8fc035018dc9b8d41a4ddaa3085ba3266e5899f200
+Optimal compiled  7681a6898b5743b1f4c048ab714b11a429d3bc45669de101830aee5bea2520ae
+Twins compiled  907c4c7e681153ccac008d5c95190d9c76c183304ddddf62996a2044be404874
+Classify compiled  3b4e37cf3ff806bb0732e6ce51e010cd331814b4795529638b239e356b3be919
+Journal compiled  d458a83ae09aae653d59fba2386b747db4d7cda0a398c206074620ed57b7c90a
+Audit compiled  662ea149d2a5afbecaefa6ad21326dd6dbba8ab3d793911c67e61a5ca408ac44
+77 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Journal
+replaying Classify
+replaying Twins
+replaying Optimal
+replaying Morphism
+replaying Lower
+replaying Weights
+replaying Split
+replaying Decode
+replaying Align
+replaying Ends
+replaying Local
+replaying Words
+PASS: replay exit code 0.

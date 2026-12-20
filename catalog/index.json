@@ -1,25 +1,25 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 55,
+    "total": 56,
     "by_verdict": {
       "disproved": 15,
       "disproved-with-nuance": 4,
       "nuanced": 4,
-      "proved": 32
+      "proved": 33
     },
     "by_kind": {
-      "conjecture": 49,
+      "conjecture": 50,
       "known-theorem": 3,
       "open-problem": 3
     },
     "by_novelty_status": {
       "prior-art-found": 1,
       "reproof": 3,
-      "unverified-novel": 51
+      "unverified-novel": 52
     },
     "by_ai_model": {
-      "chatgpt": 55,
+      "chatgpt": 56,
       "claude": 1,
       "gemini": 1
     }
@@ -3409,6 +3409,84 @@
         "divisibility",
         "binomial-coefficients",
         "catalan-numbers"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "shortest-binary-period-words",
+      "title": "Shortest overlap-free binary words with a prescribed number of periods",
+      "summary": "For every p ≥ 3 the shortest overlap-free binary word with p nontrivial periods has length (34·4^(p−3)+2)/3. The only minimizers are the proposed word and its complement.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "D. Gabric",
+          "N. Rampersad",
+          "J. Shallit"
+        ],
+        "venue": "International Journal of Foundations of Computer Science 32 (2021), 597–614",
+        "reference": "Section 6, Remark 22 on p. 16 of the author copy",
+        "url": "https://socs.uoguelph.ca/~dgabric/papers/PeriodInequality.pdf#page=16",
+        "doi": "10.1142/S0129054121410094"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Compared the author copy with Remark 21 in the earlier preprint and checked follow-up work on periods of overlap-free words. No earlier proof of optimality was located in the records reviewed."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Words",
+          "Local",
+          "Ends",
+          "Align",
+          "Decode",
+          "Split",
+          "Weights",
+          "Lower",
+          "Morphism",
+          "Optimal",
+          "Twins",
+          "Classify",
+          "Journal"
+        ],
+        "entry_file": "lean/Journal.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Borders.journal",
+          "Borders.full",
+          "Borders.exact_class"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "combinatorics-on-words",
+        "periods",
+        "binary-words"
       ],
       "related_studies": [],
       "audit_notes": []
