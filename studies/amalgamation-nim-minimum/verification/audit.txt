@@ -1,0 +1,156 @@
+@[reducible] def Amalgamation.Pos : Type :=
+Multiset ℕ
+def Amalgamation.Valid : Amalgamation.Pos → Prop :=
+fun X => ∀ x ∈ X, 0 < x
+def Amalgamation.put : ℕ → Amalgamation.Pos → Amalgamation.Pos :=
+fun a X => if a = 0 then X else a ::ₘ X
+inductive Amalgamation.Move : Amalgamation.Pos → Amalgamation.Pos → Prop
+number of parameters: 0
+constructors:
+Amalgamation.Move.cut : ∀ {a b : ℕ} {X : Amalgamation.Pos}, b < a → Amalgamation.Move (a ::ₘ X) (Amalgamation.put b X)
+Amalgamation.Move.merge : ∀ {a b : ℕ} {X : Amalgamation.Pos},
+  0 < a → 0 < b → Amalgamation.Move (a ::ₘ b ::ₘ X) ((a + b) ::ₘ X)
+def Amalgamation.rank : Amalgamation.Pos → ℕ :=
+fun X => Multiset.sum X + Multiset.card X
+@[irreducible] def Amalgamation.N : Amalgamation.Pos → Prop :=
+WellFounded.Nat.fix (fun x => Amalgamation.rank x) fun H a => ∃ J, ∃ (_h : Amalgamation.Move H J), ¬a J ⋯
+def Amalgamation.P : Amalgamation.Pos → Prop :=
+fun H => ¬Amalgamation.N H
+def Amalgamation.four : ℕ → ℕ → ℕ → ℕ → Amalgamation.Pos :=
+fun a b c d => Multiset.replicate a 1 + Multiset.replicate b 2 + Multiset.replicate c 3 + Multiset.replicate d 4
+def Amalgamation.Premise : ℕ → ℕ → ℕ → ℕ → Prop :=
+fun a b c d => (a + c) % 2 = 0 ∧ (a % 2 = 1 ∨ b % 2 = 1 ∨ c % 2 = 1 ∨ d % 2 = 1)
+def Amalgamation.Conjecture10 : Prop :=
+∀ (a b c d : ℕ), Amalgamation.Premise a b c d → Amalgamation.N (Amalgamation.four a b c d)
+def Amalgamation.code : Amalgamation.Pos → ℕ :=
+fun H => (Multiset.map (fun a => 32 ^ a) H).sum
+def Amalgamation.freq : ℕ → ℕ → ℕ :=
+fun z a => z / 32 ^ a % 32
+def Amalgamation.key : ℕ → ℕ → ℕ → ℕ → ℕ :=
+fun a b c d => a * 32 + b * 32 ^ 2 + c * 32 ^ 3 + d * 32 ^ 4
+def Amalgamation.cutKey : ℕ → ℕ → ℕ → ℕ :=
+fun z a b => z - 32 ^ a + if b = 0 then 0 else 32 ^ b
+def Amalgamation.mergeKey : ℕ → ℕ → ℕ → ℕ :=
+fun z a b => z - 32 ^ a - 32 ^ b + 32 ^ (a + b)
+def Amalgamation.play : ℕ → ℕ → Option ℕ :=
+fun z r =>
+  have a := r / 64;
+  have b := r % 64;
+  if 0 < a ∧ 0 < Amalgamation.freq z a then
+    if b < a then some (Amalgamation.cutKey z a b)
+    else if 0 < Amalgamation.freq (z - 32 ^ a) b then some (Amalgamation.mergeKey z a b) else none
+  else none
+def Amalgamation.support : ℕ → List ℕ :=
+fun z => List.filter (fun a => decide (0 < a ∧ 0 < Amalgamation.freq z a)) (List.range 15)
+def Amalgamation.firsts : ℕ → List ℕ :=
+fun z =>
+  have s := Amalgamation.support z;
+  List.flatMap
+    (fun a =>
+      List.map (Amalgamation.cutKey z a) (List.range a) ++
+        List.filterMap
+          (fun b => if a ≤ b ∧ 0 < Amalgamation.freq (z - 32 ^ a) b then some (Amalgamation.mergeKey z a b) else none)
+          s)
+    s
+inductive Amalgamation.Tree : Type
+number of parameters: 0
+constructors:
+Amalgamation.Tree.leaf : Amalgamation.Tree
+Amalgamation.Tree.node : Amalgamation.Tree → ℕ → ℕ → Amalgamation.Tree → Amalgamation.Tree
+def Amalgamation.contains : ℕ → Amalgamation.Tree → Bool :=
+fun k x => Amalgamation.Tree.brecOn x (Amalgamation.contains._f k)
+def Amalgamation.covered : Amalgamation.Tree → List ℕ → ℕ → Bool :=
+fun t x x_1 => List.brecOn (motive := fun x => ℕ → Bool) x (Amalgamation.covered._f t) x_1
+def Amalgamation.check : Amalgamation.Tree → Amalgamation.Tree → Bool :=
+fun t x => Amalgamation.Tree.brecOn x (Amalgamation.check._f t)
+def Amalgamation.others : List ℕ :=
+List.flatMap
+  (fun d =>
+    List.flatMap
+      (fun c =>
+        List.flatMap
+          (fun b =>
+            List.filterMap
+              (fun a =>
+                if
+                    (a + c) % 2 = 0 ∧
+                      (a % 2 = 1 ∨ b % 2 = 1 ∨ c % 2 = 1 ∨ d % 2 = 1) ∧ ¬(a = 3 ∧ b = 3 ∧ c = 5 ∧ d = 1) then
+                  some (Amalgamation.key a b c d)
+                else none)
+              (List.range (28 - 4 * d - 3 * c - 2 * b + 1)))
+          (List.range ((28 - 4 * d - 3 * c) / 2 + 1)))
+      (List.range ((28 - 4 * d) / 3 + 1)))
+  (List.range 8)
+Amalgamation.Move.smaller {H J : Amalgamation.Pos} (h : Amalgamation.Move H J) :
+  Amalgamation.rank J < Amalgamation.rank H
+Amalgamation.win_iff {H : Amalgamation.Pos} : Amalgamation.N H ↔ ∃ J, Amalgamation.Move H J ∧ Amalgamation.P J
+Amalgamation.lose_iff {H : Amalgamation.Pos} :
+  Amalgamation.P H ↔ ∀ (J : Amalgamation.Pos), Amalgamation.Move H J → Amalgamation.N J
+Amalgamation.read_count {H : Amalgamation.Pos} (hc : Multiset.card H < 32) (a : ℕ) :
+  Amalgamation.freq (Amalgamation.code H) a = Multiset.count a H
+Amalgamation.play_sound {z : ℕ} {H : Amalgamation.Pos} {r : ℕ} (hc : Multiset.card H < 32)
+  (e : Amalgamation.play (Amalgamation.code H) r = some z) : ∃ J, Amalgamation.Move H J ∧ Amalgamation.code J = z
+Amalgamation.first_complete {H J : Amalgamation.Pos} (m : Amalgamation.Move H J) (hc : Multiset.card H < 32)
+  (u : Amalgamation.code H < 32 ^ 15) : Amalgamation.code J ∈ Amalgamation.firsts (Amalgamation.code H)
+Amalgamation.response {t : Amalgamation.Tree} {j rs : ℕ} {js : List ℕ} (h : Amalgamation.covered t js rs = true)
+  (m : j ∈ js) : ∃ r k, Amalgamation.play j r = some k ∧ Amalgamation.contains k t = true
+Amalgamation.sound {t : Amalgamation.Tree} {H : Amalgamation.Pos} (good : Amalgamation.check t t = true)
+  (hc : Multiset.card H < 32) (h : Amalgamation.contains (Amalgamation.code H) t = true) : Amalgamation.P H
+Amalgamation.win_sound {t : Amalgamation.Tree} {rs : ℕ} {H : Amalgamation.Pos} {js : List ℕ}
+  (good : Amalgamation.check t t = true) (hc : Multiset.card H < 32) (h : Amalgamation.covered t js rs = true)
+  (m : Amalgamation.code H ∈ js) : Amalgamation.N H
+Amalgamation.others_complete {a b c d : ℕ} (p : Amalgamation.Premise a b c d)
+  (u : Multiset.sum (Amalgamation.four a b c d) ≤ 28) (h : ¬(a = 3 ∧ b = 3 ∧ c = 5 ∧ d = 1)) :
+  Amalgamation.code (Amalgamation.four a b c d) ∈ Amalgamation.others
+Amalgamation.counterexample : Amalgamation.P (Amalgamation.four 3 3 5 1)
+Amalgamation.conjecture10_false : ¬Amalgamation.Conjecture10
+Amalgamation.classify {a b c d : ℕ} (p : Amalgamation.Premise a b c d)
+  (u : Multiset.sum (Amalgamation.four a b c d) ≤ 28) :
+  Amalgamation.P (Amalgamation.four a b c d) ↔ a = 3 ∧ b = 3 ∧ c = 5 ∧ d = 1
+Amalgamation.minimum {a b c d : ℕ} (p : Amalgamation.Premise a b c d) (l : Amalgamation.P (Amalgamation.four a b c d)) :
+  28 ≤ Multiset.sum (Amalgamation.four a b c d)
+Amalgamation.root_size :
+  Multiset.sum (Amalgamation.four 3 3 5 1) = 28 ∧
+    Multiset.card (Amalgamation.four 3 3 5 1) = 12 ∧ Amalgamation.Valid (Amalgamation.four 3 3 5 1)
+'Amalgamation.valid_cons' depends on axioms: [propext, Quot.sound]
+'Amalgamation.Move.smaller' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.Move.card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.Move.valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.win_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.lose_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.weight' depends on axioms: [propext, Quot.sound]
+'Amalgamation.heaps' depends on axioms: [propext, Quot.sound]
+'Amalgamation.four_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.code_cons' depends on axioms: [propext, Quot.sound]
+'Amalgamation.split_digit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.read_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.top_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.code_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.cut_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.merge_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.play_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.mem_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.first_merge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.first_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.access' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.response' depends on axioms: [propext]
+'Amalgamation.sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.win_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.others_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.checked' depends on axioms: [propext]
+'Amalgamation.starts' depends on axioms: [propext]
+'Amalgamation.root' depends on axioms: [propext]
+'Amalgamation.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.conjecture10_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.classify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.root_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.start_count' depends on axioms: [propext]
+'Amalgamation.first_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amalgamation.row_count' does not depend on any axioms
+'Amalgamation.reply_count' depends on axioms: [propext]
+CHECK Position 38 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Encoding 31 23 0 [Quot.sound, Classical.choice, propext]
+CHECK Certificate 75 36 6 [Quot.sound, Classical.choice, propext]
+CHECK Strategy 8 6 0 [propext]
+CHECK Minimum 24 15 0 [Quot.sound, Classical.choice, propext]
