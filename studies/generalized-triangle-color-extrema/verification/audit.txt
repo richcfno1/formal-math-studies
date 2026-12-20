@@ -1,0 +1,180 @@
+@[reducible] def ColoredF5.Family : Type → Type → Type :=
+fun V C => C → Finset (Finset V)
+@[reducible] def ColoredF5.triples : {V : Type} → Finset V → Finset (Finset V) :=
+fun {V} S => Finset.powersetCard 3 S
+def ColoredF5.distinct : {V : Type} → V → V → V → V → V → Prop :=
+fun {V} a b c d x => a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ a ≠ x ∧ b ≠ c ∧ b ≠ d ∧ b ≠ x ∧ c ≠ d ∧ c ≠ x ∧ d ≠ x
+def ColoredF5.Valid : {V C : Type} →
+  [DecidableEq V] → [DecidableEq C] → Finset V → Finset C → ColoredF5.Family V C → Prop :=
+fun {V C} [DecidableEq V] [DecidableEq C] S I H =>
+  (∀ i ∈ I, H i ⊆ ColoredF5.triples S) ∧
+    ∀ (a b c d x : V),
+      ColoredF5.distinct a b c d x →
+        ∀ i ∈ I, ∀ j ∈ I, ∀ k ∈ I, {a, b, c} ∈ H i → {a, b, d} ∈ H j → {c, d, x} ∈ H k → {i, j, k}.card ≠ 2
+def ColoredF5.total : {V C : Type} → Finset C → ColoredF5.Family V C → ℕ :=
+fun {V C} I H => ∑ i ∈ I, (H i).card
+def ColoredF5.partitionBound : ℕ → ℕ :=
+fun n => n / 3 * ((n + 1) / 3) * ((n + 2) / 3)
+def ColoredF5.claim : ℕ → ℕ → ℕ :=
+fun n p => max (n.choose 3) (p * ColoredF5.partitionBound n)
+def ColoredF5.Conjecture23 : Prop :=
+∀ (n p : ℕ),
+  2 ≤ p →
+    ∀ (H : ColoredF5.Family (Fin n) (Fin p)),
+      ColoredF5.Valid Finset.univ Finset.univ H → ColoredF5.total Finset.univ H ≤ ColoredF5.claim n p
+def ColoredF5.star : {V : Type} → [DecidableEq V] → Finset V → V → Finset (Finset V) :=
+fun {V} [DecidableEq V] S v => {x ∈ ColoredF5.triples S | v ∈ x}
+def ColoredF5.legal : ℕ → ℕ → ℕ → Prop :=
+fun a b c => a = 0 ∨ b = 0 ∨ c = 0 ∨ a = 1 ∧ b = 1 ∧ c = 1
+structure ColoredF5.Good {V : Type} [DecidableEq V] (w : ColoredF5.Weight V) : Prop
+number of parameters: 3
+fields:
+  ColoredF5.Good.bound : ∀ (e : Finset V), w e ≤ 2
+  ColoredF5.Good.rule : ∀ (a b c d x : V),
+      ColoredF5.distinct a b c d x → ColoredF5.legal (w {a, b, c}) (w {a, b, d}) (w {c, d, x})
+constructor:
+  ColoredF5.Good.mk {V : Type} [DecidableEq V] {w : ColoredF5.Weight V} (bound : ∀ (e : Finset V), w e ≤ 2)
+    (rule :
+      ∀ (a b c d x : V), ColoredF5.distinct a b c d x → ColoredF5.legal (w {a, b, c}) (w {a, b, d}) (w {c, d, x})) :
+    ColoredF5.Good w
+def ColoredF5.bit : {V C : Type} → [DecidableEq V] → ColoredF5.Family V C → C → Finset V → ℕ :=
+fun {V C} [DecidableEq V] H i e => if e ∈ H i then 1 else 0
+def ColoredF5.pair : {V C : Type} → [DecidableEq V] → ColoredF5.Family V C → C → C → ColoredF5.Weight V :=
+fun {V C} [DecidableEq V] H i j e => ColoredF5.bit H i e + ColoredF5.bit H j e
+def ColoredF5.mass : {V : Type} → ColoredF5.Weight V → Finset V → ℕ :=
+fun {V} w S => ∑ e ∈ ColoredF5.triples S, w e
+def ColoredF5.Repeat : {V : Type} → ColoredF5.Weight V → Finset V → Prop :=
+fun {V} w S => ∃ e ∈ ColoredF5.triples S, w e = 2
+def ColoredF5.doubled : {V : Type} → [DecidableEq V] → ColoredF5.Weight V → Finset V → Prop :=
+fun {V} [DecidableEq V] w S => ∃ v ∈ S, ∀ e ∈ ColoredF5.triples S, w e = if v ∈ e then 2 else 0
+def ColoredF5.plain : {V : Type} → ColoredF5.Weight V → Finset V → Prop :=
+fun {V} w S => ∀ e ∈ ColoredF5.triples S, w e = 1
+def ColoredF5.repetitions : {V : Type} → ColoredF5.Weight V → ColoredF5.Weight V :=
+fun {V} w e => if w e = 2 then 1 else 0
+def ColoredF5.full : {V C : Type} → Finset V → Finset C → ColoredF5.Family V C → Prop :=
+fun {V C} S I H => ∀ i ∈ I, H i = ColoredF5.triples S
+def ColoredF5.common : {V C : Type} → [DecidableEq V] → Finset V → Finset C → ColoredF5.Family V C → Prop :=
+fun {V C} [DecidableEq V] S I H => ∃ v ∈ S, ∀ i ∈ I, H i = ColoredF5.star S v
+def ColoredF5.mono : {V C : Type} → Finset V → Finset C → ColoredF5.Family V C → Prop :=
+fun {V C} S I H => ∃ i ∈ I, H i = ColoredF5.triples S ∧ ∀ j ∈ I, i ≠ j → H j = ∅
+def ColoredF5.cap : ℕ → ℕ → ℕ :=
+fun n p => if n ≤ 4 then p * n.choose 3 else if n ≤ 6 then p * (n - 1).choose 2 else n.choose 3
+def ColoredF5.shape : {V C : Type} → [DecidableEq V] → Finset V → Finset C → ColoredF5.Family V C → Prop :=
+fun {V C} [DecidableEq V] S I H =>
+  if S.card ≤ 4 then ColoredF5.full S I H
+  else
+    if S.card ≤ 6 then ColoredF5.common S I H ∨ S.card = 6 ∧ I.card = 2 ∧ ColoredF5.mono S I H else ColoredF5.mono S I H
+ColoredF5.counterexample : ¬ColoredF5.Conjecture23
+ColoredF5.violates {n p : ℕ} (lo : 4 ≤ n) (hi : n ≤ 9) (hp : n < 3 * p) :
+  ∃ H, ColoredF5.Valid Finset.univ Finset.univ H ∧ ColoredF5.claim n p < ColoredF5.total Finset.univ H
+ColoredF5.sharp {V C : Type} [DecidableEq V] [DecidableEq C] (S : Finset V) (I : Finset C) (p : 2 ≤ I.card)
+  (range : I.card = 2 ∨ S.card ≤ 6) :
+  IsGreatest {t | ∃ H, ColoredF5.Valid S I H ∧ ColoredF5.total I H = t} (ColoredF5.cap S.card I.card)
+ColoredF5.binary {V : Type} [DecidableEq V] (S : Finset V) :
+  IsGreatest {t | ∃ H, ColoredF5.Valid S Finset.univ H ∧ ColoredF5.total Finset.univ H = t} (ColoredF5.cap S.card 2)
+ColoredF5.equality {V C : Type} [DecidableEq V] [DecidableEq C] {S : Finset V} {I : Finset C} {H : ColoredF5.Family V C}
+  (h : ColoredF5.Valid S I H) (p : 2 ≤ I.card) (range : I.card = 2 ∨ S.card ≤ 6) :
+  ColoredF5.total I H = ColoredF5.cap S.card I.card ↔ ColoredF5.shape S I H
+ColoredF5.Valid.upper {V C : Type} [DecidableEq V] [DecidableEq C] {S : Finset V} {I : Finset C}
+  {H : ColoredF5.Family V C} (h : ColoredF5.Valid S I H) (p : 2 ≤ I.card) (range : I.card = 2 ∨ S.card ≤ 6) :
+  ColoredF5.total I H ≤ ColoredF5.cap S.card I.card ∧
+    (ColoredF5.total I H = ColoredF5.cap S.card I.card → ColoredF5.shape S I H)
+ColoredF5.Valid.strict {V C : Type} [DecidableEq V] [DecidableEq C] {S : Finset V} {I : Finset C}
+  {H : ColoredF5.Family V C} (h : ColoredF5.Valid S I H) (n : 7 ≤ S.card) (p : 3 ≤ I.card) :
+  2 * ColoredF5.total I H < I.card * S.card.choose 3
+ColoredF5.Valid.gap {V C : Type} [DecidableEq V] [DecidableEq C] {S : Finset V} {I : Finset C}
+  {H : ColoredF5.Family V C} (h : ColoredF5.Valid S I H) (n : 7 ≤ S.card) {i j : C} (u : i ∈ I) (v : j ∈ I)
+  (d : i ≠ j) : 17 * ((H i).card + (H j).card) + (H i ∩ H j).card ≤ 17 * S.card.choose 3
+ColoredF5.attainable {V C : Type} [DecidableEq V] [DecidableEq C] (S : Finset V) (I : Finset C) (p : 2 ≤ I.card) :
+  ∃ H, ColoredF5.Valid S I H ∧ ColoredF5.total I H = ColoredF5.cap S.card I.card
+ColoredF5.Valid.good {V C : Type} [DecidableEq V] [DecidableEq C] {S : Finset V} {I : Finset C}
+  {H : ColoredF5.Family V C} {i j : C} (h : ColoredF5.Valid S I H) (a : i ∈ I) (b : j ∈ I) (d : i ≠ j) :
+  ColoredF5.Good (ColoredF5.pair H i j)
+ColoredF5.Valid.small {V C : Type} [DecidableEq V] [DecidableEq C] {S : Finset V} {I : Finset C}
+  {H : ColoredF5.Family V C} (h : ColoredF5.Valid S I H) (lo : 5 ≤ S.card) (hi : S.card ≤ 6) (p : 2 ≤ I.card) :
+  ColoredF5.total I H ≤ I.card * (S.card - 1).choose 2 ∧
+    (ColoredF5.total I H = I.card * (S.card - 1).choose 2 →
+      ColoredF5.common S I H ∨ S.card = 6 ∧ I.card = 2 ∧ ColoredF5.mono S I H)
+ColoredF5.Valid.two {V C : Type} [DecidableEq V] [DecidableEq C] {S : Finset V} {I : Finset C}
+  {H : ColoredF5.Family V C} (h : ColoredF5.Valid S I H) (p : I.card = 2) (n : 7 ≤ S.card) :
+  ColoredF5.total I H ≤ S.card.choose 3 ∧ (ColoredF5.total I H = S.card.choose 3 → ColoredF5.mono S I H)
+ColoredF5.Good.stability {V : Type} [DecidableEq V] {S : Finset V} {w : ColoredF5.Weight V} (h : ColoredF5.Good w)
+  (size : 7 ≤ S.card) : 17 * ColoredF5.mass w S + ColoredF5.mass (ColoredF5.repetitions w) S ≤ 17 * S.card.choose 3
+'ColoredF5.star_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.card_star' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.star_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.violates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.pair_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Valid.good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.bit_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Valid.pair_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Good.light' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.erase_triples' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Good.doubled_of_erase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.addVertex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.one_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.singleton_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.mass4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.mass5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.mass6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.avoid_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.avoid_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.legal_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.legal_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.five_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.six_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.six_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Good.fixed5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Good.fixed6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Good.on5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Good.on6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.sections' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.unit_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.choose_sections' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.twice_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.none_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.survives' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Good.on7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Good.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Good.large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.plain.covers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Valid.exchange' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Valid.filled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Valid.one_color' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.doubled.both' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.off_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.off_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.off_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.off_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.average' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.same_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Valid.strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.full_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.mono_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.full.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.common.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.mono.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Valid.all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.mono_of_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Valid.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Valid.two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Valid.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.shape.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.attainable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.binary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ColoredF5.Valid.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Model 27 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Pairs 52 38 0 [Quot.sound, Classical.choice, propext]
+CHECK Expansion 8 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Rows 16 16 0 [Quot.sound, Classical.choice, propext]
+CHECK Five 10 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Six 17 17 0 [Quot.sound, Classical.choice, propext]
+CHECK LocalSections 18 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Stability 21 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Rigidity 22 22 0 [Quot.sound, Classical.choice, propext]
+CHECK Average 19 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Shapes 20 17 0 [Quot.sound, Classical.choice, propext]
+CHECK Extremal 18 16 0 [Quot.sound, Classical.choice, propext]
