@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 2 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
+| [Shortest overlap-free binary words with a prescribed number of periods](studies/shortest-binary-period-words/README.md) | `proved` | `unverified-novel` | [D. Gabric, N. Rampersad et al., Section 6, Remark 22 on p. 16 of the author copy](https://socs.uoguelph.ca/~dgabric/papers/PeriodInequality.pdf#page=16) | chatgpt | [Lean](studies/shortest-binary-period-words/lean/Journal.lean) · [Audit](studies/shortest-binary-period-words/verification/audit.txt) · [Notes](studies/shortest-binary-period-words/writeup/main.md) |
 <!-- CATALOG:END -->
