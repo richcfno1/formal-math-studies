@@ -1,23 +1,103 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
+      "disproved": 1,
       "proved": 1
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 2
     },
     "by_novelty_status": {
-      "unverified-novel": 1
+      "unverified-novel": 2
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
   },
   "studies": [
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "bent-square-line-graphs",
+      "title": "Bent strings of squares in line graphs of directed graphs",
+      "summary": "A 17-vertex graph satisfies the proposed attachment conditions yet has a proper nonrepresentable induced subgraph. Exactly one 12-vertex set induces a minimal obstruction.",
+      "kind": "conjecture",
+      "verdict": "disproved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "V. Sivaraman",
+          "D. Slilaty"
+        ],
+        "venue": "Journal of Combinatorial Mathematics and Combinatorial Computing 130 (2026), 19–32",
+        "reference": "Unnumbered conjecture following Proposition 5.3, p. 28",
+        "url": "https://doi.org/10.61091/jcmcc130-02",
+        "doi": "10.61091/jcmcc130-02"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Searched for Sivaraman and Slilaty, the title, strings of quadrilaterals and the conjecture after Proposition 5.3. The straight case in Proposition 5.4 leaves the bent case open. The direct indexed hits were sparse and showed no earlier counterexample."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Digraphs",
+          "Source",
+          "Turns",
+          "Seed",
+          "Attach",
+          "Extend",
+          "Strips",
+          "Caps",
+          "Witness",
+          "CoreGraph",
+          "Deletions",
+          "Minimal"
+        ],
+        "entry_file": "lean/Witness.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Squares.counterexample",
+          "Squares.restricted_false",
+          "Squares.classification",
+          "Squares.Example.unique",
+          "Squares.Example.minimal"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "graph-theory",
+        "line-graphs",
+        "directed-graphs",
+        "forbidden-subgraphs"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
     {
       "$schema": "../../tools/schema/metadata.schema.json",
       "slug": "intermediate-circular-threshold",
