@@ -1,0 +1,22 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Equation compiled  f02be30289bb34a8ff3b1c50d2a98f9446375f736b89db10033a4cc504de34bf
+Indices compiled  91c8ba68e97a16fc89c0595f646cffeae707f1d4a382991eb8b8f3e7d71f09ae
+Rigid compiled  2846849669f10bc0f7fd7395967e659daffcaf3e7774a341ed691038b87a32fc
+Affine compiled  e08fabe872d025b2cefda1538c4661328a2071cbaa13acb0df063f3b31485e0f
+Discrepancy compiled  e1f9384de198ae33af719fd659f6edc17c42fc0823f0d851116af6acbcda9412
+Kernel compiled  dc130bd5c6c50abfb7a4adf11fe48b7e76da6ce21d1f821183f4567c2ba124ea
+Recurrence compiled  c4ba5d20342816283fe69df9bceb9fce0a74e2a8cb8840bc0462e6e96237c7d7
+KM compiled  453d6489dd0d787cce46361af0630b34dbcd87a3a6906d147c913c57b4e096eb
+Audit compiled  e23f1e4142fe7c1f6eaa64610843f88c802a872900fdfd3c9797944aa2265e11
+63 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying KM
+replaying Recurrence
+replaying Kernel
+replaying Discrepancy
+replaying Affine
+replaying Rigid
+replaying Indices
+replaying Equation
+PASS: replay exit code 0.

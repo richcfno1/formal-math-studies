@@ -1,24 +1,24 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 47,
+    "total": 48,
     "by_verdict": {
       "disproved": 12,
       "disproved-with-nuance": 4,
-      "nuanced": 2,
+      "nuanced": 3,
       "proved": 29
     },
     "by_kind": {
       "conjecture": 43,
-      "known-theorem": 2,
+      "known-theorem": 3,
       "open-problem": 2
     },
     "by_novelty_status": {
-      "reproof": 2,
+      "reproof": 3,
       "unverified-novel": 45
     },
     "by_ai_model": {
-      "chatgpt": 47,
+      "chatgpt": 48,
       "claude": 1,
       "gemini": 1
     }
@@ -407,6 +407,86 @@
         "chordal-graphs",
         "orientations",
         "wiener-index"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "complementary-equation-gaps",
+      "title": "Index gaps and rigidity in a complementary equation",
+      "summary": "The occurrence indices have gaps 1 through 5 and admit no eventual linear recurrence in characteristic zero. The complementary equation’s first sequence itself has gaps 6, 7 and 8.",
+      "kind": "known-theorem",
+      "verdict": "nuanced",
+      "novelty_status": "reproof",
+      "prior_art": [
+        {
+          "citation": "Naitik Gupta, Gap Frequencies in a Complementary Sequence of Kimberling and Moses, §8.1 (13 December 2026)",
+          "url": "https://zenodo.org/records/25172515/files/Gap-Frequencies.pdf",
+          "note": "Previous resolution of the gap and recurrence question, including the two readings."
+        }
+      ],
+      "source": {
+        "authors": [
+          "Clark Kimberling",
+          "P. J. C. Moses"
+        ],
+        "venue": "Journal of Integer Sequences 24 (2021), Article 21.3.3",
+        "reference": "Complementary Equations with Advanced Subscripts, §4, Conjecture 8 and equation (10), p. 9",
+        "url": "https://cs.uwaterloo.ca/journals/JIS/VOL24/Kimberling/kimb23.pdf#page=9"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Compared the journal statement and the study’s prior-art record. That record identifies Section 8.1 of Gupta's preprint as resolving both readings. The Zenodo PDF was inaccessible during this follow-up. No priority claim is made."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Equation",
+          "Indices",
+          "Rigid",
+          "Affine",
+          "Discrepancy",
+          "Kernel",
+          "Recurrence",
+          "KM"
+        ],
+        "entry_file": "lean/KM.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Complementary.conjecture8_indices",
+          "Complementary.printed_gaps",
+          "Complementary.printed_false",
+          "Complementary.affine_rigidity",
+          "Complementary.all_bases",
+          "Complementary.arithmetic"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "integer-sequences",
+        "recurrence-relations",
+        "discrepancy"
       ],
       "related_studies": [],
       "audit_notes": []
