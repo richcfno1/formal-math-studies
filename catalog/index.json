@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 1,
+    "total": 2,
     "by_verdict": {
-      "proved": 1
+      "proved": 2
     },
     "by_kind": {
-      "conjecture": 1
+      "conjecture": 2
     },
     "by_novelty_status": {
-      "unverified-novel": 1
+      "unverified-novel": 2
     },
     "by_ai_model": {
-      "chatgpt": 1,
+      "chatgpt": 2,
       "claude": 1,
       "gemini": 1
     }
@@ -256,6 +256,83 @@
         "circular-words",
         "avoidability",
         "dejean-theorem"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "kotzig-nim-three-forward-one-back",
+      "title": "Grundy values in Kotzig’s Nim with three steps forward or one back",
+      "summary": "On m + 1 vertices with m > 3, the initial player loses exactly when m is 2 modulo 4. A certified 722-state automaton gives Grundy values for both openings and every reachable position.",
+      "kind": "conjecture",
+      "verdict": "proved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "Xin Lu Tan",
+          "Mark Daniel Ward"
+        ],
+        "venue": "INTEGERS 14 (2014), G06",
+        "reference": "On Kotzig’s Nim, Conjecture 4.18 on p. 25",
+        "url": "https://math.colgate.edu/~integers/og6/og6.pdf#page=25"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-20",
+        "notes": "Checked the conjecture and Remark 4.19 for odd m. Liang's arXiv:2608.13273 studies fixed positive clockwise steps and a related local consistency method. Searches for the varying clockwise distance m found no full solution among accessible sources. Some full texts and citation lists were unavailable."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Tables",
+          "Machine",
+          "Check",
+          "Game",
+          "Sound",
+          "Circle",
+          "Transfer",
+          "Orbit",
+          "Result",
+          "Domain",
+          "Several"
+        ],
+        "entry_file": "lean/Result.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "Backward.conjecture418",
+          "Backward.openings",
+          "Backward.all_positions",
+          "Backward.arbitrary_board",
+          "Backward.several"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-20"
+      },
+      "tags": [
+        "combinatorial-games",
+        "nim",
+        "grundy-values",
+        "finite-automata"
       ],
       "related_studies": [],
       "audit_notes": []

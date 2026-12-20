@@ -1,0 +1,28 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Tables compiled  9a8fbb12cd5f4311bc8ed249c1d17bf62eb8e5c4257b2fa561c348c6dea6bfe3
+Machine compiled  f60eef6d0f193ec466fcb5918cd63c823edd38abf1d376b110fed62e09f7993c
+Check compiled  8910a1484d7ff94fd5ad482b186c28738f6dc98ea742205b16ea50fc91c78074
+Game compiled  4c1bacb03a61e64a824dd1d5144f6c7ab03aa7cb64fcff2e19773c0807c89312
+Sound compiled  63fe46853c0762239340245692fe15764a280fd335531023e7acd7eb121c1f4b
+Circle compiled  5b63308dd81c5c7d8878948b884dbf711e45c9fd026245cafb263c3a9cd182c3
+Transfer compiled  991cd71dcfc47e2e4391dc71c696edf2f23dc646a69462c587f283edc7093f40
+Orbit compiled  8274144b33e277548ef8749529d7b1f29e22f3f22ebefa7cdde8eca9fc6ea5a1
+Result compiled  00946ef2a85d41c25a52dd9f3d671c818081981c24c878f8c4c0c04770624776
+Domain compiled  1ac7aa144fad33cd5c30ca71e26fd441f74952466701d6b47c7d68ce87548ba4
+Several compiled  5b10d17df6c73ae8e37adad3eeeea7a317f64f85f36f24a2da8f332c7fef8dcc
+Audit compiled  304e22edac691a54b2b918126a0a7434e7999502f306acde732402a90ce83b90
+56 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Several
+replaying Domain
+replaying Result
+replaying Orbit
+replaying Transfer
+replaying Circle
+replaying Sound
+replaying Game
+replaying Check
+replaying Machine
+replaying Tables
+PASS: replay exit code 0.
