@@ -1,0 +1,13 @@
+# A bent string that fails minimality
+
+The conjecture following [Proposition 5.3](https://combinatorialpress.com/article/jcmcc/Volume%20130/a-characterization-of-line-graphs-of-directed-graphs.pdf#page=10) concerns the underlying graph of the directed line graph of a simple orientation. Vertices represent distinct arcs, with no pair of opposite arcs. Write $x\to y$ when the head of the arc representing $x$ is the tail of the arc representing $y$. Two vertices are adjacent precisely when they meet this way in either order.
+
+Take the three squares $(7,10,11,12)$, $(3,7,8,9)$ and $(3,0,1,2)$. Add bicliques with parts $\{11,13\},\{14,15,16\}$ and $\{0,4\},\{1,5,6\}$. The string has adjacent joints 7 and 3. The bicliques meet its ends at one vertex and one edge respectively.
+
+1. Two arcs with different heads and different tails have at most two common neighbors. Every such neighbor is an intermediate arc in a directed two-step path, and each order of the path fixes both endpoints of this arc.
+2. The arcs representing 0 and 4 have three common neighbors and hence, up to reversal, the same head. Arcs 1, 5 and 6 start there. The arc at 3 must point to 0 because it is nonadjacent to 4. Thus $3\to0\to1$. The other path through 2 has reverse order $1\to2\to3$, since opposite arcs are forbidden.
+3. The same reasoning makes every square cyclic. The vertex opposite a joint is nonadjacent to its two neighbors in the previous square, so its arc shares neither head nor tail with the joint. At adjacent joints $x\to y$, a successor of $x$ and a predecessor of $y$ in the two outer squares are then adjacent, a contradiction. This argument persists after deleting the four outer vertices of the first biclique.
+4. In the example one can delete 9 as well. Vertices 8, 10 and 12 all form directed two-step paths with 3 via 7. Up to reversing all arcs, 7 points to each of them. The arc at 11 is adjacent to 10 and 12, so it must end at their common tail and is therefore adjacent to 8, which is impossible.
+5. The twelve rows in [Section 5 of the technical note](main.md) represent every deletion of a vertex other than $9,13,14,15,16$. Thus the remaining twelve vertices induce the unique minimal obstruction.
+
+With only the edge-end biclique, a straight string can always be represented. Realize the adjacent square as a directed cycle. At its endpoint common to arcs 0 and 1 introduce another incoming and two outgoing arcs to realize the biclique. At either unused joint arc from $a$ to $b$, append a path from $b$ through two new vertices back to $a$. The opposite arc has the same freedom, so the construction continues for every straight string.

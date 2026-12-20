@@ -1,0 +1,230 @@
+structure Squares.Graph : Type 1
+number of parameters: 0
+fields:
+  Squares.Graph.V : Type
+  Squares.Graph.finite : Fintype self.V
+  Squares.Graph.adj : self.V → self.V → Bool
+  Squares.Graph.symm : ∀ (x y : self.V), self.adj x y = self.adj y x
+  Squares.Graph.loopless : ∀ (x : self.V), self.adj x x = false
+constructor:
+  Squares.Graph.mk (V : Type) (finite : Fintype V) (adj : V → V → Bool) (symm : ∀ (x y : V), adj x y = adj y x)
+    (loopless : ∀ (x : V), adj x x = false) : Squares.Graph
+structure Squares.Directed : Type 1
+number of parameters: 0
+fields:
+  Squares.Directed.V : Type
+  Squares.Directed.finite : Finite self.V
+  Squares.Directed.arc : self.V → self.V → Prop
+  Squares.Directed.orient : ∀ (x y : self.V), self.arc x y → ¬self.arc y x
+constructor:
+  Squares.Directed.mk (V : Type) (finite : Finite V) (arc : V → V → Prop) (orient : ∀ (x y : V), arc x y → ¬arc y x) :
+    Squares.Directed
+def Squares.Directed.Edge : Squares.Directed → Type :=
+fun D => { p // D.arc p.1 p.2 }
+def Squares.Directed.meet : (D : Squares.Directed) → D.Edge → D.Edge → Prop :=
+fun D p q => (↑p).2 = (↑q).1 ∨ (↑q).2 = (↑p).1
+def Squares.Line : Squares.Graph → Prop :=
+fun G => ∃ D e, ∀ (x y : G.V), G.adj x y = true ↔ D.meet (e x) (e y)
+structure Squares.Induced (H G : Squares.Graph) : Type
+number of parameters: 2
+fields:
+  Squares.Induced.f : H.V → G.V
+  Squares.Induced.inj : Function.Injective self.f
+  Squares.Induced.adj : ∀ (x y : H.V), H.adj x y = G.adj (self.f x) (self.f y)
+constructor:
+  Squares.Induced.mk {H G : Squares.Graph} (f : H.V → G.V) (inj : Function.Injective f)
+    (adj : ∀ (x y : H.V), H.adj x y = G.adj (f x) (f y)) : Squares.Induced H G
+def Squares.Forbidden : Squares.Graph → Prop :=
+fun G => ¬Squares.Line G ∧ ∀ (H : Squares.Graph) (e : Squares.Induced H G), ¬Function.Surjective e.f → Squares.Line H
+structure Squares.Model (G : Squares.Graph) (D : Type) : Type
+number of parameters: 2
+fields:
+  Squares.Model.t : G.V → D
+  Squares.Model.h : G.V → D
+  Squares.Model.unique : ∀ (x y : G.V), self.t x = self.t y → self.h x = self.h y → x = y
+  Squares.Model.orient : ∀ (x y : G.V), self.h x = self.t y → self.h y ≠ self.t x
+  Squares.Model.adj : ∀ (x y : G.V), G.adj x y = true ↔ self.h x = self.t y ∨ self.h y = self.t x
+constructor:
+  Squares.Model.mk {G : Squares.Graph} {D : Type} (t h : G.V → D)
+    (unique : ∀ (x y : G.V), t x = t y → h x = h y → x = y) (orient : ∀ (x y : G.V), h x = t y → h y ≠ t x)
+    (adj : ∀ (x y : G.V), G.adj x y = true ↔ h x = t y ∨ h y = t x) : Squares.Model G D
+def Squares.four : Fin 4 → Fin 4 → Prop :=
+fun i j => ↑i % 2 ≠ ↑j % 2
+def Squares.bic : Fin 5 → Fin 5 → Prop :=
+fun i j => decide (↑i < 2) ≠ decide (↑j < 2)
+def Squares.HasEdge : {V : Type} → {k : ℕ} → (Fin k → V) → (Fin k → Fin k → Prop) → V → V → Prop :=
+fun {V} {k} p R x y => ∃ i j, p i = x ∧ p j = y ∧ R i j
+def Squares.Apart : {V : Type} → {k l : ℕ} → (Fin k → V) → (Fin l → V) → Prop :=
+fun {V} {k l} p q => ∀ (i : Fin k) (j : Fin l), p i ≠ q j
+def Squares.Joint : {V : Type} → {k l : ℕ} → (Fin k → V) → (Fin l → V) → Prop :=
+fun {V} {k l} p q => ∃ i j, ∀ (a : Fin k) (b : Fin l), p a = q b ↔ a = i ∧ b = j
+def Squares.Seam : {V : Type} → (Fin 4 → V) → (Fin 5 → V) → Prop :=
+fun {V} p q =>
+  ∃ i j a b, Squares.four i j ∧ Squares.bic a b ∧ ∀ (u : Fin 4) (v : Fin 5), p u = q v ↔ u = i ∧ v = a ∨ u = j ∧ v = b
+structure Squares.Pieces (G : Squares.Graph) (n : ℕ) : Type
+number of parameters: 2
+fields:
+  Squares.Pieces.left : Fin 5 → G.V
+  Squares.Pieces.right : Fin 5 → G.V
+  Squares.Pieces.q : Fin (n + 2) → Fin 4 → G.V
+constructor:
+  Squares.Pieces.mk {G : Squares.Graph} {n : ℕ} (left right : Fin 5 → G.V) (q : Fin (n + 2) → Fin 4 → G.V) :
+    Squares.Pieces G n
+structure Squares.Described {G : Squares.Graph} {n : ℕ} (p : Squares.Pieces G n) : Prop
+number of parameters: 3
+fields:
+  Squares.Described.left : Function.Injective p.left
+  Squares.Described.right : Function.Injective p.right
+  Squares.Described.square : ∀ (i : Fin (n + 2)), Function.Injective (p.q i)
+  Squares.Described.disjoint : Squares.Apart p.left p.right
+  Squares.Described.next : ∀ (i j : Fin (n + 2)), ↑i + 1 = ↑j → Squares.Joint (p.q i) (p.q j)
+  Squares.Described.distant : ∀ (i j : Fin (n + 2)), ↑i + 1 < ↑j → Squares.Apart (p.q i) (p.q j)
+  Squares.Described.single : Squares.Joint (p.q 0) p.left
+  Squares.Described.edge : Squares.Seam (p.q (Fin.last (n + 1))) p.right
+  Squares.Described.vertices : ∀ (x : G.V), (∃ i, p.left i = x) ∨ (∃ i, p.right i = x) ∨ ∃ i j, p.q i j = x
+  Squares.Described.edges : ∀ (x y : G.V),
+      G.adj x y = true ↔
+        Squares.HasEdge p.left Squares.bic x y ∨
+          Squares.HasEdge p.right Squares.bic x y ∨ ∃ i, Squares.HasEdge (p.q i) Squares.four x y
+constructor:
+  Squares.Described.mk {G : Squares.Graph} {n : ℕ} {p : Squares.Pieces G n} (left : Function.Injective p.left)
+    (right : Function.Injective p.right) (square : ∀ (i : Fin (n + 2)), Function.Injective (p.q i))
+    (disjoint : Squares.Apart p.left p.right)
+    (next : ∀ (i j : Fin (n + 2)), ↑i + 1 = ↑j → Squares.Joint (p.q i) (p.q j))
+    (distant : ∀ (i j : Fin (n + 2)), ↑i + 1 < ↑j → Squares.Apart (p.q i) (p.q j))
+    (single : Squares.Joint (p.q 0) p.left) (edge : Squares.Seam (p.q (Fin.last (n + 1))) p.right)
+    (vertices : ∀ (x : G.V), (∃ i, p.left i = x) ∨ (∃ i, p.right i = x) ∨ ∃ i j, p.q i j = x)
+    (edges :
+      ∀ (x y : G.V),
+        G.adj x y = true ↔
+          Squares.HasEdge p.left Squares.bic x y ∨
+            Squares.HasEdge p.right Squares.bic x y ∨ ∃ i, Squares.HasEdge (p.q i) Squares.four x y) :
+    Squares.Described p
+structure Squares.Separated {G : Squares.Graph} {n : ℕ} (p : Squares.Pieces G n) : Prop
+number of parameters: 3
+fields:
+  Squares.Separated.first : ∀ (i : Fin (n + 2)), i ≠ 0 → Squares.Apart (p.q i) p.left
+  Squares.Separated.last : ∀ (i : Fin (n + 1 + 1)), i ≠ Fin.last (n + 1) → Squares.Apart (p.q i) p.right
+constructor:
+  Squares.Separated.mk {G : Squares.Graph} {n : ℕ} {p : Squares.Pieces G n}
+    (first : ∀ (i : Fin (n + 2)), i ≠ 0 → Squares.Apart (p.q i) p.left)
+    (last : ∀ (i : Fin (n + 1 + 1)), i ≠ Fin.last (n + 1) → Squares.Apart (p.q i) p.right) : Squares.Separated p
+def Squares.Conjecture : Prop :=
+∀ (G : Squares.Graph) (n : ℕ) (p : Squares.Pieces G n), Squares.Described p → Squares.Forbidden G
+def Squares.Restricted : Prop :=
+∀ (G : Squares.Graph) (n : ℕ) (p : Squares.Pieces G n),
+  Squares.Described p → Squares.Separated p → G.Bipartite → Squares.Forbidden G
+def Squares.Example.parts : Squares.Pieces Squares.Example.graph 1 :=
+{ left := ![Squares.Example.z 1, Squares.Example.t 0, Squares.Example.t 1, Squares.Example.t 2, Squares.Example.t 3],
+  right := ![Squares.Example.v 0, Squares.Example.v 4, Squares.Example.v 1, Squares.Example.v 5, Squares.Example.v 6],
+  q :=
+    ![![Squares.Example.w 0, Squares.Example.z 0, Squares.Example.z 1, Squares.Example.z 2],
+      ![Squares.Example.v 3, Squares.Example.w 0, Squares.Example.w 1, Squares.Example.w 2],
+      ![Squares.Example.v 3, Squares.Example.v 0, Squares.Example.v 1, Squares.Example.v 2]] }
+@[reducible] def Squares.Mark.step : Squares.Mark → Bool → Squares.Mark :=
+fun S bend => { G := S.more, eq := fun a b => instDecidableEqSum a b, root := Sum.inr (if bend = true then 0 else 1) }
+def Squares.strip : Bool → List Bool → Squares.Mark :=
+fun s x => List.brecOn x (Squares.strip._f s)
+def Squares.Straight : List Bool → Prop :=
+fun ts => true ∉ ts.tail
+def Squares.Example.index : Fin 12 → Squares.Example.graph.V :=
+![Squares.Example.v 0, Squares.Example.v 1, Squares.Example.v 2, Squares.Example.v 3, Squares.Example.v 4,
+  Squares.Example.v 5, Squares.Example.v 6, Squares.Example.w 0, Squares.Example.w 1, Squares.Example.z 0,
+  Squares.Example.z 1, Squares.Example.z 2]
+def Squares.Example.Valid : Fin 12 → Prop :=
+fun i =>
+  ∀ (x y : Squares.Example.graph.V),
+    Squares.Example.index i ≠ x →
+      Squares.Example.index i ≠ y →
+        (Squares.Example.tail i x = Squares.Example.tail i y →
+            Squares.Example.head i x = Squares.Example.head i y → x = y) ∧
+          (Squares.Example.head i x = Squares.Example.tail i y → Squares.Example.head i y ≠ Squares.Example.tail i x) ∧
+            (Squares.Example.graph.adj x y = true ↔
+              Squares.Example.head i x = Squares.Example.tail i y ∨ Squares.Example.head i y = Squares.Example.tail i x)
+Squares.counterexample : ¬Squares.Conjecture
+Squares.restricted_false : ¬Squares.Restricted
+Squares.Example.proper : Squares.Separated Squares.Example.parts
+Squares.Example.pieces : Squares.Described Squares.Example.parts
+Squares.Example.size : Fintype.card Squares.Example.graph.V = 17
+Squares.Example.bipartite : Squares.Example.graph.Bipartite
+Squares.Example.outside : ¬Squares.Line Squares.Example.graph
+Squares.Example.nonminimal : ¬Squares.Forbidden Squares.Example.graph
+Squares.classification (s : Bool) (ts : List Bool) : Squares.Line (Squares.strip s ts).G ↔ Squares.Straight ts
+Squares.strip_size (s : Bool) (ts : List Bool) : Fintype.card (Squares.strip s ts).G.V = 7 + 3 * ts.length
+Squares.redundant (s : Bool) (ts : List Bool) (a : true ∈ ts.tail) {G : Squares.Graph}
+  (e : Squares.Induced (Squares.strip s ts).G G) (j : ¬Function.Surjective e.f) : ¬Squares.Line G ∧ ¬Squares.Forbidden G
+Squares.obstruction (s u : Bool) (ts : List Bool) : ¬Squares.Line ((Squares.strip s ts).cap u)
+Squares.bent (s u : Bool) (ts : List Bool) (a : ¬Squares.Straight ts) : ¬Squares.Forbidden ((Squares.strip s ts).cap u)
+Squares.Example.core_size : Fintype.card Squares.Example.core.V = 12
+Squares.Example.critical {H : Squares.Graph} (e : Squares.Induced H Squares.Example.graph) :
+  ¬Squares.Line H ↔ ∀ (i : Fin 12), ∃ x, e.f x = Squares.Example.index i
+Squares.Example.unique {H : Squares.Graph} (e : Squares.Induced H Squares.Example.graph) :
+  Squares.Forbidden H ↔
+    (∀ (i : Fin 12), ∃ x, e.f x = Squares.Example.index i) ∧ ∀ (x : H.V), ∃ i, e.f x = Squares.Example.index i
+Squares.Example.minimal : Squares.Forbidden Squares.Example.core
+'Squares.Model.line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Model.diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Line.model' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Line.pull' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Model.Turn.flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Model.Turn.busy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Model.Turn.separate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Model.turn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Model.Turn.rotate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Model.fork' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Model.Same.corner' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.start_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.start_active' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Mark.side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Mark.turns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Mark.active_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Mark.clean_old' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Mark.dirty_bend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Mark.distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Mark.oriented' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Mark.mixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Mark.fresh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Mark.step_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Mark.straight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.strip_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.strip_active' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.strip_more' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.strip_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.redundant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Model.Same.opposite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Mark.proper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Mark.tied' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Mark.cap_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Mark.not_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.bent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Example.proper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Example.pieces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Example.bipartite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Example.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Example.outside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Example.nonminimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.restricted_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.extra_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Example.core_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Example.impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Example.validate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Example.missing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Example.contains' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Example.critical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Example.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Squares.Example.minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Digraphs 94 31 0 [Quot.sound, Classical.choice, propext]
+CHECK Source 51 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Turns 16 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Seed 32 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Attach 35 24 4 [Quot.sound, Classical.choice, propext]
+CHECK Extend 22 17 2 [Quot.sound, Classical.choice, propext]
+CHECK Strips 16 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Caps 32 26 4 [Quot.sound, Classical.choice, propext]
+CHECK Witness 21 12 0 [Quot.sound, Classical.choice, propext]
+CHECK CoreGraph 17 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Deletions 15 8 0 [Quot.sound, Classical.choice, propext]
+CHECK Minimal 7 6 0 [Quot.sound, Classical.choice, propext]
