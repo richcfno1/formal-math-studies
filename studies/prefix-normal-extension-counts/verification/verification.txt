@@ -1,0 +1,22 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Words compiled  50f535821341c378f2ac33117c4f01fbadf6ac0463dea66f2cf6ba97199977e2
+Envelope compiled  3771206cacefffaa09fac0582e8117d42fb8e0240e58590fa271a0dd67486c86
+Criterion compiled  39a393362548e23ac6f16741c16a0bdc58928143d850d47de593597fc9b94029
+Segments compiled  7f35dad2ebfc664fd00aadcf8e815587bc570e4482b509afa9871c85cd00d6eb
+Marking compiled  8b6c9dd773b16769a09ddfcb06bb830d1642b31eacfa4b5d7dff6c4bf7390c48
+Tiles compiled  ef47c03dfc6cc9ed3432fd547a43e6935c17f1bbd6e9275149ba2db6de036e89
+Rigidity compiled  fbe3817741af195547cc6acdd7cbdf719c26d3d056a849dc3f53f77b562325d1
+Conjecture18 compiled  ff514608ded2a2c5819df8df15c048c37bde70a5e9d87301dbee0ea8a5b00816
+Audit compiled  95c9314c8befbc4eb13e6d462b85fc84afcbfff4890a9f007ca8769d38b2ffb2
+120 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Conjecture18
+replaying Rigidity
+replaying Tiles
+replaying Marking
+replaying Segments
+replaying Criterion
+replaying Envelope
+replaying Words
+PASS: replay exit code 0.

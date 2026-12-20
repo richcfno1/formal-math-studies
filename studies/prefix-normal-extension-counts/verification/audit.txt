@@ -1,0 +1,220 @@
+@[reducible] def Prefix.Word : Type :=
+List Bool
+def Prefix.wt : Prefix.Word → ℕ :=
+fun w => List.count true w
+def Prefix.S : Prefix.Word → ℕ → ℕ :=
+fun w i => Prefix.wt (List.take i w)
+def Prefix.Normal : Prefix.Word → Prop :=
+fun w => ∀ (i t : ℕ), i + t ≤ List.length w → List.count true (List.take t (List.drop i w)) ≤ Prefix.S w t
+def Prefix.Starts : Prefix.Word → Prop :=
+fun w => ∃ z, w = true :: z
+def Prefix.Fits : Prefix.Word → Prefix.Word → Prop :=
+fun w x => ∀ (i t : ℕ), t ≤ List.length w → Prefix.S x (i + t) ≤ Prefix.S x i + Prefix.S w t
+def Prefix.words : ℕ → Finset (List Bool) :=
+fun n => Finset.image List.ofFn Finset.univ
+def Prefix.good : Prefix.Word → ℕ → Finset Prefix.Word :=
+fun w m => Finset.filter (Prefix.Fits w) (Prefix.words m)
+def Prefix.exts : Prefix.Word → ℕ → Finset Prefix.Word :=
+fun w m => {x ∈ Prefix.words m | Prefix.Normal (w ++ x)}
+def Prefix.ext : Prefix.Word → ℕ → ℕ :=
+fun w m => (Prefix.exts w m).card
+def Prefix.Same : Prefix.Word → Prefix.Word → Prop :=
+fun w v => ∀ (m : ℕ), 0 < m → Prefix.ext w m = Prefix.ext v m
+def Prefix.B : Prefix.Word → ℕ → ℕ :=
+fun w t => (Prefix.good w t).sup Prefix.wt
+def Prefix.Q : Prefix.Word → ℕ → ℕ :=
+fun w t => Prefix.B w (List.length w + t) - Prefix.wt w
+def Prefix.Cross : Prefix.Word → Prefix.Word → Prop :=
+fun w x =>
+  ∀ (i j : ℕ),
+    List.length w + i + j ≤ List.length x →
+      Prefix.S x (List.length w + i + j) ≤ Prefix.wt w + Prefix.S x i + Prefix.S x j
+def Prefix.packed : Prefix.Word → ℕ → ℕ → Prefix.Word :=
+fun w m t => Prefix.zeros (m - t) ++ (List.take t w).reverse
+def Prefix.G : Prefix.Word → ℕ → ℕ :=
+fun w m => (Prefix.good w m).card
+def Prefix.mark : Prefix.Word → Prefix.Word → ℕ → List Bool :=
+fun x p a => List.take a x ++ (p ++ List.drop (a + List.length p) x)
+def Prefix.Barrier : Prefix.Word → Prefix.Word → Prefix.Word → Prop :=
+fun w v p => ¬Prefix.Fits v p ∧ ∀ (x : Prefix.Word) (a : ℕ), Prefix.Fits v x → Prefix.Fits w (Prefix.mark x p a)
+def Prefix.guard : Prefix.Word → ℕ :=
+fun w => List.length w + (List.length w + 1)
+def Prefix.board : Prefix.Word → Bool → Prefix.Word → Prefix.Word :=
+fun w flag x => Prefix.zeros (List.length w) ++ (x ++ (Prefix.zeros (List.length w) ++ [flag]))
+def Prefix.row : Prefix.Word → Bool → Finset Prefix.Word → ℕ → Finset Prefix.Word :=
+fun w flag U x => Nat.brecOn x (Prefix.row._f w flag U)
+Prefix.normal_iff {w : Prefix.Word} : Prefix.Normal w ↔ Prefix.Fits w w
+Prefix.Normal.greedy {w : Prefix.Word} (_h : Prefix.Normal w) (m : ℕ) :
+  ∃ x, List.length x = m ∧ (∀ i ≤ m, Prefix.S x i = Prefix.B w i) ∧ Prefix.Normal x
+Prefix.Normal.criterion {w x : Prefix.Word} (h : Prefix.Normal w)
+  (hq : ∀ i ≤ List.length x, Prefix.S x i ≤ Prefix.Q w i) (hf : Prefix.Fits w x) (hc : Prefix.Cross w x) :
+  Prefix.Normal (w ++ x)
+Prefix.Normal.pack {w : Prefix.Word} {t m : ℕ} (h : Prefix.Normal w) (ht : t ≤ List.length w) (hm : t ≤ m)
+  (hq : Prefix.S w t ≤ Prefix.Q w m) : Prefix.Normal (w ++ Prefix.packed w m t)
+Prefix.Same.threshold {w v : Prefix.Word} {r : ℕ} (g : Prefix.Same w v) (h : Prefix.Normal w) (k : Prefix.Normal v)
+  (s : Prefix.Starts w) (hw : r ≤ Prefix.wt w) (hv : r ≤ Prefix.wt v)
+  (he : ∀ (i : ℕ), min r (Prefix.S w i) = min r (Prefix.S v i)) :
+  ∃ m, 0 < m ∧ Prefix.Q w m = r + 1 ∧ (∀ i < m, Prefix.Q w i ≤ r) ∧ ∀ i ≤ m, Prefix.Q w i = Prefix.Q v i
+Prefix.Same.no_diverge {w v : Prefix.Word} {t : ℕ} (g : Prefix.Same w v) (h : Prefix.Normal w) (k : Prefix.Normal v)
+  (s : Prefix.Starts w) (hw : t ≤ List.length w) (hv : t ≤ List.length v) (he : ∀ i < t, Prefix.S w i = Prefix.S v i)
+  (hd : Prefix.S w t < Prefix.S v t) : False
+Prefix.Same.prefix {w v : Prefix.Word} {t : ℕ} (g : Prefix.Same w v) (h : Prefix.Normal w) (k : Prefix.Normal v)
+  (s : Prefix.Starts w) (u : Prefix.Starts v) (hw : t ≤ List.length w) (hv : t ≤ List.length v) :
+  Prefix.S w t = Prefix.S v t
+Prefix.Barrier.gain {w v p : Prefix.Word} (h : Prefix.Barrier w v p) (k : ℕ) :
+  Prefix.G v (k * List.length p) * k ≤ Prefix.G w (k * List.length p) * 2 ^ List.length p
+Prefix.Barrier.blocks {w v p : Prefix.Word} (h : Prefix.Barrier w v p) (c : ℕ) :
+  ∃ m t U, Prefix.G v m * 2 ^ c < U.card ∧ ∀ x ∈ U, List.length x = m ∧ Prefix.Fits w x ∧ Prefix.wt x = t
+Prefix.row_normal {w y z : Prefix.Word} {t m k : ℕ} {U : Finset Prefix.Word} (s : Prefix.Starts w)
+  (hu : ∀ x ∈ U, List.length x = m ∧ Prefix.Fits w x ∧ Prefix.wt x = t) (ne : 0 < U.card)
+  (hk : y ∈ Prefix.row w false U k) (hl : List.length z = (3 * t + 1) * (m + Prefix.guard w)) (hf : Prefix.Fits w z)
+  (hz : ∀ i ≤ List.length z, Prefix.S z i = Prefix.B w i) : Prefix.Normal (z ++ y)
+Prefix.lower_growth {w : Prefix.Word} {t m : ℕ} {U : Finset Prefix.Word} (h : Prefix.Normal w) (s : Prefix.Starts w)
+  (ne : 0 < U.card) (hu : ∀ x ∈ U, List.length x = m ∧ Prefix.Fits w x ∧ Prefix.wt x = t) :
+  ∃ l, ∀ (k : ℕ), U.card ^ k ≤ Prefix.ext w (l + k * (m + Prefix.guard w))
+Prefix.upper_growth (v : Prefix.Word) (l k m c : ℕ) :
+  Prefix.ext v (l + k * (m + c)) ≤ 2 ^ l * (Prefix.G v m * 2 ^ c) ^ k
+Prefix.Barrier.separate {w v p : Prefix.Word} (f : Prefix.Barrier w v p) (h : Prefix.Normal w) (s : Prefix.Starts w) :
+  ¬Prefix.Same w v
+Prefix.Same.rigid {w v : Prefix.Word} {t : ℕ} (g : Prefix.Same w v) (h : Prefix.Normal w) (k : Prefix.Normal v)
+  (s : Prefix.Starts w) (u : Prefix.Starts v) (l : List.length w ≤ List.length v) (ht : t ≤ List.length v) :
+  Prefix.S v t = Prefix.B w t
+Prefix.Same.globalQ {w v : Prefix.Word} (g : Prefix.Same w v) (h : Prefix.Normal w) (k : Prefix.Normal v)
+  (s : Prefix.Starts w) (u : Prefix.Starts v) (l : List.length w ≤ List.length v) (m : ℕ) : Prefix.Q w m = Prefix.Q v m
+Prefix.Same.shift {w v : Prefix.Word} (g : Prefix.Same w v) (h : Prefix.Normal w) (k : Prefix.Normal v)
+  (s : Prefix.Starts w) (u : Prefix.Starts v) (l : List.length w ≤ List.length v) (m : ℕ) :
+  Prefix.wt w + Prefix.Q w (List.length v - List.length w + m) = Prefix.wt v + Prefix.Q w m
+Prefix.Same.equal_length {w v : Prefix.Word} (g : Prefix.Same w v) (h : Prefix.Normal w) (k : Prefix.Normal v)
+  (s : Prefix.Starts w) (u : Prefix.Starts v) (l : List.length w ≤ List.length v) : List.length w = List.length v
+Prefix.Same.unique {w v : Prefix.Word} (g : Prefix.Same w v) (h : Prefix.Normal w) (k : Prefix.Normal v)
+  (s : Prefix.Starts w) (u : Prefix.Starts v) : w = v
+Prefix.conjecture18 (v w : List Bool) (sv : Prefix.Starts v) (sw : Prefix.Starts w) (hv : Prefix.Normal v)
+  (hw : Prefix.Normal w) (hne : v ≠ w) : ∃ m, 1 ≤ m ∧ Prefix.ext v m ≠ Prefix.ext w m
+'Prefix.mem_words' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.card_words' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.mem_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.mem_exts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.wt_nil' does not depend on any axioms
+'Prefix.wt_app' depends on axioms: [propext]
+'Prefix.S_zero' does not depend on any axioms
+'Prefix.S_nil' depends on axioms: [propext]
+'Prefix.wt_le' depends on axioms: [propext]
+'Prefix.S_len' depends on axioms: [propext]
+'Prefix.S_sat' depends on axioms: [propext]
+'Prefix.S_end' depends on axioms: [propext]
+'Prefix.S_take' depends on axioms: [propext]
+'Prefix.S_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.S_app' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.S_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.S_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.S_after' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.S_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.S_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.S_lip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.eq_word' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.fits_check' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.fits_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.normal_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Normal.sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Starts.len' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Starts.one' does not depend on any axioms
+'Prefix.Starts.pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Fits.take' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Fits.drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Fits.weaken' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Normal.fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Normal.tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.zeros_len' depends on axioms: [propext]
+'Prefix.wt_zeros' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.S_zeros' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.fits_zeros' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Fits.sep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Fits.pad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Fits.front' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.B_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Fits.le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Fits.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Fits.all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.B_len' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.B_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.B_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.B_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.B_lip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Normal.Beq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Normal.Bend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Normal.BQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Normal.greedy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Normal.suffix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Normal.Qbound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Normal.Qzero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Q_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Normal.Qsub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.fits_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Normal.large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Normal.cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Normal.criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.cross_light' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Normal.weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Same.symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Same.force' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Fits.change' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Same.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Same.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.wt_reverse' depends on axioms: [propext]
+'Prefix.S_reverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Fits.rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.packed_len' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.packed_blank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.packed_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Normal.pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Same.threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Same.no_diverge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Same.prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.cat_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.cat_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.G_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.G_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.G_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.G_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.G_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.part_len' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.mark_len' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.part_mark' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.part_before' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.mark_recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.barrier_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Barrier.locate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Barrier.gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.growth_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Barrier.many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Barrier.blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.board_len' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.board_wt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.row_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.row_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.row_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.row_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.boosted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.row_close' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.row_cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.row_normal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.lower_growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.upper_growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Barrier.separate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Same.rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Same.globalQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Same.shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Normal.hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Cross.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Same.equal_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.Same.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prefix.conjecture18' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Words 90 78 0 [Quot.sound, Classical.choice, propext]
+CHECK Envelope 49 47 0 [Quot.sound, Classical.choice, propext]
+CHECK Criterion 70 68 0 [Quot.sound, Classical.choice, propext]
+CHECK Segments 25 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Marking 23 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Tiles 42 34 2 [Quot.sound, Classical.choice, propext]
+CHECK Rigidity 25 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Conjecture18 33 33 0 [Quot.sound, Classical.choice, propext]
