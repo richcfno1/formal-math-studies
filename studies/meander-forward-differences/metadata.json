@@ -1,0 +1,77 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "meander-forward-differences",
+  "title": "Log-convexity of higher forward differences of A005773",
+  "summary": "The fourth forward differences are positive and strictly log-convex from the optimal index 3. For all nonnegative k ≤ 4·2^j the kth differences have the same properties from index 29+3j.",
+  "kind": "known-theorem",
+  "verdict": "proved",
+  "novelty_status": "reproof",
+  "prior_art": [
+    {
+      "citation": "LuminaBench, Log-convex fourth differences of the meander numbers (2 December 2026)",
+      "url": "https://github.com/LuminaBench/solved-conjectures/tree/main/solves/fourth-difference-log-convexity",
+      "note": "Prior Lean proof and sharp starting point for fourth differences."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Feng-Zhen Zhao"
+    ],
+    "venue": "INTEGERS 25 (2025), A100",
+    "reference": "The Log-Behavior of Some Sequences Related to a Linear Recurrence Sequence, equation (1) on p. 1 and Conjecture 1 on p. 8",
+    "url": "https://math.colgate.edu/~integers/z100/z100.pdf#page=8"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-19",
+    "notes": "Checked the journal conjecture and the LuminaBench solution record. Its fourth-order statement includes the optimal index. This proof uses signed trigonometric moments and gives a common estimate for all orders. No priority claim is made."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Average",
+      "Source",
+      "Variance",
+      "Domination",
+      "Hankel",
+      "Threshold",
+      "Initial",
+      "Zhao"
+    ],
+    "entry_file": "lean/Zhao.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Zhao.conjecture_one",
+      "Zhao.classification",
+      "Zhao.sharp",
+      "Zhao.all_orders"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": false,
+    "nanoda_targets": 0,
+    "data_certificates": [],
+    "last_verified": "2026-12-19"
+  },
+  "tags": [
+    "integer-sequences",
+    "log-convexity",
+    "moments"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

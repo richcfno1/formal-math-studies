@@ -1,0 +1,22 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Average compiled  e7c3ff6e9fc260ceca5635fa382a0d8fa08822091ae6d81237dc0d6eb73a0ffc
+Source compiled  ef1a8db8fd23d35fcb0abe9e04b34c549149a5096fa3d6b1076d05b707793b50
+Variance compiled  2a4831dcb680f3199b65cf16e75a3dc1c6e79a3d8a7f6aed9e7413992a5ed078
+Domination compiled  901aec96c84af6006d95040b08f5350cced5c3fa0d0a492785d728da60b9b142
+Hankel compiled  7ea8fc106cd287717996b16cd4207dcfa6b96ca9801f1b124fada7966bd57094
+Threshold compiled  b22a393e21176fb64352f8470c34c73c06b74f22b81020d6687d0c5972ce16f6
+Initial compiled  c630b6fd9bfa869e0a4e8a2a904699547a850d0c595390aeaec4a080880c72b2
+Zhao compiled  ff4c374a32b00f83b1e306797ec9502f0336ff9c8051c973986ec108f93a4f33
+Audit compiled  a2b6770dfedd4460e7aa0e82e0f25d0982354ffbd08846c0d5b53c1016972ade
+51 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Zhao
+replaying Initial
+replaying Threshold
+replaying Hankel
+replaying Domination
+replaying Variance
+replaying Source
+replaying Average
+PASS: replay exit code 0.
