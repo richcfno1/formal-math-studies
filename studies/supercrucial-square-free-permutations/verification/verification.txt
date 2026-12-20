@@ -1,0 +1,21 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Super.Basic compiled  b68f186e19c8c7528e20a3bbee6680ab656a0667d87d32d338bbd745d1fda71a
+Super.Mirror compiled  171eaa612d2ff120cf27dc87e4610a2d84bd075cc22600143a9815c4490a6981
+Super.Zig compiled  2266cf9e4543d69706091d9a8a42edf0f0473ab3d8fec1705ad15f2848654e79
+Super.Core compiled  4ebd3e5ff503ac91b8a97a979a290a256414db0206975682c58fa7a798e27c30
+Super.Profile compiled  0ab75f6388f7dcaf019c8bb8efc00f8fd59f72378abaf4fa09362cf640b7e02c
+Super.Ends compiled  40efc1f0d53425f6b5ec0b8e970efe7a10e8f73d128da3248573aad1a0fb7027
+Super.Glue compiled  ecfccd0dfd4c7e25c9c141bc1ce7a8e63fb0d83ba0cad3616b3109bc4980dd1a
+Super compiled  6ef088aed71d065ff0e2bf8d8dcf1989526bffbf162a4d0a3740f5bfc31d958e
+Audit compiled  7745be71c2f3f26e00609f635fdf80267629766d74173a40e129e503a7d36472
+60 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Super
+replaying Super.Glue
+replaying Super.Ends
+replaying Super.Profile
+replaying Super.Core
+replaying Super.Zig
+replaying Super.Mirror
+replaying Super.Basic
+PASS: replay exit code 0.
