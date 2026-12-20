@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 2 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
+| [Extremal legal sums when distance k − 2 is allowed](studies/s-lid-distance-k-minus-two/README.md) | `proved` | `unverified-novel` | [Guilherme Zeus Dantas e Moura, Andrew Keisling et al., Recurrence Relations for S-Legal Index Difference Sequences, Conjecture 2.9 on p. 265](https://fq.math.ca/Papers/61-3/miller01102023.pdf#page=9) | chatgpt | [Lean](studies/s-lid-distance-k-minus-two/lean/Journal.lean) · [Audit](studies/s-lid-distance-k-minus-two/verification/audit.txt) · [Notes](studies/s-lid-distance-k-minus-two/writeup/main.md) |
 <!-- CATALOG:END -->
