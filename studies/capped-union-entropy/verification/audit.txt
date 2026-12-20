@@ -1,0 +1,516 @@
+def Capped.unionCount : {I : Type} → [DecidableEq I] → Finset (Finset I × Finset I) → Finset I → ℕ :=
+fun {I} [DecidableEq I] D z => #({p ∈ D | p.1 ∪ p.2 = z})
+def Capped.unionMass : {I : Type} → [DecidableEq I] → Finset (Finset I) → Finset I → ℝ :=
+fun {I} [DecidableEq I] F z => ↑(unionCount (F ×ˢ F) z) / ↑(#F) ^ 2
+def Capped.unionEntropy : {I : Type} → [Fintype I] → [DecidableEq I] → Finset (Finset I) → ℝ :=
+fun {I} [Fintype I] [DecidableEq I] F => ∑ z, unionMass F z * -Real.log (unionMass F z)
+@[reducible] def Capped.Family : Type → Type :=
+fun I => Finset (Finset I)
+def Capped.Closed : {I : Type} → [DecidableEq I] → Family I → Prop :=
+fun {I} [DecidableEq I] F => ∀ x ∈ F, ∀ y ∈ F, x ∪ y ∈ F
+def Capped.deg : {I : Type} → [DecidableEq I] → Family I → I → ℕ :=
+fun {I} [DecidableEq I] F i => #({x ∈ F | i ∈ x})
+structure Capped.System {I J : Type} [Fintype J] [DecidableEq J] [DecidableEq I] (B : Finset J → Family I) (m : ℕ) :
+  Prop
+number of parameters: 7
+fields:
+  Capped.System.pos : 0 < m
+  Capped.System.single : ∀ (j : J), #(B {j}) = m
+  Capped.System.closed : ∀ (T V : Finset J), ∀ x ∈ B T, ∀ y ∈ B V, x ∪ y ∈ B (T ∪ V)
+  Capped.System.low : ∀ (i : I), 2 * ∑ j, deg (B {j}) i < Fintype.card J * m
+  Capped.System.small : ∀ (T : Finset J), 2 ≤ #T → #(B T) ≤ m
+constructor:
+  Capped.System.mk {I J : Type} [Fintype J] [DecidableEq J] [DecidableEq I] {B : Finset J → Family I} {m : ℕ}
+    (pos : 0 < m) (single : ∀ (j : J), #(B {j}) = m)
+    (closed : ∀ (T V : Finset J), ∀ x ∈ B T, ∀ y ∈ B V, x ∪ y ∈ B (T ∪ V))
+    (low : ∀ (i : I), 2 * ∑ j, deg (B {j}) i < Fintype.card J * m) (small : ∀ (T : Finset J), 2 ≤ #T → #(B T) ≤ m) :
+    System B m
+def Capped.Preserves : {I J : Type} → [DecidableEq I] → [DecidableEq J] → (Finset J → Family I) → ℕ → Prop :=
+fun {I J} [DecidableEq I] [DecidableEq J] B m =>
+  ∀ (j k : J), j ≠ k → ∀ (z : Finset I), #({p ∈ B {j} ×ˢ B {k} | p.1 ∪ p.2 = z}) ≤ m
+structure Capped.Suppresses {I J : Type} [DecidableEq I] [DecidableEq J] (B : Finset J → Family I) (m : ℕ) : Prop
+number of parameters: 6
+fields:
+  Capped.Suppresses.gap : ∀ (T : Finset J), 2 ≤ #T → #(B T) < m
+  Capped.Suppresses.separate : ∀ (j k : J), j ≠ k → Disjoint (B {j}) (B {k})
+constructor:
+  Capped.Suppresses.mk {I J : Type} [DecidableEq I] [DecidableEq J] {B : Finset J → Family I} {m : ℕ}
+    (gap : ∀ (T : Finset J), 2 ≤ #T → #(B T) < m) (separate : ∀ (j k : J), j ≠ k → Disjoint (B {j}) (B {k})) :
+    Suppresses B m
+def Capped.flatten : {K I : Type} → [Fintype K] → [DecidableEq K] → [DecidableEq I] → (K → Finset I) → Finset (K × I) :=
+fun {K I} [Fintype K] [DecidableEq K] [DecidableEq I] f => univ.biUnion fun k => image (fun i => (k, i)) (f k)
+def Capped.box : {K I : Type} → [Fintype K] → [DecidableEq K] → [DecidableEq I] → (K → Family I) → Family (K × I) :=
+fun {K I} [Fintype K] [DecidableEq K] [DecidableEq I] A => image flatten (Fintype.piFinset A)
+def Capped.part : {K I : Type} → [DecidableEq K] → [DecidableEq I] → [Fintype I] → Finset (K × I) → K → Finset I :=
+fun {K I} [DecidableEq K] [DecidableEq I] [Fintype I] x k => {i | (k, i) ∈ x}
+def Capped.free : {J : Type} → [Fintype J] → [DecidableEq J] → ℕ → Finset J → Finset (J × Finset J) :=
+fun {J} [Fintype J] [DecidableEq J] s T => T ×ˢ {U ∈ powersetCard s univ | T ⊆ U}
+@[reducible] def Capped.Ground : Type → ℕ → Type :=
+fun J k => J ⊕ (J × Finset J) × Fin k
+@[reducible] def Capped.Rows : Type → ℕ → Type :=
+fun J k => Finset (Finset (Ground J k))
+def Capped.forced : {J : Type} → [Fintype J] → [DecidableEq J] → ℕ → (k : ℕ) → Finset J → Finset (Ground J k) :=
+fun {J} [Fintype J] [DecidableEq J] s k T => image Sum.inl T ∪ image Sum.inr {p | #p.1.2 = s ∧ ¬T ⊆ p.1.2}
+def Capped.bits : {J : Type} → [Fintype J] → [DecidableEq J] → ℕ → (k : ℕ) → Finset J → Finset (Ground J k) :=
+fun {J} [Fintype J] [DecidableEq J] s k T => image Sum.inr (free s T ×ˢ univ)
+def Capped.layer : {J : Type} → [Fintype J] → [DecidableEq J] → ℕ → (k : ℕ) → Finset J → Rows J k :=
+fun {J} [Fintype J] [DecidableEq J] s k T => image (fun B => forced s k T ∪ B) (bits s k T).powerset
+def Capped.layers : (J : Type) → [Fintype J] → [DecidableEq J] → ℕ → (k : ℕ) → Rows J k :=
+fun J [Fintype J] [DecidableEq J] s k => (filter Finset.Nonempty univ).biUnion (layer s k)
+def Capped.reps : ℕ → ℕ :=
+fun s => (2 * s) ^ 2
+def Capped.width : ℕ → ℕ :=
+fun s => (2 * s - 1).choose (s - 1) * reps s
+def Capped.retained : ℕ → ℕ :=
+fun s => 2 * (2 * s - 2).choose (s - 2) * reps s
+def Capped.primary : {J : Type} → [Fintype J] → [DecidableEq J] → (s : ℕ) → J → Rows J (reps s) :=
+fun {J} [Fintype J] [DecidableEq J] s j => layer s (reps s) {j}
+def Capped.extra : (J : Type) → [Fintype J] → [DecidableEq J] → (s : ℕ) → Rows J (reps s) :=
+fun J [Fintype J] [DecidableEq J] s => {T | 2 ≤ #T}.biUnion (layer s (reps s))
+def Capped.frequency : {I : Type} → [DecidableEq I] → Finset (Finset I) → I → ℝ :=
+fun {I} [DecidableEq I] F i => ↑(#({x ∈ F | i ∈ x})) / ↑(#F)
+def Capped.UniformLoss : ℝ → Prop :=
+fun u =>
+  ∃ v < 1,
+    ∀ (J : Type) [inst : Fintype J] [inst_1 : DecidableEq J] (F : Finset (Finset J)),
+      1 < #F → Closed F → (∀ (i : J), frequency F i ≤ u) → unionEntropy F ≤ v * Real.log ↑(#F)
+def Capped.Payload.free : {J : Type} → [Fintype J] → [DecidableEq J] → ℕ → Finset J → Finset (J × Finset J) :=
+fun {J} [Fintype J] [DecidableEq J] s T => T ×ˢ {U ∈ powersetCard (s + 1) univ | T ⊆ U}
+def Capped.Payload.cell : {I J : Type} →
+  [Fintype I] → [DecidableEq J] → Family I → ℕ → Finset J → J × Finset J → Family I :=
+fun {I J} [Fintype I] [DecidableEq J] F s T p =>
+  if #p.2 = s + 1 then if T ⊆ p.2 then if p.1 ∈ T then F else {∅} else {univ} else {∅}
+def Capped.Payload.rows : {I J : Type} →
+  [Fintype I] →
+    [DecidableEq I] → [Fintype J] → [DecidableEq J] → Family I → ℕ → Finset J → Family ((J × Finset J) × I) :=
+fun {I J} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J] F s T => box (Payload.cell F s T)
+def Capped.block : {I J : Type} →
+  [DecidableEq I] → [DecidableEq J] → Family I → I → Finset J → Finset J → Equiv.Perm J → Family I :=
+fun {I J} [DecidableEq I] [DecidableEq J] F i S T e => {x ∈ F | i ∈ x ↔ ∃ j ∈ T, e j ∈ S}
+def Capped.tensor : {I W : Type} → [DecidableEq I] → [DecidableEq W] → Family I → Family W → Family (I ⊕ W) :=
+fun {I W} [DecidableEq I] [DecidableEq W] A B => image (fun p => p.1.disjSum p.2) (A ×ˢ B)
+def Capped.power : {I : Type} → [DecidableEq I] → (t : ℕ) → Family I → Family (Fin t × I) :=
+fun {I} [DecidableEq I] t A => box fun x => A
+def Capped.mix : {I W J : Type} →
+  [DecidableEq I] →
+    [DecidableEq W] →
+      (Finset J → Family I) → (Finset J → Family W) → (t k : ℕ) → Finset J → Family (Fin t × I ⊕ Fin k × W) :=
+fun {I W J} [DecidableEq I] [DecidableEq W] A B t k T => tensor (power t (A T)) (power k (B T))
+def Capped.spanRows : {I J : Type} → [Fintype J] → [DecidableEq I] → (Finset J → Family I) → Finset (Finset I) :=
+fun {I J} [Fintype J] [DecidableEq I] P => (filter Finset.Nonempty univ).biUnion P
+def Capped.Frankl : Prop :=
+∀ (I : Type) [Fintype I] [inst : DecidableEq I] (F : Family I), 1 < #F → Closed F → ∃ i, #F ≤ 2 * deg F i
+def Capped.HighEntropyTest : ℝ → Prop :=
+fun v =>
+  ∀ (I : Type) [inst : Fintype I] [inst_1 : DecidableEq I] (F : Family I),
+    1 < #F → Closed F → v * Real.log ↑(#F) < unionEntropy F → ∃ i, #F ≤ 2 * deg F i
+Capped.sum_count {I : Type} [DecidableEq I] [Fintype I] (D : Finset (Finset I × Finset I)) :
+  ∑ z, ↑(unionCount D z) = ↑(#D)
+Capped.sum_mass {I : Type} [DecidableEq I] [Fintype I] (F : Finset (Finset I)) (hF : 0 < #F) : ∑ z, unionMass F z = 1
+Capped.surprisal_nonneg {I : Type} [DecidableEq I] (F : Finset (Finset I)) (hF : 0 < #F) (z : Finset I) :
+  0 ≤ -Real.log (unionMass F z)
+Capped.tangent {a p M q : ℝ} (ha : 0 ≤ a) (hp : 0 ≤ p) (hq : 0 < q) (hc : a * q ≤ M) (hs : 0 < a → 0 < p) :
+  a * Real.log q + a ≤ a * -Real.log p + M * p
+Capped.rectangle_lower {I : Type} [DecidableEq I] [Fintype I] (F : Finset (Finset I)) (hF : 0 < #F)
+  (D : Finset (Finset I × Finset I)) (hD : D ⊆ F ×ˢ F) (Q : ℕ) (hq : 0 < Q)
+  (hf : ∀ (z : Finset I), unionCount D z * Q ≤ #D) :
+  ↑(#D) * Real.log ↑Q ≤ ∑ z, ↑(unionCount D z) * -Real.log (unionMass F z)
+Capped.disjoint_count {I : Type} [DecidableEq I] {J : Type} [Fintype J] [DecidableEq J] (F : Finset (Finset I))
+  (B : J → Finset (Finset I)) (hs : ∀ (j : J), B j ⊆ F) (hd : ∀ (j k : J), j ≠ k → Disjoint (B j) (B k))
+  (z : Finset I) : ∑ t ∈ univ.offDiag, ↑(unionCount (B t.1 ×ˢ B t.2) z) ≤ ↑(unionCount (F ×ˢ F) z)
+Capped.entropy_lower {I J : Type} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J] (F : Finset (Finset I))
+  (B : J → Finset (Finset I)) (m Q : ℕ) (hm : 0 < m) (hq : 0 < Q) (hs : ∀ (j : J), B j ⊆ F) (hc : ∀ (j : J), #(B j) = m)
+  (hd : ∀ (j k : J), j ≠ k → Disjoint (B j) (B k))
+  (hf : ∀ (j k : J), j ≠ k → ∀ (z : Finset I), #({p ∈ B j ×ˢ B k | p.1 ∪ p.2 = z}) * Q ≤ m * m) :
+  ↑(Fintype.card J) * ↑(Fintype.card J - 1) * ↑m * ↑m * Real.log ↑Q ≤ ↑(#F) ^ 2 * unionEntropy F
+Capped.mem_part {K I : Type} [DecidableEq K] [DecidableEq I] [Fintype I] {x : Finset (K × I)} {k : K} {i : I} :
+  i ∈ part x k ↔ (k, i) ∈ x
+Capped.part_union {K I : Type} [DecidableEq K] [DecidableEq I] [Fintype I] (x y : Finset (K × I)) (k : K) :
+  part (x ∪ y) k = part x k ∪ part y k
+Capped.part_flatten {K I : Type} [Fintype K] [DecidableEq K] [DecidableEq I] [Fintype I] (f : K → Finset I) (k : K) :
+  part (flatten f) k = f k
+Capped.flatten_part {K I : Type} [Fintype K] [DecidableEq K] [DecidableEq I] [Fintype I] (x : Finset (K × I)) :
+  flatten (part x) = x
+Capped.mem_box {K I : Type} [Fintype K] [DecidableEq K] [DecidableEq I] [Fintype I] (A : K → Family I)
+  (x : Finset (K × I)) : x ∈ box A ↔ ∀ (k : K), part x k ∈ A k
+Capped.flat_inj {K I : Type} [Fintype K] [DecidableEq K] [DecidableEq I] [Fintype I] : Function.Injective flatten
+Capped.box_card {K I : Type} [Fintype K] [DecidableEq K] [DecidableEq I] [Fintype I] (A : K → Family I) :
+  #(box A) = ∏ k, #(A k)
+Capped.box_deg {K I : Type} [Fintype K] [DecidableEq K] [DecidableEq I] [Fintype I] (A : K → Family I) (k : K) (i : I) :
+  deg (box A) (k, i) * #(A k) = deg (A k) i * #(box A)
+Capped.box_fiber {K I : Type} [Fintype K] [DecidableEq K] [DecidableEq I] [Fintype I] (A B : K → Family I)
+  (z : Finset (K × I)) : #({p ∈ box A ×ˢ box B | p.1 ∪ p.2 = z}) ≤ ∏ k, #({p ∈ A k ×ˢ B k | p.1 ∪ p.2 = part z k})
+Capped.free_card {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) (T : Finset J) :
+  #(free s T) = #T * (2 * s - #T).choose s
+Capped.free_single {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) (j : J) :
+  #(free s {j}) = (2 * s - 1).choose (s - 1)
+Capped.free_pair {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) (hs : 2 ≤ s) (j k : J)
+  (hne : j ≠ k) : #(free s {j, k}) = 2 * (2 * s - 2).choose (s - 2)
+Capped.choose_step (s t : ℕ) (ht : t < 2 * s) :
+  (2 * s - t) * (2 * s - (t + 1)).choose s = (s - t) * (2 * s - t).choose s
+Capped.count_step (s t : ℕ) (ht : 1 ≤ t) (hu : t ≤ s) : (t + 1) * (2 * s - (t + 1)).choose s < t * (2 * s - t).choose s
+Capped.free_gap {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) (hs : 2 ≤ s) (T : Finset J)
+  (ht : 2 ≤ #T) : #(free s T) < (2 * s - 1).choose (s - 1)
+Capped.pair_ratio (s : ℕ) (hs : 2 ≤ s) :
+  (2 * s - 1) * (2 * (2 * s - 2).choose (s - 2)) = (2 * s - 2) * (2 * s - 1).choose (s - 1)
+Capped.marker_forced {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) (T : Finset J) (i : J) :
+  Sum.inl i ∈ forced s k T ↔ i ∈ T
+Capped.data_forced {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) (T : Finset J) (i : J) (U : Finset J) (r : Fin k) :
+  Sum.inr ((i, U), r) ∈ forced s k T ↔ #U = s ∧ ¬T ⊆ U
+Capped.marker_bits {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) (T : Finset J) (i : J) : Sum.inl i ∉ bits s k T
+Capped.data_bits {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) (T : Finset J) (i : J) (U : Finset J) (r : Fin k) :
+  Sum.inr ((i, U), r) ∈ bits s k T ↔ i ∈ T ∧ #U = s ∧ T ⊆ U
+Capped.disjoint_bits {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) {T V : Finset J} (h : T ⊆ V) :
+  Disjoint (bits s k V) (forced s k T)
+Capped.mem_layer {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) {T : Finset J} {x : Finset (Ground J k)} :
+  x ∈ layer s k T ↔ forced s k T ⊆ x ∧ x ⊆ forced s k T ∪ bits s k T
+Capped.bits_card {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) (T : Finset J) : #(bits s k T) = #(free s T) * k
+Capped.layer_card {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) (T : Finset J) :
+  #(layer s k T) = 2 ^ (#(free s T) * k)
+Capped.forced_union {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) (T V : Finset J) :
+  forced s k (T ∪ V) = forced s k T ∪ forced s k V
+Capped.available_union {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) (T V : Finset J) :
+  forced s k (T ∪ V) ∪ bits s k (T ∪ V) = forced s k T ∪ bits s k T ∪ (forced s k V ∪ bits s k V)
+Capped.union_mem {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) {T V : Finset J} {x y : Finset (Ground J k)}
+  (hx : x ∈ layer s k T) (hy : y ∈ layer s k V) : x ∪ y ∈ layer s k (T ∪ V)
+Capped.tag {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) {T : Finset J} {x : Finset (Ground J k)}
+  (hx : x ∈ layer s k T) (i : J) : Sum.inl i ∈ x ↔ i ∈ T
+Capped.layer_disjoint {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) {T V : Finset J} (hne : T ≠ V) :
+  Disjoint (layer s k T) (layer s k V)
+Capped.layer_sub {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) {T : Finset J} (ht : T.Nonempty) :
+  layer s k T ⊆ layers J s k
+Capped.layers_closed {J : Type} [Fintype J] [DecidableEq J] (s k : ℕ) {x y : Finset (Ground J k)}
+  (hx : x ∈ layers J s k) (hy : y ∈ layers J s k) : x ∪ y ∈ layers J s k
+Capped.recover {I : Type} [DecidableEq I] {U V A B D x y x' y' : Finset I} (hx : x ⊆ U ∪ A) (hx' : U ⊆ x')
+  (hy' : y' ⊆ V ∪ B) (hab : Disjoint A B) (hv : Disjoint D V) (he : x ∪ y = x' ∪ y') (ht : x ∩ (A \ D) = x' ∩ (A \ D)) :
+  x ⊆ x'
+Capped.pair_count {I : Type} [DecidableEq I] (F G : Finset (Finset I)) (U V A B D : Finset I)
+  (hf : ∀ x ∈ F, U ⊆ x ∧ x ⊆ U ∪ A) (hg : ∀ y ∈ G, V ⊆ y ∧ y ⊆ V ∪ B) (hab : Disjoint A B) (hd : D ⊆ A ∪ B)
+  (hu : Disjoint D U) (hv : Disjoint D V) (z : Finset I) : #({p ∈ F ×ˢ G | p.1 ∪ p.2 = z}) * 2 ^ #D ≤ 2 ^ #A * 2 ^ #B
+Capped.width_lower (s : ℕ) : (2 * s) ^ 2 ≤ width s
+Capped.retained_ratio (s : ℕ) (hs : 2 ≤ s) : (2 * s - 1) * retained s = (2 * s - 2) * width s
+Capped.primary_sub {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (j : J) : primary s j ⊆ layers J s (reps s)
+Capped.primary_card {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) (j : J) :
+  #(primary s j) = 2 ^ width s
+Capped.primary_disjoint {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (j l : J) (hne : j ≠ l) :
+  Disjoint (primary s j) (primary s l)
+Capped.distinct_bits {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (j l : J) (hne : j ≠ l) :
+  Disjoint (bits s (reps s) {j}) (bits s (reps s) {l})
+Capped.retained_bits {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (j l : J) :
+  bits s (reps s) {j, l} ⊆ bits s (reps s) {j} ∪ bits s (reps s) {l}
+Capped.union_fibers {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) (hs : 2 ≤ s) (j l : J)
+  (hne : j ≠ l) (z : Finset (Ground J (reps s))) :
+  #({p ∈ primary s j ×ˢ primary s l | p.1 ∪ p.2 = z}) * 2 ^ retained s ≤ 2 ^ width s * 2 ^ width s
+Capped.entropy_estimate {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) (hs : 2 ≤ s) :
+  ↑(2 * s) * ↑(2 * s - 1) * ↑(2 ^ width s) * ↑(2 ^ width s) * Real.log ↑(2 ^ retained s) ≤
+    ↑(#(layers J s (reps s))) ^ 2 * unionEntropy (layers J s (reps s))
+Capped.layer_size_gap {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) (hs : 2 ≤ s)
+  (T : Finset J) (ht : 2 ≤ #T) : #(layer s (reps s) T) ≤ 2 ^ (width s - reps s)
+Capped.extra_card {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) (hs : 2 ≤ s) :
+  #(extra J s) ≤ 2 ^ width s
+Capped.size_lower {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) :
+  2 * s * 2 ^ width s ≤ #(layers J s (reps s))
+Capped.layers_split {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) {x : Finset (Ground J (reps s))}
+  (hx : x ∈ layers J s (reps s)) : (∃ j, x ∈ primary s j) ∨ x ∈ extra J s
+Capped.cover_size {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) (hs : 2 ≤ s)
+  (P : Finset J) : #(P.biUnion (primary s) ∪ extra J s) ≤ (#P + 1) * 2 ^ width s
+Capped.size_upper {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) (hs : 2 ≤ s) :
+  #(layers J s (reps s)) ≤ (2 * s + 1) * 2 ^ width s
+Capped.few_positions {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s)
+  (p : Ground J (reps s)) : ∃ P, #P ≤ s + 1 ∧ ∀ (j : J), ∀ x ∈ primary s j, p ∈ x → j ∈ P
+Capped.degree_upper {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s) (hs : 2 ≤ s)
+  (p : Ground J (reps s)) : #({x ∈ layers J s (reps s) | p ∈ x}) ≤ (s + 2) * 2 ^ width s
+Capped.log_size {r L m : ℕ} (hL : r ^ 2 ≤ L) (hm : m ≤ (r + 1) * 2 ^ L) (hp : 0 < m) :
+  ↑r * Real.log ↑m ≤ (↑r + 1) * ↑L * Real.log 2
+Capped.compare_rate {R L D N M x a : ℝ} (hr : 4 ≤ R) (hL : 0 ≤ L) (hD : 0 ≤ D) (hm : 0 < M) (hx : 0 ≤ x) (ha : 0 ≤ a)
+  (hcount : (R - 1) * D = (R - 2) * L) (hsize : M ≤ (R + 1) * N) (hlog : R * x ≤ (R + 1) * L * a) :
+  M ^ 2 * ((1 - 5 / R) * x) ≤ R * (R - 1) * N * N * (D * a)
+Capped.rate {r L D m : ℕ} (hr : 4 ≤ r) (hL : r ^ 2 ≤ L) (hD : (r - 1) * D = (r - 2) * L) (hm : m ≤ (r + 1) * 2 ^ L)
+  (hm' : 1 < m) {H : ℝ} (h : ↑r * ↑(r - 1) * ↑(2 ^ L) * ↑(2 ^ L) * Real.log ↑(2 ^ D) ≤ ↑m ^ 2 * H) :
+  (1 - 5 / ↑r) * Real.log ↑m ≤ H
+Capped.choose_size {u v : ℝ} (hu : 1 / 2 < u) (hv : v < 1) : ∃ s, 2 ≤ s ∧ (↑s + 2) / (2 * ↑s) < u ∧ v < 1 - 5 / ↑(2 * s)
+Capped.finite_example (s : ℕ) (hs : 2 ≤ s) :
+  ∃ F,
+    1 < #F ∧
+      Closed F ∧
+        (∀ (i : Ground (Fin (2 * s)) (reps s)), frequency F i ≤ (↑s + 2) / (2 * ↑s)) ∧
+          (1 - 5 / ↑(2 * s)) * Real.log ↑(#F) ≤ unionEntropy F
+Capped.capped_counterexample {u v : ℝ} (hu : 1 / 2 < u) (hv : v < 1) :
+  ∃ J x x_1 F, 1 < #F ∧ Closed F ∧ (∀ (i : J), frequency F i < u) ∧ v * Real.log ↑(#F) < unionEntropy F
+Capped.no_uniform_loss {u : ℝ} (hu : 1 / 2 < u) : ¬UniformLoss u
+Capped.Payload.free_card {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s + 1)
+  (T : Finset J) : #(Payload.free s T) = #T * (2 * s + 1 - #T).choose s
+Capped.Payload.free_single {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s + 1) (j : J) :
+  #(Payload.free s {j}) = (2 * s).choose s
+Capped.Payload.choose_step (s t : ℕ) (ht : t < 2 * s + 1) :
+  (2 * s + 1 - t) * (2 * s + 1 - (t + 1)).choose s = (s + 1 - t) * (2 * s + 1 - t).choose s
+Capped.Payload.free_pair {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s + 1) (hs : 1 ≤ s)
+  (j k : J) (hne : j ≠ k) : #(Payload.free s {j, k}) = (2 * s).choose s
+Capped.Payload.count_step (s t : ℕ) (hs : 1 ≤ s) (ht : 1 ≤ t) (hu : t ≤ s + 1) :
+  (t + 1) * (2 * s + 1 - (t + 1)).choose s ≤ t * (2 * s + 1 - t).choose s
+Capped.Payload.free_le {J : Type} [Fintype J] [DecidableEq J] (s : ℕ) (h : Fintype.card J = 2 * s + 1) (hs : 1 ≤ s)
+  (T : Finset J) (ht : 2 ≤ #T) : #(Payload.free s T) ≤ (2 * s).choose s
+Capped.Payload.cell_card {I J : Type} [Fintype I] [Fintype J] [DecidableEq J] (F : Family I) (s : ℕ) (T : Finset J)
+  (p : J × Finset J) : #(Payload.cell F s T p) = if p ∈ Payload.free s T then #F else 1
+Capped.Payload.rows_card {I J : Type} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J] (F : Family I) (s : ℕ)
+  (T : Finset J) : #(Payload.rows F s T) = #F ^ #(Payload.free s T)
+Capped.Payload.rows_single {I J : Type} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J] (F : Family I) (s : ℕ)
+  (hr : Fintype.card J = 2 * s + 1) (j : J) : #(Payload.rows F s {j}) = #F ^ (2 * s).choose s
+Capped.Payload.cell_closed {I J : Type} [Fintype I] [DecidableEq I] [DecidableEq J] (F : Family I) (hc : Closed F)
+  (s : ℕ) (T V : Finset J) (p : J × Finset J) {x y : Finset I} (hx : x ∈ Payload.cell F s T p)
+  (hy : y ∈ Payload.cell F s V p) : x ∪ y ∈ Payload.cell F s (T ∪ V) p
+Capped.Payload.rows_closed {I J : Type} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J] (F : Family I)
+  (hc : Closed F) (s : ℕ) (T V : Finset J) (x : Finset ((J × Finset J) × I)) (hx : x ∈ Payload.rows F s T)
+  (y : Finset ((J × Finset J) × I)) (hy : y ∈ Payload.rows F s V) : x ∪ y ∈ Payload.rows F s (T ∪ V)
+Capped.Payload.unused {I J : Type} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J] (F : Family I) (s : ℕ)
+  (j : J) (p : J × Finset J) (x : I) (h : Payload.cell F s {j} p = {∅}) : deg (Payload.rows F s {j}) (p, x) = 0
+Capped.Payload.row_deg_le {I J : Type} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J] (F : Family I) (s : ℕ)
+  (hr : Fintype.card J = 2 * s + 1) (i j : J) (U : Finset J) (hu : #U = s + 1) (x : I) :
+  deg (Payload.rows F s {j}) ((i, U), x) * #F ≤
+    (if j ∈ Uᶜ then #F ^ (2 * s).choose s * #F else 0) + if i = j then deg F x * #F ^ (2 * s).choose s else 0
+Capped.Payload.rows_low {I J : Type} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J] (F : Family I)
+  (hl : ∀ (x : I), 2 * deg F x < #F) (hm : 1 < #F) (s : ℕ) (hr : Fintype.card J = 2 * s + 1) (p : (J × Finset J) × I) :
+  2 * ∑ j, deg (Payload.rows F s {j}) p < Fintype.card J * #F ^ (2 * s).choose s
+Capped.Payload.empty_right {I : Type} [DecidableEq I] (F : Family I) (z : Finset I) :
+  #({p ∈ F ×ˢ {∅} | p.1 ∪ p.2 = z}) ≤ 1
+Capped.Payload.empty_left {I : Type} [DecidableEq I] (F : Family I) (z : Finset I) :
+  #({p ∈ {∅} ×ˢ F | p.1 ∪ p.2 = z}) ≤ 1
+Capped.Payload.cell_fiber {I J : Type} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J] (F : Family I) (s : ℕ)
+  (j k : J) (hne : j ≠ k) (p : J × Finset J) (z : Finset I) :
+  #({q ∈ Payload.cell F s {j} p ×ˢ Payload.cell F s {k} p | q.1 ∪ q.2 = z}) * #(Payload.cell F s {j, k} p) ≤
+    #(Payload.cell F s {j} p) * #(Payload.cell F s {k} p)
+Capped.Payload.rows_preserve {I J : Type} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J] (F : Family I)
+  (hm : 1 < #F) (s : ℕ) (hs : 1 ≤ s) (hr : Fintype.card J = 2 * s + 1) :
+  Preserves (Payload.rows F s) (#F ^ (2 * s).choose s)
+Capped.payload {I J : Type} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J] (F : Family I) (hc : Closed F)
+  (hl : ∀ (i : I), 2 * deg F i < #F) (hm : 1 < #F) (s : ℕ) (hs : 1 ≤ s) (hr : Fintype.card J = 2 * s + 1) :
+  ∃ W x x B m, 1 < m ∧ System B m ∧ Preserves B m
+Capped.distinguish {J : Type} [DecidableEq J] (S : Finset J) (a b : J) (ha : a ∈ S) (hb : b ∉ S) (j k : J)
+  (hne : j ≠ k) : ∃ e, e j ∈ S ∧ e k ∉ S
+Capped.block_single {I J : Type} [DecidableEq I] [DecidableEq J] (F : Family I) (i : I) (S : Finset J) (j : J)
+  (e : Equiv.Perm J) : block F i S {j} e = if e j ∈ S then {x ∈ F | i ∈ x} else {x ∈ F | i ∉ x}
+Capped.weighted_sum {J : Type} (f : J → ℕ) (S : Finset J) (w m d n : ℕ) (hn : 0 < n) (hc : #S = w * n)
+  (hf : ∀ j ∈ S, f j * n = d * m) : ∑ j ∈ S, f j = w * d * m
+Capped.deg_split {I : Type} [DecidableEq I] (F : Family I) (i t : I) :
+  deg ({x ∈ F | i ∈ x}) t + deg ({x ∈ F | i ∉ x}) t = deg F t
+Capped.block_pos {I J : Type} [DecidableEq I] [DecidableEq J] (F : Family I) (i : I) (hi : 0 < deg F i)
+  (hl : 2 * deg F i < #F) (S T : Finset J) (e : Equiv.Perm J) : 0 < #(block F i S T e)
+Capped.aux_low {I J : Type} [DecidableEq I] [Fintype J] [DecidableEq J] [Fintype I] (F : Family I)
+  (hl : ∀ (i : I), 2 * deg F i < #F) (i : I) (hi : 0 < deg F i) (w : ℕ) (hw : 2 ≤ w) (hr : Fintype.card J = w * #F + 1)
+  (S : Finset J) (hc : #S = w * deg F i) (b : J) (hb : b ∈ Sᶜ) (m : ℕ) (hm : 0 < m)
+  (hs : ∀ (j : J), #(box (block F i S {j})) = m) (e : Equiv.Perm J) (t : I) :
+  2 * ∑ j, deg (box (block F i S {j})) (e, t) < Fintype.card J * m
+Capped.auxiliary {I J : Type} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J] (F : Family I) (hc : Closed F)
+  (hl : ∀ (i : I), 2 * deg F i < #F) (i : I) (hi : 0 < deg F i) (w : ℕ) (hw : 2 ≤ w)
+  (hr : Fintype.card J = w * #F + 1) : ∃ W x x B m, System B m ∧ Suppresses B m
+Capped.choose_odd {v : ℝ} (hv : v < 1) (d : ℕ) (hd : 1 < d) :
+  ∃ s w, 1 ≤ s ∧ 2 ≤ w ∧ 2 * s + 1 = w * d + 1 ∧ max v (1 / 2) < 1 - 1 / ↑(2 * s + 1)
+Capped.slack {R v : ℝ} (hR : 0 < R) (hv : v < 1 - 1 / R) (a : ℝ) :
+  ∃ δ, 0 < δ ∧ 2 * δ * a < 1 ∧ v * (R + δ) ^ 2 * (1 + δ) < R * (R - 1)
+Capped.choose_k {M N : ℕ} (hM : 1 < M) (hN : 1 < N) (r : ℕ) {δ : ℝ} (hd : 0 < δ) :
+  ∃ k, 0 < k ∧ ∀ (t : ℕ), ↑(2 ^ r * (N ^ t * (M - 1) ^ k)) < δ * ↑(N ^ t * M ^ k)
+Capped.choose_t {N : ℕ} (hN : 1 < N) {δ A : ℝ} (hd : 0 < δ) (ha : 0 < A) :
+  ∃ t, 0 < t ∧ ∀ (m : ℕ), 0 < m → ↑m ≤ A * ↑(N ^ t) → Real.log ↑m ≤ (1 + δ) * Real.log ↑(N ^ t)
+Capped.amplification {v : ℝ} {r N M : ℕ} (hr : 3 ≤ r) (hN : 1 < N) (hM : 1 < M) (hv : 0 < v) (hv' : v < 1 - 1 / ↑r) :
+  ∃ t k,
+    0 < t ∧
+      0 < k ∧
+        have B := N ^ t * M ^ k;
+        have E := 2 ^ r * (N ^ t * (M - 1) ^ k);
+        2 * E * (N * M) < B ∧
+          ∀ (m : ℕ) (H : ℝ),
+            r * B ≤ m → m ≤ r * B + E → ↑r * ↑(r - 1) * ↑B * ↑B * Real.log ↑(N ^ t) ≤ ↑m ^ 2 * H → v * Real.log ↑m < H
+Capped.pack_inj {I W : Type} : Function.Injective fun p => p.1.disjSum p.2
+Capped.tensor_card {I W : Type} [DecidableEq I] [DecidableEq W] (A : Family I) (B : Family W) : #(tensor A B) = #A * #B
+Capped.tensor_left {I W : Type} [DecidableEq I] [DecidableEq W] (A : Family I) (B : Family W) (i : I) :
+  deg (tensor A B) (Sum.inl i) = deg A i * #B
+Capped.tensor_right {I W : Type} [DecidableEq I] [DecidableEq W] (A : Family I) (B : Family W) (i : W) :
+  deg (tensor A B) (Sum.inr i) = #A * deg B i
+Capped.split_union {I W : Type} [DecidableEq I] [DecidableEq W] (x y : Finset I) (u v : Finset W) :
+  x.disjSum u ∪ y.disjSum v = (x ∪ y).disjSum (u ∪ v)
+Capped.recombine {I W : Type} (z : Finset (I ⊕ W)) : z.toLeft.disjSum z.toRight = z
+Capped.mem_tensor {I W : Type} [DecidableEq I] [DecidableEq W] (A : Family I) (B : Family W) (z : Finset (I ⊕ W)) :
+  z ∈ tensor A B ↔ z.toLeft ∈ A ∧ z.toRight ∈ B
+Capped.tensor_fiber {I W : Type} [DecidableEq I] [DecidableEq W] (A C : Family I) (B D : Family W)
+  (z : Finset (I ⊕ W)) :
+  #({p ∈ tensor A B ×ˢ tensor C D | p.1 ∪ p.2 = z}) ≤ #({p ∈ A ×ˢ C | p.1 ∪ p.2 = z.toLeft}) * (#B * #D)
+Capped.power_card {I : Type} [DecidableEq I] [Fintype I] (t : ℕ) (A : Family I) : #(power t A) = #A ^ t
+Capped.power_deg {I : Type} [DecidableEq I] [Fintype I] (t : ℕ) (A : Family I) (p : Fin t × I) :
+  deg (power t A) p * #A = deg A p.2 * #A ^ t
+Capped.mix_single {I W J : Type} [Fintype J] [DecidableEq J] [Fintype I] [DecidableEq I] [Fintype W] [DecidableEq W]
+  {A : Finset J → Family I} {B : Finset J → Family W} {N M : ℕ} (ha : System A N) (hb : System B M) (t k : ℕ) (j : J) :
+  #(mix A B t k {j}) = N ^ t * M ^ k
+Capped.mix_disjoint {I W J : Type} [DecidableEq J] [DecidableEq I] [Fintype W] [DecidableEq W] {B : Finset J → Family W}
+  {M : ℕ} (A : Finset J → Family I) (hd : Suppresses B M) (t k : ℕ) (hk : 0 < k) (j l : J) (hne : j ≠ l) :
+  Disjoint (mix A B t k {j}) (mix A B t k {l})
+Capped.System.powers {I J : Type} [Fintype J] [DecidableEq J] [Fintype I] [DecidableEq I] {A : Finset J → Family I}
+  {N : ℕ} (ha : System A N) (t : ℕ) (T V : Finset J) (x : Finset (Fin t × I)) (hx : x ∈ power t (A T))
+  (y : Finset (Fin t × I)) (hy : y ∈ power t (A V)) : x ∪ y ∈ power t (A (T ∪ V))
+Capped.mix_closed {I W J : Type} [Fintype J] [DecidableEq J] [Fintype I] [DecidableEq I] [Fintype W] [DecidableEq W]
+  {A : Finset J → Family I} {B : Finset J → Family W} {N M : ℕ} (ha : System A N) (hb : System B M) (t k : ℕ)
+  (T V : Finset J) (x : Finset (Fin t × I ⊕ Fin k × W)) (hx : x ∈ mix A B t k T) (y : Finset (Fin t × I ⊕ Fin k × W))
+  (hy : y ∈ mix A B t k V) : x ∪ y ∈ mix A B t k (T ∪ V)
+Capped.Preserves.powers {I J : Type} [DecidableEq J] [Fintype I] [DecidableEq I] {A : Finset J → Family I} {N : ℕ}
+  (ha : Preserves A N) (t : ℕ) (j l : J) (hne : j ≠ l) (z : Finset (Fin t × I)) :
+  #({p ∈ power t (A {j}) ×ˢ power t (A {l}) | p.1 ∪ p.2 = z}) ≤ N ^ t
+Capped.mix_fiber {I W J : Type} [Fintype J] [DecidableEq J] [Fintype I] [DecidableEq I] [Fintype W] [DecidableEq W]
+  {A : Finset J → Family I} {B : Finset J → Family W} {N M : ℕ} (hp : Preserves A N) (hb : System B M) (t k : ℕ)
+  (j l : J) (hne : j ≠ l) (z : Finset (Fin t × I ⊕ Fin k × W)) :
+  #({p ∈ mix A B t k {j} ×ˢ mix A B t k {l} | p.1 ∪ p.2 = z}) * N ^ t ≤ N ^ t * M ^ k * (N ^ t * M ^ k)
+Capped.low_arith {r a d E D Z c : ℕ} (hc : 0 < c) (he : 2 * E * (D * c) < Z) (hd : 2 * d < r * D) (ha : a * D = d * Z) :
+  2 * (a + E) < r * Z
+Capped.mix_low {I W J : Type} [Fintype J] [DecidableEq J] [Fintype I] [DecidableEq I] [Fintype W] [DecidableEq W]
+  {A : Finset J → Family I} {B : Finset J → Family W} {N M : ℕ} (ha : System A N) (hb : System B M) (t k E : ℕ)
+  (he : 2 * E * (N * M) < N ^ t * M ^ k) (p : Fin t × I ⊕ Fin k × W) :
+  2 * (∑ j, deg (mix A B t k {j}) p + E) < Fintype.card J * (N ^ t * M ^ k)
+Capped.span_single {I J : Type} [Fintype J] [DecidableEq I] (P : Finset J → Family I) (j : J) : P {j} ⊆ spanRows P
+Capped.span_upper {I J : Type} [Fintype J] [DecidableEq I] (P : Finset J → Family I) (b : ℕ)
+  (h : ∀ (T : Finset J), 2 ≤ #T → #(P T) ≤ b) (p : Finset I → Prop) [DecidablePred p] :
+  #(filter p (spanRows P)) ≤ ∑ j, #(filter p (P {j})) + 2 ^ Fintype.card J * b
+Capped.mix_gap {I W J : Type} [Fintype J] [DecidableEq J] [Fintype I] [DecidableEq I] [Fintype W] [DecidableEq W]
+  {A : Finset J → Family I} {B : Finset J → Family W} {N M : ℕ} (ha : System A N) (hd : Suppresses B M) (t k : ℕ)
+  (T : Finset J) (ht : 2 ≤ #T) : #(mix A B t k T) ≤ N ^ t * (M - 1) ^ k
+Capped.mix_size {I W J : Type} [Fintype J] [DecidableEq J] [Fintype I] [DecidableEq I] [Fintype W] [DecidableEq W]
+  {A : Finset J → Family I} {B : Finset J → Family W} {N M : ℕ} (ha : System A N) (hb : System B M)
+  (hd : Suppresses B M) (t k : ℕ) (hk : 0 < k) :
+  Fintype.card J * (N ^ t * M ^ k) ≤ #(spanRows (mix A B t k)) ∧
+    #(spanRows (mix A B t k)) ≤ Fintype.card J * (N ^ t * M ^ k) + 2 ^ Fintype.card J * (N ^ t * (M - 1) ^ k)
+Capped.Suppresses.two {W J : Type} [Fintype J] [DecidableEq J] [DecidableEq W] {B : Finset J → Family W} {M : ℕ}
+  (hd : Suppresses B M) (hb : System B M) (hr : 3 ≤ Fintype.card J) : 1 < M
+Capped.produce {I W J : Type} [Fintype J] [DecidableEq J] [Fintype I] [DecidableEq I] [Fintype W] [DecidableEq W]
+  {A : Finset J → Family I} {B : Finset J → Family W} {N M : ℕ} {v : ℝ} (hr : 3 ≤ Fintype.card J) (hn : 1 < N)
+  (ha : System A N) (hp : Preserves A N) (hb : System B M) (hd : Suppresses B M) (hv : 0 < v)
+  (hv' : v < 1 - 1 / ↑(Fintype.card J)) :
+  ∃ V x x_1 F, 1 < #F ∧ Closed F ∧ (∀ (i : V), 2 * deg F i < #F) ∧ v * Real.log ↑(#F) < unionEntropy F
+Capped.used {I : Type} [DecidableEq I] (F : Family I) (hm : 1 < #F) : ∃ i, 0 < deg F i
+Capped.amplify_counterexample {I : Type} [Fintype I] [DecidableEq I] (F : Family I) (hm : 1 < #F) (hc : Closed F)
+  (hl : ∀ (i : I), 2 * deg F i < #F) {v : ℝ} (hv : v < 1) :
+  ∃ V x x_1 G, 1 < #G ∧ Closed G ∧ (∀ (i : V), 2 * deg G i < #G) ∧ v * Real.log ↑(#G) < unionEntropy G
+Capped.frankl_iff_high {v : ℝ} (hv : v < 1) : Frankl ↔ HighEntropyTest v
+Capped.UniformLoss.frankl {u : ℝ} (h : UniformLoss u) (hu : 1 / 2 ≤ u) : Frankl
+Capped.unionEntropy_le {I : Type} [Fintype I] [DecidableEq I] (F : Family I) (hm : 1 < #F) (hc : Closed F) :
+  unionEntropy F ≤ Real.log ↑(#F)
+'Capped.sum_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.sum_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.surprisal_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.rectangle_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.disjoint_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.entropy_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.mem_part' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.part_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.part_flatten' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.flatten_part' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.mem_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.flat_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.box_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.box_deg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.box_fiber' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.free_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.free_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.free_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.choose_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.count_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.free_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.pair_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.marker_forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.data_forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.marker_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.data_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.disjoint_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.mem_layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.bits_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.layer_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.forced_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.available_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.union_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.tag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.layer_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.layer_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.layers_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.pair_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.width_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.retained_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.primary_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.primary_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.primary_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.distinct_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.retained_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.union_fibers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.entropy_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.layer_size_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.extra_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.size_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.layers_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.cover_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.size_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.few_positions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.degree_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.log_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.compare_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.choose_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.finite_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.capped_counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.no_uniform_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Payload.free_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Payload.free_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Payload.choose_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Payload.free_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Payload.count_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Payload.free_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Payload.cell_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Payload.rows_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Payload.rows_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Payload.cell_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Payload.rows_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Payload.unused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Payload.row_deg_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Payload.rows_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Payload.empty_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Payload.empty_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Payload.cell_fiber' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Payload.rows_preserve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.payload' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.distinguish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.block_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.weighted_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.deg_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.block_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.aux_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.auxiliary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.choose_odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.slack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.choose_k' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.choose_t' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.amplification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.pack_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.tensor_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.tensor_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.tensor_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.split_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.recombine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.mem_tensor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.tensor_fiber' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.power_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.power_deg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.mix_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.mix_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.System.powers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.mix_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Preserves.powers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.mix_fiber' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.low_arith' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.mix_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.span_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.span_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.mix_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.mix_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.Suppresses.two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.produce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.used' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.amplify_counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.frankl_iff_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.UniformLoss.frankl' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Capped.unionEntropy_le' depends on axioms: [propext, Classical.choice, Quot.sound]
