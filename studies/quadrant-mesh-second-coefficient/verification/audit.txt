@@ -1,0 +1,156 @@
+def Quadrant.Avoid : Word → Prop :=
+fun w => ∀ (a : List ℕ) (x : ℕ) (b : List ℕ), w = a ++ x :: b → ∀ y ∈ a, ∀ z ∈ b, y < z → x ≤ z
+def Quadrant.Valid : ℕ → Word → Prop :=
+fun n w => List.Perm w (List.range n) ∧ Avoid w
+def Quadrant.lift : ℕ → Word → Word :=
+fun j u => List.map (fun x => x + j) u
+def Quadrant.join : ℕ → ℕ → Word → Word → Word :=
+fun n j u v => lift j u ++ n :: v
+def Quadrant.family : ℕ → Finset Word :=
+fun n => Finset.filter Avoid (List.range n).permutations.toFinset
+def Quadrant.Hit : Bool → ℕ → Word → ℕ → Word → Prop :=
+fun r l p x b =>
+  (r = false ∨ ∃ y ∈ b, x < y) ∧ l ≤ (List.filter (fun x_1 => decide (x < x_1)) p).length ∧ ∃ y ∈ p, y < x
+def Quadrant.scan : Bool → ℕ → Word → Word → ℕ :=
+fun r l p x => List.brecOn (motive := fun x => Word → ℕ) x (scan._f r l) p
+def Quadrant.score : Bool → ℕ → Word → ℕ :=
+fun r l w => scan r l [] w
+def Quadrant.Q : Bool → ℕ → ℕ → Polynomial ℕ :=
+fun r l n => ∑ w ∈ family n, Polynomial.X ^ score r l w
+def Quadrant.term : Bool → ℕ → ℕ → ℕ → Polynomial ℕ :=
+fun r l i j => (Polynomial.X ^ if r = false ∧ l = 0 ∧ 0 < i then 1 else 0) * (Q false l i * Q r (l - (i + 1)) j)
+def Quadrant.A : ℕ → ℕ → Polynomial ℕ :=
+fun l s => Q false l (l + s)
+def Quadrant.B : ℕ → ℕ → Polynomial ℕ :=
+fun l s => Q true l (l + 1 + s)
+def Quadrant.cross : (ℕ → Polynomial ℕ) → (ℕ → Polynomial ℕ) → ℕ → Polynomial ℕ :=
+fun P V s => ∑ i ∈ Finset.range s, P i * V (s - 1 - i)
+def Quadrant.F : ℕ → Series :=
+fun l => PowerSeries.mk (A l)
+def Quadrant.G : ℕ → Series :=
+fun l => PowerSeries.mk (B l)
+def Quadrant.D : Series :=
+1 + PowerSeries.X * G 0
+def Quadrant.H : ℕ → Series :=
+fun l => ∑ i ∈ Finset.range (l + 1), ↑(catalan i) * F (l - i)
+def Quadrant.answer : ℕ → ℕ → ℕ :=
+fun l n => catalan (l + 1) * (n - l - 1).choose 2 + 2 * (catalan (l + 2) - catalan (l + 1))
+def Quadrant.Second : Polynomial ℕ → ℕ → Prop :=
+fun p v => 0 < p.natDegree ∧ p.coeff (p.natDegree - 1) = v ∧ 0 < v
+Quadrant.info {u : Word} {n : ℕ} : Valid n u ↔ List.length u = n ∧ List.Nodup u ∧ (∀ x ∈ u, x < n) ∧ Avoid u
+Quadrant.joined {u v : Word} {n i j : ℕ} (e : i + j = n) (hu : Valid i u) (hv : Valid j v) :
+  Valid (n + 1) (join n j u v)
+Quadrant.decompose {w : Word} {n : ℕ} (h : Valid (n + 1) w) :
+  ∃ i j u v, i + j = n ∧ Valid i u ∧ Valid j v ∧ w = join n j u v
+Quadrant.split_score {u v : Word} {n i j : ℕ} (r : Bool) (l : ℕ) (e : i + j = n) (hu : Valid i u) (hv : Valid j v) :
+  score r l (join n j u v) = score false l u + ((if r = false ∧ l = 0 ∧ 0 < i then 1 else 0) + score r (l - (i + 1)) v)
+Quadrant.belongs {w : Word} {n : ℕ} : w ∈ family n ↔ Valid n w
+Quadrant.join_unique {u v : Word} {n i : ℕ} {a b : Word} {k : ℕ} (hi : i ≤ n) (hk : k ≤ n) (hu : Valid i u)
+  (ha : Valid k a) (e : join n (n - i) u v = join n (n - k) a b) : i = k ∧ u = a ∧ v = b
+Quadrant.convolution.{u_1} {M : Type u_1} [AddCommMonoid M] (f : Word → M) (n : ℕ) :
+  ∑ w ∈ family (n + 1), f w = ∑ i ∈ Finset.range (n + 1), ∑ u ∈ family i, ∑ v ∈ family (n - i), f (join n (n - i) u v)
+Quadrant.size (n : ℕ) : (family n).card = catalan n
+Quadrant.score_bound (r : Bool) (l : ℕ) (p w : Word) :
+  scan r l p w ≤ List.length p + List.length w - max (List.length p) (l + 1) - r.toNat
+Quadrant.cap (r : Bool) (l n : ℕ) : (Q r l n).natDegree ≤ n - (l + r.toNat + 1)
+Quadrant.recursion (r : Bool) (l n : ℕ) : Q r l (n + 1) = ∑ i ∈ Finset.range (n + 1), term r l i (n - i)
+Quadrant.base_high (s : ℕ) : (N (s + 1)).coeff s = 1
+Quadrant.base_next (s : ℕ) : (N (s + 2)).coeff s = (s + 2).choose 2
+Quadrant.a_step (l s : ℕ) :
+  A (l + 1) s = ∑ i ∈ Finset.range (l + 1), ↑(catalan i) * A (l - i) s + cross (A (l + 1)) (A 0) s
+Quadrant.b_step (l s : ℕ) : B l s = ∑ i ∈ Finset.range l, ↑(catalan i) * B (l - (i + 1)) s + cross (A l) (B 0) s + A l s
+Quadrant.series_A (l : ℕ) : F (l + 1) = H l + PowerSeries.X * (F (l + 1) * F 0)
+Quadrant.series_B (l : ℕ) : G l = ∑ i ∈ Finset.range l, ↑(catalan i) * G (l - (i + 1)) + D * F l
+Quadrant.expansion (l : ℕ) : F (l + 1) = D * H l
+Quadrant.transfer (l : ℕ) : D * F l = ↑(catalan l) * F 0 + PowerSeries.X * (F 0 * F (l + 1))
+Quadrant.same_series (l : ℕ) : G l = F (l + 1)
+Quadrant.same (l s : ℕ) : B l s = A (l + 1) s
+Quadrant.cross_next (l s : ℕ) (hs : 3 ≤ s) : (cross (A l) (A 0) s).coeff (s - 2) = 2 * catalan l
+Quadrant.high (l s : ℕ) (hs : 2 ≤ s) : (A l s).coeff (s - 1) = catalan l
+Quadrant.next_balance (l s : ℕ) (hs : 3 ≤ s) :
+  (A l s).coeff (s - 2) + 2 * catalan l = catalan l * s.choose 2 + 2 * catalan (l + 1)
+Quadrant.closed (l s : ℕ) (hs : 3 ≤ s) :
+  (A l s).coeff (s - 2) = catalan l * s.choose 2 + 2 * (catalan (l + 1) - catalan l)
+Quadrant.distribution (l n : ℕ) : Q true l n = Q false (l + 1) n
+Quadrant.first_two (l n : ℕ) (h : l + 3 ≤ n) :
+  (Q true l n).natDegree = n - l - 2 ∧ (Q true l n).coeff (n - l - 2) = catalan (l + 1)
+Quadrant.formula (l n : ℕ) (h : l + 4 ≤ n) : (Q true l n).coeff (n - l - 3) = answer l n
+Quadrant.journal (l n : ℕ) (h : l + 4 ≤ n) : Second (Q true l n) (answer l n)
+Quadrant.coefficient_count (l n k : ℕ) : (Q true l n).coeff k = {w ∈ family n | score true l w = k}.card
+Quadrant.exact_count (l n : ℕ) (h : l + 4 ≤ n) : {w ∈ family n | score true l w = n - l - 3}.card = answer l n
+Quadrant.boundary (l : ℕ) : Second (Q true l (l + 3)) (catalan (l + 3) - catalan (l + 1))
+Quadrant.constant_range (l n : ℕ) (h : n ≤ l + 2) : Q true l n = ↑(catalan n)
+'Quadrant.info' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.cut' depends on axioms: [propext, Quot.sound]
+'Quadrant.avoid_blocks' depends on axioms: [propext]
+'Quadrant.avoid_join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.lift_inj' depends on axioms: [propext]
+'Quadrant.lift_avoid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.joined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.decompose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.scan_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.prefix_scan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.suffix_scan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.split_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.small_scan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.belongs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.join_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.pair_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.convolution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.cat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.score_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.tiny' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.recursion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.base_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.base_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.base_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.base_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.base_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.base_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.a_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.a_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.b_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.a_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.b_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.a_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.b_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.product_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.series_A' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.series_B' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.star' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.star_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.tail_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.same_series' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.same' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.cross_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.cross_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.next_balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.cat_inc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.cat_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.distribution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.first_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.answer_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.journal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.coefficient_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.exact_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.cat_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Quadrant.constant_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Basis 11 6 0 [Quot.sound, Classical.choice, propext]
+CHECK Split 18 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Score 33 23 2 [Quot.sound, Classical.choice, propext]
+CHECK Family 17 14 0 [Quot.sound, Classical.choice, propext]
+CHECK Counting 20 18 0 [Quot.sound, Classical.choice, propext]
+CHECK BaseRow 14 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Diagonal 31 28 0 [Quot.sound, Classical.choice, propext]
+CHECK Series 25 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Edge 20 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Journal 34 32 0 [Quot.sound, Classical.choice, propext]
