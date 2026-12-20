@@ -1,0 +1,117 @@
+def Products.segment : Products.Word Products.Four → Nat → Nat → List Products.Four :=
+fun w x n => List.map (fun i => w (x + i)) (List.range n)
+def Products.product : Products.Word Products.Four → List Products.Cut → List Products.Four :=
+fun w S => (List.map (fun a => Products.segment w a.fst a.snd) S).flatten
+def Products.read : List Products.Four → Nat → Products.Four :=
+fun v i => v[i]?.getD 0
+def Products.Period : List Products.Four → Nat → Nat → Nat → Prop :=
+fun v a n p => ∀ (j : Nat), j + p < n → Products.read v (a + j) = Products.read v (a + j + p)
+def Products.Admissible : Products.Word Products.Four → Nat → Nat → Nat → Prop :=
+fun w i num den =>
+  ∀ (S : List Products.Cut),
+    S.length = i →
+      ∀ (a n p : Nat),
+        0 < p →
+          p ≤ n →
+            a + n ≤ (Products.product w S).length → Products.Period (Products.product w S) a n p → den * n ≤ num * p
+def Products.Exact : Nat → Nat → Nat → Prop :=
+fun i num den =>
+  0 < den ∧
+    (∃ w, Products.Admissible w i num den) ∧
+      ∀ (w : Products.Word Products.Four),
+        ∃ S p,
+          S.length = i ∧
+            (∀ (a : Products.Cut), a ∈ S → 0 < a.snd) ∧
+              0 < p ∧
+                p ≤ (Products.product w S).length ∧
+                  Products.Period (Products.product w S) 0 (Products.product w S).length p ∧
+                    num * p ≤ den * (Products.product w S).length
+@[irreducible] def Products.source : Nat → Products.Seven :=
+WellFounded.Nat.fix (fun x => x) fun i a => if h : i = 0 then 0 else Products.phi (a (i / 2) ⋯) (i % 2)
+def Products.target : Products.Word Products.Four :=
+Products.image Products.source Products.psi 76
+Products.journal (i : Nat) (hi : 2 ≤ i) : Products.Exact i (2 * i + 1) 2
+Products.simultaneous : ∃ w, ∀ (i : Nat), 2 ≤ i → Products.Admissible w i (2 * i + 1) 2
+'Products.Chain.phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.Chain.aligned' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.Chain.decode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.Finite.syncOfCheck' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.Finite.excluded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.Data.smallValid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.Data.largeValid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.edgesOK' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.coverSmall' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.coverLarge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.sourceBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.locate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.targetBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.toChain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.Prune.sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.Prune.two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.prepend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.buildLower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.journal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Products.simultaneous' depends on axioms: [propext, Classical.choice, Quot.sound]
+Products.Data.largeSyn : Products.Finite.syncCheck 4 76 30 76 Products.Data.large Products.Data.largePhase = true
+'Products.Data.largeSyn' does not depend on any axioms
+Products.Data.smallSyn : Products.Finite.syncCheck 8 8 4 2 Products.Data.small Products.Data.smallPhase = true
+'Products.Data.smallSyn' does not depend on any axioms
+Products.Finite.congr {k B : Nat} {w : Products.Word (Fin k)} {x y n : Nat}
+  (h : ∀ (i : Nat), i < n → w (x + i) = w (y + i)) : Products.Finite.encode w B x n = Products.Finite.encode w B y n
+'Products.Finite.congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+Products.Finite.extract {k B q : Nat} {w : Products.Word (Fin k)} {x n v : Nat} (hn : n ≤ q + 1)
+  (hv : ∀ (i : Nat), i ≤ q → Products.Finite.digit B v (x % q + i) = ↑(w (x + i))) :
+  v / B ^ (x % q) % B ^ n = Products.Finite.encode w B x n
+'Products.Finite.extract' depends on axioms: [propext, Classical.choice, Quot.sound]
+Products.after (w : Products.Word Products.Four) (x n : Nat) (S : List Products.Cut) {i : Nat} (hi : n ≤ i) :
+  Products.read (Products.product w ((x, n) :: S)) i = Products.read (Products.product w S) (i - n)
+'Products.after' depends on axioms: [propext, Classical.choice]
+Products.base (x q : Nat) : x / q * q + x % q = x
+'Products.base' depends on axioms: [propext]
+Products.byEight : Products.source = Products.image Products.source Products.eight 8
+'Products.byEight' depends on axioms: [propext, Classical.choice, Quot.sound]
+Products.fixed : Products.source = Products.image Products.source Products.phi 2
+'Products.fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+Products.image_at {α β : Type} {q : Nat} (w : Products.Word α) (f : α → Nat → β) {k : Nat} (hk : k < q) (i : Nat) :
+  Products.image w f q (i * q + k) = f (w i) k
+'Products.image_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+Products.inside (w : Products.Word Products.Four) (x n : Nat) (S : List Products.Cut) {i : Nat} (hi : i < n) :
+  Products.read (Products.product w ((x, n) :: S)) i = w (x + i)
+'Products.inside' depends on axioms: [propext, Classical.choice]
+Products.ofPairs {q k B : Nat} {L : List Nat} (f : Products.Seven → Nat → Fin k) (hq : 0 < q)
+  (h :
+    ∀ (x y : Products.Seven),
+      (x, y) ∈ Products.Data.edges →
+        (L.any fun v =>
+            (List.range (2 * q)).all fun i => Products.Finite.digit B v i == ↑(if i < q then f x i else f y (i - q))) =
+          true) :
+  Products.Finite.Cover (Products.image Products.source f q) B q L
+'Products.ofPairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+Products.prodcons (w : Products.Word Products.Four) (x n : Nat) (S : List Products.Cut) :
+  Products.product w ((x, n) :: S) = Products.segment w x n ++ Products.product w S
+'Products.prodcons' depends on axioms: [propext]
+Products.prodlen (w : Products.Word Products.Four) (x n : Nat) (S : List Products.Cut) :
+  (Products.product w ((x, n) :: S)).length = n + (Products.product w S).length
+'Products.prodlen' depends on axioms: [propext]
+Products.seglen (w : Products.Word Products.Four) (x n : Nat) : (Products.segment w x n).length = n
+'Products.seglen' depends on axioms: [propext]
+Products.step (i : Nat) : Products.source i = Products.phi (Products.source (i / 2)) (i % 2)
+'Products.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Products.Chains 51 29 0 [Quot.sound, Classical.choice, propext]
+CHECK Products.Decode 38 37 23 [Quot.sound, Classical.choice, propext]
+CHECK Products.Finite 78 45 14 [Quot.sound, Classical.choice, propext]
+CHECK Products.Data 7 1 0 [propext]
+CHECK Products.LargeSync 3 2 0 []
+CHECK Products.LargeTables 119 116 114 [Quot.sound, Classical.choice, propext]
+CHECK Products.SmallSync 3 2 0 []
+CHECK Products.SmallTables 19 16 14 [Quot.sound, Classical.choice, propext]
+CHECK Products.Source 58 50 3 [Quot.sound, Classical.choice, propext]
+CHECK Products.Target 30 28 6 [Quot.sound, Classical.choice, propext]
+CHECK Products.Words 16 9 0 [Classical.choice, propext]
+CHECK Products.Prune 56 25 11 [Quot.sound, Classical.choice, propext]
+CHECK Products.Upper 27 26 0 [Quot.sound, Classical.choice, propext]
+CHECK Products.Tree 5 3 2 [Quot.sound, Classical.choice, propext]
+CHECK Products 18 18 0 [Quot.sound, Classical.choice, propext]
