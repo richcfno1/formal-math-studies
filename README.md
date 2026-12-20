@@ -94,9 +94,10 @@ python tools/build_catalog.py
 ## Studies Catalog
 
 <!-- CATALOG:START -->
-**1** total · 1 `proved` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
+**2** total · 1 `proved` · 1 `nuanced` — browse interactively in [docs/index.html](docs/index.html) or [catalog/index.json](catalog/index.json).
 
 | Study | Verdict | Novelty | Primary Source | AI Models | Lean & Notes |
 | --- | --- | --- | --- | --- | --- |
 | [Intermediate Circular Repetition Thresholds](studies/intermediate-circular-threshold/README.md) | `proved` | `unverified-novel` | [James D. Currie, Lucas Mol et al., Section 1, p. 3 (restated as Conjecture 1 in arXiv:1912.11388, p. 4)](https://doi.org/10.37236/7985) | gemini, chatgpt, claude | [Lean](studies/intermediate-circular-threshold/lean/Repetition.lean) · [Audit](studies/intermediate-circular-threshold/verification/audit.txt) · [Notes](studies/intermediate-circular-threshold/writeup/main.md) |
+| [A sharp packing bound for quasi-total Roman domination](studies/quasi-total-roman-packing/README.md) | `nuanced` | `unverified-novel` | [A. Cabrera Martínez, J. C. Hernández-Gómez et al., On the Quasi-Total Roman Domination Number of Graphs, final conjecture in §3 on p. 10](https://mdpi-res.com/d_attachment/mathematics/mathematics-09-02823/article_deploy/mathematics-09-02823.pdf#page=10) | chatgpt | [Lean](studies/quasi-total-roman-packing/lean/Inequality.lean) · [Audit](studies/quasi-total-roman-packing/verification/audit.txt) · [Notes](studies/quasi-total-roman-packing/writeup/main.md) |
 <!-- CATALOG:END -->

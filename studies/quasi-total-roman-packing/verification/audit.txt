@@ -1,0 +1,120 @@
+def Roman.NoIso.{u_1} : {V : Type u_1} → SimpleGraph V → Prop :=
+fun {V} G => ∀ (x : V), ∃ y, G.Adj x y
+def Roman.Dom.{u_1} : {V : Type u_1} → SimpleGraph V → Finset V → Prop :=
+fun {V} G S => ∀ (x : V), x ∈ S ∨ ∃ y ∈ S, G.Adj x y
+def Roman.Tot.{u_1} : {V : Type u_1} → SimpleGraph V → Finset V → Prop :=
+fun {V} G S => ∀ (x : V), ∃ y ∈ S, G.Adj x y
+def Roman.QTR.{u_1} : {V : Type u_1} → SimpleGraph V → (V → Fin 3) → Prop :=
+fun {V} G f => (∀ (x : V), f x = 0 → ∃ y, G.Adj x y ∧ f y = 2) ∧ ∀ (x : V), f x = 2 → ∃ y, G.Adj x y ∧ f y ≠ 0
+def Roman.weight.{u_1} : {V : Type u_1} → [Fintype V] → (V → Fin 3) → ℕ :=
+fun {V} [Fintype V] f => ∑ x, ↑(f x)
+def Roman.meet.{u_1} : {V : Type u_1} → SimpleGraph V → V → V → Prop :=
+fun {V} G x y => ∃ z, (x = z ∨ G.Adj x z) ∧ (y = z ∨ G.Adj y z)
+def Roman.Pack.{u_1} : {V : Type u_1} → SimpleGraph V → Finset V → Prop :=
+fun {V} G S => ∀ x ∈ S, ∀ y ∈ S, x ≠ y → ¬Roman.meet G x y
+def Roman.Printed.{u_1} : {V : Type u_1} → SimpleGraph V → Finset V → Prop :=
+fun {V} G S => ∀ x ∈ S, ∀ y ∈ S, x ≠ y → Roman.meet G x y
+def Roman.gamma.{u_1} : {V : Type u_1} → SimpleGraph V → ℕ :=
+fun {V} G => Roman.minimum (Roman.Dom G) Finset.card
+def Roman.total.{u_1} : {V : Type u_1} → SimpleGraph V → ℕ :=
+fun {V} G => Roman.minimum (Roman.Tot G) Finset.card
+def Roman.quasi.{u_1} : {V : Type u_1} → [Fintype V] → SimpleGraph V → ℕ :=
+fun {V} [Fintype V] G => Roman.minimum (Roman.QTR G) Roman.weight
+def Roman.rho.{u_1} : {V : Type u_1} → [Fintype V] → SimpleGraph V → ℕ :=
+fun {V} [Fintype V] G => Roman.peak (Roman.Pack G)
+def Roman.printedRho.{u_1} : {V : Type u_1} → [Fintype V] → SimpleGraph V → ℕ :=
+fun {V} [Fintype V] G => Roman.peak (Roman.Printed G)
+def Roman.Claim.{u_1} : {V : Type u_1} → [Fintype V] → SimpleGraph V → ℕ → Prop :=
+fun {V} [Fintype V] G r => Roman.gamma G + Roman.total G ≤ Roman.quasi G + r
+def Roman.corona.{u_1} : {V : Type u_1} → SimpleGraph V → SimpleGraph (V × Bool) :=
+fun {V} H =>
+  { Adj := fun x y => x.2 = false ∧ y.2 = false ∧ H.Adj x.1 y.1 ∨ x.1 = y.1 ∧ x.2 ≠ y.2, symm := ⋯, loopless := ⋯ }
+def Roman.path : (n : ℕ) → SimpleGraph (Fin n) :=
+fun n => { Adj := fun x y => ↑x + 1 = ↑y ∨ ↑y + 1 = ↑x, symm := ⋯, loopless := ⋯ }
+Roman.standard.{u_1} {V : Type u_1} [Fintype V] {G : SimpleGraph V} (n : Roman.NoIso G) : Roman.Claim G (Roman.rho G)
+Roman.covers.{u_1} {V : Type u_1} {G : SimpleGraph V} (h : Roman.NoIso G) (S : Finset V) :
+  ∃ A B, ∃ P ⊆ S, Roman.Pack G P ∧ Roman.CloseCover G S A ∧ Roman.OpenCover G S B ∧ A.card + B.card ≤ S.card + P.card
+Roman.localBound.{u_1} {V : Type u_1} [Fintype V] {G : SimpleGraph V} {f : V → Fin 3} (n : Roman.NoIso G)
+  (h : Roman.QTR G f) : ∃ P ⊆ Roman.rest G f, Roman.Pack G P ∧ Roman.gamma G + Roman.total G ≤ Roman.weight f + P.card
+Roman.equality.{u_1} {V : Type u_1} [Fintype V] {G : SimpleGraph V} {f : V → Fin 3} (n : Roman.NoIso G)
+  (h : Roman.QTR G f) (e : Roman.weight f = Roman.quasi G)
+  (t : Roman.gamma G + Roman.total G = Roman.quasi G + Roman.rho G) :
+  ∃ P ⊆ Roman.rest G f, Roman.Pack G P ∧ P.card = Roman.rho G
+Roman.pendantPack.{u_1} {V : Type u_1} {H : SimpleGraph V} [Fintype V] (h : Roman.NoIso H) :
+  Roman.rho (Roman.corona H) = Fintype.card V ∧
+    Roman.gamma (Roman.corona H) = Fintype.card V ∧ Roman.total (Roman.corona H) = Fintype.card V
+Roman.coronaFormula.{u_1} {V : Type u_1} {H : SimpleGraph V} [Fintype V] (n : Roman.NoIso H) :
+  Roman.quasi (Roman.corona H) = Fintype.card V + Roman.total H
+Roman.pathTotal {m : ℕ} (h : 1 ≤ m) : Roman.total (Roman.path (4 * m)) = 2 * m
+Roman.printExact {n : ℕ} (h : 3 ≤ n) : Roman.printedRho (Roman.brush n) = 4
+Roman.brushValues (m : ℕ) (h : 1 ≤ m) :
+  have G := Roman.brush (4 * m);
+  Roman.NoIso G ∧
+    G.Connected ∧
+      Roman.gamma G = 4 * m ∧
+        Roman.total G = 4 * m ∧ Roman.quasi G = 6 * m ∧ Roman.rho G = 4 * m ∧ Roman.printedRho G = 4
+Roman.literalFailure (m : ℕ) (h : 3 ≤ m) : ¬Roman.Claim (Roman.brush (4 * m)) (Roman.printedRho (Roman.brush (4 * m)))
+Roman.unbounded (r : ℕ) :
+  ∃ n G, Roman.NoIso G ∧ G.Connected ∧ Roman.quasi G + Roman.printedRho G + r < Roman.gamma G + Roman.total G
+Roman.tight (d : ℕ) (h : 0 < d) :
+  ∃ n G, Roman.NoIso G ∧ G.Connected ∧ d * Roman.quasi G + (d - 1) * Roman.rho G < d * (Roman.gamma G + Roman.total G)
+'Roman.min_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.inPeak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.peakLe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.getDom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.getTot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.getQTR' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.flip' does not depend on any axioms
+'Roman.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.openInsert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.closedInsert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.covers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.counting' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.decomposition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.outDom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.outTot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.localBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.standard' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.incident' depends on axioms: [propext]
+'Roman.lifted' does not depend on any axioms
+'Roman.sole' depends on axioms: [propext]
+'Roman.branches' depends on axioms: [propext, Quot.sound]
+'Roman.safe' depends on axioms: [propext]
+'Roman.connected' depends on axioms: [propext]
+'Roman.packingLimit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.standardOrder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.pendantPack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.leafZero' depends on axioms: [propext]
+'Roman.leafTwo' depends on axioms: [propext]
+'Roman.allowance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.pointTwo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.provision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.liftValid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.liftWeight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.coronaLower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.coronaFormula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.pathIso' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.pathConn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.atLeast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.atMost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.pathTotal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.leafOnly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.projection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.printCap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.printExact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.brushValues' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.literalFailure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.unbounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.fullTotal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Roman.tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Parameters 27 11 0 [Quot.sound, Classical.choice, propext]
+CHECK Covers 14 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Inequality 23 20 0 [Quot.sound, Classical.choice, propext]
+CHECK Corona 16 13 0 [Quot.sound, Classical.choice, propext]
+CHECK Formula 23 21 0 [Quot.sound, Classical.choice, propext]
+CHECK Paths 27 25 0 [Quot.sound, Classical.choice, propext]
+CHECK Literal 19 18 0 [Quot.sound, Classical.choice, propext]
+CHECK Sharp 20 19 0 [Quot.sound, Classical.choice, propext]
