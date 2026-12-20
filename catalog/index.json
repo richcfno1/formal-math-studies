@@ -1,20 +1,20 @@
 {
   "schema_version": 1,
   "stats": {
-    "total": 15,
+    "total": 16,
     "by_verdict": {
-      "disproved": 3,
+      "disproved": 4,
       "nuanced": 1,
       "proved": 11
     },
     "by_kind": {
-      "conjecture": 15
+      "conjecture": 16
     },
     "by_novelty_status": {
-      "unverified-novel": 15
+      "unverified-novel": 16
     },
     "by_ai_model": {
-      "chatgpt": 15,
+      "chatgpt": 16,
       "claude": 1,
       "gemini": 1
     }
@@ -91,6 +91,78 @@
         "hitting-times",
         "random-walks",
         "trees"
+      ],
+      "related_studies": [],
+      "audit_notes": []
+    },
+    {
+      "$schema": "../../tools/schema/metadata.schema.json",
+      "slug": "broom-isi-energy",
+      "title": "A counterexample to ISI energy monotonicity for broom-like graphs",
+      "summary": "For fixed (q,a,t) = (5,6,1), the inverse sum indeg energy decreases by at least 227/1000 between steps one and two. Exact root bounds account for the full spectra of both 35-vertex graphs.",
+      "kind": "conjecture",
+      "verdict": "disproved",
+      "novelty_status": "unverified-novel",
+      "prior_art": [],
+      "source": {
+        "authors": [
+          "F. Jamal",
+          "N. Chbili",
+          "M. Imran"
+        ],
+        "venue": "Mathematics 13 (2025), Article 2346",
+        "reference": "Conjecture 1, p. 8",
+        "url": "https://doi.org/10.3390/math13152346",
+        "doi": "10.3390/math13152346"
+      },
+      "literature_search": {
+        "checked_date": "2026-12-19",
+        "notes": "Searched for q-broom-like graphs, inverse sum indeg energy and monotonicity and reviewed the source and the recorded dissertation abstract check. No earlier resolution of the fixed-order comparison was identified. Abstract searches may omit results in full texts."
+      },
+      "ai_research": {
+        "models": [
+          "chatgpt"
+        ],
+        "details": "Mathematical research, Lean formalization and technical exposition with ChatGPT."
+      },
+      "lean": {
+        "toolchain": "leanprover/lean4:v4.37.1",
+        "build_mode": "direct",
+        "uses_mathlib": true,
+        "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+        "modules": [
+          "Energy",
+          "BroomMatrix",
+          "Arms",
+          "Blocks",
+          "Intervals",
+          "Counterexample"
+        ],
+        "entry_file": "lean/Counterexample.lean",
+        "audit_file": "lean/Audit.lean",
+        "main_theorems": [
+          "ISI.counterexample",
+          "ISI.strict_counterexample",
+          "ISI.reverse_gap",
+          "ISI.multiplicities"
+        ],
+        "allowed_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      },
+      "verification": {
+        "leanchecker_replayed": true,
+        "nanoda_checked": false,
+        "nanoda_targets": 0,
+        "data_certificates": [],
+        "last_verified": "2026-12-19"
+      },
+      "tags": [
+        "spectral-graph-theory",
+        "graph-energy",
+        "eigenvalues"
       ],
       "related_studies": [],
       "audit_notes": []

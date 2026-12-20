@@ -1,0 +1,105 @@
+@[reducible] def ISI.Vertex : ℕ → ℕ → ℕ → Type :=
+fun q a t => Fin q × Fin (a + t)
+def ISI.arm : ℕ → ℕ → ℕ → Prop :=
+fun t i j => i < j ∧ i + 1 = min j t ∨ j < i ∧ j + 1 = min i t
+def ISI.raw : ℕ → ℕ → ℕ → ℕ → ℕ → Prop :=
+fun t i j x y => i = j ∧ ISI.arm t x y ∨ i ≠ j ∧ x = 0 ∧ y = 0
+def ISI.adj : (q a t : ℕ) → ISI.Vertex q a t → ISI.Vertex q a t → Prop :=
+fun q a t x y => ISI.raw t ↑x.1 ↑y.1 ↑x.2 ↑y.2
+def ISI.deg : (q a t : ℕ) → ISI.Vertex q a t → ℝ :=
+fun q a t x => ∑ y, if ISI.adj q a t x y then 1 else 0
+def ISI.wt : ℝ → ℝ → ℝ :=
+fun a b => a * b / (a + b)
+def ISI.mat : (q a t : ℕ) → Matrix (ISI.Vertex q a t) (ISI.Vertex q a t) ℝ :=
+fun q a t => Matrix.of fun x y => if ISI.adj q a t x y then ISI.wt (ISI.deg q a t x) (ISI.deg q a t y) else 0
+def ISI.value : {V : Type} → [Fintype V] → [DecidableEq V] → Matrix V V ℝ → ℝ :=
+fun {V} [Fintype V] [DecidableEq V] A => (Multiset.map (fun x => |x|) A.charpoly.roots).sum
+def ISI.energy : ℕ → ℕ → ℕ → ℝ :=
+fun q a t => ISI.value (ISI.mat q a t)
+def ISI.Eigen : {V : Type} → [Fintype V] → Matrix V V ℝ → (V → ℝ) → ℝ → Prop :=
+fun {V} [Fintype V] A v t => ∀ (x : V), ∑ y, A x y * v y = v x * t
+structure ISI.Frame (t : ℕ) (c : ℝ) : Type
+number of parameters: 2
+fields:
+  ISI.Frame.list : ISI.Z → ℝ
+  ISI.Frame.vec : ISI.Z → ISI.Z → ℝ
+  ISI.Frame.eigen : ∀ (j : ISI.Z), ISI.Eigen (ISI.block t c) (self.vec j) (self.list j)
+  ISI.Frame.nonzero : ∀ (j : ISI.Z), ∃ i, self.vec j i ≠ 0
+  ISI.Frame.ortho : ∀ (j k : ISI.Z), j ≠ k → ISI.dot (self.vec j) (self.vec k) = 0
+constructor:
+  ISI.Frame.mk {t : ℕ} {c : ℝ} (list : ISI.Z → ℝ) (vec : ISI.Z → ISI.Z → ℝ)
+    (eigen : ∀ (j : ISI.Z), ISI.Eigen (ISI.block t c) (vec j) (list j)) (nonzero : ∀ (j : ISI.Z), ∃ i, vec j i ≠ 0)
+    (ortho : ∀ (j k : ISI.Z), j ≠ k → ISI.dot (vec j) (vec k) = 0) : ISI.Frame t c
+def ISI.shift : ISI.U → ℝ :=
+fun i => if i = 0 then 10 else -5 / 2
+def ISI.poly : ℕ → ℝ → ℝ → ℝ :=
+fun t c => if t = 2 then ISI.cubic c else ISI.quartic c
+structure ISI.Cert (t : ℕ) (c : ℝ) : Type
+number of parameters: 2
+fields:
+  ISI.Cert.val : ISI.Z → ℝ
+  ISI.Cert.root : ∀ (i : ISI.Z), ↑i ≤ t → ISI.poly t c (self.val i) = 0
+  ISI.Cert.zero : ∀ (i : ISI.Z), self.val i = 0 ↔ t < ↑i
+  ISI.Cert.diff : ∀ (i j : ISI.Z), i ≠ j → self.val i = self.val j → t < ↑i ∧ t < ↑j
+constructor:
+  ISI.Cert.mk {t : ℕ} {c : ℝ} (val : ISI.Z → ℝ) (root : ∀ (i : ISI.Z), ↑i ≤ t → ISI.poly t c (val i) = 0)
+    (zero : ∀ (i : ISI.Z), val i = 0 ↔ t < ↑i) (diff : ∀ (i j : ISI.Z), i ≠ j → val i = val j → t < ↑i ∧ t < ↑j) :
+    ISI.Cert t c
+def ISI.Monotonicity : (ℝ → ℝ → Prop) → Prop :=
+fun R =>
+  ∀ (q a t : ℕ),
+    3 ≤ q →
+      2 ≤ a →
+        1 ≤ t → ∀ (k l : ℕ), 1 ≤ k → k < l → l < a → R (ISI.energy q (a - k) (t + k)) (ISI.energy q (a - l) (t + l))
+ISI.multiplicities : (ISI.mat 5 5 2).charpoly.roots.card = 35 ∧ (ISI.mat 5 4 3).charpoly.roots.card = 35
+ISI.bounds₂ : 46491 / 1000 ≤ ISI.energy 5 5 2 ∧ ISI.energy 5 5 2 ≤ 46506 / 1000
+ISI.bounds₃ : 46244 / 1000 ≤ ISI.energy 5 4 3 ∧ ISI.energy 5 4 3 ≤ 46264 / 1000
+ISI.witness : ISI.energy 5 (6 - 2) (1 + 2) < ISI.energy 5 (6 - 1) (1 + 1)
+ISI.reverse_gap : 227 / 1000 ≤ ISI.energy 5 5 2 - ISI.energy 5 4 3
+ISI.counterexample : ¬ISI.Monotonicity fun x1 x2 => x1 ≤ x2
+ISI.strict_counterexample : ¬ISI.Monotonicity fun x1 x2 => x1 < x2
+'ISI.unequal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.diagonal_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.basis_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.loop' depends on axioms: [propext]
+'ISI.count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.block_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.weights' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.actual₂' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.actual₃' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.mode_start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.mode_orth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.action' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.factored' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.block_action' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.collect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.combine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.root₂' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.root₃' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.contrast_live' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.contrast_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.contrast_orth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.basis_eigen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.continuous_cubic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.continuous_quartic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.bracket' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.bounds2pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.bounds2neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.bounds3pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.bounds3neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.bounds₂' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.bounds₃' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.multiplicities' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.reverse_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ISI.strict_counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Energy 10 7 0 [Quot.sound, Classical.choice, propext]
+CHECK BroomMatrix 39 24 0 [Quot.sound, Classical.choice, propext]
+CHECK Arms 41 23 0 [Quot.sound, Classical.choice, propext]
+CHECK Blocks 50 29 0 [Quot.sound, Classical.choice, propext]
+CHECK Intervals 10 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Counterexample 9 8 0 [Quot.sound, Classical.choice, propext]
