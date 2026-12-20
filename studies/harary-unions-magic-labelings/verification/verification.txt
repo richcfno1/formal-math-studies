@@ -1,0 +1,28 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Basis compiled  034a37f1ed1c805af4492fedecfcafc39f1ab291e2db70d0cc14bccf4f5214d6
+Labels compiled  96bf28c45c565d0d1b718cae6c27c6c7479eeb8bc6cf379718e92fbdd376740f
+Plan compiled  b1a225f576bcc0b83129be11824dd505f2d0ef8cc5dbeb56b50bf19c667a14ef
+Generator compiled  f19a6092e11a300a9f2689f7b0fe936b9de970163ae250792b1b8187536f67c4
+Tables compiled  ef43dc6f8be85bec21b13b3d729099c81396df9ec1b7684301aa2c2d7049accf
+Permutations compiled  3ae6248fda1ddf6bcb7ea1526ced5c9cf2be63ad8bd678bd37044334d3e1ae6f
+Counting compiled  8f8d0b10547a3ca4bd9407783edccce3b99787691ab37978b2b87a3f1823b64f
+Answer compiled  7030e2eb675bf37900fad77efc1c3afa96eaf17a4a5923b2a0d7fc193f3670ec
+Harary compiled  bd6c4441d1de604d233f59c72db5681d02142af17db6e38435947f301dd2c32f
+Lift compiled  0f0e3af54bfd283ccffc89a7ad80a5ff660d6abbebf0dec6db5ce8b5118ffe82
+Complete compiled  2cdfb1358317c6d91a92b84534c4353e28cb7ab7be1399868a6530e234f90141
+Audit compiled  bdc5b784f51454b12c1abc1d75dc62f65ae861a0d4c22742bd39950316bb01a2
+57 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Complete
+replaying Lift
+replaying Harary
+replaying Answer
+replaying Counting
+replaying Permutations
+replaying Tables
+replaying Generator
+replaying Plan
+replaying Labels
+replaying Basis
+PASS: replay exit code 0.

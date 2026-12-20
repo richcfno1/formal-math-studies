@@ -1,0 +1,135 @@
+def Magic.star : Fin 4 → Fin 3 → Fin 6 :=
+![![0, 2, 4], ![0, 3, 5], ![1, 2, 5], ![1, 3, 4]]
+def Magic.incident : {t : ℕ} → Magic.Vertex t → Magic.Edge t → Prop :=
+fun {t} v e => v.1 = e.1 ∧ ∃ i, Magic.star v.2 i = e.2
+def Magic.value : {t : ℕ} → (Magic.Vertex t → ℕ) → (Magic.Edge t → ℕ) → Magic.Vertex t → ℕ :=
+fun {t} V E v => V v + ∑ i, E (v.1, Magic.star v.2 i)
+def Magic.Total : {t : ℕ} → (Magic.Vertex t → ℕ) → (Magic.Edge t → ℕ) → ℕ → Prop :=
+fun {t} V E c =>
+  Function.Injective (Sum.elim V E) ∧
+    Magic.interval (Sum.elim V E) 0 (10 * t) ∧ ∀ (v : Magic.Vertex t), Magic.value V E v = c
+def Magic.ESuper : ℕ → ℕ → Prop :=
+fun t c => ∃ V E, Magic.Total V E c ∧ Magic.interval E 0 (6 * t)
+def Magic.VSuper : ℕ → ℕ → Prop :=
+fun t c => ∃ V E, Magic.Total V E c ∧ Magic.interval V 0 (4 * t)
+def Magic.Conjecture2 : Prop :=
+∀ (t : ℕ), 1 < t → ∃ c, Magic.ESuper t c
+def Magic.OddCopies : Prop :=
+∀ (t : ℕ), 1 < t → t % 2 = 1 → ∃ c, Magic.VSuper t c
+def Magic.Plan : {α β : Type} → (α → Magic.Cell) → (β → Magic.Cell) → ℕ → ℕ → Prop :=
+fun {α β} a b m n =>
+  (∀ (x : α), (a x).1 < m ∧ (a x).2 ≤ n) ∧
+    (∀ (x : β), (b x).1 ≤ m ∧ (b x).2 < n) ∧
+      (∀ (x y : α), x ≠ y → (a x).1 < (a y).1 ∧ (a x).2 ≤ (a y).2 ∨ (a y).1 < (a x).1 ∧ (a y).2 ≤ (a x).2) ∧
+        (∀ (x y : β), x ≠ y → (b x).1 ≤ (b y).1 ∧ (b x).2 < (b y).2 ∨ (b y).1 ≤ (b x).1 ∧ (b y).2 < (b x).2) ∧
+          ∀ (x : α) (y : β), (a x).1 < (b y).1 ∧ (a x).2 ≤ (b y).2 ∨ (b y).1 ≤ (a x).1 ∧ (b y).2 < (a x).2
+def Magic.Registered : {t : ℕ} → (Magic.Edge t → ℕ) → Prop :=
+fun {t} x =>
+  (∃ V, Magic.Total V (fun i => 0 + 1 + x i) (17 * t + 2) ∧ Magic.interval (fun i => 0 + 1 + x i) 0 (6 * t)) ∧
+    ∃ V, Magic.Total V (fun i => 4 * t + 1 + x i) (23 * t + 2) ∧ Magic.interval V 0 (4 * t)
+def Magic.Pairs : ℕ → Type :=
+fun t => { x // Magic.Registered fun i => ↑(x i) }
+def Magic.Harary.prev : {n : ℕ} → Fin n → Fin n :=
+fun {n} i => ⟨if ↑i = 0 then n - 1 else ↑i - 1, ⋯⟩
+def Magic.Harary.diag : {m : ℕ} → Fin (2 * m) → Fin m :=
+fun {m} i => ⟨if ↑i < m then ↑i else ↑i - m, ⋯⟩
+def Magic.Harary.total : {t m : ℕ} → (Magic.Harary.V t m → ℕ) → (Magic.Harary.E t m → ℕ) → ℕ → Prop :=
+fun {t m} v e c =>
+  Function.Injective (Sum.elim v e) ∧
+    Magic.interval (Sum.elim v e) 0 (5 * m * t) ∧
+      ∀ (i : Fin t) (j : Fin (2 * m)),
+        v (i, j) + e (Sum.inl (i, j)) + e (Sum.inl (i, Magic.Harary.prev j)) + e (Sum.inr (i, Magic.Harary.diag j)) = c
+def Magic.Harary.EdgeFirst : ℕ → ℕ → ℕ → Prop :=
+fun t m c => ∃ v e, Magic.Harary.total v e c ∧ Magic.interval e 0 (3 * m * t)
+def Magic.Harary.Conjecture1 : Prop :=
+∀ (n t : ℕ), 4 ≤ n → n % 8 = 4 → 2 ≤ t → ∃ m c, n = 2 * m ∧ Magic.Harary.EdgeFirst t m c
+Magic.Harary.resolved : Magic.Harary.Conjecture1
+Magic.Harary.allOdd {t k : ℕ} (a : 2 ≤ t) (b : k % 2 = 1) : Magic.Harary.EdgeFirst t (2 * k) (17 * (t * k) + 2)
+Magic.solution : Magic.Conjecture2
+Magic.completeOdd : Magic.OddCopies
+Magic.noRepeats (v : Fin 4) (i j : Fin 3) : Magic.star v i = Magic.star v j → i = j
+Magic.endpoints {t : ℕ} (e : Magic.Edge t) : ∃ u v, u ≠ v ∧ ∀ (w : Magic.Vertex t), Magic.incident w e ↔ w = u ∨ w = v
+Magic.simple {t : ℕ} (u v : Magic.Vertex t) (n : u ≠ v) (a b : Magic.Edge t) (h : Magic.incident u a)
+  (g : Magic.incident u b) (x : Magic.incident v a) (y : Magic.incident v b) : a = b
+Magic.completeCopies {t : ℕ} (u v : Magic.Vertex t) (n : u ≠ v) :
+  (∃ e, Magic.incident u e ∧ Magic.incident v e) ↔ u.1 = v.1
+Magic.both {t : ℕ} (h : 1 < t) : Magic.ESuper t (17 * t + 2) ∧ Magic.VSuper t (23 * t + 2)
+Magic.generate {r : ℕ} {a : Magic.Edge 2 → Magic.Cell} {b : Magic.Edge r → Magic.Cell} {v : Magic.Vertex 2 → Magic.Cell}
+  {w : Magic.Vertex r → Magic.Cell} (E : Magic.Plan a b (6 * 2) (6 * r)) (V : Magic.Plan v w (4 * 2) (4 * r))
+  (A : Magic.Incident a v r true) (B : Magic.Incident b w r false) (q : ℕ) :
+  Magic.ESuper (2 * q + r) (17 * (2 * q + r) + 2) ∧ Magic.VSuper (2 * q + r) (23 * (2 * q + r) + 2)
+Magic.many {r : ℕ} {a : Magic.Edge 2 → Magic.Cell} {b : Magic.Edge r → Magic.Cell} {v : Magic.Vertex 2 → Magic.Cell}
+  {w : Magic.Vertex r → Magic.Cell} (E : Magic.Plan a b (6 * 2) (6 * r)) (V : Magic.Plan v w (4 * 2) (4 * r))
+  (A : Magic.Incident a v r true) (B : Magic.Incident b w r false) (q : ℕ) :
+  (2 * q + r).factorial * q.factorial ^ 2 ≤ Nat.card (Magic.Pairs (2 * q + r))
+Magic.countOdd (q : ℕ) : (2 * q + 3).factorial * q.factorial ^ 2 ≤ Nat.card (Magic.Pairs (2 * q + 3))
+Magic.countEven (q : ℕ) : (2 * q).factorial * q.factorial ^ 2 ≤ Nat.card (Magic.Pairs (2 * q))
+Magic.classification (t : ℕ) (n : 0 < t) : ((∃ k, Magic.ESuper t k) ↔ 1 < t) ∧ ((∃ k, Magic.VSuper t k) ↔ 1 < t)
+'Magic.noRepeats' depends on axioms: [propext]
+'Magic.endpoints' depends on axioms: [propext, Quot.sound]
+'Magic.completeCopies' depends on axioms: [propext, Quot.sound]
+'Magic.simple' depends on axioms: [propext]
+'Magic.rank_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.rank_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.rank_reflect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.registered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.labels' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.longBefore' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.shortBefore' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.planRank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.put_injective' depends on axioms: [propext]
+'Magic.reorder_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.fillRank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.scaled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.sumProof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.generate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.odd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.both' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.solution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.completeOdd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.move_long' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.move_short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.move_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.varyRank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.shiftRank' depends on axioms: [Quot.sound]
+'Magic.distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.countEven' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.countOdd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.splitFour' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.lone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.Harary.residueEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.Harary.rowResidue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.Harary.ring_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.Harary.chord_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.Harary.vertex_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.Harary.disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.Harary.expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.Harary.ev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.Harary.ee' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.Harary.projection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.Harary.complementary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.Harary.edge_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.Harary.transferred' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.Harary.source' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.Harary.allOdd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Magic.Harary.resolved' depends on axioms: [propext, Classical.choice, Quot.sound]
+CHECK Basis 23 12 0 [Quot.sound, Classical.choice, propext]
+CHECK Labels 26 23 0 [Quot.sound, Classical.choice, propext]
+CHECK Plan 22 15 2 [Quot.sound, Classical.choice, propext]
+CHECK Generator 27 16 2 [Quot.sound, Classical.choice, propext]
+CHECK Tables 23 15 0 [Quot.sound, Classical.choice, propext]
+CHECK Permutations 18 10 0 [Quot.sound, Classical.choice, propext]
+CHECK Counting 20 19 0 [Quot.sound, Classical.choice, propext]
+CHECK Answer 11 9 0 [Quot.sound, Classical.choice, propext]
+CHECK Harary 57 42 0 [Quot.sound, Classical.choice, propext]
+CHECK Lift 56 51 2 [Quot.sound, Classical.choice, propext]
+CHECK Complete 16 16 0 [Quot.sound, Classical.choice, propext]
