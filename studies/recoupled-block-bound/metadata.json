@@ -1,0 +1,142 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "recoupled-block-bound",
+  "title": "A block size bound with two sampling laws",
+  "summary": "For a union-closed family with block frequencies at most one half, the entropy of the union support under any admissible pairing bounds a second moment under independent sampling. A normalized matrix test reduces the dimension factor using a proved fourth moment estimate for conditional prediction errors.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Christopher D. Long, A rank bound for a partition into blocks, research draft, 11 December 2026, equations (1)–(3).",
+      "url": "https://github.com/long-mathematics/frankl-union-closed-sets/blob/main/research/full-conjecture/union-products/support-rank.md",
+      "note": "The private projection count and rank bound motivate the finite transfer question."
+    },
+    {
+      "citation": "A block count bound using the entropy of union supports, PR #149, commit 2c6ba06d, section “Where the entropy of the union enters” and selected Lean modules.",
+      "url": "https://github.com/richcfno1/formal-math-studies/blob/2c6ba06d1c693109cb4fe53fd5050c2dab614824/studies/block-support-entropy/writeup/main.md",
+      "note": "Earlier independent-sampling bound. This study reuses and trims the initial Lean modules, then treats finer tags, a different output pairing and matrix corrections."
+    },
+    {
+      "citation": "Henning Bruhn and Oliver Schaudt, The journey of the union-closed sets conjecture, arXiv:1309.3297v2 (2013), Section 1, page 1.",
+      "url": "https://arxiv.org/pdf/1309.3297#page=1",
+      "note": "Statement of the parent conjecture. The present study provides a conditional size bound."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Christopher D. Long"
+    ],
+    "venue": "A rank bound for a partition into blocks, research draft, 11 December 2026",
+    "reference": "Equations (1)–(3), Sections 1–3. The extension to two sampling laws and a normalized test is formulated in this study.",
+    "url": "https://github.com/long-mathematics/frankl-union-closed-sets/blob/main/research/full-conjecture/union-products/support-rank.md"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked repository study metadata, companion notes, related GitHub drafts, preprints, references and citing work on maximal columns, support rank and entropy loss. Searches included arXiv and web queries targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures. Some indexes were inaccessible or had limited coverage. The rank step is prior work. The combined transfer with a normalized test was not identified in the search. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt",
+      "gemini"
+    ],
+    "details": "ChatGPT developed the two-term transfer and test, checked scalar inequalities and formalized the finite implications. Companion Frankl-Bridge working notes StrictRank and RankGapBound motivated re-pairing after exposing exceptional positions. The concrete predictor, independent fourth moment bound and arithmetic implications are formalized. A paper application also uses the companion local stability argument. Its information bounds, construction of the joint law and limit step require separate review. Gemini also contributed one round of research on the underlying conjecture."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "BlockDefs",
+      "Means",
+      "Prices",
+      "Info",
+      "Charges",
+      "Cells",
+      "Weights",
+      "SupportRank",
+      "FamilyBlocks",
+      "AdaptivePrice",
+      "Views",
+      "Tagged",
+      "Transfer",
+      "Transport",
+      "TestKernel",
+      "PairTest",
+      "FamilyTest",
+      "Fourth",
+      "Innovation",
+      "Examples",
+      "Prediction",
+      "Normalize",
+      "MomentStep",
+      "Moment",
+      "Window",
+      "RateCertificate",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "BlockBound.charges",
+      "BlockBound.window_size",
+      "BlockBound.projector",
+      "BlockBound.tagged_reveals",
+      "BlockBound.split_visible",
+      "BlockBound.cap_transfer",
+      "BlockBound.cap_sum",
+      "BlockBound.capped_info",
+      "BlockBound.transported_square",
+      "BlockBound.test_projector",
+      "BlockBound.tested_rank",
+      "BlockBound.tested_dim",
+      "BlockBound.test_loss",
+      "BlockBound.transport_test",
+      "BlockBound.family_test",
+      "BlockBound.family_bound",
+      "BlockBound.residual_le",
+      "BlockBound.innov_dim",
+      "BlockBound.paired_innovation",
+      "BlockBound.entropy_transport",
+      "BlockBound.admissible_id",
+      "BlockBound.permute_right",
+      "BlockBound.diagonal_free",
+      "BlockBound.bit_counts",
+      "BlockBound.cap_two_sharp",
+      "BlockBound.noise_zero",
+      "BlockBound.coeff_diag",
+      "BlockBound.coeff_sq",
+      "BlockBound.coeff_orth",
+      "BlockBound.coeff_tri",
+      "BlockBound.direction_moments",
+      "BlockBound.innovation_fourth",
+      "BlockBound.deficit_ceiling",
+      "BlockBound.high_piece",
+      "BlockBound.gap_certificate",
+      "BlockBound.aggregate_rate",
+      "BlockBound.predicted_transport"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 107,
+    "data_certificates": [],
+    "last_verified": "2026-12-21"
+  },
+  "tags": [
+    "combinatorics",
+    "union-closed-sets",
+    "frankl-conjecture",
+    "entropy",
+    "linear-algebra"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
