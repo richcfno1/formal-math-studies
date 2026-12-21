@@ -1,0 +1,107 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "union-closed-rectangle-gap",
+  "title": "Rectangle distance in a smallest obstruction to Frankl's conjecture",
+  "summary": "A smallest union-closed family of nonempty rows with every point in at most half the rows must differ by at least 2^|T| + 2 rows from any full rectangle over a nonempty block T and at least two nonempty outside patterns. This gives a conditional structural restriction in Frankl's problem.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "C. D. Long, A computer-assisted lower bound of 521 sets for a counterexample to Frankl's conjecture, Hexagon 2612.01184v8, Section 2, Lemma 3, pages 2–3 (16 December 2026).",
+      "url": "https://hexagonmath.org/pdf/2612.01184v8#page=2",
+      "note": "Long uses the parity of a minimal counterexample and studies a lower bound on the number of matched pairs per direction, after also minimizing the ground set. Our one-coordinate consequence gives an upper bound on that number in a smallest weak family. The proof uses no bound on the ambient size or number of rows."
+    },
+    {
+      "citation": "Formal Math Studies, PR 146, Frankl's conjecture at cube density 1/10, commit 6fecad8.",
+      "url": "https://github.com/richcfno1/formal-math-studies/pull/146",
+      "note": "The separate internal block estimate explains the light-section hypothesis of the optional all-bases corollary. All results here have self-contained proofs and the hypothesis is explicit in Lean."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Henning Bruhn",
+      "Oliver Schaudt"
+    ],
+    "venue": "The journey of the union-closed sets conjecture, arXiv:1309.3297v2 (2013)",
+    "reference": "Unnamed Union-closed sets conjecture, Section 1, page 1. The question about the distance to rectangles is posed in this study.",
+    "url": "https://arxiv.org/pdf/1309.3297#page=1"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked local study metadata and related repository PRs. Searched for minimal counterexamples, paired rows, products and symmetric differences in connection with Frankl's conjecture through arXiv, Hexagon, references and citing works, and requested searches covering Google Scholar, MathSciNet, zbMATH, OEIS, Erdős Problems and formal-conjectures. Indexing gaps and access restrictions limited some searches. Read the linked conjecture and directional pair argument. I did not identify an earlier proof of the rectangle gap. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the rectangle question, tested abstract integer section tables, proved the strict inequality by resolving the equality case of the union bound, and checked the Lean proofs including a realizable abstract table."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "TableDefs",
+      "Minimal",
+      "Sections",
+      "Distance",
+      "Cost",
+      "Approx",
+      "Strict",
+      "Blocks",
+      "Edges",
+      "AllBases",
+      "Tight",
+      "Patterns",
+      "Sharp",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Rectangle.subproblem_iff",
+      "Rectangle.least_even",
+      "Rectangle.section_merge",
+      "Rectangle.section_table",
+      "Rectangle.distance_eq",
+      "Rectangle.closed_loss",
+      "Rectangle.heavy_min",
+      "Rectangle.closed_strict",
+      "Rectangle.exceptional",
+      "Rectangle.missing_union",
+      "Rectangle.table_strict",
+      "Rectangle.nonempty_strict",
+      "Rectangle.large_base",
+      "Rectangle.rectangle_gap",
+      "Rectangle.all_bases",
+      "Rectangle.four_unpaired",
+      "Rectangle.even_base_rigidity",
+      "Rectangle.forced_pattern",
+      "Rectangle.sharp_table",
+      "Rectangle.sharp_cost",
+      "Rectangle.obstruction_iff"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 65,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "union-closed-sets",
+    "frankl-conjecture",
+    "combinatorics",
+    "stability"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
