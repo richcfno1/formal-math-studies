@@ -33,9 +33,10 @@
   },
   "ai_research": {
     "models": [
-      "chatgpt"
+      "chatgpt",
+      "gemini"
     ],
-    "details": "ChatGPT derived the projection test, wrote and compiled the Lean proofs, and prepared the independent verification and documentation."
+    "details": "ChatGPT derived the projection test, wrote and compiled the Lean proofs, and prepared the independent verification and documentation. Gemini also contributed one round of research on the underlying conjecture."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
