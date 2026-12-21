@@ -1,0 +1,112 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "planar-rectangle-tests",
+  "title": "A sharp edge threshold for collinear tests of dyadic rectangle tensors",
+  "summary": "Below 40 edges every dyadic rectangle layout is determined by its collinear evaluations. At 40 edges two layouts coincide on every line and separate on every strict triangle. With one extra singleton they also arise from intersection-closed inputs in a 27th power, via invertible integer changes of basis.",
+  "kind": "conjecture",
+  "verdict": "disproved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "OpenAI, Arithmetic tensor geometry, December 11, 2026 edition, Theorem 1.1.",
+      "url": "https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L234-L255",
+      "note": "The shared-index, product and direct sum laws imply the two pricing rules for rectangle layouts. The existence of compatible functionals on complex tensors is external to the Lean verification."
+    },
+    {
+      "citation": "L. Hajdu and R. Tijdeman, Algebraic aspects of emission tomography with absorption, Theoretical Computer Science 290 (2003), 2169–2181, sections 2–3.",
+      "url": "https://doi.org/10.1016/S0304-3975(02)00585-6",
+      "note": "The three-factor switching polynomial is a specialization of their weighted line-sum kernel. This study asks about the edge count, planar evaluations and induced realizations."
+    }
+  ],
+  "source": {
+    "authors": [
+      "OpenAI"
+    ],
+    "venue": "Arithmetic tensor geometry, preprint, December 11, 2026 edition",
+    "reference": "Theorem 1.1, lines 234–255 of the source. The reconstruction question for dyadic rectangles is formulated in this study. It is not a conjecture attributed to the preprint.",
+    "url": "https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L234-L255"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-21",
+    "notes": "Searched the 130 local metadata records, ATG sources and surveys, arXiv, OpenAlex citations, MathOverflow, Zenodo, formal-conjectures and the public Erdos community repository. Google Scholar, zbMATH, MathSciNet, OEIS and the Erdos Problems site had access restrictions. The polynomial construction has a direct precedent in absorption tomography. No prior statement of the exact ATG reconstruction problem or the sharp edge threshold was identified. Priority is unverified. A follow-up check of the stated ATG rules and the tomography paper accompanied the explicit intersection-table realization. The new finite certificates use the same pair of layouts."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt",
+      "gemini"
+    ],
+    "details": "ChatGPT formulated the inverse problem, derived the example and sharp bound, checked the finite models in Python, and formalized the edge thresholds, graph embeddings, 27-position intersection tables, invertible changes of basis and implications of two pricing rules in Lean. Gemini also contributed one round of research on the underlying conjecture."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Layouts",
+      "Embedding",
+      "Tables",
+      "Change",
+      "Price",
+      "Spectral",
+      "Margins",
+      "Low",
+      "Minimum",
+      "Sections",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "RectTest.sizes",
+      "RectTest.fifthEdge_iff",
+      "RectTest.induced_X",
+      "RectTest.induced_Y",
+      "RectTest.difference",
+      "RectTest.line",
+      "RectTest.interior",
+      "RectTest.powers",
+      "RectTest.high",
+      "RectTest.recover",
+      "RectTest.lines_of_prices",
+      "RectTest.sharp_lower",
+      "RectTest.bottom_lower",
+      "RectTest.same_profiles",
+      "RectTest.sharp_example",
+      "RectTest.fifth_power_separation",
+      "RectTest.meet_position",
+      "RectTest.mask_ext",
+      "RectTest.raw_X",
+      "RectTest.raw_Y",
+      "RectTest.raw_to_edge",
+      "RectTest.edge_to_raw",
+      "RectTest.realized_forms",
+      "RectTest.rules_exist",
+      "RectTest.evaluation",
+      "RectTest.spectral_difference",
+      "RectTest.spectral_line",
+      "RectTest.spectral_interior",
+      "RectTest.closed_separation"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 55,
+    "data_certificates": [],
+    "last_verified": "2026-12-21"
+  },
+  "tags": [
+    "tensor-geometry",
+    "discrete-tomography",
+    "bipartite-graphs",
+    "polynomials"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
