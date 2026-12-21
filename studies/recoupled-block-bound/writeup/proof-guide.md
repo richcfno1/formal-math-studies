@@ -22,8 +22,8 @@ $$
 $$
 
 $$
- a_i=(S_i,T_i),\qquad
- c_i=\beta f_i-h_i+I(a_i;Z\mid a_{<i}),\quad
+ \gamma_i=(S_i,T_i),\qquad
+ c_i=\beta f_i-h_i+I(\gamma_i;Z\mid \gamma_{<i}),\quad
  e=\frac{\sum_i f_i}{d},\qquad s=\frac{\sum_i c_i}{d}.
 $$
 
@@ -63,7 +63,7 @@ The same projector argument without a correction gives $L^2\le d\mathbb E_0R^2\l
 
 ## 2. What the information gap controls
 
-Write $Y_i$ for the actual output content of block $i$, $O_i=S_i\lor T_i$, and $j_i=I(a_i;Y_i\mid O_i,a_{<i})$. We prove
+Write $Y_i$ for the actual output content of block $i$, $O_i=S_i\lor T_i$, and $j_i=I(\gamma_i;Y_i\mid O_i,\gamma_{<i})$. We prove
 
 $$
  c_i\ge0.07v_i(1-v_i)+j_i,\qquad

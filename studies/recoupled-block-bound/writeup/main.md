@@ -65,9 +65,9 @@ In any fixed order let $u_i=z_i-\mathbb E[z_i\mid z_{<i}]$, $v_i=\mathbb E u_i^2
 
 Indeed, hold $y$ fixed in one direction of the test and let $d_i=a_i(x)z_i(y)$. Given the earlier hits of $x$, its conditional mean is zero, its conditional second moment is at most one and $|d_i|\le2$. For a partial sum $A$,
 
-$
+$$
  (A+d_i)^4\le A^4+4A^3d_i+8A^2d_i^2+12d_i^2.
-$
+$$
 
 After $n$ steps the second moment is at most $n$. The next fourth moment increases by at most $8n+12$, so the fourth moment after $k$ steps is at most $12k^2$. Add the reversed direction using $(a+b)^4\le8(a^4+b^4)$ and average. See [the application](proof-guide.md) for a choice of pairing that retains this bound.
 
