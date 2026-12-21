@@ -38,9 +38,10 @@
   },
   "ai_research": {
     "models": [
-      "chatgpt"
+      "chatgpt",
+      "gemini"
     ],
-    "details": "ChatGPT investigated projection inequalities, wrote and cross-checked the Lean proofs of both implications, reviewed prior work and ran the verification tools. Small-family screens informed the investigation and are outside the proof."
+    "details": "ChatGPT investigated projection inequalities, wrote and cross-checked the Lean proofs of both implications, reviewed prior work and ran the verification tools. Small-family screens informed the investigation and are outside the proof. Gemini also contributed one round of research on the underlying conjecture."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
