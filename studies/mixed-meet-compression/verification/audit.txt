@@ -1,0 +1,332 @@
+@[reducible] def Orient.Family : Type → Type :=
+fun I => Finset (Finset I)
+def Orient.lower : {I : Type} → [DecidableEq I] → I → Family I → Finset I → Finset I :=
+fun {I} [DecidableEq I] i F x => if x.erase i ∈ F then x else x.erase i
+def Orient.shift : {I : Type} → [DecidableEq I] → I → Family I → Family I :=
+fun {I} [DecidableEq I] i F => image (lower i F) F
+def Orient.expand : {I : Type} → [DecidableEq I] → I → Family I → Family I :=
+fun {I} [DecidableEq I] i F => F ∪ image (fun x => x.erase i) F
+def Orient.step : {I J : Type} → [DecidableEq I] → I → (J → Bool) → (J → Family I) → J → Family I :=
+fun {I J} [DecidableEq I] i A F j => if A j = true then shift i (F j) else expand i (F j)
+@[reducible] def Orient.Schedule : Type → Type → Type :=
+fun I J => List (I × (J → Bool))
+def Orient.valid : {I J : Type} → Schedule I J → Prop :=
+fun {I J} s => ∀ t ∈ s, ∃ j, t.2 j = true
+def Orient.run : {I J : Type} → [DecidableEq I] → (J → Family I) → Schedule I J → J → Family I :=
+fun {I J} [DecidableEq I] F s => List.foldl (fun E t => step t.1 t.2 E) F s
+def Orient.compress : {I J : Type} → [DecidableEq I] → Family I → Schedule I J → Family I :=
+fun {I J} [DecidableEq I] D s => List.foldl (fun E t => shift t.1 E) D s
+def Orient.IsMeet : {I J : Type} → (J → Finset I) → Finset I → Prop :=
+fun {I J} x z => ∀ (i : I), i ∈ z ↔ ∀ (j : J), i ∈ x j
+def Orient.product : {I J : Type} → [Fintype I] → (J → Family I) → Family I :=
+fun {I J} [Fintype I] F => {z | ∃ x, (∀ (j : J), x j ∈ F j) ∧ IsMeet x z}
+def Orient.common : {I J : Type} → [Fintype I] → (J → Family I) → Family I :=
+fun {I J} [Fintype I] F => {z | ∀ (j : J), z ∈ F j}
+def Orient.Covered : {I J : Type} → [DecidableEq I] → [Fintype I] → I → (J → Family I) → (J → Family I) → Prop :=
+fun {I J} [DecidableEq I] [Fintype I] i F G =>
+  ∀ (y : J → Finset I) (z : Finset I), (∀ (j : J), y j ∈ G j) → IsMeet y z → i ∈ z → z.erase i ∈ product F
+def Orient.Deletable : {I : Type} → [DecidableEq I] → I → Family I → Prop :=
+fun {I} [DecidableEq I] i F => ∀ x ∈ F, x.erase i ∈ F
+def Orient.Stable : {I : Type} → [DecidableEq I] → Family I → Family I → Prop :=
+fun {I} [DecidableEq I] D H => ∀ x ∈ H, ∀ z ∈ D, x ∩ z ∈ H
+def Orient.Closed : {I : Type} → [DecidableEq I] → Family I → Prop :=
+fun {I} [DecidableEq I] D => ∀ x ∈ D, ∀ y ∈ D, x ∩ y ∈ D
+def Orient.traceRow : {I J : Type} → [DecidableEq I] → Family I → Finset I → Schedule I J → Finset I :=
+fun {I J} [DecidableEq I] H x s => List.brecOn (motive := fun s => Family I → Finset I → Finset I) s traceRow._f H x
+def Orient.LeastAbove : {I : Type} → Family I → Finset I → Finset I → Prop :=
+fun {I} D x z => z ∈ D ∧ x ⊆ z ∧ ∀ v ∈ D, x ⊆ v → z ⊆ v
+def Orient.expansions : {I J : Type} → Schedule I J → J → ℕ :=
+fun {I J} s j => List.countP (fun t => !t.2 j) s
+def Orient.examplePair : Bool → Family (Fin 3) :=
+fun x =>
+  match x with
+  | false => {{1}, {1, 2}, {0, 1, 2}}
+  | true => {{0}, {0, 2}, {0, 1, 2}}
+def Orient.exampleSchedule : Schedule (Fin 3) Bool :=
+[(2, not), (1, id), (0, not)]
+def Orient.rect : {I K : Type} → [DecidableEq I] → [DecidableEq K] → Family I → Family K → Family (I ⊕ K) :=
+fun {I K} [DecidableEq I] [DecidableEq K] F G => image (fun t => t.1.disjSum t.2) (F ×ˢ G)
+def Orient.blocks : {I K J : Type} →
+  [DecidableEq I] → [DecidableEq K] → (J → Family I) → (J → Family K) → J → Family (I ⊕ K) :=
+fun {I K J} [DecidableEq I] [DecidableEq K] F G j => rect (F j) (G j)
+def Orient.hits : {I : Type} → [DecidableEq I] → Family I → I → ℕ :=
+fun {I} [DecidableEq I] F i => #({x ∈ F | i ∈ x})
+def Orient.leftPlan : {I K J : Type} → Schedule (I ⊕ K) J → Schedule I J :=
+fun {I K J} x => List.brecOn x leftPlan._f
+def Orient.rightPlan : {I K J : Type} → Schedule (I ⊕ K) J → Schedule K J :=
+fun {I K J} x => List.brecOn x rightPlan._f
+def Orient.joinPlan : {I K J : Type} → Schedule I J → Schedule K J → Schedule (I ⊕ K) J :=
+fun {I K J} s t => List.map (fun p => (Sum.inl p.1, p.2)) s ++ List.map (fun p => (Sum.inr p.1, p.2)) t
+structure Orient.Gap {I : Type} [Fintype I] [DecidableEq I] (r : ℕ) (F : Bool → Family I) : Prop
+number of parameters: 5
+fields:
+  Orient.Gap.points : Fintype.card I = 3 * r
+  Orient.Gap.closed : ∀ (j : Bool), Closed (F j)
+  Orient.Gap.size : ∀ (j : Bool), #(F j) = 3 ^ r
+  Orient.Gap.freq : ∀ (i : I), 3 * (hits (F false) i + hits (F true) i) = 4 * 3 ^ r
+  Orient.Gap.distinct : #(product F) = 7 ^ r
+  Orient.Gap.upper : ∀ (s : Schedule I Bool), valid s → #(common (run F s)) ≤ 6 ^ r
+  Orient.Gap.lower : ∃ s, valid s ∧ (∀ (i : I), ∃ t ∈ s, t.1 = i) ∧ #(common (run F s)) = 6 ^ r
+constructor:
+  Orient.Gap.mk {I : Type} [Fintype I] [DecidableEq I] {r : ℕ} {F : Bool → Family I} (points : Fintype.card I = 3 * r)
+    (closed : ∀ (j : Bool), Closed (F j)) (size : ∀ (j : Bool), #(F j) = 3 ^ r)
+    (freq : ∀ (i : I), 3 * (hits (F false) i + hits (F true) i) = 4 * 3 ^ r) (distinct : #(product F) = 7 ^ r)
+    (upper : ∀ (s : Schedule I Bool), valid s → #(common (run F s)) ≤ 6 ^ r)
+    (lower : ∃ s, valid s ∧ (∀ (i : I), ∃ t ∈ s, t.1 = i) ∧ #(common (run F s)) = 6 ^ r) : Gap r F
+def Orient.pairScore : ℕ → ℕ → ℝ :=
+fun m t => (Real.log ↑m + Real.log ↑t) / 2
+def Orient.target : ℕ → ℝ :=
+fun m => 2 * (2 / 3) * Real.log ↑m
+Orient.mem_shift {I : Type} [DecidableEq I] (i : I) (F : Family I) (z : Finset I) :
+  z ∈ shift i F ↔ z ∈ F ∧ z.erase i ∈ F ∨ i ∉ z ∧ insert i z ∈ F
+Orient.shift_mono {I : Type} [DecidableEq I] (i : I) {F G : Family I} (h : F ⊆ G) : shift i F ⊆ shift i G
+Orient.shift_card {I : Type} [DecidableEq I] (i : I) (F : Family I) : #(shift i F) = #F
+Orient.compress_card {I J : Type} [DecidableEq I] (D : Family I) (s : Schedule I J) : #(compress D s) = #D
+Orient.compress_mono {I J : Type} [DecidableEq I] (s : Schedule I J) {F G : Family I} (h : F ⊆ G) :
+  compress F s ⊆ compress G s
+Orient.mem_expand {I : Type} [DecidableEq I] (i : I) (F : Family I) (z : Finset I) :
+  z ∈ expand i F ↔ z ∈ F ∨ ∃ x ∈ F, x.erase i = z
+Orient.shift_sub_expand {I : Type} [DecidableEq I] (i : I) (F : Family I) : shift i F ⊆ expand i F
+Orient.step_sub_expand {I J : Type} [DecidableEq I] (i : I) (A : J → Bool) (F : J → Family I) (j : J) :
+  step i A F j ⊆ expand i (F j)
+Orient.expand_lift {I : Type} [DecidableEq I] {i : I} {F : Family I} {z : Finset I} (h : z ∈ expand i F) :
+  ∃ x ∈ F, x.erase i = z.erase i
+Orient.retained_row {I : Type} [DecidableEq I] {i : I} {F : Family I} {z : Finset I} (h : z ∈ expand i F) (hi : i ∈ z) :
+  z ∈ F
+Orient.erase_eq_cases {I : Type} [DecidableEq I] {i : I} {x z : Finset I} (he : x.erase i = z.erase i) (hi : i ∉ z) :
+  x = z ∨ x = insert i z
+Orient.mem_product {I J : Type} [Fintype I] (F : J → Family I) (z : Finset I) :
+  z ∈ product F ↔ ∃ x, (∀ (j : J), x j ∈ F j) ∧ IsMeet x z
+Orient.mem_common {I J : Type} [Fintype I] (F : J → Family I) (z : Finset I) : z ∈ common F ↔ ∀ (j : J), z ∈ F j
+Orient.common_sub_product {I J : Type} [Fintype I] [Nonempty J] (F : J → Family I) : common F ⊆ product F
+Orient.lift_product {I J : Type} [DecidableEq I] [Fintype I] {i : I} {F G : J → Family I} {z : Finset I}
+  (sub : ∀ (j : J), G j ⊆ expand i (F j)) (h : z ∈ product G) : ∃ t ∈ product F, t.erase i = z.erase i
+Orient.designated {I J : Type} [DecidableEq I] [Fintype I] {i : I} {F G : J → Family I}
+  (sub : ∀ (j : J), G j ⊆ expand i (F j)) (j₀ : J) (at₀ : G j₀ ⊆ shift i (F j₀)) : Covered i F G
+Orient.shift_contains_erasure {I : Type} [DecidableEq I] (i : I) {F : Family I} {x : Finset I} (hx : x ∈ F) :
+  x.erase i ∈ shift i F
+Orient.deletable_shift {I : Type} [DecidableEq I] (i : I) (F : Family I) : Deletable i (shift i F)
+Orient.deletable_expand {I : Type} [DecidableEq I] (i : I) (F : Family I) : Deletable i (expand i F)
+Orient.Deletable.shift_preserves {I : Type} [DecidableEq I] {i : I} {F : Family I} (h : Deletable i F) (k : I) :
+  Deletable i (shift k F)
+Orient.Deletable.expand_preserves {I : Type} [DecidableEq I] {i : I} {F : Family I} (h : Deletable i F) (k : I) :
+  Deletable i (expand k F)
+Orient.run_deletable {I J : Type} [DecidableEq I] (F : J → Family I) (s : Schedule I J) (j : J) (i : I)
+  (h : Deletable i (F j) ∨ ∃ t ∈ s, t.1 = i) : Deletable i (run F s j)
+Orient.run_down {I J : Type} [DecidableEq I] {s : Schedule I J} (F : J → Family I) (cover : ∀ (i : I), ∃ t ∈ s, t.1 = i)
+  (j : J) (i : I) : Deletable i (run F s j)
+Orient.all_subsets {I : Type} [DecidableEq I] {F : Family I} (h : ∀ (i : I), Deletable i F) {x y : Finset I}
+  (hx : x ∈ F) (hy : y ⊆ x) : y ∈ F
+Orient.covered_step {I J : Type} [DecidableEq I] [Fintype I] {i : I} {F G : J → Family I}
+  (sub : ∀ (j : J), G j ⊆ expand i (F j)) (cov : Covered i F G) : product G ⊆ shift i (product F)
+Orient.step_product {I J : Type} [DecidableEq I] [Fintype I] (i : I) (A : J → Bool) (F : J → Family I)
+  (h : ∃ j, A j = true) : product (step i A F) ⊆ shift i (product F)
+Orient.product_sub_compress {I J : Type} [DecidableEq I] [Fintype I] (F : J → Family I) (s : Schedule I J)
+  (h : valid s) : product (run F s) ⊆ compress (product F) s
+Orient.product_card {I J : Type} [DecidableEq I] [Fintype I] (F : J → Family I) (s : Schedule I J) (h : valid s) :
+  #(product (run F s)) ≤ #(product F)
+Orient.run_product_eq_common {I J : Type} [DecidableEq I] [Fintype I] [Nonempty J] (F : J → Family I) (s : Schedule I J)
+  (cover : ∀ (i : I), ∃ t ∈ s, t.1 = i) : product (run F s) = common (run F s)
+Orient.common_card {I J : Type} [DecidableEq I] [Fintype I] [Nonempty J] (F : J → Family I) (s : Schedule I J)
+  (h : valid s) : #(common (run F s)) ≤ #(product F)
+Orient.Stable.shift {I : Type} [DecidableEq I] (i : I) {D H : Family I} (h : Stable D H) : Stable D (shift i H)
+Orient.Stable.lower_iff {I : Type} [DecidableEq I] {D H : Family I} (h : Stable D H) (i : I) {x z : Finset I}
+  (hx : x ∈ H) (hz : z ∈ D) : lower i H x ⊆ z ↔ x ⊆ z
+Orient.product_closed {I J : Type} [DecidableEq I] [Fintype I] (F : J → Family I) (hc : ∀ (j : J), Closed (F j)) :
+  Closed (product F)
+Orient.product_stable {I J : Type} [DecidableEq I] [Fintype I] (F : J → Family I) (hc : ∀ (j : J), Closed (F j))
+  {x : Finset I} (hx : x ∈ product F) (j : J) {y : Finset I} (hy : y ∈ F j) : x ∩ y ∈ product F
+Orient.trace_mem {I J : Type} [DecidableEq I] {H : Family I} {x : Finset I} (hx : x ∈ H) (s : Schedule I J) :
+  traceRow H x s ∈ compress H s
+Orient.trace_surj {I J : Type} [DecidableEq I] {H : Family I} {x : Finset I} (s : Schedule I J)
+  (hx : x ∈ compress H s) : ∃ z ∈ H, traceRow H z s = x
+Orient.trace_iff {I J : Type} [DecidableEq I] {D H : Family I} (st : Stable D H) {x z : Finset I} (hx : x ∈ H)
+  (hz : z ∈ D) (s : Schedule I J) : traceRow H x s ⊆ z ↔ x ⊆ z
+Orient.least_iff_trace {I J : Type} [DecidableEq I] {D : Family I} (hc : Closed D) (s : Schedule I J) {x z : Finset I}
+  (hx : x ∈ compress D s) : LeastAbove D x z ↔ z ∈ D ∧ traceRow D z s = x
+Orient.unique_code {I J : Type} [DecidableEq I] [Fintype I] (F : J → Family I) (hc : ∀ (j : J), Closed (F j))
+  (s : Schedule I J) (hv : valid s) {t u z : Finset I} (ht : t ∈ product (run F s)) (hu : u ∈ product (run F s))
+  (lt : LeastAbove (product F) t z) (lu : LeastAbove (product F) u z) : t = u
+Orient.recover {I J : Type} [DecidableEq I] [Fintype I] (F : J → Family I) (hc : ∀ (j : J), Closed (F j))
+  (s : Schedule I J) (hv : valid s) {t : Finset I} (ht : t ∈ product (run F s)) :
+  ∃ z, LeastAbove (product F) t z ∧ traceRow (product F) z s = t ∧ ∀ (j : J), ∀ y ∈ F j, t ⊆ y → z ⊆ y
+Orient.expansions_add_le {I : Type} (s : Schedule I Bool) (h : valid s) :
+  expansions s false + expansions s true ≤ List.length s
+Orient.expand_card_le {I : Type} [DecidableEq I] (i : I) (F : Family I) : #(expand i F) ≤ #F * 2
+Orient.run_card_le {I J : Type} [DecidableEq I] (F : J → Family I) (s : Schedule I J) (j : J) :
+  #(run F s j) ≤ #(F j) * 2 ^ expansions s j
+Orient.common_capacity {I : Type} [DecidableEq I] [Fintype I] (F : Bool → Family I) (s : Schedule I Bool)
+  (h : valid s) : #(common (run F s)) ≤ max (#(F false)) #(F true) * 2 ^ (List.length s / 2)
+Orient.example_closed (j : Bool) : Closed (examplePair j)
+Orient.example_card (j : Bool) : #(examplePair j) = 3
+Orient.product_bool {I : Type} [Fintype I] [DecidableEq I] (F : Bool → Family I) :
+  product F = image (fun p => p.1 ∩ p.2) (F false ×ˢ F true)
+Orient.common_bool {I : Type} [Fintype I] [DecidableEq I] (F : Bool → Family I) : common F = F false ∩ F true
+Orient.example_product_rows : product examplePair = {∅, {0}, {1}, {2}, {0, 2}, {1, 2}, {0, 1, 2}}
+Orient.example_product : #(product examplePair) = 7
+Orient.example_common_rows : common (run examplePair exampleSchedule) = {∅, {0}, {1}, {2}, {0, 1}, {1, 2}}
+Orient.example_attain :
+  ∃ s, valid s ∧ List.length s = 3 ∧ (∀ (i : Fin 3), ∃ t ∈ s, t.1 = i) ∧ #(common (run examplePair s)) = 6
+Orient.Deletable.shift_fixed {I : Type} [DecidableEq I] {i : I} {F : Family I} (h : Deletable i F) : shift i F = F
+Orient.Deletable.expand_fixed {I : Type} [DecidableEq I] {i : I} {F : Family I} (h : Deletable i F) : expand i F = F
+Orient.shorten {I J : Type} [DecidableEq I] (F : J → Family I) (s : Schedule I J) (hv : valid s) (U : Finset I)
+  (done : ∀ i ∉ U, ∀ (j : J), Deletable i (F j)) : ∃ t, valid t ∧ List.length t ≤ #U ∧ run F t = run F s
+Orient.example_upper (s : Schedule (Fin 3) Bool) (hv : valid s) : #(common (run examplePair s)) ≤ 6
+Orient.disj_eq {I K : Type} {x u : Finset I} {y v : Finset K} : x.disjSum y = u.disjSum v ↔ x = u ∧ y = v
+Orient.rect_iff {I K : Type} [DecidableEq I] [DecidableEq K] {F : Family I} {G : Family K} {z : Finset (I ⊕ K)} :
+  z ∈ rect F G ↔ ∃ x ∈ F, ∃ y ∈ G, x.disjSum y = z
+Orient.pair_mem {I K : Type} [DecidableEq I] [DecidableEq K] {F : Family I} {G : Family K} {x : Finset I}
+  {y : Finset K} : x.disjSum y ∈ rect F G ↔ x ∈ F ∧ y ∈ G
+Orient.rect_card {I K : Type} [DecidableEq I] [DecidableEq K] (F : Family I) (G : Family K) : #(rect F G) = #F * #G
+Orient.rect_components {I K : Type} [DecidableEq I] [DecidableEq K] {F : Family I} {G : Family K} {z : Finset (I ⊕ K)} :
+  z ∈ rect F G ↔ z.toLeft ∈ F ∧ z.toRight ∈ G
+Orient.rect_closed {I K : Type} [DecidableEq I] [DecidableEq K] {F : Family I} {G : Family K} (hf : Closed F)
+  (hg : Closed G) : Closed (rect F G)
+Orient.product_blocks {I K J : Type} [DecidableEq I] [DecidableEq K] [Fintype I] [Fintype K] (F : J → Family I)
+  (G : J → Family K) : product (blocks F G) = rect (product F) (product G)
+Orient.common_blocks {I K J : Type} [DecidableEq I] [DecidableEq K] [Fintype I] [Fintype K] (F : J → Family I)
+  (G : J → Family K) : common (blocks F G) = rect (common F) (common G)
+Orient.hits_left {I K : Type} [DecidableEq I] [DecidableEq K] (F : Family I) (G : Family K) (i : I) :
+  hits (rect F G) (Sum.inl i) = hits F i * #G
+Orient.hits_right {I K : Type} [DecidableEq I] [DecidableEq K] (F : Family I) (G : Family K) (k : K) :
+  hits (rect F G) (Sum.inr k) = #F * hits G k
+Orient.example_hits (i : Fin 3) : hits (examplePair false) i + hits (examplePair true) i = 4
+Orient.expand_iff_insert {I : Type} [DecidableEq I] (i : I) (F : Family I) (z : Finset I) :
+  z ∈ expand i F ↔ z ∈ F ∨ i ∉ z ∧ insert i z ∈ F
+Orient.block_erase_left {I K : Type} [DecidableEq I] [DecidableEq K] (x : Finset I) (y : Finset K) (i : I) :
+  (x.disjSum y).erase (Sum.inl i) = (x.erase i).disjSum y
+Orient.block_erase_right {I K : Type} [DecidableEq I] [DecidableEq K] (x : Finset I) (y : Finset K) (k : K) :
+  (x.disjSum y).erase (Sum.inr k) = x.disjSum (y.erase k)
+Orient.block_insert_left {I K : Type} [DecidableEq I] [DecidableEq K] (x : Finset I) (y : Finset K) (i : I) :
+  insert (Sum.inl i) (x.disjSum y) = (insert i x).disjSum y
+Orient.block_insert_right {I K : Type} [DecidableEq I] [DecidableEq K] (x : Finset I) (y : Finset K) (k : K) :
+  insert (Sum.inr k) (x.disjSum y) = x.disjSum (insert k y)
+Orient.shift_rect_left {I K : Type} [DecidableEq I] [DecidableEq K] (F : Family I) (G : Family K) (i : I) :
+  shift (Sum.inl i) (rect F G) = rect (shift i F) G
+Orient.shift_rect_right {I K : Type} [DecidableEq I] [DecidableEq K] (F : Family I) (G : Family K) (k : K) :
+  shift (Sum.inr k) (rect F G) = rect F (shift k G)
+Orient.expand_rect_left {I K : Type} [DecidableEq I] [DecidableEq K] (F : Family I) (G : Family K) (i : I) :
+  expand (Sum.inl i) (rect F G) = rect (expand i F) G
+Orient.expand_rect_right {I K : Type} [DecidableEq I] [DecidableEq K] (F : Family I) (G : Family K) (k : K) :
+  expand (Sum.inr k) (rect F G) = rect F (expand k G)
+Orient.step_left {I J K : Type} [DecidableEq I] [DecidableEq K] (F : J → Family I) (G : J → Family K) (i : I)
+  (A : J → Bool) : step (Sum.inl i) A (blocks F G) = blocks (step i A F) G
+Orient.step_right {I J K : Type} [DecidableEq I] [DecidableEq K] (F : J → Family I) (G : J → Family K) (k : K)
+  (A : J → Bool) : step (Sum.inr k) A (blocks F G) = blocks F (step k A G)
+Orient.valid_cons {I J : Type} {s : Schedule I J} {t : I × (J → Bool)} : valid (t :: s) ↔ (∃ j, t.2 j = true) ∧ valid s
+Orient.project_valid {I K J : Type} (s : Schedule (I ⊕ K) J) (hv : valid s) : valid (leftPlan s) ∧ valid (rightPlan s)
+Orient.join_valid {I K J : Type} {s : Schedule I J} {t : Schedule K J} (hs : valid s) (ht : valid t) :
+  valid (joinPlan s t)
+Orient.project_join {I K J : Type} (s : Schedule I J) (t : Schedule K J) :
+  leftPlan (joinPlan s t) = s ∧ rightPlan (joinPlan s t) = t
+Orient.join_covers {I K J : Type} {s : Schedule I J} {t : Schedule K J} (hs : ∀ (i : I), ∃ p ∈ s, p.1 = i)
+  (ht : ∀ (k : K), ∃ p ∈ t, p.1 = k) (a : I ⊕ K) : ∃ p ∈ joinPlan s t, p.1 = a
+Orient.run_blocks {I K J : Type} [DecidableEq I] [DecidableEq K] (F : J → Family I) (G : J → Family K)
+  (s : Schedule (I ⊕ K) J) : run (blocks F G) s = blocks (run F (leftPlan s)) (run G (rightPlan s))
+Orient.common_factor {I K J : Type} [DecidableEq I] [DecidableEq K] [Fintype I] [Fintype K] (F : J → Family I)
+  (G : J → Family K) (s : Schedule (I ⊕ K) J) :
+  #(common (run (blocks F G) s)) = #(common (run F (leftPlan s))) * #(common (run G (rightPlan s)))
+Orient.base_gap : Gap 1 examplePair
+Orient.Gap.next {I : Type} [Fintype I] [DecidableEq I] {r : ℕ} {F : Bool → Family I} (h : Gap r F) :
+  Gap (r + 1) (blocks F examplePair)
+Orient.tensor_gap (r : ℕ) (hr : 0 < r) : ∃ U x x_1 A, Gap r A
+Orient.pair_compare (m t : ℕ) (hm : 0 < m) (ht : 0 < t) :
+  6 * (pairScore m t - target m) = Real.log ((↑m * ↑t) ^ 3) - Real.log (↑m ^ 8)
+Orient.power_compare (r : ℕ) (hr : 0 < r) :
+  pairScore (3 ^ r) (6 ^ r) < target (3 ^ r) ∧ target (3 ^ r) < pairScore (3 ^ r) (7 ^ r)
+Orient.diagonal {I : Type} [Fintype I] [DecidableEq I] {D : Family I} (hc : Closed D) : (product fun x => D) = D
+Orient.Gap.separates {I : Type} [Fintype I] [DecidableEq I] {r : ℕ} {F : Bool → Family I} (h : Gap r F) (hr : 0 < r) :
+  (∀ (j : Bool), #(product fun x => F j) = 3 ^ r) ∧
+    pairScore (3 ^ r) (6 ^ r) < target (3 ^ r) ∧ target (3 ^ r) < pairScore (3 ^ r) #(product F)
+'Orient.mem_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.shift_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.shift_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.compress_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.compress_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.mem_expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.shift_sub_expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.step_sub_expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.expand_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.retained_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.erase_eq_cases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.mem_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.mem_common' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.common_sub_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.lift_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.designated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.shift_contains_erasure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.deletable_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.deletable_expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.Deletable.shift_preserves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.Deletable.expand_preserves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.run_deletable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.run_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.all_subsets' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.covered_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.step_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.product_sub_compress' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.product_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.run_product_eq_common' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.common_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.Stable.shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.Stable.lower_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.product_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.product_stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.trace_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.trace_surj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.trace_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.least_iff_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.unique_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.expansions_add_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.expand_card_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.run_card_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.common_capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.example_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.example_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.product_bool' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.common_bool' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.example_product_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.example_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.example_common_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.example_attain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.Deletable.shift_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.Deletable.expand_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.shorten' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.example_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.disj_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.rect_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.pair_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.rect_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.rect_components' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.rect_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.product_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.common_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.hits_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.hits_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.example_hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.expand_iff_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.block_erase_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.block_erase_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.block_insert_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.block_insert_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.shift_rect_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.shift_rect_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.expand_rect_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.expand_rect_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.step_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.step_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.valid_cons' depends on axioms: [propext, Quot.sound]
+'Orient.project_valid' depends on axioms: [propext, Quot.sound]
+'Orient.join_valid' depends on axioms: [propext, Quot.sound]
+'Orient.project_join' does not depend on any axioms
+'Orient.join_covers' depends on axioms: [propext, Quot.sound]
+'Orient.run_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.common_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.base_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.Gap.next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.tensor_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.pair_compare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.power_compare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.diagonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orient.Gap.separates' depends on axioms: [propext, Classical.choice, Quot.sound]

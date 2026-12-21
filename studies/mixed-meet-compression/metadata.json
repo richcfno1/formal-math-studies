@@ -1,0 +1,113 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "mixed-meet-compression",
+  "title": "A mixed compression bound for intersection products and its tensor gap",
+  "summary": "For the intersection form of the random-family inequality, a mixed compression of arbitrary many factors gives a support lower bound. On two intersection-closed families of size 3^r it certifies at most 6^r common rows versus 7^r actual cross outputs, falling strictly below the required threshold even with exact diagonal counts.",
+  "kind": "open-problem",
+  "verdict": "partial",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Henning Bruhn and Oliver Schaudt, The journey of the union-closed sets conjecture, Section 1.",
+      "url": "https://arxiv.org/pdf/1309.3297#page=1",
+      "note": "Frankl conjecture and background."
+    },
+    {
+      "citation": "Tamás Mészáros, Standard monomials and extremal point sets, Proposition 7.",
+      "url": "https://arxiv.org/pdf/1908.03045#page=6",
+      "note": "Background on the Boolean downshift and its iteration."
+    },
+    {
+      "citation": "Chaim Even-Zohar, On Sums of Generating Sets in Z_2^n, Lemma 6.",
+      "url": "https://arxiv.org/pdf/1108.4902#page=5",
+      "note": "Related inclusion for compressions of sumsets in a vector space over the two-element field."
+    },
+    {
+      "citation": "Emanuele Rodaro, Union-Closed vs Upward-Closed Families of Finite Sets.",
+      "url": "https://arxiv.org/abs/1208.5371",
+      "note": "Related study of rising maps on union-closed families. The closure argument here uses the intersection convention."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Mira"
+    ],
+    "venue": "Online research notes, union-closed families (December 2026)",
+    "reference": "An equivalent question about two random families, equation (2). The study tests a compression bound on this inequality after taking complements. The general question is open.",
+    "url": "https://github.com/Mira-Cult/math/blob/ea28013bc7ee4da8fdaa9318aefcbfe46fc46450/notes/combinatorics/union-closed-families/manuscripts/random-families.md#L24-L30"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked repository metadata and open studies, public notes including the source of the random-family formulation, arXiv, zbMATH, MathOverflow, OEIS and the formal-conjectures repository. Direct Google Scholar and MathSciNet access was unavailable. The Erdős Problems index could not be verified. Found related compression techniques but no exact match for the mixed meet bound and the tensor obstruction. This is a partial result on a method, with no claim of priority or resolution of Frankl."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt",
+      "gemini"
+    ],
+    "details": "ChatGPT developed and tested the mixed operations, formalized the finite-set bounds and counterexample to tightness, checked external references, and ran the repository and independent verification tools. Gemini also contributed one round of research on the underlying conjecture."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Operations",
+      "Shifts",
+      "Tuples",
+      "Deletion",
+      "Compression",
+      "Stability",
+      "MeetClosed",
+      "Recovery",
+      "Capacity",
+      "Example",
+      "Shorten",
+      "Rect",
+      "Factor",
+      "Frequencies",
+      "BlockSteps",
+      "Schedules",
+      "Powers",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Orient.covered_step",
+      "Orient.product_sub_compress",
+      "Orient.product_card",
+      "Orient.common_card",
+      "Orient.run_product_eq_common",
+      "Orient.recover",
+      "Orient.unique_code",
+      "Orient.common_capacity",
+      "Orient.example_upper",
+      "Orient.example_attain",
+      "Orient.common_factor",
+      "Orient.tensor_gap",
+      "Orient.Gap.separates"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 92,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "extremal-set-theory",
+    "union-closed-families",
+    "compression",
+    "tensor-powers"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
