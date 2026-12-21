@@ -48,9 +48,10 @@
   },
   "ai_research": {
     "models": [
-      "chatgpt"
+      "chatgpt",
+      "gemini"
     ],
-    "details": "ChatGPT derived the closure criterion and rule identity, tested the unweighted bound on small closure systems, wrote the Lean proofs, checked literature and prepared the documentation."
+    "details": "ChatGPT derived the closure criterion and rule identity, tested the unweighted bound on small closure systems, wrote the Lean proofs, checked literature and prepared the documentation. Gemini also contributed one round of research on the underlying conjecture."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
