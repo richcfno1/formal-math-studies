@@ -1,34 +1,37 @@
 # A sharp edge threshold for collinear tests of dyadic rectangle tensors
 
-**Verdict.** Collinear evaluations do not determine triangle evaluations, even for disjoint unions of complete bipartite graphs with side sizes that are powers of two. The minimum edge count for ambiguity is **40 per layout**. It becomes **41** if both layouts must contain a designated singleton block.
+**Verdict.** Two layouts can agree at every placement of three distinct points on a line and differ at **every nondegenerate triangle**. The smallest examples have 40 edges per layout. If both layouts must include a designated singleton block, the threshold is 41. The 41-edge examples also come from intersection-closed families of 21 rows on each side.
 
-## Question and answer
+## What the tests measure
 
-A layout is a finite list of pairs $(i,j)$ of nonnegative integers. Each pair denotes a separate $2^i$ by $2^j$ rectangle. Order is immaterial and repetitions are allowed. For distances $a=AC$, $b=BC$, $c=AB$ and $d=(a+b+c)/2>0$, put
+A layout is a finite list of pairs $(i,j)$ of nonnegative integers. Each entry means a fresh complete bipartite graph on $2^i$ left and $2^j$ right vertices. Repetition is allowed. Put $a=AC$, $b=BC$, $c=AB$ and $d=(a+b+c)/2>0$. The test is
 
 $$
-P_L(a,b,c)=\sum_{(i,j)\in L} 2^{ia/d+jb/d}.
+P_L(a,b,c)=\sum_{(i,j)\in L} 2^{(ia+jb)/d}.
 $$
 
-If two lists agree for every collinear placement of three distinct points in every order, must they agree on every triangle? This study asks the question independently. The evaluation comes from [OpenAI, *Arithmetic tensor geometry*, December 11, 2026 edition, Theorem 1.1](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L234-L255). For these direct sums of wire products, $P_L=2^{H/d}$ for every compatible planar functional $H$.
+For an edge tensor, the third party labels every edge separately. The wire and direct sum rules of [OpenAI, *Arithmetic tensor geometry*, December 11, 2026 edition, Theorem 1.1](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L234-L255) give $P_L=2^{H/d}$ on nonempty layouts for every compatible planar spectral functional $H$. The reconstruction question here was formulated for this study.
 
-* Below 40 edges on each side, agreement on lines forces equality of the two lists up to permutation.
-* With 40 edges each, one list gives a strictly larger value on **every** nondegenerate triangle. Adding a singleton to each preserves the separation and agreement on lines. At 41 edges the examples are induced subgraphs of the fifth power of the seven-edge graph in the [writeup](writeup/main.md).
-* The formal model covers the explicit evaluation, the graph certificates and the edge threshold. The interpretation using the ATG spectral theorem and the change of basis from intersection tables are explained separately. The threshold concerns this class of rectangle layouts.
+The [writeup](writeup/main.md) derives the strict separation and explains two realizations inside powers of a small intersection table. The fifth power uses a change of basis **before** selecting rows. The 27th power allows selection of actual rows from the two product families. In the latter example each table has 401 empty entries and 40 distinct nonempty entries. The two tables also agree in all subset entropies under uniform independent inputs.
 
-## Formal map
+## What Lean checks
 
 All declarations are in the namespace `RectTest`.
 
 | Module | Main declarations | Result |
 | --- | --- | --- |
-| [Layouts](lean/Layouts.lean) | `X`, `Y`, `value`, `sizes` | Lists, generating function and edge counts |
-| [Embedding](lean/Embedding.lean) | `fifthEdge_iff`, `induced_X`, `induced_Y` | Five-letter words, multiplicities and exact adjacency |
-| [Price](lean/Price.lean) | `difference`, `line`, `interior`, `powers` | Factorization, agreement on lines, separation on triangles and under positive powers |
-| [Sections](lean/Sections.lean) | `lines_of_prices` | Three sets of coefficient identities from collinear evaluations |
-| [Margins](lean/Margins.lean) | `high` | Cancellation of every cell with $i+j\ge5$ below 64 edges |
-| [Low](lean/Low.lean), [Minimum](lean/Minimum.lean) | `expand`, `recover` | Remaining integer constraints force identical counts below 40 edges |
-| [Main](lean/Main.lean) | `sharp_lower`, `sharp_example`, `bottom_lower`, `fifth_power_separation` | Sharp thresholds and combined statement |
+| [Layouts](lean/Layouts.lean) | `X`, `Y`, `value`, `sizes` | The lists, polynomial and edge counts |
+| [Price](lean/Price.lean) | `difference`, `line`, `interior`, `powers` | Factorization and strict comparison on every triangle and every positive power |
+| [Spectral](lean/Spectral.lean) | `WireRules`, `rules_exist`, `evaluation`, `spectral_line`, `spectral_interior` | Consistency of two pricing rules on layouts and the comparison for any score satisfying them |
+| [Sections](lean/Sections.lean) | `lines_of_prices` | Three coefficient profiles from collinear evaluations |
+| [Margins](lean/Margins.lean) | `high` | Cancellation of all cells with $i+j\ge5$ below 64 edges |
+| [Low](lean/Low.lean), [Minimum](lean/Minimum.lean) | `expand`, `recover` | Remaining integer constraints force equal multiplicities below 40 edges |
+| [Embedding](lean/Embedding.lean) | `fifthEdge_iff`, `induced_X`, `induced_Y` | Induced graph copies in the fifth power |
+| [Tables](lean/Tables.lean) | `meet_position`, `mask_ext`, `raw_X`, `raw_Y` | 27-bit row masks, closure, block sizes, output multiplicities and both row profiles |
+| [Change](lean/Change.lean) | `raw_to_edge`, `edge_to_raw`, `realized_forms` | Invertible local changes on the trilinear forms over every commutative ring |
+| [Main](lean/Main.lean) | `sharp_lower`, `sharp_example`, `bottom_lower`, `fifth_power_separation`, `closed_separation` | Thresholds and combined separation statements |
+
+The ATG existence theorem on complex tensors is an external input. Lean derives the result on lists from its two pricing rules. The [technical note](writeup/main.md) supplies the interpretation of the formal trilinear identities as basis changes for ATG, the initial reduction of the small table to a seven-edge graph, and the entropy and wire comparisons. The edge thresholds apply only to the specified rectangle layouts. The construction gives no general frequency bound for intersection-closed families.
 
 ## Reproduction
 
@@ -39,8 +42,8 @@ python -B tools/verify_study.py studies/planar-rectangle-tests
 python -B tools/validate_repo.py --strict-clean
 ```
 
-[Audit.lean](lean/Audit.lean) prints 23 definitions and checks the dependencies of all 35 theorems. A separate local Lean export and Nanoda replay checked 20,149 declarations including dependencies. The repository verifier runs the required Lean kernel replay.
+[Audit.lean](lean/Audit.lean) prints 41 definitions and checks the dependencies of all 55 theorems. The repository verifier runs Lean kernel replay. A separate local Lean export and Nanoda run checked 20,292 declarations including dependencies.
 
 ## Prior work and limits
 
-Hajdu and Tijdeman's [absorption tomography theorem](https://math.unideb.hu/sites/default/files/inline-files/emtom.pdf#page=5) gives the underlying polynomial construction. The question studied here concerns its geometric evaluation, edge threshold and realization. The literature check on 2026-12-20 was incomplete, as detailed in [metadata.json](metadata.json). No claim of priority or peer review is made. The study does not settle Frankl's conjecture.
+Hajdu and Tijdeman's [absorption tomography theorem](https://math.unideb.hu/sites/default/files/inline-files/emtom.pdf#page=5) gives the underlying polynomial construction. This study considers its geometric evaluation, sharp edge count and realizations. The literature search through 2026-12-21 had access limits, detailed in [metadata.json](metadata.json). No priority or peer review is claimed.

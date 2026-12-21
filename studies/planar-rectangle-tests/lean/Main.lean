@@ -1,4 +1,6 @@
 import Embedding
+import Change
+import Spectral
 import Minimum
 import Sections
 
@@ -66,5 +68,15 @@ theorem fifth_power_separation :
     ∀ a b c : ℝ, a < b+c → b < a+c → c < a+b →
       ∀ n : ℕ, 0 < n → price Y a b c ^ n < price X a b c ^ n :=
   ⟨induced_X, induced_Y, sizes.1, sizes.2, distinct, same_line, powers⟩
+
+/-- The layouts have intersection-closed realizations before any input
+basis change. All scores obeying the two pricing rules agree on lines
+and strictly distinguish the layouts on every nondegenerate triangle. -/
+theorem closed_separation :
+    realizes X rawXLeft rawXRight 27 ∧ realizes Y rawYLeft rawYRight 24 ∧
+    ∀ a b c : ℝ, 0 < a+b+c → ∀ H, WireRules a b c H →
+      ((a = b+c ∨ b = a+c ∨ c = a+b) → H X = H Y) ∧
+      (a < b+c → b < a+c → c < a+b → H Y < H X) :=
+  ⟨raw_X, raw_Y, fun _ _ _ ht _ h => ⟨spectral_line h ht, spectral_interior h⟩⟩
 
 end RectTest
