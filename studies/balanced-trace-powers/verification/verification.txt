@@ -1,0 +1,16 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Moment compiled  00eb968a6258789913228695f106c6d860e4011f238e61525dc6708d8a95333a
+Draw compiled  d17b912dfc5ca3a4857633ae6a8665f444b1e64f07eeb44446283d6cb463ec98
+Jensen compiled  e042abd1195d7f10248471371ef48b3f5f594e1f9bd145f2c1c6b4cab584fbc0
+Count compiled  9c711bba9db347f57a298b0c971722f0868dbbb6f8b46c8287451efadc87c739
+Main compiled  ef90273c122c7477f79d7cea3c8bf8a6b78bbc70d72667e3f17662725f55d3f9
+Audit compiled  f67002bc336119573466d18d92b7a96dd1848324b797b2d6ca2f6fd09b71c9fa
+27 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Count
+replaying Jensen
+replaying Draw
+replaying Moment
+PASS: replay exit code 0.

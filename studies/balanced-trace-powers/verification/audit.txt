@@ -1,0 +1,93 @@
+def TracePower.mass : {Ω ι : Type} → [Fintype Ω] → [DecidableEq ι] → (Ω → Finset ι) → Finset ι → ℕ :=
+fun {Ω ι} [Fintype Ω] [DecidableEq ι] X A => {x | A ⊆ X x}.card
+def TracePower.Balanced : {Ω ι : Type} → [Fintype Ω] → [DecidableEq ι] → (Ω → Finset ι) → Prop :=
+fun {Ω ι} [Fintype Ω] [DecidableEq ι] X => ∀ (i : ι), 2 * TracePower.mass X {i} = Fintype.card Ω
+def TracePower.PairBound : {Ω ι : Type} → [Fintype Ω] → [DecidableEq ι] → (Ω → Finset ι) → Prop :=
+fun {Ω ι} [Fintype Ω] [DecidableEq ι] X => ∀ (i j : ι), i ≠ j → 4 * TracePower.mass X {i, j} ≤ Fintype.card Ω
+def TracePower.sign : {Ω ι : Type} → [DecidableEq ι] → (Ω → Finset ι) → ι → Ω → ℤ :=
+fun {Ω ι} [DecidableEq ι] X i x => if i ∈ X x then 1 else -1
+def TracePower.score : {Ω ι : Type} → [DecidableEq ι] → (Ω → Finset ι) → Finset ι → Ω → ℤ :=
+fun {Ω ι} [DecidableEq ι] X A x => 1 + ∑ i ∈ A, TracePower.sign X i x
+def TracePower.Closed : {ι : Type} → [DecidableEq ι] → Finset (Finset ι) → Prop :=
+fun {ι} [DecidableEq ι] T => ∀ U ∈ T, ∀ V ∈ T, U ∩ V ∈ T
+def TracePower.draw : {Ω ι : Type} →
+  [DecidableEq ι] → [Fintype ι] → (Ω → Finset ι) → (r : ℕ) → (Fin r → Ω) → Finset ι :=
+fun {Ω ι} [DecidableEq ι] [Fintype ι] X r w => {i | ∀ (j : Fin r), i ∈ X (w j)}
+def TracePower.projectedRow : {ι : Type} →
+  [DecidableEq ι] → (F : Finset (Finset ι)) → (S : Finset ι) → ↥F → Finset ↥S :=
+fun {ι} [DecidableEq ι] F S x => Finset.subtype (fun x => x ∈ S) ↑x
+def TracePower.traces : {ι : Type} → [DecidableEq ι] → Finset (Finset ι) → (S : Finset ι) → Finset (Finset ↥S) :=
+fun {ι} [DecidableEq ι] F S => Finset.image (TracePower.projectedRow F S) Finset.univ
+def TracePower.half : {ι : Type} → [DecidableEq ι] → Finset (Finset ι) → Finset ι → Prop :=
+fun {ι} [DecidableEq ι] F S => ∀ i ∈ S, 2 * {x ∈ F | i ∈ x}.card = F.card
+def TracePower.overlap : {ι : Type} → [DecidableEq ι] → Finset (Finset ι) → ι → ι → ℕ :=
+fun {ι} [DecidableEq ι] F i j => {x ∈ F | i ∈ x ∧ j ∈ x}.card
+def TracePower.small : {ι : Type} → [DecidableEq ι] → Finset (Finset ι) → Finset ι → Prop :=
+fun {ι} [DecidableEq ι] F S => ∀ i ∈ S, ∀ j ∈ S, i ≠ j → 4 * TracePower.overlap F i j ≤ F.card
+def TracePower.parity : Fin 4 → Finset (Fin 3) :=
+fun x => if x = 0 then Finset.univ else {⟨↑x - 1, ⋯⟩}
+def TracePower.parityTrace : Finset (Finset (Fin 3)) :=
+{∅, {0}, {1}, {2}, Finset.univ}
+TracePower.moment {Ω ι : Type} [Fintype Ω] [DecidableEq ι] (X : Ω → Finset ι) (hb : TracePower.Balanced X)
+  (hp : TracePower.PairBound X) (A : Finset ι) : TracePower.mass X A * (1 + A.card) ≤ Fintype.card Ω
+TracePower.draw_count {Ω ι : Type} [DecidableEq ι] [Fintype ι] [Fintype Ω] (X : Ω → Finset ι) (r : ℕ) (A : Finset ι) :
+  {w | A ⊆ TracePower.draw X r w}.card = {x | A ⊆ X x}.card ^ r
+TracePower.draw_size {Ω ι : Type} [DecidableEq ι] [Fintype ι] [Fintype Ω] (X : Ω → Finset ι)
+  (hb : ∀ (i : ι), 2 * {x | {i} ⊆ X x}.card = Fintype.card Ω) (r : ℕ) :
+  2 ^ r * ∑ w, (1 + (TracePower.draw X r w).card) = (2 ^ r + Fintype.card ι) * Fintype.card Ω ^ r
+TracePower.power_mean {Ω : Type} [Fintype Ω] [Nonempty Ω] (f : Ω → ℕ) (r : ℕ) :
+  (∑ x, f x) ^ r * Fintype.card Ω ≤ (∑ x, f x ^ r) * Fintype.card Ω ^ r
+TracePower.fibre {Ω ι : Type} [Fintype Ω] [Fintype ι] [DecidableEq ι] (X : Ω → Finset ι) (hb : TracePower.Balanced X)
+  (hp : TracePower.PairBound X) (r : ℕ) (A : Finset ι) :
+  {w | TracePower.draw X r w = A}.card * (1 + A.card) ^ r ≤ Fintype.card Ω ^ r
+TracePower.price {Ω ι : Type} [Fintype Ω] [Fintype ι] [DecidableEq ι] (T : Finset (Finset ι)) (X : Ω → Finset ι)
+  (hb : TracePower.Balanced X) (hp : TracePower.PairBound X) (r : ℕ)
+  (hx : ∀ (w : Fin r → Ω), TracePower.draw X r w ∈ T) :
+  ∑ w, (1 + (TracePower.draw X r w).card) ^ r ≤ T.card * Fintype.card Ω ^ r
+TracePower.power_bound {Ω ι : Type} [Fintype Ω] [Fintype ι] [DecidableEq ι] [Nonempty Ω] (T : Finset (Finset ι))
+  (X : Ω → Finset ι) (hb : TracePower.Balanced X) (hp : TracePower.PairBound X) (r : ℕ)
+  (hx : ∀ (w : Fin r → Ω), TracePower.draw X r w ∈ T) : (2 ^ r + Fintype.card ι) ^ r ≤ T.card * (2 ^ r) ^ r
+TracePower.trace_bound {Ω ι : Type} [Fintype Ω] [Fintype ι] [DecidableEq ι] [Nonempty Ω] (T : Finset (Finset ι))
+  (hc : TracePower.Closed T) (X : Ω → Finset ι) (hx : ∀ (x : Ω), X x ∈ T) (hb : TracePower.Balanced X)
+  (hp : TracePower.PairBound X) (r : ℕ) (hr : 0 < r) : (2 ^ r + Fintype.card ι) ^ r ≤ T.card * (2 ^ r) ^ r
+TracePower.uniform_bound {ι : Type} [DecidableEq ι] (F : Finset (Finset ι)) (S : Finset ι) (hne : F.Nonempty)
+  (hc : TracePower.Closed F) (hb : TracePower.half F S) (hp : TracePower.small F S) (r : ℕ) (hr : 0 < r) :
+  (2 ^ r + S.card) ^ r ≤ (TracePower.traces F S).card * (2 ^ r) ^ r
+TracePower.uniform_gap {ι : Type} [DecidableEq ι] (F : Finset (Finset ι)) (S : Finset ι) (hne : F.Nonempty)
+  (hc : TracePower.Closed F) (hb : TracePower.half F S) (hp : TracePower.small F S) (r : ℕ) (hr : 0 < r)
+  (hn : 4 ^ r ≤ S.card) : 2 ^ (r * r) < (TracePower.traces F S).card
+TracePower.high_pair {ι : Type} [DecidableEq ι] (F : Finset (Finset ι)) (S : Finset ι) (hne : F.Nonempty)
+  (hc : TracePower.Closed F) (hb : TracePower.half F S) (r : ℕ) (hr : 0 < r) (hn : 4 ^ r ≤ S.card)
+  (hm : F.card ≤ 2 ^ (r * r)) : ∃ i ∈ S, ∃ j ∈ S, i ≠ j ∧ F.card < 4 * TracePower.overlap F i j
+TracePower.parity_example :
+  TracePower.Balanced TracePower.parity ∧
+    TracePower.PairBound TracePower.parity ∧
+      TracePower.Closed TracePower.parityTrace ∧
+        (∀ (x : Fin 4), TracePower.parity x ∈ TracePower.parityTrace) ∧ TracePower.parityTrace.card = 5
+'TracePower.total_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.sum_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.sign_cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.score_cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.score_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.mem_draw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.draw_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.draw_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.total_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.draw_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.pair_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.moment_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.power_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.fibre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.power_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.trace_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.traces_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.trace_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.count_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.trace_balanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.trace_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.uniform_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.uniform_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.high_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TracePower.parity_example' depends on axioms: [propext, Classical.choice, Quot.sound]
