@@ -90,6 +90,17 @@ fun {α} [LinearOrder α] V B J => {y ∈ Trigger.squareSet V B | ∃ i ∈ J, {
 def Trigger.squareCover : {α : Type} →
   [LinearOrder α] → Finset α → Finset (Finset α) → Finset (Finset α) → Finset (Finset α) :=
 fun {α} [LinearOrder α] V B E => Trigger.Up V E ∪ Trigger.lowSet V B 2
+def Trigger.moving : {α : Type} → [LinearOrder α] → Finset α → Finset (Finset α) → Finset α → Finset α :=
+fun {α} [LinearOrder α] V B y => (Trigger.basin V B (Trigger.coreRow B y)).biUnion id
+def Trigger.pairRegion : {α : Type} → [LinearOrder α] → Finset α → Finset (Finset α) → Finset (Finset α) :=
+fun {α} [LinearOrder α] V B => {y ∈ Trigger.Up V B | (Trigger.moving V B y).card = 2}
+def Trigger.pairGroup : {α : Type} →
+  [LinearOrder α] → Finset α → Finset (Finset α) → Finset (Finset α) → Finset (Finset α) :=
+fun {α} [LinearOrder α] V B K => {y ∈ Trigger.pairRegion V B | Trigger.moving V B y ∈ K}
+def Trigger.addEvent : {α : Type} → [LinearOrder α] → Finset α → Finset (Finset α) → α → Finset (Finset α) :=
+fun {α} [LinearOrder α] V R i => {y ∈ V.powerset | ∃ x ∈ R, i ∈ x ∧ x ⊆ insert i y}
+def Trigger.inside : {α : Type} → [LinearOrder α] → Finset α → Finset (Finset α) → Finset α → Finset (Finset α) :=
+fun {α} [LinearOrder α] V B A => {y ∈ Trigger.Up V B | Trigger.moving V B y ⊆ A}
 Trigger.single_root_iff {α : Type} [LinearOrder α] [Fintype α] {C : Finset α → Finset α} (h : Trigger.ClosedMap C)
   {l : α → ℝ} (hl : ∀ (i : α), 0 ≤ l i) : Trigger.StableCheck C l ↔ Trigger.Tests C l
 Trigger.cube_edge {α : Type} [LinearOrder α] (V : Finset α) (A : Finset (Finset α)) (ha : A ⊆ V.powerset)
@@ -199,6 +210,32 @@ Trigger.square_contradiction {α : Type} [LinearOrder α] {V : Finset α} {B R :
   (hu : Trigger.UC B) (hr : R ⊆ V.powerset) (hs : ∀ x ∈ R, ∀ y ∈ B, x ∪ y ∈ B) (hle : B.card ≤ R.card) (η : ℝ)
   (hn : 0 ≤ η) (hc : ∀ i ∈ V, ↑R.card + ↑B.card - η ≤ 2 * (Trigger.col R i + Trigger.col B i))
   (hlarge : 2 ^ V.card / 6 + 9 * ↑(Trigger.lowSet V B 2).card + 10 * η ≤ ↑(Trigger.squareSet V B).card) : False
+Trigger.pair_partition {α : Type} [LinearOrder α] {V : Finset α} {B : Finset (Finset α)} (hb : B ⊆ V.powerset)
+  (hu : Trigger.UC B) (K : Finset (Finset α)) :
+  have s := ↑(Trigger.pairRegion V B).card;
+  have p := ↑(Trigger.lowSet V B 2).card;
+  have c := ↑(Trigger.pairGroup V B K).card;
+  c * (s - c) ≤ p * (2 ^ V.card - p - s)
+Trigger.pair_concentration {α : Type} [LinearOrder α] {V : Finset α} {B : Finset (Finset α)} (hb : B ⊆ V.powerset)
+  (hu : Trigger.UC B) (hs : 0 < ↑(Trigger.pairRegion V B).card)
+  (hgap :
+    9 * (↑(Trigger.lowSet V B 2).card * (2 ^ V.card - ↑(Trigger.lowSet V B 2).card - ↑(Trigger.pairRegion V B).card)) <
+      2 * ↑(Trigger.pairRegion V B).card ^ 2) :
+  ∃ A ⊆ V, A.card = 2 ∧ 2 * ↑(Trigger.pairRegion V B).card < 3 * ↑(Trigger.pairGroup V B {A}).card
+Trigger.add_forbidden {α : Type} [LinearOrder α] {V : Finset α} {B R : Finset (Finset α)} (hu : Trigger.UC B)
+  (hs : ∀ x ∈ R, ∀ y ∈ B, x ∪ y ∈ B) {y : Finset α} {i : α} (hy : y ∈ Trigger.Up V B) (ha : y ∈ Trigger.addEvent V R i)
+  (hi : i ∉ Trigger.coreRow B y) : insert i (y \ Trigger.coreRow B y) ∉ Trigger.basin V B (Trigger.coreRow B y)
+Trigger.pair_triple {α : Type} [LinearOrder α] {V : Finset α} {B R : Finset (Finset α)} (hb : B ⊆ V.powerset)
+  (hu : Trigger.UC B) (hr : R ⊆ V.powerset) (hs : ∀ x ∈ R, ∀ y ∈ B, x ∪ y ∈ B) (i j : α) :
+  ↑(Trigger.inside V B {i, j}).card * (2 * Trigger.col R i) * (2 * Trigger.col R j) ≤
+    (2 ^ V.card) ^ 2 * ↑(Trigger.lowSet V B 1).card
+Trigger.pair_cubic {α : Type} [LinearOrder α] {V : Finset α} {B R : Finset (Finset α)} (hb : B ⊆ V.powerset)
+  (hu : Trigger.UC B) (hr : R ⊆ V.powerset) (hst : ∀ x ∈ R, ∀ y ∈ B, x ∪ y ∈ B) (hle : B.card ≤ R.card) {S A η : ℝ}
+  (he : 0 ≤ η) (hs : 0 < S) (ha : 0 ≤ A) (hc : ∀ i ∈ V, ↑R.card + ↑B.card - η ≤ 2 * (Trigger.col R i + Trigger.col B i))
+  (hl : S + 8 * η ≤ ↑(Trigger.pairRegion V B).card)
+  (hg : 9 * (↑(Trigger.lowSet V B 2).card * (2 ^ V.card - ↑(Trigger.lowSet V B 2).card - S)) < 2 * S ^ 2)
+  (hroot : ↑(Trigger.lowSet V B 2).card * (2 ^ V.card - ↑(Trigger.lowSet V B 2).card - S) ≤ A * (S - A)) :
+  A ^ 3 ≤ 4 * (2 ^ V.card) ^ 2 * ↑(Trigger.lowSet V B 1).card
 Trigger.scarce_tenth {α : Type} [LinearOrder α] [Fintype α] {F : Finset (Finset α)} (hu : Trigger.UC F)
   (hr : Trigger.Scarce F) (hx : ∃ x ∈ F, x.Nonempty) :
   120 * F.card + 40 * Fintype.card α < 12 * 2 ^ Fintype.card α + 145
@@ -355,5 +392,24 @@ Trigger.frankl_tenth {α : Type} [LinearOrder α] [Fintype α] {F : Finset (Fins
 'Trigger.square_column_R' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Trigger.square_column_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Trigger.square_contradiction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.moving_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.moving_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.moving_singleton' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.moving_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.pair_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.pair_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.pair_partition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.pair_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.pair_concentration' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.add_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.inside_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.add_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.residue_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.add_forbidden' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.add_inter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.pair_triple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.pair_missing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.pair_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.pair_cubic' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Trigger.scarce_tenth' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Trigger.frankl_tenth' depends on axioms: [propext, Classical.choice, Quot.sound]

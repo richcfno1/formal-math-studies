@@ -41,6 +41,11 @@ import Main
 #print Trigger.extra
 #print Trigger.squareGroup
 #print Trigger.squareCover
+#print Trigger.moving
+#print Trigger.pairRegion
+#print Trigger.pairGroup
+#print Trigger.addEvent
+#print Trigger.inside
 
 #check Trigger.single_root_iff
 #check Trigger.cube_edge
@@ -69,6 +74,11 @@ import Main
 #check Trigger.harris_cube
 #check Trigger.square_common
 #check Trigger.square_contradiction
+#check Trigger.pair_partition
+#check Trigger.pair_concentration
+#check Trigger.add_forbidden
+#check Trigger.pair_triple
+#check Trigger.pair_cubic
 #check Trigger.scarce_tenth
 #check Trigger.frankl_tenth
 
@@ -223,5 +233,24 @@ import Main
 #print axioms Trigger.square_column_R
 #print axioms Trigger.square_column_gap
 #print axioms Trigger.square_contradiction
+#print axioms Trigger.moving_sub
+#print axioms Trigger.moving_mono
+#print axioms Trigger.moving_singleton
+#print axioms Trigger.moving_count
+#print axioms Trigger.pair_disjoint
+#print axioms Trigger.pair_upper
+#print axioms Trigger.pair_partition
+#print axioms Trigger.pair_gap
+#print axioms Trigger.pair_concentration
+#print axioms Trigger.add_upper
+#print axioms Trigger.inside_upper
+#print axioms Trigger.add_count
+#print axioms Trigger.residue_mem
+#print axioms Trigger.add_forbidden
+#print axioms Trigger.add_inter
+#print axioms Trigger.pair_triple
+#print axioms Trigger.pair_missing
+#print axioms Trigger.pair_root
+#print axioms Trigger.pair_cubic
 #print axioms Trigger.scarce_tenth
 #print axioms Trigger.frankl_tenth

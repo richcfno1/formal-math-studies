@@ -2,6 +2,7 @@ import SquareCut
 import Threshold
 import Slack
 import ColumnBudget
+import PairCubic
 
 /-! # Ruling out density one tenth -/
 

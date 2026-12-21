@@ -33,11 +33,17 @@ ColumnBudget compiled  e75d4539bd770e91fcb4603f6506f7083e4546a31b46367f60313c5fe
 SquareHarris compiled  f557ce43d3a6a21b950535c68894533069b182f57468c005c90ae59ce10291b7
 SquareClass compiled  9d9a5b0b099981d81773609aa7308183d839c308ad4ea094725e952cc94108ca
 SquareCut compiled  15222e8a6455f18dfc40c6c1e7facd83dac8dc83320f62f4bd3e88eb34f74de6
-Main compiled  8680769f1936f282126506762f525f04e71cedc8e2343856d51eeec5050ab899
-Audit compiled  d64a9d50a5fa3a15c38cc2dfe17c56f142d3a6ea97bbc50cccbb802cb772778a
-153 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+PairSupport compiled  ce6f2cea4c4b84eeaf8256d273db10882c977435dc03611130c3af3c1a59be6a
+PairEvents compiled  171807d0c2d307bc7686aa9a171087e0f3fa4eee1ed5987c9136a38829fe90df
+PairCubic compiled  cfa1b5e5651522951676be15d62643509f2f4e6eab1c26178e619f839ea1cabc
+Main compiled  a00cccf23615a3d820aa5759cfb8d6ef58d2504eee0dbff4ad22f9068d82a6b6
+Audit compiled  f765ce27b665a5ea8024e3d4920947d16a920a1c75249ac90e14716fd5f4d831
+172 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
 Checking all proof modules by kernel replay.
 replaying Main
+replaying PairCubic
+replaying PairEvents
+replaying PairSupport
 replaying SquareCut
 replaying SquareClass
 replaying SquareHarris

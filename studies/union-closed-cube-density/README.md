@@ -10,6 +10,8 @@ $$
 
 The density threshold is 10%. Below it, the additional linear term still excludes some sizes. The general conjecture remains unresolved.
 
+**Supplementary calculation at 9.75%.** The [pair argument](writeup/proof-guide.md#6-supplementary-pair-calculation) combines a mathematical derivation with a reproducible integer search at $39/400$. Lean proves the concentration and cubic estimates used in the calculation. The reduction to the full system of inequalities and the interval search remain outside Lean. The formal result at $1/10$ is independent of the supplement.
+
 ## How the bound works
 
 Take any nonempty block of points and look at the original rows lying entirely in that block. For some point of the block, the rows containing that point cover less than one third of the reduced cube after deleting the point and taking all supersets. This applies again to every smaller block, even though the internal rows need not have low frequencies.
@@ -39,6 +41,7 @@ All named statements are in `Trigger`.
 | `SquareHarris`, `SquareClass` | `harris_cube` and `square_common` locate a common free coordinate |
 | `ColumnBudget`, `SquareCut` | `column_budget` and `square_contradiction` compare its counts in the two slices |
 | `Main` | `scarce_tenth` and `frankl_tenth` give the final bound and its density consequence |
+| `PairSupport`, `PairEvents`, `PairCubic` | Supplementary estimates `pair_concentration`, `pair_triple` and `pair_cubic` |
 | `Audit` | Definition bodies, signatures and axiom audit |
 
 The ground set is a finite linearly ordered type. Any finite set can be ordered for this purpose. One may take the union of the family as the ground set. The theorem allows unused points, equal columns and either convention about including the empty set. Half-frequency includes equality. The proof uses binary union closure and has no minimality or separation assumption.
@@ -52,6 +55,14 @@ python -B tools/verify_study.py studies/union-closed-cube-density
 python -B tools/validate_repo.py --strict-clean
 ```
 
-The verifier checks strict compilation, all 153 theorem declarations and kernel replay. A separate local Nanoda check covered 11,788 declarations including dependencies. No enumeration or external mathematical assumption is required for the bound.
+The verifier checks strict compilation, all 172 theorem declarations and kernel replay. A separate local Nanoda check covered 11,878 declarations including dependencies. The formal density theorem requires no enumeration.
 
-This is an AI-assisted formal study without peer review. The [literature search](metadata.json) through 2026-12-20 had restricted access to some indexes. Priority is unverified.
+The supplementary arithmetic can be reproduced separately with Python 3.8 or later and the standard library.
+
+~~~sh
+python -B studies/union-closed-cube-density/scripts/check_pairs.py
+~~~
+
+The [script](scripts/check_pairs.py) visits 2,603 nodes and excludes all 1,302 leaves. It operates on intervals of real parameters, independently of the dimension of the cube.
+
+This is an AI-assisted formal study without peer review. The [literature search](metadata.json) through 2026-12-21 had restricted access to some indexes. Priority is unverified.

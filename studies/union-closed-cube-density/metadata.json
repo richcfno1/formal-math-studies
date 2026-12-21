@@ -47,14 +47,14 @@
     "url": "https://hexagonmath.org/pdf/2612.01185v1#page=1"
   },
   "literature_search": {
-    "checked_date": "2026-12-20",
-    "notes": "Checked the local study metadata and live catalog, related repository PRs, arXiv, Hexagon, OpenAlex and available citation records, formal-conjectures, Google Scholar, zbMATH, MathSciNet, OEIS and Erdos Problems. Several search interfaces gave limited results or restricted access. Checked the statement of Long's Theorem 1, the edge profile and the raising argument in the linked sources. Project notes with a one-quarter bound are credited in the proof guide. An additional search covered the one-tenth threshold and the correlation inequality used in the last step. No previous proof of this threshold was identified. Priority has not been established."
+    "checked_date": "2026-12-21",
+    "notes": "Checked the local study metadata and live catalog, related repository PRs, arXiv, Hexagon, OpenAlex and available citation records, formal-conjectures, Google Scholar, zbMATH, MathSciNet, OEIS and Erdos Problems. Several search interfaces gave limited results or restricted access. Checked the statement of Long's Theorem 1, the edge profile and the raising argument in the linked sources. Project notes with a one-quarter bound are credited in the proof guide. An additional search covered the one-tenth threshold and the correlation inequality used in the last step. No previous proof of this threshold was identified. Priority has not been established. A supplementary search of preprints for the 39/400 parameter calculation did not establish priority either."
   },
   "ai_research": {
     "models": [
       "chatgpt"
     ],
-    "details": "ChatGPT combined single-root tests with the edge profile and a deletion argument from parallel project notes. It used a monotone distribution over generators, analyzed the equality cases using Harris's inequality, checked the constants, proved all steps in Lean and replayed the proof."
+    "details": "ChatGPT combined single-root tests with the edge profile and a deletion argument from parallel project notes. It proved the density 1/10 result in Lean and replayed the proof. A separate ChatGPT project calculation at 39/400 motivated formalizing a concentration estimate for pairs, a three-event bound and a conditional cubic inequality. The full supplementary calculation, including its integer interval search, remains outside the Lean proof."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
@@ -95,6 +95,9 @@
       "SquareHarris",
       "SquareClass",
       "SquareCut",
+      "PairSupport",
+      "PairEvents",
+      "PairCubic",
       "Main"
     ],
     "entry_file": "lean/Main.lean",
@@ -127,6 +130,11 @@
       "Trigger.harris_cube",
       "Trigger.square_common",
       "Trigger.square_contradiction",
+      "Trigger.pair_partition",
+      "Trigger.pair_concentration",
+      "Trigger.add_forbidden",
+      "Trigger.pair_triple",
+      "Trigger.pair_cubic",
       "Trigger.scarce_tenth",
       "Trigger.frankl_tenth"
     ],
@@ -139,9 +147,9 @@
   "verification": {
     "leanchecker_replayed": true,
     "nanoda_checked": true,
-    "nanoda_targets": 153,
+    "nanoda_targets": 172,
     "data_certificates": [],
-    "last_verified": "2026-12-20"
+    "last_verified": "2026-12-21"
   },
   "tags": [
     "union-closed-sets",
