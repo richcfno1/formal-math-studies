@@ -1,0 +1,163 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "union-closed-cube-density",
+  "title": "Frankl's conjecture at cube density 1/10",
+  "summary": "A finite union-closed family with a nonempty member and no point in at least half the rows satisfies 120m + 40n < 12·2^n + 145, where m counts rows and n counts points. Every nonempty block of points then has an internal link whose upward closure has density below one third.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "C. D. Long, Frankl's conjecture at cube density 17/48, preprint, 10 December 2026, Theorem 1 and pages 4–5.",
+      "url": "https://hexagonmath.org/pdf/2612.01185v1#page=1",
+      "note": "A previous sufficient density. Its proof also uses estimates on the edge profile at thirds. Here we apply that profile to upper subfamilies in a single-root test and then to level sets of increasing weights."
+    },
+    {
+      "citation": "D. Ellis, N. Keller and N. Lifshitz, On a biased edge isoperimetric inequality for the discrete cube, Theorem 1.1.",
+      "url": "https://arxiv.org/pdf/1702.01675#page=2",
+      "note": "The edge profile is classical. The study proves the needed upper-family inequality in Lean by induction."
+    },
+    {
+      "citation": "H. Bruhn and O. Schaudt, The journey of the union-closed sets conjecture, Lemmas 27 and 29, pages 23–24 of the preprint, after D. Reimer.",
+      "url": "https://arxiv.org/pdf/1309.3297#page=23",
+      "note": "The first version used this method to obtain 11/96. The revised proof distributes mass over generators and does not require raising."
+    },
+    {
+      "citation": "Formal Math Studies, Single-root tests characterize the stable-family inequalities for Frankl-completeness, PR 145, commit 4939faf.",
+      "url": "https://github.com/richcfno1/formal-math-studies/pull/145",
+      "note": "The proof up through the single-root equivalence is included locally. The one-third link bound, layer estimates and density theorem are additional results."
+    },
+    {
+      "citation": "Formal Math Studies, Average rarity from uniform closure probabilities, PR 144, commit cff82ab.",
+      "url": "https://github.com/richcfno1/formal-math-studies/pull/144",
+      "note": "The half-probability criterion motivated the search for a better deletion order. This study uses the stronger single-root criterion."
+    },
+    {
+      "citation": "M. Rombach, MATH 373 Probabilistic Combinatorics, Week 13, Theorem 1 (Harris), page 1.",
+      "url": "https://www.uvm.edu/~mrombach/373_rombach_week13.pdf#page=1",
+      "note": "The positive correlation inequality for upper families is proved directly in the study."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Christopher D. Long"
+    ],
+    "venue": "Frankl's conjecture at cube density 17/48, Hexagon preprint 2612.01185v1 (2026)",
+    "reference": "Theorem 1 on page 1 proves a sufficient density of 17/48. The question here is whether the same conclusion holds at 1/10. The general conjecture is stated in Bruhn and Schaudt, Section 1.",
+    "url": "https://hexagonmath.org/pdf/2612.01185v1#page=1"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-21",
+    "notes": "Checked the local study metadata and live catalog, related repository PRs, arXiv, Hexagon, OpenAlex and available citation records, formal-conjectures, Google Scholar, zbMATH, MathSciNet, OEIS and Erdos Problems. Several search interfaces gave limited results or restricted access. Checked the statement of Long's Theorem 1, the edge profile and the raising argument in the linked sources. Project notes with a one-quarter bound are credited in the proof guide. An additional search covered the one-tenth threshold and the correlation inequality used in the last step. No previous proof of this threshold was identified. Priority has not been established. A supplementary search of preprints for the 39/400 parameter calculation did not establish priority either."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt",
+      "gemini"
+    ],
+    "details": "ChatGPT combined single-root tests with the edge profile and a deletion argument from parallel project notes. It proved the density 1/10 result in Lean and replayed the proof. A separate ChatGPT project calculation at 39/400 motivated formalizing a concentration estimate for pairs, a three-event bound and a conditional cubic inequality. The full supplementary calculation, including its integer interval search, remains outside the Lean proof. Gemini also contributed one round of research on the underlying conjecture."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Model",
+      "RootDefs",
+      "Cells",
+      "Fibre",
+      "Transport",
+      "Reindex",
+      "SmoothBase",
+      "Smooth",
+      "Layer",
+      "Bound",
+      "Stable",
+      "Weights",
+      "Cube",
+      "EdgeIso",
+      "Profile",
+      "Force",
+      "Split",
+      "DownEdges",
+      "Basin",
+      "UpMass",
+      "Transfer",
+      "Tail",
+      "Threshold",
+      "TenthDefs",
+      "LowSet",
+      "Cuts",
+      "Shape",
+      "ShapeProfile",
+      "Slack",
+      "ColumnBudget",
+      "SquareHarris",
+      "SquareClass",
+      "SquareCut",
+      "PairSupport",
+      "PairEvents",
+      "PairCubic",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Trigger.single_root_iff",
+      "Trigger.cube_edge",
+      "Trigger.third_profile",
+      "Trigger.force_tests",
+      "Trigger.thin_of_scarce",
+      "Trigger.down_edges",
+      "Trigger.basin_mono",
+      "Trigger.small_up_mass",
+      "Trigger.cost_transfer",
+      "Trigger.generator_bounds",
+      "Trigger.total_scarce",
+      "Trigger.block_size",
+      "Trigger.tail_four",
+      "Trigger.tail_three",
+      "Trigger.tail_two",
+      "Trigger.at_least_seven",
+      "Trigger.scarce_density",
+      "Trigger.frankl_density",
+      "Trigger.pair_check",
+      "Trigger.shape_cost",
+      "Trigger.two_levels",
+      "Trigger.many_squares",
+      "Trigger.square_lower",
+      "Trigger.column_budget",
+      "Trigger.harris_cube",
+      "Trigger.square_common",
+      "Trigger.square_contradiction",
+      "Trigger.pair_partition",
+      "Trigger.pair_concentration",
+      "Trigger.add_forbidden",
+      "Trigger.pair_triple",
+      "Trigger.pair_cubic",
+      "Trigger.scarce_tenth",
+      "Trigger.frankl_tenth"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 172,
+    "data_certificates": [],
+    "last_verified": "2026-12-21"
+  },
+  "tags": [
+    "union-closed-sets",
+    "frankl-conjecture",
+    "isoperimetry",
+    "combinatorics"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
