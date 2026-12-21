@@ -37,9 +37,10 @@
   },
   "ai_research": {
     "models": [
-      "chatgpt"
+      "chatgpt",
+      "gemini"
     ],
-    "details": "ChatGPT developed the reduction, checked small support arrays and branch subsets, formalized the construction and both directions of the equivalence, and replayed the Lean proofs. No numerical certificate or unproved conjecture is used as a proof rule."
+    "details": "ChatGPT developed the reduction, checked small support arrays and branch subsets, formalized the construction and both directions of the equivalence, and replayed the Lean proofs. No numerical certificate or unproved conjecture is used as a proof rule. Gemini also contributed one round of research on the underlying conjecture."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
