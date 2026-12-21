@@ -42,9 +42,10 @@
   },
   "ai_research": {
     "models": [
-      "chatgpt"
+      "chatgpt",
+      "gemini"
     ],
-    "details": "ChatGPT developed and tested the mixed operations, formalized the finite-set bounds and counterexample to tightness, checked external references, and ran the repository and independent verification tools."
+    "details": "ChatGPT developed and tested the mixed operations, formalized the finite-set bounds and counterexample to tightness, checked external references, and ran the repository and independent verification tools. Gemini also contributed one round of research on the underlying conjecture."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
