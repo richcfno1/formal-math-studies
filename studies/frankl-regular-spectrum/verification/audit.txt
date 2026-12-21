@@ -1,0 +1,248 @@
+def Spectrum.degree : {α : Type} → [DecidableEq α] → Finset (Finset α) → α → ℕ :=
+fun {α} [DecidableEq α] F x => {S ∈ F | x ∈ S}.card
+structure Spectrum.Profile {α : Type} [Fintype α] [DecidableEq α] (u : Bool) (F : Finset (Finset α)) (r : ℕ) : Prop
+number of parameters: 6
+fields:
+  Spectrum.Profile.top : Finset.univ ∈ F
+  Spectrum.Profile.closed : ∀ A ∈ F, ∀ B ∈ F, A ∪ B ∈ F
+  Spectrum.Profile.lower : ∀ (x : α), r ≤ {S ∈ F | x ∉ S}.card
+  Spectrum.Profile.hit : ∃ x, {S ∈ F | x ∉ S}.card = r
+  Spectrum.Profile.equal : u = true → ∀ (x : α), {S ∈ F | x ∉ S}.card = r
+constructor:
+  Spectrum.Profile.mk {α : Type} [Fintype α] [DecidableEq α] {u : Bool} {F : Finset (Finset α)} {r : ℕ}
+    (top : Finset.univ ∈ F) (closed : ∀ A ∈ F, ∀ B ∈ F, A ∪ B ∈ F) (lower : ∀ (x : α), r ≤ {S ∈ F | x ∉ S}.card)
+    (hit : ∃ x, {S ∈ F | x ∉ S}.card = r) (equal : u = true → ∀ (x : α), {S ∈ F | x ∉ S}.card = r) :
+    Spectrum.Profile u F r
+def Spectrum.Cofull : {α : Type} → [Fintype α] → [DecidableEq α] → Finset (Finset α) → Prop :=
+fun {α} [Fintype α] [DecidableEq α] F => ∀ (x : α), Finset.univ.erase x ∈ F
+def Spectrum.Separating : {α : Type} → Finset (Finset α) → Prop :=
+fun {α} F => ∀ (x y : α), x ≠ y → ∃ S ∈ F, x ∉ S ∧ y ∈ S
+@[reducible] def Spectrum.Regular : {α : Type} → [Fintype α] → [DecidableEq α] → Finset (Finset α) → ℕ → Prop :=
+fun {α} [Fintype α] [DecidableEq α] => Spectrum.Profile true
+def Spectrum.square : {α : Type} → [DecidableEq α] → Finset (Finset α) → Finset (Finset (α ⊕ α)) :=
+fun {α} [DecidableEq α] F => Finset.image (fun z => z.1.disjSum z.2) (F ×ˢ F)
+def Spectrum.liftRow : {α β : Type} → [DecidableEq α] → [Fintype β] → (β → α) → Finset α → Finset β :=
+fun {α β} [DecidableEq α] [Fintype β] π S => {b | π b ∈ S}
+def Spectrum.pad : {α β : Type} →
+  [DecidableEq α] → [Fintype β] → [DecidableEq β] → (β → α) → Finset (Finset α) → Finset (Finset β) :=
+fun {α β} [DecidableEq α] [Fintype β] [DecidableEq β] π F =>
+  Finset.image (Spectrum.liftRow π) F ∪ Finset.image (fun x => Finset.univ.erase x) Finset.univ
+def Spectrum.trace : {β γ : Type} →
+  [DecidableEq β] → [Fintype γ] → [DecidableEq γ] → (γ → β) → Finset (Finset β) → Finset (Finset γ) :=
+fun {β γ} [DecidableEq β] [Fintype γ] [DecidableEq γ] e G => Finset.image (Spectrum.liftRow e) G
+def Spectrum.Thick : {α β : Type} → (β → α) → ℕ → Prop :=
+fun {α β} π k => ∀ (x : α), ∃ f, Function.Injective f ∧ ∀ (i : Fin (k + 2)), π (f i) = x
+structure Spectrum.Stable {β : Type} [Fintype β] [DecidableEq β] (u : Bool) (G : Finset (Finset β)) (r k : ℕ) : Prop
+number of parameters: 7
+fields:
+  Spectrum.Stable.room : k < Fintype.card β
+  Spectrum.Stable.reg : Spectrum.Profile u G r
+  Spectrum.Stable.all : Spectrum.Cofull G
+  Spectrum.Stable.restrict : ∀ {δ : Type} [inst : Fintype δ] [inst_1 : DecidableEq δ] (e : δ → β),
+      Function.Injective e →
+        Fintype.card β ≤ Fintype.card δ + k →
+          Spectrum.Profile u (Spectrum.trace e G) r ∧
+            Spectrum.Cofull (Spectrum.trace e G) ∧
+              (Spectrum.trace e G).card + Fintype.card β = G.card + Fintype.card δ ∧
+                ∀ (y : δ), {S ∈ Spectrum.trace e G | y ∉ S}.card = {S ∈ G | e y ∉ S}.card
+constructor:
+  Spectrum.Stable.mk {β : Type} [Fintype β] [DecidableEq β] {u : Bool} {G : Finset (Finset β)} {r k : ℕ}
+    (room : k < Fintype.card β) (reg : Spectrum.Profile u G r) (all : Spectrum.Cofull G)
+    (restrict :
+      ∀ {δ : Type} [inst : Fintype δ] [inst_1 : DecidableEq δ] (e : δ → β),
+        Function.Injective e →
+          Fintype.card β ≤ Fintype.card δ + k →
+            Spectrum.Profile u (Spectrum.trace e G) r ∧
+              Spectrum.Cofull (Spectrum.trace e G) ∧
+                (Spectrum.trace e G).card + Fintype.card β = G.card + Fintype.card δ ∧
+                  ∀ (y : δ), {S ∈ Spectrum.trace e G | y ∉ S}.card = {S ∈ G | e y ∉ S}.card) :
+    Spectrum.Stable u G r k
+def Spectrum.Possible : Bool → ℕ → ℕ → ℕ → Prop :=
+fun u n m r => ∃ α x x_1 F, Fintype.card α = n ∧ F.card = m ∧ Spectrum.Profile u F r
+def Spectrum.Built : Bool → ℕ → ℕ → ℕ → ℕ → Prop :=
+fun u n m r k => ∃ α x x_1 F, Fintype.card α = n ∧ F.card = m ∧ Spectrum.Stable u F r k
+def Spectrum.Below : Bool → ℕ → ℕ → Prop :=
+fun u a b => ∃ α x x_1 F r, Nonempty α ∧ Spectrum.Profile u F r ∧ ∀ (x : α), b * Spectrum.degree F x < a * F.card
+def Spectrum.ExactAt : Bool → ℕ → ℕ → ℕ → Prop :=
+fun u a b k =>
+  ∃ α x x_1 F r,
+    Spectrum.Stable u F r k ∧
+      Spectrum.Separating F ∧
+        (∀ (x : α), b * Spectrum.degree F x ≤ a * F.card) ∧ ∃ x, b * Spectrum.degree F x = a * F.card
+def Spectrum.RegularFrankl : Prop :=
+∀ (α : Type) [inst : Fintype α] [inst_1 : DecidableEq α] [Nonempty α] (F : Finset (Finset α)) (r : ℕ),
+  Spectrum.Regular F r → ∃ x, F.card ≤ 2 * Spectrum.degree F x
+def Spectrum.Universal : ℕ → ℕ → Prop :=
+fun a b =>
+  ∀ (α : Type) [inst : DecidableEq α] (F : Finset (Finset α)),
+    (∃ A ∈ F, A.Nonempty) → (∀ A ∈ F, ∀ B ∈ F, A ∪ B ∈ F) → ∃ x, a * F.card ≤ b * Spectrum.degree F x
+def Spectrum.Frankl : Prop :=
+∀ (α : Type) [inst : DecidableEq α] (F : Finset (Finset α)),
+  (∃ A ∈ F, A.Nonempty) → (∀ A ∈ F, ∀ B ∈ F, A ∪ B ∈ F) → ∃ x, F.card ≤ 2 * Spectrum.degree F x
+Spectrum.frankl_iff {k : ℕ} (hk : 0 < k) : Spectrum.Frankl ↔ ¬Spectrum.ExactAt false 1 2 k
+Spectrum.regular_frankl_iff {k : ℕ} (hk : 0 < k) : Spectrum.RegularFrankl ↔ ¬Spectrum.ExactAt true 1 2 k
+Spectrum.universal_test {a b k : ℕ} (hab : a < b) (hk : 0 < k) : Spectrum.Universal a b ↔ ¬Spectrum.ExactAt false a b k
+Spectrum.threshold_iff {u : Bool} {a b k : ℕ} (hab : a < b) (hk : 0 < k) :
+  Spectrum.Below u a b ↔ Spectrum.ExactAt u a b k
+Spectrum.Below.realize {u : Bool} {a b : ℕ} (h : Spectrum.Below u a b) (hab : a < b) (k : ℕ) : Spectrum.ExactAt u a b k
+Spectrum.Stable.drop {u : Bool} {α β : Type} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
+  {F : Finset (Finset α)} {r k : ℕ} (h : Spectrum.Stable u F r k) {t : ℕ} (e : β → α) (he : Function.Injective e)
+  (ht : Fintype.card β + t = Fintype.card α) (hk : t ≤ k) :
+  Spectrum.Profile u (Spectrum.trace e F) r ∧
+    Spectrum.Separating (Spectrum.trace e F) ∧
+      (Spectrum.trace e F).card + t = F.card ∧
+        ∀ (y : β), Spectrum.degree (Spectrum.trace e F) y + t = Spectrum.degree F (e y)
+Spectrum.Stable.gap {u : Bool} {α β : Type} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
+  {F : Finset (Finset α)} {a b r k : ℕ} (h : Spectrum.Stable u F r k) (hab : a < b)
+  (hf : ∀ (x : α), b * Spectrum.degree F x ≤ a * F.card) {t : ℕ} (e : β → α) (he : Function.Injective e)
+  (ht : Fintype.card β + t = Fintype.card α) (hk : t ≤ k) (y : β) :
+  b * Spectrum.degree (Spectrum.trace e F) y + (b - a) * t ≤ a * (Spectrum.trace e F).card
+Spectrum.Stable.attained {u : Bool} {α β : Type} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
+  {F : Finset (Finset α)} {a b r k : ℕ} (h : Spectrum.Stable u F r k) (hab : a < b)
+  (hf : ∃ x, b * Spectrum.degree F x = a * F.card) (hub : ∀ (x : α), b * Spectrum.degree F x ≤ a * F.card) {t : ℕ}
+  (e : β → α) (he : Function.Injective e) (ht : Fintype.card β + t = Fintype.card α) (hk : t ≤ k) :
+  ∃ y, b * Spectrum.degree (Spectrum.trace e F) y + (b - a) * t = a * (Spectrum.trace e F).card
+Spectrum.balanced_drop {u : Bool} {α β : Type} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
+  {F : Finset (Finset α)} {r k : ℕ} (h : Spectrum.Stable u F r k) (hf : ∀ (x : α), 2 * Spectrum.degree F x = F.card)
+  {t : ℕ} (e : β → α) (he : Function.Injective e) (ht : Fintype.card β + t = Fintype.card α) (hk : t ≤ k) (y : β) :
+  2 * Spectrum.degree (Spectrum.trace e F) y + t = (Spectrum.trace e F).card
+Spectrum.above_half {a b : ℕ} (hab : a < b) (ha : b < 2 * a) (k : ℕ) : Spectrum.ExactAt true a b k
+Spectrum.four_points : ∃ G, Spectrum.Stable true G 2 2 ∧ G.card = 6 ∧ ∀ (x : Fin 4), Spectrum.degree G x = 4
+'Spectrum.Cofull.separating' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.Profile.count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.Profile.positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.join_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.square_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.Profile.square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.mem_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.lift_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.separate_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.pad_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.pad_cofull' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.pad_omissions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.Profile.pad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.trace_pad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.Thick.survivors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.stable_pad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.Possible.square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.Built.possible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.Possible.pad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.Possible.grow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.Possible.margin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.Possible.rounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.Possible.exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.Below.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.Stable.drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.Stable.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.Stable.attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.ExactAt.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.threshold_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.regular_frankl_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.balanced_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.binary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.above_half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.universal_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.universal_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.frankl_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.four_points' depends on axioms: [propext, Classical.choice, Quot.sound]
+@[reducible] def FranklProduct.Family : Type → Type :=
+fun I => Finset (I → Bool)
+def FranklProduct.join : {I : Type} → (I → Bool) → (I → Bool) → I → Bool :=
+fun {I} x y i => x i || y i
+def FranklProduct.freq : {I : Type} → FranklProduct.Family I → I → ℕ :=
+fun {I} A i => {x ∈ A | x i = true}.card
+def FranklProduct.Bound : ℕ → ℕ → Prop :=
+fun c d =>
+  ∀ (I : Type) [Fintype I] [DecidableEq I] (F : FranklProduct.Family I),
+    (∃ x ∈ F, ∃ i, x i = true) →
+      (∀ x ∈ F, ∀ y ∈ F, FranklProduct.join x y ∈ F) → ∃ i, c * Finset.card F ≤ d * FranklProduct.freq F i
+def FranklProduct.copies : {I : Type} → (k : ℕ) → FranklProduct.Family I → Finset (Fin (k + 1) → I → Bool) :=
+fun {I} k A => Fintype.piFinset fun x => A
+def FranklProduct.power : {I : Type} →
+  [Fintype I] → (k : ℕ) → Finset (FranklProduct.Family I) → FranklProduct.Family (Fin (k + 1) × I) :=
+fun {I} [Fintype I] k P => Finset.image Function.uncurry (P.biUnion (FranklProduct.copies k))
+def FranklProduct.Compatible : {I : Type} → Finset (FranklProduct.Family I) → Prop :=
+fun {I} P => ∀ A ∈ P, ∀ B ∈ P, ∃ C ∈ P, ∀ x ∈ A, ∀ y ∈ B, FranklProduct.join x y ∈ C
+def FranklProduct.big : {I : Type} → Finset (FranklProduct.Family I) → ℕ → Finset (FranklProduct.Family I) :=
+fun {I} P n => {A ∈ P | Finset.card A = n + 1}
+def FranklProduct.small : (I : Type) → [Fintype I] → [DecidableEq I] → ℕ → Finset (FranklProduct.Family I) :=
+fun I [Fintype I] [DecidableEq I] n => {A | Finset.card A ≤ n}
+def FranklProduct.box : {I J L : Type} →
+  [Fintype I] → [Fintype J] → [DecidableEq J] → (L → FranklProduct.Family I) → (J → L) → FranklProduct.Family (J × I) :=
+fun {I J L} [Fintype I] [Fintype J] [DecidableEq J] A b =>
+  Finset.image Function.uncurry (Fintype.piFinset fun t => A (b t))
+def FranklProduct.orbit : {J L : Type} → [Fintype J] → [DecidableEq J] → [Fintype L] → (J → L) → Finset (J → L) :=
+fun {J L} [Fintype J] [DecidableEq J] [Fintype L] a => {b | ∃ e, b = a ∘ ⇑e}
+def FranklProduct.above : {J L : Type} →
+  [Fintype J] → [DecidableEq J] → [Fintype L] → [SemilatticeSup L] → (J → L) → Finset (J → L) :=
+fun {J L} [Fintype J] [DecidableEq J] [Fintype L] [SemilatticeSup L] a => {b | ∃ e, ∀ (t : J), a (e t) ≤ b t}
+def FranklProduct.Strict : {I J L : Type} → [SemilatticeSup L] → (L → FranklProduct.Family I) → (J → L) → Prop :=
+fun {I J L} [SemilatticeSup L] A a => ∀ (j : J) (l : L), a j < l → Finset.card (A l) < Finset.card (A (a j))
+def FranklProduct.PairCriterion : Prop :=
+∀ (I : Type) [Fintype I] [DecidableEq I] (U V : FranklProduct.Family I),
+  (∀ x ∈ U, ∀ y ∈ U, FranklProduct.join x y ∈ U) →
+    (∀ x ∈ V, ∀ y ∈ V, FranklProduct.join x y ∈ V) →
+      (∀ x ∈ U, ∀ y ∈ V, FranklProduct.join x y ∈ V) →
+        0 < Finset.card V →
+          Finset.card V < Finset.card U →
+            ∃ i,
+              Finset.card U * Finset.card V ≤
+                FranklProduct.freq U i * Finset.card V + FranklProduct.freq V i * Finset.card U
+FranklProduct.Bound.transfer {I : Type} [Fintype I] {P : Finset (FranklProduct.Family I)} {n : ℕ} [DecidableEq I]
+  {c d : ℕ} (h : FranklProduct.Bound c d) (hp : FranklProduct.Compatible P) (hu : ∃ A ∈ P, ∃ x ∈ A, ∃ i, x i = true)
+  (hn : ∀ A ∈ P, Finset.card A ≤ n + 1) :
+  ∃ i, c * (FranklProduct.big P n).card * (n + 1) ≤ d * ∑ A ∈ FranklProduct.big P n, FranklProduct.freq A i
+FranklProduct.Bound.tilt {I J L : Type} [Fintype I] [Fintype J] [DecidableEq J] [Fintype L] [SemilatticeSup L]
+  {A : L → FranklProduct.Family I} {a : J → L} [DecidableEq I] {c d : ℕ} (h : FranklProduct.Bound c d)
+  (hA : ∀ (l : L), 0 < Finset.card (A l)) (hinj : Function.Injective A)
+  (hc : ∀ (l m : L), ∀ x ∈ A l, ∀ y ∈ A m, FranklProduct.join x y ∈ A (l ⊔ m)) (hs : FranklProduct.Strict A a)
+  (hu : ∃ t, ∃ x ∈ A (a t), ∃ i, x i = true) :
+  ∃ i,
+    c * Fintype.card J * Finset.card (FranklProduct.box A a) ≤
+      d * ∑ t, FranklProduct.freq (FranklProduct.box A a) (t, i)
+FranklProduct.Bound.mix {I : Type} [Fintype I] [DecidableEq I] {c d : ℕ} (h : FranklProduct.Bound c d)
+  (U V : FranklProduct.Family I) (hU : ∀ x ∈ U, ∀ y ∈ U, FranklProduct.join x y ∈ U)
+  (hV : ∀ x ∈ V, ∀ y ∈ V, FranklProduct.join x y ∈ V) (hUV : ∀ x ∈ U, ∀ y ∈ V, FranklProduct.join x y ∈ V)
+  (hv : 0 < Finset.card V) (hu : Finset.card V < Finset.card U) (m n : ℕ) :
+  ∃ i,
+    c * (m + n) * Finset.card U * Finset.card V ≤
+      d * (m * FranklProduct.freq U i * Finset.card V + n * FranklProduct.freq V i * Finset.card U)
+FranklProduct.Bound.pivot {I : Type} [Fintype I] [DecidableEq I] {c d : ℕ} (h : FranklProduct.Bound c d)
+  (F : FranklProduct.Family I) (hF : ∀ x ∈ F, ∀ y ∈ F, FranklProduct.join x y ∈ F) (j : I)
+  (hj : 0 < FranklProduct.freq F j) (hsmall : 2 * FranklProduct.freq F j < Finset.card F) (m n : ℕ) :
+  have U := {x ∈ F | x j ≠ true};
+  have V := {x ∈ F | x j = true};
+  ∃ i, c * (m + n) * U.card * V.card ≤ d * (m * FranklProduct.freq U i * V.card + n * FranklProduct.freq V i * U.card)
+FranklProduct.frankl_iff_pair : FranklProduct.Bound 1 2 ↔ FranklProduct.PairCriterion
+Spectrum.boolean_iff {a b : ℕ} : Spectrum.Universal a b ↔ FranklProduct.Bound a b
+Spectrum.frankl_pair : Spectrum.Frankl ↔ FranklProduct.PairCriterion
+Spectrum.pair_test {k : ℕ} (hk : 0 < k) : FranklProduct.PairCriterion ↔ ¬Spectrum.ExactAt false 1 2 k
+'FranklProduct.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.copies_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.copies_freq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.uncurry_inj' depends on axioms: [Quot.sound]
+'FranklProduct.power_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.power_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.power_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.power_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.Bound.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.uncurry_box_inj' depends on axioms: [Quot.sound]
+'FranklProduct.box_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.box_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.box_freq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.in_orbit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.in_above' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.compatible_boxes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.orbit_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.strictly_smaller' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.big_boxes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.box_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.freq_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.orbit_average' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.Bound.tilt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.Bound.mix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.Bound.pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FranklProduct.frankl_iff_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.boolean_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.frankl_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spectrum.pair_test' depends on axioms: [propext, Classical.choice, Quot.sound]
