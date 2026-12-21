@@ -1,0 +1,110 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "intersection-wires",
+  "title": "Two independent wires from a three-point intersection table",
+  "summary": "The exact positive integer dimension pairs obtainable by three local integer matrices are classified for one and two copies. The maximum product rises from 6 to 42. In edge coordinates the six-by-seven extraction requires linear mixing at the first input.",
+  "kind": "known-theorem",
+  "verdict": "proved",
+  "novelty_status": "reproof",
+  "prior_art": [
+    {
+      "citation": "Joshua Brakensiek, Manik Dhar, Jiyang Gao, Sivakanth Gopi and Matt Larson, Rigidity matroids and linear algebraic matroids with applications to matrix completion and tensor codes, Theorem 1.1(3).",
+      "url": "https://arxiv.org/pdf/2405.00778#page=3",
+      "note": "Generic characteristic-zero spanning can be tested via dual bipartite rigidity. The study specializes the spanning question and gives explicit integer maps."
+    },
+    {
+      "citation": "Gil Kalai, Eran Nevo and Isabella Novik, Bipartite rigidity, Lemma 3.7(1).",
+      "url": "https://arxiv.org/pdf/1312.0209#page=9",
+      "note": "Together with the duality result this implies feasibility of the six-by-seven pattern in characteristic zero."
+    },
+    {
+      "citation": "OpenAI, Arithmetic tensor geometry, shared indices and tensor restrictions.",
+      "url": "https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/build/main.tex#L591-L617",
+      "note": "Source of the shared-index product interpretation. No arithmetic error estimate or planar spectrum is assumed in the Lean proof."
+    },
+    {
+      "citation": "Mira, An equivalent question about two random families, equation (2).",
+      "url": "https://github.com/Mira-Cult/math/blob/ea28013bc7ee4da8fdaa9318aefcbfe46fc46450/notes/combinatorics/union-closed-families/manuscripts/random-families.md#L24-L30",
+      "note": "Motivation for the numerical comparison in the two-chain example after complementation."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Joshua Brakensiek",
+      "Manik Dhar",
+      "Jiyang Gao",
+      "Sivakanth Gopi",
+      "Matt Larson"
+    ],
+    "venue": "Combinatorica 46, article 15 (2026)",
+    "reference": "Rigidity matroids and linear algebraic matroids with applications to matrix completion and tensor codes, tensor matroid definition and Theorem 1.1(3), preprint pp. 2–3. This is a worked finite specialization of the spanning problem with integer certificates. The two chains are supplied here. The general duality theorem is not formalized.",
+    "url": "https://arxiv.org/pdf/2405.00778#page=2"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked repository metadata, the public catalogue, formal-conjectures, arXiv, an OpenAlex citing list, web indexes, MathOverflow, Zenodo, OEIS and Erdős Problems. Google Scholar, MathSciNet and zbMATH restricted direct access. Generic feasibility follows from earlier results. No specific published question for these chains was found. The study is presented conservatively as a reproof and formal application of known methods, without a claim to priority."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt",
+      "gemini"
+    ],
+    "details": "ChatGPT selected the intersection example, checked sources, derived the integer maps and rank bounds, formalized the statements, and ran kernel replay. The small sparse matrices are present in Lean source. Gemini also contributed one round of research on the underlying conjecture."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Table",
+      "Transfer",
+      "Bound",
+      "Limit",
+      "Project",
+      "Sparse",
+      "Map67",
+      "Map85",
+      "Map94",
+      "Mixing",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Wire.output_op",
+      "Wire.op_to_edges",
+      "Wire.edges_to_op",
+      "Wire.square_restriction",
+      "Wire.wire_bound",
+      "Wire.wire_bound_right",
+      "Wire.mixing_required",
+      "Wire.wires67",
+      "Wire.one_iff",
+      "Wire.two_iff",
+      "Wire.one_max",
+      "Wire.two_max",
+      "Wire.gain"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 42,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "tensor-restriction",
+    "integer-linear-algebra",
+    "intersection-closed-families",
+    "tensor-powers"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

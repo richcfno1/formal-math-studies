@@ -1,0 +1,28 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Table compiled  758c130c9722b5bc1fb8c36d5537212961c5907537f68918511b3685fee2ffa5
+Transfer compiled  33cd0d358a7d2160c5d9425d6a6737142b338680f53088c4d07a543bf2e5a6b4
+Bound compiled  bfef40cd39094669f3d8f74329594ff2bf38cbeaf9bdfafa0b5a7b3eecfb32b6
+Limit compiled  8efae12890c08d4500b4722661c8eee4d119dbddbe71aefb7df5c64e6a7bec8f
+Project compiled  483abda59ea72a8cba00b6c5f80a3046f295e13b3101c34814962f76bcd36118
+Sparse compiled  b16f92748bf79e5d6b7e4b368a0e32ba8d7ec8b7a40cc93a6f4bb24b7fe45e4b
+Map67 compiled  c5591b51b02f8b98ae1627072276b6e87c3fc47c01871db51b990b59cbc684c5
+Map85 compiled  76db808c2d46b2e5c8e16efcab883a31b4445274c7874ca448a0d02d11441781
+Map94 compiled  6e655ec888589989a41218a3c0356f6bc2e4f8c93cae5a3ee8ed2d83e05dbe93
+Mixing compiled  2b5ac89ab992561314f02400a3aa8fda94fe52b7cf671a5e458da6d2d5e5edbc
+Main compiled  6d46b5880724945735cf1831be122bbe8c138ad05852d003da6a408c2cbc2f91
+Audit compiled  8050bc31e397e9a854085d631df840894910ac1d576e458d43889c3ed0628f13
+42 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Mixing
+replaying Map94
+replaying Map85
+replaying Map67
+replaying Sparse
+replaying Project
+replaying Limit
+replaying Bound
+replaying Transfer
+replaying Table
+PASS: replay exit code 0.
