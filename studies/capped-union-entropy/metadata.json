@@ -57,9 +57,10 @@
   },
   "ai_research": {
     "models": [
-      "chatgpt"
+      "chatgpt",
+      "gemini"
     ],
-    "details": "ChatGPT developed the constructions, formalized their counting and entropy estimates, reviewed the source question and prior work, and ran Lean and independent kernel checks."
+    "details": "ChatGPT developed the constructions, formalized their counting and entropy estimates, reviewed the source question and prior work, and ran Lean and independent kernel checks. Gemini also contributed one round of research on the underlying conjecture."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
