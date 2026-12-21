@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Model compiled  c67170359322275e36688a906a2874f3c30f40f411719c040b60dd4f95a39e04
+Bounds compiled  3e696304c53af58967dfdb5a8e86c69b363269c133b5c5b39e5616d8f1f3db8e
+Basics compiled  8003ebea5e984bbf066d7e613303cd9d0adb06633ccbd7bae1e8b46ef373d770
+Scalar compiled  d1b648d55d3f921e594bacb779fe08476f75e033bf54ddad7b2afdb7b8ffc2ee
+Weights compiled  0882388fea691f35d5f0f20fe5b1de07d80025e096586e673f0e459e6ce932a6
+Restrict compiled  ce286dbe388b640d97acaba4c3d24253fbef5df3b6dccd4b897179919972d6bb
+Cost compiled  63493f1364555b4408f3f29c0466cf2df53e169b922036f2d20e5b4acb47d030
+Outputs compiled  ae8c4843f5025a253d437afb488697d5f0bc0be682133a998bc04a974edb25c7
+Split compiled  0fbffc38dadad681432f40721280671084afb6c5549383be89d804b641b58259
+Main compiled  97b805d57157ccbb62d22bdcc3aedb090efca5bf8c053455f1e9b3f6c1511dcb
+Audit compiled  c26916fde496a973cd50ca1180cf6946b828f0af064a7f944e523eb657f8a842
+59 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Split
+replaying Outputs
+replaying Cost
+replaying Restrict
+replaying Weights
+replaying Scalar
+replaying Basics
+replaying Bounds
+replaying Model
+PASS: replay exit code 0.

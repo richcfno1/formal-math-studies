@@ -1,0 +1,190 @@
+structure ForestMeet.Model (ι : Type) : Type
+number of parameters: 1
+fields:
+  ForestMeet.Model.rows : Finset (Finset ι)
+  ForestMeet.Model.top : Finset ι
+  ForestMeet.Model.n : ℕ
+  ForestMeet.Model.scale : ℕ
+  ForestMeet.Model.p : ι → ℝ
+  ForestMeet.Model.w : ι → ℝ
+constructor:
+  ForestMeet.Model.mk {ι : Type} (rows : Finset (Finset ι)) (top : Finset ι) (n scale : ℕ) (p w : ι → ℝ) :
+    ForestMeet.Model ι
+def ForestMeet.bit : {ι : Type} → [DecidableEq ι] → Finset ι → ι → ℝ :=
+fun {ι} [DecidableEq ι] s i => if i ∈ s then 1 else 0
+def ForestMeet.chi : {ι : Type} → [DecidableEq ι] → ι → ι → ℝ :=
+fun {ι} [DecidableEq ι] i j => if j = i then 1 else 0
+def ForestMeet.fixed : {ι : Type} → [DecidableEq ι] → Finset ι → ForestMeet.Model ι :=
+fun {ι} [DecidableEq ι] s => { rows := {s}, top := s, n := 1, scale := 1, p := ForestMeet.bit s, w := fun x => 0 }
+def ForestMeet.parallel : {ι : Type} → [DecidableEq ι] → ForestMeet.Model ι → ForestMeet.Model ι → ForestMeet.Model ι :=
+fun {ι} [DecidableEq ι] A B =>
+  { rows := A.rows.biUnion fun x => Finset.image (fun y => x ∪ y) B.rows, top := A.top ∪ B.top, n := A.n * B.n,
+    scale := max A.scale B.scale, p := fun j => A.p j + B.p j, w := fun j => A.w j + B.w j }
+def ForestMeet.rooted : {ι : Type} → [DecidableEq ι] → ForestMeet.Model ι → ι → ForestMeet.Model ι :=
+fun {ι} [DecidableEq ι] A i =>
+  { rows := insert (insert i A.top) A.rows, top := insert i A.top, n := A.n + 1, scale := A.n + 1,
+    p := fun j => (↑A.n * A.p j + ForestMeet.bit (insert i A.top) j) / (↑A.n + 1),
+    w := fun j =>
+      (↑A.n * A.w j + ((↑A.n + 1) * Real.log (↑A.n + 1) - ↑A.n * Real.log ↑A.n) * ForestMeet.chi i j) / (↑A.n + 1) }
+inductive ForestMeet.Valid : {ι : Type} → [DecidableEq ι] → ForestMeet.Model ι → Prop
+number of parameters: 2
+constructors:
+ForestMeet.Valid.leaf : ∀ {ι : Type} [inst : DecidableEq ι] (s : Finset ι), ForestMeet.Valid (ForestMeet.fixed s)
+ForestMeet.Valid.prod : ∀ {ι : Type} [inst : DecidableEq ι] {A B : ForestMeet.Model ι},
+  ForestMeet.Valid A → ForestMeet.Valid B → Disjoint A.top B.top → ForestMeet.Valid (ForestMeet.parallel A B)
+ForestMeet.Valid.root : ∀ {ι : Type} [inst : DecidableEq ι] {A : ForestMeet.Model ι} {i : ι},
+  ForestMeet.Valid A → i ∉ A.top → ForestMeet.Valid (ForestMeet.rooted A i)
+def ForestMeet.massLog : ℝ → ℝ :=
+fun x => x * Real.log x
+def ForestMeet.toll : ℝ → ℝ :=
+fun x => ForestMeet.massLog x - ForestMeet.massLog (x - 1)
+def ForestMeet.Selection : {ι : Type} → [DecidableEq ι] → ForestMeet.Model ι → ι → Prop :=
+fun {ι} [DecidableEq ι] A i =>
+  ∃ B,
+    ForestMeet.Valid B ∧
+      B.top = A.top ∧
+        B.rows ⊆ A.rows ∧
+          (∀ x ∈ B.rows, i ∈ x) ∧
+            B.n ≤ A.n ∧ ↑B.n = ↑A.n * A.p i ∧ (∀ (j : ι), A.p j ≤ B.p j) ∧ ∀ (j : ι), ↑B.n * B.w j ≤ ↑A.n * A.w j
+def ForestMeet.score : {ι : Type} → [Fintype ι] → ForestMeet.Model ι → ForestMeet.Model ι → ℝ :=
+fun {ι} [Fintype ι] A B => ∑ j, (A.p j * B.w j + A.w j * B.p j)
+def ForestMeet.Retains : {ι : Type} →
+  [DecidableEq ι] → [Fintype ι] → ForestMeet.Model ι → ForestMeet.Model ι → ι → ℕ → Prop :=
+fun {ι} [DecidableEq ι] [Fintype ι] A X i M =>
+  ∃ B,
+    ForestMeet.Valid B ∧
+      B.top = A.top ∧
+        B.rows ⊆ A.rows ∧
+          (∀ x ∈ B.rows, i ∈ x) ∧
+            B.n ≤ A.n ∧ ForestMeet.score A X - ForestMeet.score B X ≤ (1 - A.p i) * ForestMeet.toll ↑M
+def ForestMeet.outputs : {ι : Type} → [DecidableEq ι] → ForestMeet.Model ι → ForestMeet.Model ι → Finset (Finset ι) :=
+fun {ι} [DecidableEq ι] A B => A.rows.biUnion fun x => Finset.image (fun y => x ∩ y) B.rows
+def ForestMeet.HasRootSplit : {ι : Type} → [DecidableEq ι] → ForestMeet.Model ι → Prop :=
+fun {ι} [DecidableEq ι] A =>
+  ∃ i C D,
+    ForestMeet.Valid C ∧
+      ForestMeet.Valid D ∧
+        C.n < A.n ∧
+          D.n < A.n ∧
+            C.rows ⊆ A.rows ∧
+              D.rows ⊆ A.rows ∧
+                (∀ x ∈ C.rows, i ∉ x) ∧
+                  (∀ x ∈ D.rows, i ∈ x) ∧
+                    (∀ (j : ι), ↑A.scale * A.p j = (↑A.scale - 1) * C.p j + D.p j) ∧
+                      ∀ (j : ι),
+                        ↑A.scale * A.w j =
+                          (↑A.scale - 1) * C.w j + D.w j + ForestMeet.toll ↑A.scale * ForestMeet.chi i j
+ForestMeet.rows_top {ι : Type} [DecidableEq ι] {A : ForestMeet.Model ι} (h : ForestMeet.Valid A) : A.top ∈ A.rows
+ForestMeet.card_rows {ι : Type} [DecidableEq ι] {A : ForestMeet.Model ι} (h : ForestMeet.Valid A) : A.rows.card = A.n
+ForestMeet.freq {ι : Type} [DecidableEq ι] {A : ForestMeet.Model ι} (h : ForestMeet.Valid A) (j : ι) :
+  ↑A.n * A.p j = ∑ x ∈ A.rows, ForestMeet.bit x j
+ForestMeet.meets {ι : Type} [DecidableEq ι] {A : ForestMeet.Model ι} (h : ForestMeet.Valid A) {x y : Finset ι}
+  (hx : x ∈ A.rows) (hy : y ∈ A.rows) : x ∩ y ∈ A.rows
+ForestMeet.toll_mono {a b : ℝ} (ha : 2 ≤ a) (hab : a ≤ b) : ForestMeet.toll a ≤ ForestMeet.toll b
+ForestMeet.loss {s m M : ℝ} (hs : 1 ≤ s) (hsm : s + 1 ≤ m) (hm : m ≤ M) :
+  ForestMeet.massLog m - ForestMeet.massLog s ≤ (m - s) * ForestMeet.toll M
+ForestMeet.pack {M x y : ℝ} (hM : 2 ≤ M) (hx : 0 < x) (hy : 0 < y) :
+  (M - 1) * Real.log x + Real.log y + ForestMeet.toll M ≤ M * Real.log (x + y)
+ForestMeet.sum_w {ι : Type} [DecidableEq ι] [Fintype ι] {A : ForestMeet.Model ι} (h : ForestMeet.Valid A) :
+  ∑ j, A.w j = Real.log ↑A.n
+ForestMeet.w_nonneg {ι : Type} [DecidableEq ι] {A : ForestMeet.Model ι} (h : ForestMeet.Valid A) (j : ι) : 0 ≤ A.w j
+ForestMeet.select_row {ι : Type} [DecidableEq ι] {A : ForestMeet.Model ι} (h : ForestMeet.Valid A) {i : ι}
+  (hi : i ∈ A.top) :
+  ∃ B,
+    ForestMeet.Valid B ∧
+      B.top = A.top ∧
+        B.rows ⊆ A.rows ∧
+          (∀ x ∈ B.rows, i ∈ x) ∧
+            B.n ≤ A.n ∧ ↑B.n = ↑A.n * A.p i ∧ (∀ (j : ι), A.p j ≤ B.p j) ∧ ∀ (j : ι), ↑B.n * B.w j ≤ ↑A.n * A.w j
+ForestMeet.retain {ι : Type} [DecidableEq ι] [Fintype ι] {A X : ForestMeet.Model ι} (ha : ForestMeet.Valid A)
+  (hx : ForestMeet.Valid X) {i : ι} (hi : i ∈ A.top) {M : ℕ} (hm : A.scale ≤ M) : ForestMeet.Retains A X i M
+ForestMeet.splitting {ι : Type} [DecidableEq ι] {A : ForestMeet.Model ι} (h : ForestMeet.Valid A) (hM : 2 ≤ A.scale) :
+  ∃ i C D,
+    ForestMeet.Valid C ∧
+      ForestMeet.Valid D ∧
+        C.n < A.n ∧
+          D.n < A.n ∧
+            C.rows ⊆ A.rows ∧
+              D.rows ⊆ A.rows ∧
+                (∀ x ∈ C.rows, i ∉ x) ∧
+                  (∀ x ∈ D.rows, i ∈ x) ∧
+                    (∀ (j : ι), ↑A.scale * A.p j = (↑A.scale - 1) * C.p j + D.p j) ∧
+                      ∀ (j : ι),
+                        ↑A.scale * A.w j =
+                          (↑A.scale - 1) * C.w j + D.w j + ForestMeet.toll ↑A.scale * ForestMeet.chi i j
+ForestMeet.out_add {ι : Type} [DecidableEq ι] {A B C D E : ForestMeet.Model ι} {i : ι} (hc : C.rows ⊆ A.rows)
+  (hd : D.rows ⊆ A.rows) (he : E.rows ⊆ B.rows) (h0 : ∀ x ∈ C.rows, i ∉ x) (h1 : ∀ x ∈ D.rows, i ∈ x)
+  (h2 : ∀ x ∈ E.rows, i ∈ x) :
+  ↑(ForestMeet.outputs C B).card + ↑(ForestMeet.outputs D E).card ≤ ↑(ForestMeet.outputs A B).card
+ForestMeet.forest_bound {ι : Type} [DecidableEq ι] [Fintype ι] {A B : ForestMeet.Model ι} (ha : ForestMeet.Valid A)
+  (hb : ForestMeet.Valid B) : ForestMeet.score A B ≤ Real.log ↑(ForestMeet.outputs A B).card
+ForestMeet.forest_mixture {ι : Type} [DecidableEq ι] [Fintype ι] {κ : Type} [Fintype κ] (F : κ → ForestMeet.Model ι)
+  (h : ∀ (x : κ), ForestMeet.Valid (F x)) (u : κ → ℝ) (hu : ∀ (x : κ), 0 ≤ u x) (r : ℝ)
+  (hr : ∀ (j : ι), r ≤ ∑ x, u x * (F x).p j) :
+  2 * r * ∑ x, u x * Real.log ↑(F x).rows.card ≤ ∑ x, ∑ y, u x * u y * Real.log ↑(ForestMeet.outputs (F x) (F y)).card
+ForestMeet.forks_example :
+  have pt := fun i => ForestMeet.rooted (ForestMeet.fixed ∅) i;
+  have A := ForestMeet.rooted (ForestMeet.parallel (pt 0) (pt 1)) 2;
+  have B := ForestMeet.rooted (ForestMeet.parallel (pt 0) (pt 2)) 1;
+  ForestMeet.Valid A ∧
+    ForestMeet.Valid B ∧
+      A.rows.card = 5 ∧ B.rows.card = 5 ∧ (ForestMeet.outputs A B).card = 7 ∧ ForestMeet.score A B ≤ Real.log 7
+'ForestMeet.n_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.scale_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.parallel_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.scale_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.parallel_row_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.rows_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.rows_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.recover_row_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.parallel_rows_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.parallel_rows_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.new_root_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.card_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.row_bit_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.sum_parallel_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.freq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.meets' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.toll_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.toll_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.log_tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.real_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.real_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.root_w' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.root_p' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.w_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.p_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.p_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.p_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.p_off' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.sum_w' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.select_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.root_frequency_compare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.select_new_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.select_under_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.select_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.score_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.score_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.total_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.small_retains' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.add_retains' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.retain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.mem_outputs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.outputs_comm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.out_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.outputs_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.out_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.out_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.split_rooted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.split_parallel_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.split_parallel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.splitting' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.split_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.fixed_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.split_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.forest_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.average_side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.forest_mixture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ForestMeet.forks_example' depends on axioms: [propext, Classical.choice, Quot.sound]

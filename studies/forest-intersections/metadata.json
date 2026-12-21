@@ -1,0 +1,98 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "forest-intersections",
+  "title": "Intersection products of two rooted forest ideal families",
+  "summary": "A pairwise entropy weight inequality for two independently specified rooted forests implies the double-sampling bound for every finite mixture of their ideal families. The two forests can have unrelated components and different constant coordinates.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Mira-Cult, An equivalent question about two random families, equation (2).",
+      "url": "https://github.com/Mira-Cult/math/blob/ea28013bc7ee4da8fdaa9318aefcbfe46fc46450/notes/combinatorics/union-closed-families/manuscripts/random-families.md#L24-L30",
+      "note": "The unrestricted double-sampling question motivates the present special case. Its equivalence to Frankl’s conjecture is not used in the proof."
+    },
+    {
+      "citation": "Masahiro Hachimori and Kenji Kashiwabara, Average-Rare Order Ideals in Functional Preorders, Theorem 2.9 and Lemma 2.10, p. 5 of the preprint.",
+      "url": "https://arxiv.org/pdf/2511.19833#page=5",
+      "note": "Rooted forest structure and average size in a single family of order ideals. The present formalization instead compares distinct intersections across two forests and averages over arbitrary finite lists."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Mira-Cult"
+    ],
+    "venue": "Mira-Cult/math, repository manuscript at ea28013bc7ee4da8fdaa9318aefcbfe46fc46450",
+    "reference": "An equivalent question about two random families, equation (2), lines 24–30. This study proves the restricted conjecture for complements of rooted forest ideal families, via a stronger pairwise inequality formulated here.",
+    "url": "https://github.com/Mira-Cult/math/blob/ea28013bc7ee4da8fdaa9318aefcbfe46fc46450/notes/combinatorics/union-closed-families/manuscripts/random-families.md#L24-L30"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked local study metadata, arXiv, OpenAlex, OEIS A184160, the formal-conjectures repository, related Lean work, and public Erdős Problems metadata. Search attempts included Google Scholar, zbMATH, MathSciNet, the Erdős Problems website and citing work. Some databases and internal searches restricted access. No prior proof of this exact two-forest inequality was identified. Priority is unverified. No resolution of the full conjecture is claimed."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt",
+      "gemini"
+    ],
+    "details": "ChatGPT derived the recursive pair inequality, wrote the Lean development for the uniform case, tested finite examples, and ran the pinned build, audit and kernel replay. Gemini also contributed one round of research on the underlying conjecture."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Model",
+      "Bounds",
+      "Basics",
+      "Scalar",
+      "Weights",
+      "Restrict",
+      "Cost",
+      "Outputs",
+      "Split",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "ForestMeet.rows_top",
+      "ForestMeet.card_rows",
+      "ForestMeet.freq",
+      "ForestMeet.meets",
+      "ForestMeet.toll_mono",
+      "ForestMeet.loss",
+      "ForestMeet.pack",
+      "ForestMeet.sum_w",
+      "ForestMeet.w_nonneg",
+      "ForestMeet.select_row",
+      "ForestMeet.retain",
+      "ForestMeet.splitting",
+      "ForestMeet.out_add",
+      "ForestMeet.forest_bound",
+      "ForestMeet.forest_mixture",
+      "ForestMeet.forks_example"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 59,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "rooted-forests",
+    "order-ideals",
+    "union-closed-sets",
+    "entropy"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
