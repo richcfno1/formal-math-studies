@@ -1,0 +1,96 @@
+def TwelveColumnBound.avg : {I : Type} → [Fintype I] → (I → ℝ) → (I → ℝ) → ℝ :=
+fun {I} [Fintype I] w f => ∑ i, w i * f i
+def TwelveColumnBound.pair : {I : Type} → [Fintype I] → (I → ℝ) → (I → I → ℝ) → ℝ :=
+fun {I} [Fintype I] w d => TwelveColumnBound.avg w fun i => TwelveColumnBound.avg w (d i)
+def TwelveColumnBound.far : ℝ → ℝ :=
+fun x => if 1 / 3 < x then 1 else 0
+def TwelveColumnBound.cut : Bool → Bool → ℝ :=
+fun x y => if x = y then 0 else 1 / 2
+def TwelveColumnBound.dist : {I A : Type} → [Fintype A] → (A → ℝ) → (A → I → Bool) → I → I → ℝ :=
+fun {I A} [Fintype A] v X i j => TwelveColumnBound.avg v fun a => TwelveColumnBound.cut (X a i) (X a j)
+def TwelveColumnBound.bit : Bool → ℝ :=
+fun x => if x = true then 1 else 0
+def TwelveColumnBound.score : {I : Type} → [Fintype I] → (I → ℝ) → (I → Bool) → ℝ :=
+fun {I} [Fintype I] w x => TwelveColumnBound.avg w fun i => TwelveColumnBound.bit (x i)
+def TwelveColumnBound.linkCap : ℕ → ℕ :=
+fun e =>
+  if e ≤ 11 then 6
+  else
+    if e ≤ 12 then 8
+    else
+      if e ≤ 14 then 11
+      else
+        if e ≤ 15 then 12
+        else if e ≤ 16 then 14 else if e ≤ 17 then 17 else if e ≤ 18 then 21 else if e ≤ 19 then 22 else 56
+def TwelveColumnBound.sample : Fin 5 → Fin 4 → Bool :=
+![![true, true, false, false], ![true, false, true, false], ![true, false, false, true], ![false, true, true, false],
+  ![false, true, false, true]]
+TwelveColumnBound.pair_far {I : Type} [Fintype I] {w : I → ℝ} (hw : ∀ (i : I), 0 ≤ w i) (hs : ∑ i, w i = 1)
+  (d : I → I → ℝ) (symm : ∀ (i j : I), d i j = d j i) (tri : ∀ (i j k : I), d i j + d i k + d j k ≤ 1) :
+  (TwelveColumnBound.pair w fun i j => TwelveColumnBound.far (d i j)) ≤ 1 / 2
+TwelveColumnBound.moment_bound {I : Type} [Fintype I] {w : I → ℝ} (hw : ∀ (i : I), 0 ≤ w i) (hs : ∑ i, w i = 1)
+  (d : I → I → ℝ) (symm : ∀ (i j : I), d i j = d j i) (tri : ∀ (i j k : I), d i j + d i k + d j k ≤ 1) {D : ℝ}
+  (hD : 0 ≤ D) (hd : ∀ (i j : I), d i j ∈ Set.Icc 0 D) :
+  (TwelveColumnBound.pair w fun i j => d i j ^ 2) ≤
+    D * TwelveColumnBound.pair w d - max 0 (D - 1 / 3) * max 0 (TwelveColumnBound.pair w d - D / 2)
+TwelveColumnBound.column_bound {I A : Type} [Fintype I] [Fintype A] {w : I → ℝ} (hw : ∀ (i : I), 0 ≤ w i)
+  (hs : ∑ i, w i = 1) {v : A → ℝ} (hv : ∀ (a : A), 0 ≤ v a) (sv : ∑ a, v a = 1) (X : A → I → Bool) {D : ℝ} (hD : 0 ≤ D)
+  (hd : ∀ (i j : I), TwelveColumnBound.dist v X i j ≤ D) :
+  have μ :=
+    (TwelveColumnBound.avg v fun a => TwelveColumnBound.score w (X a)) -
+      TwelveColumnBound.avg v fun a => TwelveColumnBound.score w (X a) ^ 2;
+  (TwelveColumnBound.pair w fun i j => TwelveColumnBound.dist v X i j ^ 2) ≤
+    D * μ - max 0 (D - 1 / 3) * max 0 (μ - D / 2)
+TwelveColumnBound.box_bound {I A : Type} [Fintype I] [Fintype A] {w : I → ℝ} (hw : ∀ (i : I), 0 ≤ w i)
+  (hs : ∑ i, w i = 1) {v : A → ℝ} (hv : ∀ (a : A), 0 ≤ v a) (sv : ∑ a, v a = 1) (X : A → I → Bool) {D d δ p W : ℝ}
+  (hD : 0 ≤ D) (hd : ∀ (i j : I), TwelveColumnBound.dist v X i j ≤ D) (lo : d - δ ≤ D) (hi : D ≤ d + δ)
+  (hp : p ≤ TwelveColumnBound.avg v fun a => TwelveColumnBound.score w (X a))
+  (hW : (TwelveColumnBound.avg v fun a => TwelveColumnBound.score w (X a) ^ 2) ≤ W) :
+  (TwelveColumnBound.pair w fun i j => TwelveColumnBound.dist v X i j ^ 2) +
+      max 0 (d - δ - 1 / 3) * max 0 (p - W - (d + δ) / 2) ≤
+    D * TwelveColumnBound.pair w (TwelveColumnBound.dist v X)
+TwelveColumnBound.sample_values :
+  have w := fun x => 1 / 4;
+  have v := fun x => 1 / 5;
+  ∑ i, w i = 1 ∧
+    ∑ a, v a = 1 ∧
+      (∀ (i j : Fin 4), TwelveColumnBound.dist v TwelveColumnBound.sample i j ≤ 2 / 5) ∧
+        TwelveColumnBound.dist v TwelveColumnBound.sample 0 1 = 2 / 5 ∧
+          TwelveColumnBound.pair w (TwelveColumnBound.dist v TwelveColumnBound.sample) = 1 / 4 ∧
+            (TwelveColumnBound.pair w fun i j => TwelveColumnBound.dist v TwelveColumnBound.sample i j ^ 2) = 17 / 200 ∧
+              max 0 (2 / 5 - 1 / 3) * max 0 (1 / 4 - 2 / 5 / 2) = 1 / 300
+TwelveColumnBound.light_subset {I : Type} [DecidableEq I] (w : I → ℝ) (hw : ∀ (i : I), 0 ≤ w i) {V U : Finset I}
+  (hV : ∑ i ∈ V, w i ≤ 1) (hU : U ⊆ V) {a b : I} (ha : a ∈ V) (hb : b ∈ V) (hab : a ≠ b) (hna : a ∉ U) (hnb : b ∉ U)
+  {z₀ z₁ : ℝ} (h₀ : z₀ ≤ w b) (h₁ : w b ≤ z₁) (h₂ : w b ≤ w a) (hmid : ∀ i ∈ U, w i ≤ w b) :
+  ∑ i ∈ U, w i ≤ min (↑U.card * z₁) (min (1 - 2 * z₀) (↑U.card / (↑U.card + 2)))
+TwelveColumnBound.five_charge {I : Type} [DecidableEq I] (w : I → ℝ) (hw : ∀ (i : I), 0 ≤ w i) (E : Finset I → ℝ)
+  (L N B C : Finset I) (hl : L ⊆ N) (hb : N ⊆ B) (hc : N ⊆ C) {u e P Q : ℝ} (mark : 1 - u ≤ ∑ i ∈ B ∪ C, w i)
+  (flat : ∀ (A : Finset I), A = L ∨ A = N ∨ A = B ∨ A = C → e ≤ E A) (lowL : P ≤ 2 * E L + 7 / 10 * ∑ i ∈ L, w i)
+  (lowN : P ≤ 2 * E N + 7 / 10 * ∑ i ∈ N, w i) (highB : Q ≤ E B - 7 / 10 * ∑ i ∈ B, w i)
+  (highC : Q ≤ E C - 7 / 10 * ∑ i ∈ C, w i) : max (4 * e) (P + 2 * Q + 7 / 10 * (1 - u)) ≤ E L + E N + E B + E C
+TwelveColumnBound.triples_needed (e t : Fin 9 → ℕ) (d₃ : ℕ) (h₁ : ∑ i, e i = 3 * d₃) (h₂ : 128 ≤ ∑ i, t i)
+  (h₃ : ∀ (i : Fin 9), 8 ≤ t i) (h₄ : ∀ (i : Fin 9), t i ≤ TwelveColumnBound.linkCap (e i))
+  (h₅ : ∀ (i : Fin 9), e i + t i ≤ d₃) : 44 ≤ d₃
+'TwelveColumnBound.avg_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.avg_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.avg_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.avg_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.avg_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.avg_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.pair_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.far_adjacent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.pair_far' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.point_slack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.moment_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.cut_triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.dist_tri' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.cut_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.score_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.mean_dist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.light_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.five_charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.link_arithmetic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.triples_needed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.column_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.box_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TwelveColumnBound.sample_values' depends on axioms: [propext, Classical.choice, Quot.sound]
