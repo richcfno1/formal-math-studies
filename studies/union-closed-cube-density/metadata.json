@@ -1,8 +1,8 @@
 {
   "$schema": "../../tools/schema/metadata.schema.json",
   "slug": "union-closed-cube-density",
-  "title": "Frankl's conjecture at cube density 5/48",
-  "summary": "A finite union-closed family with a nonempty member and no point in at least half the rows satisfies 48m + 16n ≤ 5·2^n + 54, where m counts rows and n counts points. Every nonempty block of points then has an internal link whose upward closure has density below one third.",
+  "title": "Frankl's conjecture at cube density 1/10",
+  "summary": "A finite union-closed family with a nonempty member and no point in at least half the rows satisfies 120m + 40n < 12·2^n + 145, where m counts rows and n counts points. Every nonempty block of points then has an internal link whose upward closure has density below one third.",
   "kind": "conjecture",
   "verdict": "proved",
   "novelty_status": "unverified-novel",
@@ -31,6 +31,11 @@
       "citation": "Formal Math Studies, Average rarity from uniform closure probabilities, PR 144, commit cff82ab.",
       "url": "https://github.com/richcfno1/formal-math-studies/pull/144",
       "note": "The half-probability criterion motivated the search for a better deletion order. This study uses the stronger single-root criterion."
+    },
+    {
+      "citation": "M. Rombach, MATH 373 Probabilistic Combinatorics, Week 13, Theorem 1 (Harris), page 1.",
+      "url": "https://www.uvm.edu/~mrombach/373_rombach_week13.pdf#page=1",
+      "note": "The positive correlation inequality for upper families is proved directly in the study."
     }
   ],
   "source": {
@@ -38,18 +43,18 @@
       "Christopher D. Long"
     ],
     "venue": "Frankl's conjecture at cube density 17/48, Hexagon preprint 2612.01185v1 (2026)",
-    "reference": "Theorem 1 on page 1 proves a sufficient density of 17/48. The question here is whether the same conclusion holds at 5/48. The general conjecture is stated in Bruhn and Schaudt, Section 1.",
+    "reference": "Theorem 1 on page 1 proves a sufficient density of 17/48. The question here is whether the same conclusion holds at 1/10. The general conjecture is stated in Bruhn and Schaudt, Section 1.",
     "url": "https://hexagonmath.org/pdf/2612.01185v1#page=1"
   },
   "literature_search": {
     "checked_date": "2026-12-20",
-    "notes": "Checked the local study metadata and live catalog, related repository PRs, arXiv, Hexagon, OpenAlex and available citation records, formal-conjectures, Google Scholar, zbMATH, MathSciNet, OEIS and Erdos Problems. Several search interfaces gave limited results or restricted access. Checked the statement of Long's Theorem 1, the edge profile and the raising argument in the linked sources. Project notes with a one-quarter bound are credited in the proof guide. No previous proof of the 5/48 threshold was identified. Priority has not been established."
+    "notes": "Checked the local study metadata and live catalog, related repository PRs, arXiv, Hexagon, OpenAlex and available citation records, formal-conjectures, Google Scholar, zbMATH, MathSciNet, OEIS and Erdos Problems. Several search interfaces gave limited results or restricted access. Checked the statement of Long's Theorem 1, the edge profile and the raising argument in the linked sources. Project notes with a one-quarter bound are credited in the proof guide. An additional search covered the one-tenth threshold and the correlation inequality used in the last step. No previous proof of this threshold was identified. Priority has not been established."
   },
   "ai_research": {
     "models": [
       "chatgpt"
     ],
-    "details": "ChatGPT combined single-root tests with the edge profile and a deletion argument from parallel project notes. It used a monotone distribution over generators, checked the constants, proved all steps in Lean and replayed the proof."
+    "details": "ChatGPT combined single-root tests with the edge profile and a deletion argument from parallel project notes. It used a monotone distribution over generators, analyzed the equality cases using Harris's inequality, checked the constants, proved all steps in Lean and replayed the proof."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
@@ -79,6 +84,17 @@
       "UpMass",
       "Transfer",
       "Tail",
+      "Threshold",
+      "TenthDefs",
+      "LowSet",
+      "Cuts",
+      "Shape",
+      "ShapeProfile",
+      "Slack",
+      "ColumnBudget",
+      "SquareHarris",
+      "SquareClass",
+      "SquareCut",
       "Main"
     ],
     "entry_file": "lean/Main.lean",
@@ -102,7 +118,17 @@
       "Trigger.at_least_seven",
       "Trigger.scarce_density",
       "Trigger.frankl_density",
-      "Trigger.pair_check"
+      "Trigger.pair_check",
+      "Trigger.shape_cost",
+      "Trigger.two_levels",
+      "Trigger.many_squares",
+      "Trigger.square_lower",
+      "Trigger.column_budget",
+      "Trigger.harris_cube",
+      "Trigger.square_common",
+      "Trigger.square_contradiction",
+      "Trigger.scarce_tenth",
+      "Trigger.frankl_tenth"
     ],
     "allowed_axioms": [
       "propext",
@@ -113,7 +139,7 @@
   "verification": {
     "leanchecker_replayed": true,
     "nanoda_checked": true,
-    "nanoda_targets": 114,
+    "nanoda_targets": 153,
     "data_certificates": [],
     "last_verified": "2026-12-20"
   },

@@ -33,6 +33,14 @@ import Main
 #print Trigger.forceClosure
 #print Trigger.coreRow
 #print Trigger.basin
+#print Trigger.lowSet
+#print Trigger.squareSet
+#print Trigger.col
+#print Trigger.remWeight
+#print Trigger.twoLoss
+#print Trigger.extra
+#print Trigger.squareGroup
+#print Trigger.squareCover
 
 #check Trigger.single_root_iff
 #check Trigger.cube_edge
@@ -53,6 +61,16 @@ import Main
 #check Trigger.scarce_density
 #check Trigger.frankl_density
 #check Trigger.pair_check
+#check Trigger.shape_cost
+#check Trigger.two_levels
+#check Trigger.many_squares
+#check Trigger.square_lower
+#check Trigger.column_budget
+#check Trigger.harris_cube
+#check Trigger.square_common
+#check Trigger.square_contradiction
+#check Trigger.scarce_tenth
+#check Trigger.frankl_tenth
 
 #print axioms Trigger.cell_mem
 #print axioms Trigger.cell_pos
@@ -120,6 +138,8 @@ import Main
 #print axioms Trigger.cube_edge
 #print axioms Trigger.third_profile
 #print axioms Trigger.root_profile
+#print axioms Trigger.third_band
+#print axioms Trigger.scaled_profile
 #print axioms Trigger.force_card
 #print axioms Trigger.force_top_closed
 #print axioms Trigger.force_closed
@@ -168,3 +188,40 @@ import Main
 #print axioms Trigger.scarce_density
 #print axioms Trigger.frankl_density
 #print axioms Trigger.pair_check
+#print axioms Trigger.low_upper
+#print axioms Trigger.square_low_card
+#print axioms Trigger.low_order
+#print axioms Trigger.rem_nonneg
+#print axioms Trigger.rem_anti
+#print axioms Trigger.rem_split
+#print axioms Trigger.level_score
+#print axioms Trigger.two_levels
+#print axioms Trigger.shape_four
+#print axioms Trigger.shape_large
+#print axioms Trigger.shape_one
+#print axioms Trigger.shape_tally
+#print axioms Trigger.shape_cost
+#print axioms Trigger.shape_eighth
+#print axioms Trigger.shape_small
+#print axioms Trigger.many_squares
+#print axioms Trigger.slack_sum
+#print axioms Trigger.square_lower
+#print axioms Trigger.cross_union
+#print axioms Trigger.column_budget
+#print axioms Trigger.harris_sections
+#print axioms Trigger.harris_cube
+#print axioms Trigger.up_upper
+#print axioms Trigger.square_cover_data
+#print axioms Trigger.square_lost
+#print axioms Trigger.square_partition
+#print axioms Trigger.square_gap
+#print axioms Trigger.square_dichotomy
+#print axioms Trigger.square_all
+#print axioms Trigger.square_insert
+#print axioms Trigger.square_common
+#print axioms Trigger.square_column_B
+#print axioms Trigger.square_column_R
+#print axioms Trigger.square_column_gap
+#print axioms Trigger.square_contradiction
+#print axioms Trigger.scarce_tenth
+#print axioms Trigger.frankl_tenth

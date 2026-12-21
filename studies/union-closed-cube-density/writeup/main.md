@@ -5,10 +5,10 @@
 Let $\mathcal F\subseteq 2^V$ be closed under binary union and have at least one nonempty member. Put $n=|V|$ and $m=|\mathcal F|$. If every point occurs in fewer than half of the members then
 
 $$
- \boxed{48m+16n\le5\cdot 2^n+54.} \tag{1}
+ \boxed{120m+40n<12\cdot 2^n+145.} \tag{1}
 $$
 
-In particular, density at least $5/48$ suffices for Frankl's conclusion. Both assertions are proved in [Main.lean](../lean/Main.lean) as `scarce_density` and `frankl_density`. The statement allows the empty member and unused points. We call a family **scarce** if every point has frequency strictly below one half.
+In particular, density at least $1/10$ suffices for Frankl's conclusion. Both assertions are proved in [Main.lean](../lean/Main.lean) as `scarce_tenth` and `frankl_tenth`. Sections 2–6 give a first bound of $5/48$. The [proof of the sharper bound](proof-guide.md) tracks the shape of the fibres and uses two upper-family intersection estimates. The statement allows the empty member and unused points. We call a family **scarce** if every point has frequency strictly below one half.
 
 The main structural step uses all the original frequencies to find a point inside **any** nonempty block $K\subseteq V$. For $j\in K$ define the link and its upward closure in $2^{K-j}$ by
 
@@ -170,7 +170,7 @@ $$
  \end{aligned} \tag{10}
 $$
 
-Since $r+b\ge m-1$, multiplying by 24 gives (1). Now $16n>54$, so $48m<5\cdot2^n$. The contrapositive includes equality at the stated threshold. The proof requires no enumeration.
+Since $r+b\ge m-1$, multiplying by 24 gives $48m+16n\le5\cdot2^n+54$. Now $16n>54$, so $48m<5\cdot2^n$. This is the intermediate threshold in [Threshold.lean](../lean/Threshold.lean). For (1), see the [continuation of the proof](proof-guide.md). Both arguments avoid enumeration.
 
 ## 7. The single-root step used in Section 3
 
