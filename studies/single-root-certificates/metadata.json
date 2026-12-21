@@ -1,0 +1,116 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "single-root-certificates",
+  "title": "Single-root tests characterize the stable-family inequalities for Frankl-completeness",
+  "summary": "For a fixed nonnegative vector, all weighted stable-family inequalities are equivalent to testing every upper subfamily of each point's forcing event. An equivalent directed boundary condition gives one minimum-cut test per point.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "B. Poonen, Union-closed families, JCTA 59 (1992), 253–268, Theorem 1, and the author's errata, p. 2.",
+      "url": "https://math.mit.edu/~poonen/papers/errata.pdf#page=2",
+      "note": "Stable families in the weight criterion use containment under the operation. The Lean development works in the intersection-closed convention."
+    },
+    {
+      "citation": "R. Morris, FC-families and improved bounds for Frankl's conjecture, European J. Combin. 27 (2006), Section 7, Counter-example 1 and Question 1.",
+      "url": "https://arxiv.org/pdf/math/0702348#page=18",
+      "note": "Testing only one family per point can fail to characterize a fixed weight vector."
+    },
+    {
+      "citation": "J. Pulaj, Cutting Planes for Families Implying Frankl's Conjecture, Section 5, Corollaries 6 and 7.",
+      "url": "https://arxiv.org/pdf/1702.05947#page=19",
+      "note": "Gives a seven-point obstruction for existence of weights under earlier tests. Two proper single-root subfamilies recover the extra inequality used there."
+    },
+    {
+      "citation": "C. D. Long, Frankl-completeness of linear set systems, research note, 10 December 2026, Theorems 1 and 2.",
+      "url": "https://hexagonmath.org/pdf/2612.01186v1",
+      "note": "Gives an incidence test for linear systems and a sufficient condition with arbitrary intersections. The tests here allow arbitrary intersections and can be exponential in the number of points."
+    },
+    {
+      "citation": "Formal Math Studies, Average rarity from uniform closure probabilities, PR 144, commit cff82ab.",
+      "url": "https://github.com/richcfno1/formal-math-studies/pull/144",
+      "note": "The closure conventions, cube split and stable-family restriction are adapted locally. This proof distributes a row uniformly over all of its generators and treats arbitrary nonnegative coordinate weights."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Jonad Pulaj"
+    ],
+    "venue": "Cutting Planes for Families Implying Frankl's Conjecture, Mathematics of Computation 89 (2020), arXiv:1702.05947",
+    "reference": "Theorem 1 on page 4 and Section 5, Questions 1 and 2 and Propositions 11 and 12 on pages 17–19 of the preprint. This study asks a strengthened replacement question about all upper subfamilies of each event. The earlier tests on entire events have counterexamples.",
+    "url": "https://arxiv.org/pdf/1702.05947#page=17"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked 130 study records, the online catalog, arXiv, Hexagon, OpenAlex citations to Poonen, Vaughan, Morris and Pulaj, formal-conjectures, and publicly indexed material for Google Scholar, zbMATH, MathSciNet, OEIS and Erdos Problems. Direct searches of several indexes were restricted. Verified the originating questions against the Pulaj preprint and the correction against Poonen's errata. No earlier equivalence using all upper subfamilies in arbitrary systems was identified. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt",
+      "gemini"
+    ],
+    "details": "ChatGPT formulated the single-root characterization, tested small families using linear programming, derived the density and edge inequalities, formalized both directions in Lean and checked the numerical examples. Gemini also contributed one round of research on the underlying conjecture."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Model",
+      "RootDefs",
+      "Cells",
+      "Fibre",
+      "Transport",
+      "Reindex",
+      "SmoothBase",
+      "Smooth",
+      "Layer",
+      "Bound",
+      "Stable",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Trigger.density_sum",
+      "Trigger.cell_increase",
+      "Trigger.local_density",
+      "Trigger.reserve_le",
+      "Trigger.edge_estimate",
+      "Trigger.smooth",
+      "Trigger.layer_bound",
+      "Trigger.root_boundary",
+      "Trigger.pivot_swap",
+      "Trigger.weighted_rows",
+      "Trigger.necessary",
+      "Trigger.sufficient_from_decr",
+      "Trigger.single_root_iff",
+      "Trigger.positive_diff",
+      "Trigger.tests_iff_cuts",
+      "Trigger.stable_iff_cuts"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 60,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "union-closed-sets",
+    "frankl-completeness",
+    "isoperimetry",
+    "closure-systems",
+    "combinatorics"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
