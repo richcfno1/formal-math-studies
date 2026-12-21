@@ -52,9 +52,10 @@
   },
   "ai_research": {
     "models": [
-      "chatgpt"
+      "chatgpt",
+      "gemini"
     ],
-    "details": "ChatGPT combined single-root tests with the edge profile and a deletion argument from parallel project notes. It proved the density 1/10 result in Lean and replayed the proof. A separate ChatGPT project calculation at 39/400 motivated formalizing a concentration estimate for pairs, a three-event bound and a conditional cubic inequality. The full supplementary calculation, including its integer interval search, remains outside the Lean proof."
+    "details": "ChatGPT combined single-root tests with the edge profile and a deletion argument from parallel project notes. It proved the density 1/10 result in Lean and replayed the proof. A separate ChatGPT project calculation at 39/400 motivated formalizing a concentration estimate for pairs, a three-event bound and a conditional cubic inequality. The full supplementary calculation, including its integer interval search, remains outside the Lean proof. Gemini also contributed one round of research on the underlying conjecture."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
