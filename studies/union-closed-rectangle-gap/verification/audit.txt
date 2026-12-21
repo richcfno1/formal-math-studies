@@ -1,0 +1,178 @@
+def Rectangle.UC : {α : Type} → [LinearOrder α] → Finset (Finset α) → Prop :=
+fun {α} [LinearOrder α] G => ∀ x ∈ G, ∀ y ∈ G, x ∪ y ∈ G
+def Rectangle.Weak : {α : Type} → [LinearOrder α] → Finset (Finset α) → Prop :=
+fun {α} [LinearOrder α] G => G.Nonempty ∧ ∅ ∉ G ∧ Rectangle.UC G ∧ ∀ (i : α), 2 * {x ∈ G | i ∈ x}.card ≤ G.card
+def Rectangle.Least : {α : Type} → [LinearOrder α] → Finset (Finset α) → Prop :=
+fun {α} [LinearOrder α] G => Rectangle.Weak G ∧ ∀ (H : Finset (Finset α)), Rectangle.Weak H → G.card ≤ H.card
+def Rectangle.support : {α : Type} → [LinearOrder α] → Finset (Finset α) → Finset α → Finset (Finset α) :=
+fun {α} [LinearOrder α] G T => (Finset.image (fun g => g \ T) G).erase ∅
+def Rectangle.count : {α : Type} → [LinearOrder α] → Finset (Finset α) → Finset α → Finset α → ℕ :=
+fun {α} [LinearOrder α] G T x => {g ∈ G | g \ T = x}.card
+def Rectangle.loss : {α : Type} → (Finset α → ℕ) → ℕ → ℕ → Finset (Finset α) → ℤ :=
+fun {α} w M N Q => ↑M + ↑N * ↑Q.card - 2 * ↑(∑ x ∈ Q, w x)
+def Rectangle.heavy : {α : Type} → Finset (Finset α) → (Finset α → ℕ) → ℕ → Finset (Finset α) :=
+fun {α} P w N => {x ∈ P | N < 2 * w x}
+structure Rectangle.Table {α : Type} [LinearOrder α] (P : Finset (Finset α)) (w : Finset α → ℕ) (M N : ℕ) : Prop
+number of parameters: 6
+fields:
+  Rectangle.Table.cap : 2 ≤ N
+  Rectangle.Table.big : 4 ≤ M
+  Rectangle.Table.many : 2 ≤ P.card
+  Rectangle.Table.noempty : ∅ ∉ P
+  Rectangle.Table.closed : Rectangle.UC P
+  Rectangle.Table.sizes : ∀ x ∈ P, 0 < w x ∧ w x ≤ N
+  Rectangle.Table.merge : ∀ x ∈ P, ∀ y ∈ P, w x + w y ≤ w (x ∪ y) + N
+  Rectangle.Table.total : ∑ x ∈ P, w x ≤ M
+  Rectangle.Table.gap : M < ∑ x ∈ P, w x + N
+  Rectangle.Table.rare : ∀ (i : α), 2 * ∑ x ∈ P with i ∈ x, w x ≤ M
+  Rectangle.Table.small : ∀ Q ⊆ P, Q.Nonempty → Q.card < M → Rectangle.UC Q → ∃ i, Q.card < 2 * {x ∈ Q | i ∈ x}.card
+constructor:
+  Rectangle.Table.mk {α : Type} [LinearOrder α] {P : Finset (Finset α)} {w : Finset α → ℕ} {M N : ℕ} (cap : 2 ≤ N)
+    (big : 4 ≤ M) (many : 2 ≤ P.card) (noempty : ∅ ∉ P) (closed : Rectangle.UC P) (sizes : ∀ x ∈ P, 0 < w x ∧ w x ≤ N)
+    (merge : ∀ x ∈ P, ∀ y ∈ P, w x + w y ≤ w (x ∪ y) + N) (total : ∑ x ∈ P, w x ≤ M) (gap : M < ∑ x ∈ P, w x + N)
+    (rare : ∀ (i : α), 2 * ∑ x ∈ P with i ∈ x, w x ≤ M)
+    (small : ∀ Q ⊆ P, Q.Nonempty → Q.card < M → Rectangle.UC Q → ∃ i, Q.card < 2 * {x ∈ Q | i ∈ x}.card) :
+    Rectangle.Table P w M N
+def Rectangle.Bad : {α : Type} → [LinearOrder α] → Finset (Finset α) → Prop :=
+fun {α} [LinearOrder α] G => Rectangle.UC G ∧ (∃ x ∈ G, x.Nonempty) ∧ ∀ (i : α), 2 * {x ∈ G | i ∈ x}.card < G.card
+def Rectangle.sectionTags : {α : Type} →
+  [LinearOrder α] → Finset (Finset α) → Finset α → Finset α → Finset (Finset α) :=
+fun {α} [LinearOrder α] G T x => Finset.image (fun g => g ∩ T) ({g ∈ G | g \ T = x})
+def Rectangle.rectangle : {α : Type} → [LinearOrder α] → Finset (Finset α) → Finset α → Finset (Finset α) :=
+fun {α} [LinearOrder α] Q T => Finset.image (fun p => p.1 ∪ p.2) (Q ×ˢ T.powerset)
+def Rectangle.pairs : {α : Type} → [LinearOrder α] → Finset (Finset α) → α → Finset (Finset α) :=
+fun {α} [LinearOrder α] G i => {x ∈ G | i ∉ x ∧ insert i x ∈ G}
+def Rectangle.sharpP : Finset (Finset (Fin 2)) :=
+{{0}, {1}, {0, 1}}
+def Rectangle.sharpW : Finset (Fin 2) → ℕ :=
+fun x => if x.card = 2 then 3 else 1
+Rectangle.subproblem_iff {α : Type} [LinearOrder α] : (∃ F, Rectangle.Bad F) ↔ ∃ G, Rectangle.Least G
+Rectangle.least_even {α : Type} [LinearOrder α] {G : Finset (Finset α)} (h : Rectangle.Least G) : Even G.card
+Rectangle.section_merge {α : Type} [LinearOrder α] {G : Finset (Finset α)} (hu : Rectangle.UC G) (T x y : Finset α) :
+  Rectangle.count G T x + Rectangle.count G T y ≤ Rectangle.count G T (x ∪ y) + 2 ^ T.card
+Rectangle.section_table {α : Type} [LinearOrder α] {G : Finset (Finset α)} {T : Finset α} (hg : Rectangle.Least G)
+  (hm : 4 ≤ G.card) (ht : T.Nonempty) (hp : 2 ≤ (Rectangle.support G T).card) :
+  Rectangle.Table (Rectangle.support G T) (Rectangle.count G T) G.card (2 ^ T.card)
+Rectangle.distance_eq {α : Type} [LinearOrder α] {G Q : Finset (Finset α)} {T : Finset α} (hq : ∀ x ∈ Q, Disjoint x T) :
+  ↑(symmDiff G (Rectangle.rectangle Q T)).card = Rectangle.loss (Rectangle.count G T) G.card (2 ^ T.card) Q
+Rectangle.closed_loss {α : Type} [LinearOrder α] {P Q : Finset (Finset α)} {w : Finset α → ℕ} {M N : ℕ}
+  (h : Rectangle.Table P w M N) (hq : Q ⊆ P) (hn : Q.Nonempty) (hc : Rectangle.UC Q)
+  (hl : Rectangle.loss w M N Q < 2 * ↑N) : ↑N ≤ Rectangle.loss w M N Q ∧ ¬Even Q.card
+Rectangle.heavy_min {α : Type} [LinearOrder α] {P Q : Finset (Finset α)} {w : Finset α → ℕ} {M N : ℕ}
+  (h : Rectangle.Table P w M N) (hq : Q ⊆ P) : Rectangle.loss w M N (Rectangle.heavy P w N) ≤ Rectangle.loss w M N Q
+Rectangle.closed_strict {α : Type} [LinearOrder α] {P Q : Finset (Finset α)} {w : Finset α → ℕ} {M N : ℕ}
+  (h : Rectangle.Table P w M N) (hq : Q ⊆ P) (hn : Q.Nonempty) (hc : Rectangle.UC Q) : ↑N < Rectangle.loss w M N Q
+Rectangle.exceptional {α : Type} [LinearOrder α] {P Q : Finset (Finset α)} {w : Finset α → ℕ} {M N : ℕ}
+  (h : Rectangle.Table P w M N) (hq : Q ⊆ P) (hl : Rectangle.loss w M N Q ≤ ↑N) {x y : Finset α} (hx : x ∈ Q)
+  (hy : y ∈ Q) (hz : x ∪ y ∉ Q) : P = insert (x ∪ y) Q ∧ ∀ t ∈ Q, t ≠ x → t ≠ y → N ≤ w t
+Rectangle.missing_union {α : Type} [LinearOrder α] {P Q : Finset (Finset α)} {w : Finset α → ℕ} {M N : ℕ}
+  (h : Rectangle.Table P w M N) (hq : Q ⊆ P) {x y : Finset α} (hx : x ∈ Q) (hy : y ∈ Q) (hz : x ∪ y ∉ Q)
+  (hyw : N < 2 * w y) (hzw : 2 * w (x ∪ y) ≤ N) : ↑N < Rectangle.loss w M N Q
+Rectangle.table_strict {α : Type} [LinearOrder α] {P Q : Finset (Finset α)} {w : Finset α → ℕ} {M N : ℕ}
+  (h : Rectangle.Table P w M N) (hm : N < M) (hq : Q ⊆ P) : ↑N < Rectangle.loss w M N Q
+Rectangle.nonempty_strict {α : Type} [LinearOrder α] {P Q : Finset (Finset α)} {w : Finset α → ℕ} {M N : ℕ}
+  (h : Rectangle.Table P w M N) (hq : Q ⊆ P) (hn : Q.Nonempty) : ↑N < Rectangle.loss w M N Q
+Rectangle.large_base {α : Type} [LinearOrder α] {Q G : Finset (Finset α)} {T : Finset α} (hg : Rectangle.Least G)
+  (ht : T.Nonempty) (he : ∅ ∉ Q) (hk : 2 ≤ Q.card) :
+  ↑(2 ^ T.card) < Rectangle.loss (Rectangle.count G T) G.card (2 ^ T.card) Q
+Rectangle.rectangle_gap {α : Type} [LinearOrder α] {Q G : Finset (Finset α)} {T : Finset α} (hg : Rectangle.Least G)
+  (ht : T.Nonempty) (he : ∅ ∉ Q) (hd : ∀ x ∈ Q, Disjoint x T) (hk : 2 ≤ Q.card) :
+  2 ^ T.card + 2 ≤ (symmDiff G (Rectangle.rectangle Q T)).card
+Rectangle.all_bases {α : Type} [LinearOrder α] {G Q : Finset (Finset α)} {T : Finset α} (hg : Rectangle.Least G)
+  (ht : T.Nonempty) (hl : 2 * Rectangle.count G T ∅ ≤ 2 ^ T.card) (hd : ∀ x ∈ Q, Disjoint x T) :
+  min G.card (2 ^ T.card + 2) ≤ (symmDiff G (Rectangle.rectangle Q T)).card
+Rectangle.four_unpaired {α : Type} [LinearOrder α] {G : Finset (Finset α)} (hg : Rectangle.Least G) (i : α) :
+  4 ≤ {x ∈ G | symmDiff x {i} ∉ G}.card
+Rectangle.even_base_rigidity {α : Type} [LinearOrder α] {G Q : Finset (Finset α)} {T : Finset α}
+  (hg : Rectangle.Least G) (hd : ∀ x ∈ Q, Disjoint x T) (hn : Q.Nonempty) (he : ∅ ∉ Q) (hc : Rectangle.UC Q)
+  (hk : Q.card < G.card) (hp : Even Q.card) (hl : (symmDiff G (Rectangle.rectangle Q T)).card ≤ 2 * 2 ^ T.card) :
+  ∃ i ∉ T,
+    (symmDiff G (Rectangle.rectangle Q T)).card = 2 * 2 ^ T.card ∧
+      2 * {x ∈ G | i ∈ x}.card = G.card ∧
+        (∀ x ∈ Rectangle.rectangle Q T \ G, i ∈ x) ∧ ∀ x ∈ G \ Rectangle.rectangle Q T, i ∉ x
+Rectangle.forced_pattern {α : Type} [LinearOrder α] {G Q : Finset (Finset α)} {i : α} (hg : Rectangle.Least G)
+  (hf : {x ∈ G | symmDiff x {i} ∉ G}.card = 4) (hl : Rectangle.pairs G i ⊆ Q) (hu : Q ⊆ Rectangle.support G {i})
+  (hn : Q.Nonempty) (hc : Rectangle.UC Q) (hk : Q.card < G.card) (hp : Even Q.card) :
+  ∃ j, j ≠ i ∧ 2 * {x ∈ G | j ∈ x}.card = G.card ∧ ∀ x ∈ G, symmDiff x {i} ∉ G → (j ∈ x ↔ x \ {i} ∈ Q)
+Rectangle.sharp_table : Rectangle.Table Rectangle.sharpP Rectangle.sharpW 8 4
+Rectangle.sharp_cost : Rectangle.loss Rectangle.sharpW 8 4 (Rectangle.heavy Rectangle.sharpP Rectangle.sharpW 4) = 6
+Rectangle.obstruction_iff {α : Type} [LinearOrder α] :
+  (∃ F, Rectangle.Bad F) ↔
+    ∃ G,
+      Rectangle.Least G ∧
+        Even G.card ∧
+          (∀ (i : α), 4 ≤ {x ∈ G | symmDiff x {i} ∉ G}.card) ∧
+            (∀ (Q : Finset (Finset α)) (T : Finset α),
+                T.Nonempty →
+                  ∅ ∉ Q →
+                    (∀ x ∈ Q, Disjoint x T) →
+                      2 ≤ Q.card → 2 ^ T.card + 2 ≤ (symmDiff G (Rectangle.rectangle Q T)).card) ∧
+              ∀ (Q : Finset (Finset α)) (T : Finset α),
+                T.Nonempty →
+                  2 * Rectangle.count G T ∅ ≤ 2 ^ T.card →
+                    (∀ x ∈ Q, Disjoint x T) → min G.card (2 ^ T.card + 2) ≤ (symmDiff G (Rectangle.rectangle Q T)).card
+'Rectangle.erase_empty_weak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.insert_empty_bad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.subproblem_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.weak_misses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.least_big' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.least_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.weak_no_singleton' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.weak_sdiff_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.singleton_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.section_tag_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.section_tag_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.section_empty_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.section_tag_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.section_merge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.section_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.section_count_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.section_count_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.section_rare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.section_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.support_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.rectangle_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.rectangle_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.rectangle_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.symmetric_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.distance_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.loss_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.loss_erase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.extend_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.remove_partial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.some_partial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.closed_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.heavy_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.closed_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.exceptional' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.missing_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.heavy_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.table_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.nonempty_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.even_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.restrict_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.thin_overlap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.large_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.rectangle_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.pairs_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.pairs_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.unpaired_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.four_unpaired' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.support_many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.observed_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.light_traces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.all_bases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.tight_column' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.rectangle_column' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.even_base_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.paired_distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.forced_pattern' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.sharp_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.sharp_merge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.sharp_rare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.sharp_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.sharp_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.sharp_heavy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.sharp_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rectangle.obstruction_iff' depends on axioms: [propext, Classical.choice, Quot.sound]

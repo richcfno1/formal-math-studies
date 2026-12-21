@@ -1,0 +1,34 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+TableDefs compiled  e5fd36cb2d1c920d88e4ce37fe94de7143b320a53e429fbb221fd169a2621bf2
+Minimal compiled  c239df5d08a9b7b7bd3d1ef01d16da26c67673976bd1dade9e9be20da128cfb9
+Sections compiled  24ff73189b843a887f2dd86a679615f382db38d28aa7264ae66b0e3f5f0f94eb
+Distance compiled  34e4e4302119f792f8c5fe8a01a6a37f9bc0136411497190e74f46f37136abad
+Cost compiled  614d255223bd8e55c541eefe1f3683241b07080419e667795796c5edb0bc0eff
+Approx compiled  e73a65e40f638b7349c93b7e487d5b1250ca3f9f0a5e40480a3ebd5247bdfac6
+Strict compiled  742a83aa43b7ef69c9219abe6d57f045b7274db362f8309f2f3acf9b1b913d24
+Blocks compiled  06283e74c078e104680683390f44eba1657d8e4eb11959d935518edbe4bfdaa2
+Edges compiled  2d40c8ad3492ac80d2f1b7e11b3f0ad89934969b20a64ae2ca0dfdf328e5617f
+AllBases compiled  edaa734431a5d9334658936eb5a7ce52401290875e43af14dee056768914d977
+Tight compiled  6ca474e45c641c10ff9fd72602ad0b088d94998d15eb10c43790dcf03ef7a944
+Patterns compiled  3695394778401727a7d5f093bf5116091a6a9ea9c0a806a1ddf45e63321b5684
+Sharp compiled  3e0c290b84abf643f1683cde5a32d05df89b46ff9ad395c3d1433f607e3d598b
+Main compiled  676de982a82895d0dd8267a785decea09276099a4a478f7aca9b753824b2ef2a
+Audit compiled  7b9e544202350fff8ff8c429e99a75e0b13375b12a723c7ca68dbd39f855f225
+65 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Sharp
+replaying Patterns
+replaying Tight
+replaying AllBases
+replaying Edges
+replaying Blocks
+replaying Strict
+replaying Approx
+replaying Cost
+replaying Distance
+replaying Sections
+replaying Minimal
+replaying TableDefs
+PASS: replay exit code 0.
