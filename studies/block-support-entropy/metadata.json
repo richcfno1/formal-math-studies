@@ -37,9 +37,10 @@
   },
   "ai_research": {
     "models": [
-      "chatgpt"
+      "chatgpt",
+      "gemini"
     ],
-    "details": "ChatGPT developed the output-support correction, tested small families and binary label laws, and proved the finite estimates in Lean. The formalization includes a projector proof of the earlier rank estimate, the private projection count, a sharp additive binary entropy estimate and an exact integer comparison for the final coefficient."
+    "details": "ChatGPT developed the output-support correction, tested small families and binary label laws, and proved the finite estimates in Lean. The formalization includes a projector proof of the earlier rank estimate, the private projection count, a sharp additive binary entropy estimate and an exact integer comparison for the final coefficient. Gemini also contributed one round of research on the underlying conjecture."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
