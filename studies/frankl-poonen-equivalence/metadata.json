@@ -1,0 +1,103 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "frankl-poonen-equivalence",
+  "title": "Equivalence of Frankl's conjecture and Poonen's strict-majority conjecture",
+  "summary": "Lean verifies that Frankl's universal half bound is equivalent to the strict-majority conjecture for separating families. A finite product argument gives the forward direction and also characterizes equality with repeated or unused columns. Both conjectures remain undecided here.",
+  "kind": "conjecture",
+  "verdict": "partial",
+  "novelty_status": "prior-art-found",
+  "prior_art": [
+    {
+      "citation": "Mira, An equivalent question about two random families, equations (2) and (5), online research notes, accessed 20 December 2026.",
+      "url": "https://github.com/Mira-Cult/math/blob/main/notes/combinatorics/union-closed-families/manuscripts/random-families.md",
+      "note": "Under Frankl's conjecture, (2) implies the logarithmic projection test used here. Equation (5) gives the minority-coordinate step. We give a direct finite proof of the test and apply it to balanced pairs and the equality classification."
+    },
+    {
+      "citation": "Mira, When can the frequency infimum be attained?, section on union-closed subfamilies, online research notes, accessed 20 December 2026.",
+      "url": "https://github.com/Mira-Cult/math/blob/main/notes/combinatorics/union-closed-families/manuscripts/nonattainment.md",
+      "note": "Source for the method of permuted products of prescribed composition and the empty symbol."
+    },
+    {
+      "citation": "Formal Math Studies, Frankl's conjecture via product mixtures and exact frequencies under deletion, PR 135, commit ba324c4.",
+      "url": "https://github.com/richcfno1/formal-math-studies/pull/135",
+      "note": "The transfer lemma for equal maximum sizes and the box-counting lemmas are adapted locally. This study is independently buildable from the base branch."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Henning Bruhn",
+      "Oliver Schaudt"
+    ],
+    "venue": "The journey of the union-closed sets conjecture, arXiv:1309.3297v2 (2013)",
+    "reference": "Frankl's conjecture, Section 1, page 1, and Conjecture 14 attributed to Poonen, Section 4, page 14. Both are used with the nondegenerate conventions in the README.",
+    "url": "https://arxiv.org/pdf/1309.3297#page=14"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked the repository's catalog metadata and pull requests, the Bruhn and Schaudt survey, arXiv, Hexagon, public formalizations, Mira's research notes, OEIS, and searches for equality, separation, regularity and power sets. Searches directed at zbMATH and Google Scholar yielded little. MathSciNet and Erdős Problems blocked direct searches. The product method and sufficient projection test have prior art. No claim of priority for the equivalence."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt",
+      "gemini"
+    ],
+    "details": "ChatGPT investigated projection inequalities, wrote and cross-checked the Lean proofs of both implications, reviewed prior work and ran the verification tools. Small-family screens informed the investigation and are outside the proof. Gemini also contributed one round of research on the underlying conjecture."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Products",
+      "Boxes",
+      "Blanks",
+      "Shuffles",
+      "Cover",
+      "Strict",
+      "Signs",
+      "Projection",
+      "Consequences",
+      "Equality",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "StrictMajority.frankl_iff_poonen",
+      "StrictMajority.Bound.patterns",
+      "StrictMajority.Bound.balanced",
+      "StrictMajority.Bound.pairLower",
+      "StrictMajority.Bound.projection",
+      "StrictMajority.Bound.strict",
+      "StrictMajority.Bound.shuffle",
+      "StrictMajority.Bound.transfer",
+      "StrictMajority.single_decrease",
+      "StrictMajority.pair_decrease",
+      "StrictMajority.equality_patterns",
+      "StrictMajority.equality_cube",
+      "StrictMajority.Poonen.bound"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 64,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "extremal-set-theory",
+    "union-closed-families",
+    "frankl-conjecture",
+    "strict-majority",
+    "tensor-powers"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
