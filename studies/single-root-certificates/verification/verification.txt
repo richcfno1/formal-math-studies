@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Model compiled  73710fe9a22543e535e10e9ef33a78d635f80dfd5917eafc5e5674edb2c0374a
+RootDefs compiled  eb03c57aaa043660498524dee6bcdc06e16fa057a7884061693d80f118598bf9
+Cells compiled  5f7ee54a9f3bc7d470d51913eebc32971749927ca7f7e32f69cd9712c9749c6f
+Fibre compiled  af80c384d6bff844208efd791804374bdc091169581f98daccb566c8c89111bd
+Transport compiled  3ce82d21baebcb6236a1ecc298ad7f4d298be8eff489e4fa77bfd73ca0ed8405
+Reindex compiled  0a3a03691cdd4931d3a8034ac2fb662361d404a77142893256599fd2e957d1d3
+SmoothBase compiled  8e54dba0f9693906ca2f98b603bbdfdb137a59f12edea81539636aa3552b464a
+Smooth compiled  0c20fba5a6633bdc42a54af07c8dcd7f7403fb0320d95e4d78cf21110393e447
+Layer compiled  a12db6cfbc0e683fd160f16abcbc16464eb3e0b15d4eef2c6e8854393b1162c0
+Bound compiled  5b978d379e866b0358c96eaad3028a495c42701e9185bbbf494b6017caee7725
+Stable compiled  60320e64d1dfd17d7ec253314514bf2b8f87461fe5ad7e2b607aac3b488021cb
+Main compiled  5c3073788fc1795857611817d5e9ced5eb1d39f659ef403b7f245de27c52ee8a
+Audit compiled  83780d91d8b8e82736784a9410a460d0f6a218f747ae4ea4174dbdedcf536bf5
+60 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Stable
+replaying Bound
+replaying Layer
+replaying Smooth
+replaying SmoothBase
+replaying Reindex
+replaying Transport
+replaying Fibre
+replaying Cells
+replaying RootDefs
+replaying Model
+PASS: replay exit code 0.

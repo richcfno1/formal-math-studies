@@ -1,0 +1,176 @@
+def Trigger.ClosedMap : {α : Type} → (Finset α → Finset α) → Prop :=
+fun {α} C => (∀ (s : Finset α), s ⊆ C s) ∧ (∀ (s t : Finset α), s ⊆ t → C s ⊆ C t) ∧ ∀ (s : Finset α), C (C s) = C s
+def Trigger.pv : {α : Type} → [LinearOrder α] → Finset (Finset α) → Finset α → Finset α :=
+fun {α} [LinearOrder α] E s => {i ∈ s | s.erase i ∉ E}
+def Trigger.rows : {α : Type} → [LinearOrder α] → [Fintype α] → (Finset α → Finset α) → Finset (Finset α) :=
+fun {α} [LinearOrder α] [Fintype α] C => {s | C s = s}
+def Trigger.event : {α : Type} → [LinearOrder α] → [Fintype α] → (Finset α → Finset α) → α → Finset (Finset α) :=
+fun {α} [LinearOrder α] [Fintype α] C j => {s ∈ (Finset.univ.erase j).powerset | j ∈ C s}
+def Trigger.bit : {α : Type} → [LinearOrder α] → Finset α → α → ℝ :=
+fun {α} [LinearOrder α] s i => if i ∈ s then 1 else 0
+def Trigger.score : {α : Type} → [Fintype α] → (α → ℝ) → Finset α → ℝ :=
+fun {α} [Fintype α] l s => 2 * ∑ i ∈ s, l i - ∑ i, l i
+def Trigger.upperOn : {α : Type} → Finset α → Finset (Finset α) → Prop :=
+fun {α} V E => ∀ s ∈ E, ∀ t ∈ V.powerset, s ⊆ t → t ∈ E
+def Trigger.Tests : {α : Type} → [LinearOrder α] → [Fintype α] → (Finset α → Finset α) → (α → ℝ) → Prop :=
+fun {α} [LinearOrder α] [Fintype α] C l =>
+  ∀ (j : α), ∀ A ⊆ Trigger.event C j, Trigger.upperOn (Finset.univ.erase j) A → 0 ≤ ∑ s ∈ A, Trigger.score l s
+def Trigger.StableCheck : {α : Type} → [LinearOrder α] → [Fintype α] → (Finset α → Finset α) → (α → ℝ) → Prop :=
+fun {α} [LinearOrder α] [Fintype α] C l =>
+  ∀ (H : Finset (Finset α)),
+    (∀ x ∈ H, ∀ y ∈ H, x ∩ y ∈ H) → (∀ x ∈ H, ∀ y ∈ Trigger.rows C, x ∩ y ∈ H) → ∑ s ∈ H, Trigger.score l s ≤ 0
+def Trigger.Decr : {α : Type} → (Finset α → ℝ) → Prop :=
+fun {α} a => (∀ (s : Finset α), 0 ≤ a s) ∧ ∀ (s t : Finset α), s ⊆ t → a t ≤ a s
+def Trigger.cell : {α : Type} → [LinearOrder α] → [Fintype α] → (Finset α → Finset α) → Finset α → Finset (Finset α) :=
+fun {α} [LinearOrder α] [Fintype α] C x => {s | C s = x}
+def Trigger.density : {α : Type} →
+  [LinearOrder α] → [Fintype α] → (Finset α → Finset α) → (Finset α → ℝ) → Finset α → ℝ :=
+fun {α} [LinearOrder α] [Fintype α] C a s => a (C s) / ↑(Trigger.cell C (C s)).card
+def Trigger.gain : {α : Type} → [LinearOrder α] → (Finset α → Finset α) → Finset α → α → Finset α :=
+fun {α} [LinearOrder α] C s i => C (insert i s) \ insert i (C s)
+def Trigger.jump : {α : Type} → [LinearOrder α] → Finset α → (Finset α → ℝ) → α → ℝ :=
+fun {α} [LinearOrder α] V f i => ∑ s ∈ (V.erase i).powerset, max (f (insert i s) - f s) 0
+def Trigger.pairLo : ℝ → ℝ → ℝ :=
+fun x y => min x ((x + y) / 2)
+def Trigger.pairHi : ℝ → ℝ → ℝ :=
+fun x y => max y ((x + y) / 2)
+def Trigger.levelPair : {α : Type} → [LinearOrder α] → α → (Finset α → ℝ) → Finset α → ℝ :=
+fun {α} [LinearOrder α] i f s =>
+  if i ∈ s then Trigger.pairHi (f (s.erase i)) (f s) else Trigger.pairLo (f s) (f (insert i s))
+def Trigger.increasingOnAxes : {α : Type} → Finset α → (Finset α → ℝ) → Prop :=
+fun {α} K f => ∀ (s t : Finset α), s ⊆ t → (∀ j ∈ t, j ∉ s → j ∈ K) → f s ≤ f t
+def Trigger.onEvent : {α : Type} → [LinearOrder α] → Finset (Finset α) → (Finset α → ℝ) → Finset α → ℝ :=
+fun {α} [LinearOrder α] E w s => if s ∈ E then w s else 0
+def Trigger.refineBy : {α : Type} →
+  [LinearOrder α] → [Fintype α] → (Finset α → Finset α) → Finset (Finset α) → Finset α → Finset α :=
+fun {α} [LinearOrder α] [Fintype α] C H s => {j ∈ C s | ∀ x ∈ H, s ⊆ x → j ∈ x}
+def Trigger.Cuts : {α : Type} → [LinearOrder α] → [Fintype α] → (Finset α → Finset α) → (α → ℝ) → Prop :=
+fun {α} [LinearOrder α] [Fintype α] C l =>
+  ∀ (j : α), ∀ A ⊆ Trigger.event C j, l j * ↑A.card ≤ ∑ s ∈ A, ∑ i ∈ Trigger.pv A s, l i
+Trigger.density_sum {α : Type} [LinearOrder α] [Fintype α] {C : Finset α → Finset α} (h : Trigger.ClosedMap C)
+  (a f : Finset α → ℝ) : ∑ s, Trigger.density C a s * f (C s) = ∑ x ∈ Trigger.rows C, a x * f x
+Trigger.cell_increase {α : Type} [LinearOrder α] [Fintype α] {C : Finset α → Finset α} (h : Trigger.ClosedMap C)
+  (s : Finset α) (i : α) (hi : i ∉ C s) :
+  (2 * (Trigger.gain C s i).card + if C ((C (insert i s)).erase i) = (C (insert i s)).erase i then 0 else 1) *
+      (Trigger.cell C (C s)).card ≤
+    (Trigger.cell C (C (insert i s))).card
+Trigger.local_density {α : Type} [LinearOrder α] [Fintype α] {C : Finset α → Finset α} (h : Trigger.ClosedMap C)
+  {a : Finset α → ℝ} (ha : Trigger.Decr a) (s : Finset α) (i : α) :
+  (2 * (Trigger.density C a (insert i s) * ↑(Trigger.gain C s i).card) + Trigger.density C a (insert i s) +
+      if i ∉ C s ∧ C (insert i (C s)) = insert i (C s) then Trigger.density C a s else 0) ≤
+    Trigger.density C a s +
+      if C ((C (insert i s)).erase i) = (C (insert i s)).erase i then Trigger.density C a (insert i s) else 0
+Trigger.reserve_le {α : Type} [LinearOrder α] [Fintype α] {C : Finset α → Finset α} {a : Finset α → ℝ}
+  (h : Trigger.ClosedMap C) (ha : Trigger.Decr a) (i : α) :
+  (∑ s ∈ (Finset.univ.erase i).powerset,
+      if C ((C (insert i s)).erase i) = (C (insert i s)).erase i then Trigger.density C a (insert i s) else 0) ≤
+    ∑ s ∈ (Finset.univ.erase i).powerset,
+      if i ∉ C s ∧ C (insert i (C s)) = insert i (C s) then Trigger.density C a s else 0
+Trigger.edge_estimate {α : Type} [LinearOrder α] [Fintype α] {C : Finset α → Finset α} (h : Trigger.ClosedMap C)
+  {a : Finset α → ℝ} (ha : Trigger.Decr a) (i : α) :
+  2 * ∑ s ∈ (Finset.univ.erase i).powerset, Trigger.density C a (insert i s) * ↑(Trigger.gain C s i).card ≤
+    ∑ s ∈ (Finset.univ.erase i).powerset, (Trigger.density C a s - Trigger.density C a (insert i s))
+Trigger.smooth {α : Type} [LinearOrder α] (V : Finset α) (E : Finset (Finset α)) (f : Finset α → ℝ)
+  (hu : ∀ s ∈ E, ∀ t ∈ V.powerset, s ⊆ t → t ∈ E) (hn : ∀ s ∈ V.powerset, 0 ≤ f s)
+  (hs : ∀ s ∈ V.powerset, s ∉ E → f s = 0) :
+  ∃ g,
+    (∀ s ∈ V.powerset, 0 ≤ g s) ∧
+      (∀ s ∈ V.powerset, s ∉ E → g s = 0) ∧
+        (∀ s ∈ V.powerset, ∀ t ∈ V.powerset, s ⊆ t → g s ≤ g t) ∧
+          ∑ s ∈ V.powerset, g s = ∑ s ∈ V.powerset, f s ∧ ∀ i ∈ V, Trigger.jump V g i ≤ Trigger.jump V f i
+Trigger.layer_bound {α : Type} (V : Finset α) (E : Finset (Finset α)) (g b : Finset α → ℝ)
+  (hn : ∀ s ∈ V.powerset, 0 ≤ g s) (hs : ∀ s ∈ V.powerset, s ∉ E → g s = 0)
+  (hg : ∀ s ∈ V.powerset, ∀ t ∈ V.powerset, s ⊆ t → g s ≤ g t) (ht : ∀ A ⊆ E, Trigger.upperOn V A → 0 ≤ ∑ s ∈ A, b s) :
+  0 ≤ ∑ s ∈ V.powerset, g s * b s
+Trigger.root_boundary {α : Type} [LinearOrder α] [Fintype α] {C : Finset α → Finset α} {l : α → ℝ}
+  (h : Trigger.ClosedMap C) (hl : ∀ (i : α), 0 ≤ l i) (ht : Trigger.Tests C l) (j : α) (w : Finset α → ℝ)
+  (hw : Trigger.Decr w) :
+  l j * ∑ t ∈ Trigger.event C j, w t ≤ ∑ t ∈ Trigger.event C j, w t * ∑ i ∈ Trigger.pv (Trigger.event C j) t, l i
+Trigger.pivot_swap {α : Type} [LinearOrder α] [Fintype α] {C : Finset α → Finset α} (h : Trigger.ClosedMap C)
+  (w : Finset α → ℝ) (l : α → ℝ) :
+  ∑ j, ∑ t ∈ Trigger.event C j, w t * ∑ i ∈ Trigger.pv (Trigger.event C j) t, l i =
+    ∑ i, l i * ∑ s ∈ (Finset.univ.erase i).powerset, w (insert i s) * ↑(Trigger.gain C s i).card
+Trigger.weighted_rows {α : Type} [LinearOrder α] [Fintype α] {C : Finset α → Finset α} (h : Trigger.ClosedMap C)
+  {l : α → ℝ} (hl : ∀ (i : α), 0 ≤ l i) (ht : Trigger.Tests C l) {a : Finset α → ℝ} (ha : Trigger.Decr a) :
+  ∑ x ∈ Trigger.rows C, a x * Trigger.score l x ≤ 0
+Trigger.necessary {α : Type} [LinearOrder α] [Fintype α] {C : Finset α → Finset α} (h : Trigger.ClosedMap C) {l : α → ℝ}
+  (hs : Trigger.StableCheck C l) : Trigger.Tests C l
+Trigger.sufficient_from_decr {α : Type} [LinearOrder α] [Fintype α] {C : Finset α → Finset α} {l : α → ℝ}
+  (h : Trigger.ClosedMap C) (ht : Trigger.Tests C l)
+  (hw :
+    ∀ (D : Finset α → Finset α),
+      Trigger.ClosedMap D →
+        Trigger.Tests D l → ∀ (a : Finset α → ℝ), Trigger.Decr a → ∑ x ∈ Trigger.rows D, a x * Trigger.score l x ≤ 0) :
+  Trigger.StableCheck C l
+Trigger.single_root_iff {α : Type} [LinearOrder α] [Fintype α] {C : Finset α → Finset α} (h : Trigger.ClosedMap C)
+  {l : α → ℝ} (hl : ∀ (i : α), 0 ≤ l i) : Trigger.StableCheck C l ↔ Trigger.Tests C l
+Trigger.positive_diff {α : Type} [LinearOrder α] [Fintype α] {C : Finset α → Finset α} (h : Trigger.ClosedMap C)
+  {l : α → ℝ} (hl : ∀ (i : α), 0 ≤ l i) (ht : Trigger.Tests C l) (j : α) (f : Finset α → ℝ)
+  (hn : ∀ s ∈ (Finset.univ.erase j).powerset, 0 ≤ f s)
+  (hs : ∀ s ∈ (Finset.univ.erase j).powerset, s ∉ Trigger.event C j → f s = 0) :
+  l j * ∑ s ∈ (Finset.univ.erase j).powerset, f s ≤
+    ∑ i ∈ Finset.univ.erase j, l i * Trigger.jump (Finset.univ.erase j) f i
+Trigger.tests_iff_cuts {α : Type} [LinearOrder α] [Fintype α] {C : Finset α → Finset α} (h : Trigger.ClosedMap C)
+  {l : α → ℝ} (hl : ∀ (i : α), 0 ≤ l i) : Trigger.Tests C l ↔ Trigger.Cuts C l
+Trigger.stable_iff_cuts {α : Type} [LinearOrder α] [Fintype α] {C : Finset α → Finset α} (h : Trigger.ClosedMap C)
+  {l : α → ℝ} (hl : ∀ (i : α), 0 ≤ l i) : Trigger.StableCheck C l ↔ Trigger.Cuts C l
+'Trigger.cell_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.cell_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.cl_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.cl_mid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.cell_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.density_decr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.fresh_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.twice_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.cell_increase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.local_density' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.density_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.density_filter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.reserve_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.reserve_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.reserve_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.cube_sides' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.pivot_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.pivot_edges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.pivot_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.score_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.score_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.expand_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.pairLo_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.pairHi_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.pair_sorted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.pair_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.pair_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.pair_contract' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.law_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.levelPair_lo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.levelPair_hi' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.levelPair_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.levelPair_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.levelPair_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.jump_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.jump_levelPair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.levelPair_form' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.levelPair_axes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.smooth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.layer_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.jump_growing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.jump_event' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.event_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.jump_pivots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.score_slice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.jump_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.root_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.score_sum_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.refine_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.refine_tests' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.refine_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.sufficient_from_decr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.edge_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.weighted_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.single_root_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.event_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.positive_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.tests_iff_cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.stable_iff_cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
