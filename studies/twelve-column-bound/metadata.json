@@ -32,9 +32,10 @@
   },
   "ai_research": {
     "models": [
-      "chatgpt"
+      "chatgpt",
+      "gemini"
     ],
-    "details": "ChatGPT worked on finite examples, proofs, Lean formalization, the independent calculation guide and numerical replay. No external review is implied."
+    "details": "ChatGPT worked on finite examples, proofs, Lean formalization, the independent calculation guide and numerical replay. No external review is implied. Gemini also contributed one round of research on the underlying conjecture."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
