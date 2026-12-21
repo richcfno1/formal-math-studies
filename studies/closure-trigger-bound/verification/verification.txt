@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Model compiled  a83c0f17098c1767666a0b1a9acc50a58687625fa855fab0a90018004ad306f6
+IsoSlices compiled  4cc9accbe9cd5fe143ba066f554de375b3d09201707b9e1639f29677674f9e00
+IsoPivot compiled  9d73a662127db1dc91389d404029a39b5ddd508a51994d930bd1a9ef6a2d0bb8
+Iso compiled  a495d51723601579e7e25adf205ec8df438214e9404496d07510f1ef3c3c1ec5
+Law compiled  e5ba878d19b470fd251f935234df12ae1a256405da5d894913079baa994af738
+Totals compiled  5cd31565f4a7b06d194f9b2d7c0f8b97ba0d15a93dcc175938d963de422efc5f
+Charge compiled  c04d528c3a8a79cbab067d43941addeea5e8923c2af8d1548d901b5fbf089f85
+Budget compiled  1efed6d82b33777f7e9aeba8504156e47887e8a4b9412f6b6fbf690c9a16e691
+Pairs compiled  1339a63ebeb6a272e7840b3601e219e491e48e3687ac622af31c80bdf93da44e
+Distribution compiled  299d53a2fec74d9aa7d2ec3147543ab8ffc51d733309adde119ffa3ec63da0cb
+Horn compiled  0eca243228f5ab8e643a5bcc2ea535f17b02af02d8566317cf5133630aa82d71
+Main compiled  1c7214603672395c0110fd4ae9dbb8d4afbf21217f3ad1a5910705c580b6019c
+Audit compiled  e281d562cc2f7b4c3300d7a112ea2d013a46e34f57895dac49547670aaafac4b
+94 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Horn
+replaying Distribution
+replaying Pairs
+replaying Budget
+replaying Charge
+replaying Totals
+replaying Law
+replaying Iso
+replaying IsoPivot
+replaying IsoSlices
+replaying Model
+PASS: replay exit code 0.
