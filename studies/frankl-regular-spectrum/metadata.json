@@ -38,9 +38,10 @@
   },
   "ai_research": {
     "models": [
-      "chatgpt"
+      "chatgpt",
+      "gemini"
     ],
-    "details": "ChatGPT developed the finite product, mixture and iterated padding arguments, checked related sources, implemented the Lean proofs and prepared the exhaustive small-family tests."
+    "details": "ChatGPT developed the finite product, mixture and iterated padding arguments, checked related sources, implemented the Lean proofs and prepared the exhaustive small-family tests. Gemini also contributed one round of research on the underlying conjecture."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
