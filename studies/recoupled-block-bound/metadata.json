@@ -37,9 +37,10 @@
   },
   "ai_research": {
     "models": [
-      "chatgpt"
+      "chatgpt",
+      "gemini"
     ],
-    "details": "ChatGPT developed the two-term transfer and test, checked scalar inequalities and formalized the finite implications. Companion Frankl-Bridge working notes StrictRank and RankGapBound motivated re-pairing after exposing exceptional positions. The concrete predictor, independent fourth moment bound and arithmetic implications are formalized. A paper application also uses the companion local stability argument. Its information bounds, construction of the joint law and limit step require separate review."
+    "details": "ChatGPT developed the two-term transfer and test, checked scalar inequalities and formalized the finite implications. Companion Frankl-Bridge working notes StrictRank and RankGapBound motivated re-pairing after exposing exceptional positions. The concrete predictor, independent fourth moment bound and arithmetic implications are formalized. A paper application also uses the companion local stability argument. Its information bounds, construction of the joint law and limit step require separate review. Gemini also contributed one round of research on the underlying conjecture."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
