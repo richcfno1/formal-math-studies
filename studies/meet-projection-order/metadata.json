@@ -1,0 +1,94 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "meet-projection-order",
+  "title": "Projected stochastic domination for intersection products",
+  "summary": "A hitting set for missing unions lets increasing tests on a projection certify full stochastic domination for antitone output laws. In the entropy maximization problem every projected feasible law has a fully feasible replacement of at least the same entropy.",
+  "kind": "known-theorem",
+  "verdict": "proved",
+  "novelty_status": "reproof",
+  "prior_art": [
+    {
+      "citation": "Rudolf Ahlswede and David E. Daykin, An Inequality for the Weights of Two Families of Sets, Their Unions and Intersections, Theorem 1, p. 183 (1978).",
+      "url": "https://link.springer.com/content/pdf/10.1007/BF00536201.pdf#page=1",
+      "note": "The four functions inequality for nonnegative weights supplies the comparison on each pair of comparable fibers. The formal proof calls the theorem in pinned Mathlib."
+    },
+    {
+      "citation": "Richard Holley, Remarks on the FKG Inequalities, Theorem (6), pp. 228–229 (1974).",
+      "url": "https://math.bme.hu/~balint/oktatas/perkolacio/percolation_papers/holley.pdf#page=2",
+      "note": "The classical product comparison has a positivity hypothesis in the cited version. We prove the variant with zero weights directly using the four functions theorem."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Rudolf Ahlswede",
+      "David E. Daykin"
+    ],
+    "venue": "Zeitschrift für Wahrscheinlichkeitstheorie und Verwandte Gebiete 43 (1978), 183–185",
+    "reference": "An Inequality for the Weights of Two Families of Sets, Their Unions and Intersections, Theorem 1, p. 183. The projection criterion and entropy application are derived here.",
+    "url": "https://doi.org/10.1007/BF00536201"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked local study metadata, the original four functions theorem and Holley comparison. Searched indexed literature and web results for projected stochastic order, intersection products and union-closed families, including searches directed at arXiv, Google Scholar, zbMATH, OEIS, formal-conjectures, MathSciNet and Erdős Problems. Some databases blocked access, notably MathSciNet and Erdős Problems. This is a formal reproof and application of classical comparisons. No priority claim."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt",
+      "gemini"
+    ],
+    "details": "ChatGPT derived the projection test, wrote and compiled the Lean proofs, and prepared the independent verification and documentation. Gemini also contributed one round of research on the underlying conjecture."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Base",
+      "Differences",
+      "Holley",
+      "Transport",
+      "Smooth",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "MeetProjection.admissible_iff_hits",
+      "MeetProjection.stable_meetFamily",
+      "MeetProjection.test_twins",
+      "MeetProjection.hits_iff_singletons",
+      "MeetProjection.holley_test",
+      "MeetProjection.lift_test",
+      "MeetProjection.optimum_falls",
+      "MeetProjection.of_free_additions",
+      "MeetProjection.slice_cross",
+      "MeetProjection.projected_iff",
+      "MeetProjection.meet_projected_iff",
+      "MeetProjection.example_hits",
+      "MeetProjection.meet_entropy",
+      "MeetProjection.compact_projected",
+      "MeetProjection.meet_replacement"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 25,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "intersection-closed-families",
+    "stochastic-order",
+    "four-functions-theorem",
+    "entropy"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

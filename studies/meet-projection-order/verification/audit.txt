@@ -1,0 +1,152 @@
+def MeetProjection.Stable : {ι : Type} → [DecidableEq ι] → Finset (Finset ι) → Finset (Finset ι) → Prop :=
+fun {ι} [DecidableEq ι] D F => ∀ z ∈ D, ∀ x ∈ F, z ∩ x ∈ D
+def MeetProjection.Admissible : {ι : Type} →
+  [DecidableEq ι] → Finset (Finset ι) → Finset (Finset ι) → Finset ι → Prop :=
+fun {ι} [DecidableEq ι] D F A => ∀ z ∈ D, ∀ x ∈ F, z ∩ A ⊆ x ∩ A → z ∪ x ∈ F
+def MeetProjection.Hits : {ι : Type} → [DecidableEq ι] → Finset (Finset ι) → Finset (Finset ι) → Finset ι → Prop :=
+fun {ι} [DecidableEq ι] D F A => ∀ z ∈ D, ∀ x ∈ F, z ∪ x ∉ F → ∃ i ∈ A, i ∈ z ∧ i ∉ x
+def MeetProjection.meetFamily : {ι : Type} →
+  [DecidableEq ι] → Finset (Finset ι) → Finset (Finset ι) → Finset (Finset ι) :=
+fun {ι} [DecidableEq ι] F G => F.biUnion fun x => Finset.image (fun y => x ∩ y) G
+def MeetProjection.flat : {ι : Type} → [DecidableEq ι] → Finset (Finset ι) → ℝ → Finset ι → ℝ :=
+fun {ι} [DecidableEq ι] F c x => if x ∈ F then c else 0
+def MeetProjection.FallsOn : {ι : Type} → Finset (Finset ι) → (Finset ι → ℝ) → Prop :=
+fun {ι} D r => (∀ z ∉ D, r z = 0) ∧ ∀ z ∈ D, ∀ w ∈ D, w ⊆ z → r z ≤ r w
+def MeetProjection.Below : {ι : Type} → [Fintype ι] → (Finset ι → ℝ) → (Finset ι → ℝ) → Prop :=
+fun {ι} [Fintype ι] r p =>
+  ∀ (f : Finset ι → ℝ), (∀ (x : Finset ι), 0 ≤ f x) → Monotone f → ∑ x, r x * f x ≤ ∑ x, p x * f x
+def MeetProjection.BelowOn : {ι : Type} →
+  [DecidableEq ι] → [Fintype ι] → Finset ι → (Finset ι → ℝ) → (Finset ι → ℝ) → Prop :=
+fun {ι} [DecidableEq ι] [Fintype ι] A r p =>
+  ∀ (f : Finset ι → ℝ), (∀ (x : Finset ι), 0 ≤ f x) → Monotone f → ∑ x, r x * f (x ∩ A) ≤ ∑ x, p x * f (x ∩ A)
+def MeetProjection.Twins : {ι : Type} → Finset (Finset ι) → Finset ι → Prop :=
+fun {ι} F s => ∀ t ∈ F, ∀ i ∈ s, ∀ j ∈ s, i ∈ t → j ∈ t
+def MeetProjection.Separates : {ι : Type} → Finset (Finset ι) → Prop :=
+fun {ι} F => ∀ (i j : ι), (∀ t ∈ F, i ∈ t ↔ j ∈ t) → i = j
+def MeetProjection.Preserves : {ι : Type} →
+  [DecidableEq ι] → {Λ : Type} → Finset (Finset ι) → (Finset ι → Λ) → Finset ι → Finset ι → Prop :=
+fun {ι} [DecidableEq ι] {Λ} F L z x => z ∪ x ∈ F ∧ L (z ∩ x) = L z
+def MeetProjection.Necessary : {ι : Type} → [DecidableEq ι] → Finset (Finset ι) → Finset (Finset ι) → ι → Prop :=
+fun {ι} [DecidableEq ι] D F i => ∃ z ∈ D, ∃ x ∈ F, z \ x = {i} ∧ z ∪ x ∉ F
+def MeetProjection.slice : {Ω L : Type} → [DecidableEq L] → (Ω → L) → (Ω → ℝ) → L → Ω → ℝ :=
+fun {Ω L} [DecidableEq L] π r a x => if π x = a then r x else 0
+def MeetProjection.entropy : {ι : Type} → [Fintype ι] → (Finset ι → ℝ) → ℝ :=
+fun {ι} [Fintype ι] r => ∑ x, (r x).negMulLog
+def MeetProjection.Law : {ι : Type} → [Fintype ι] → Finset (Finset ι) → (Finset ι → ℝ) → Prop :=
+fun {ι} [Fintype ι] D r => (∀ (z : Finset ι), 0 ≤ r z) ∧ (∀ z ∉ D, r z = 0) ∧ ∑ z, r z = 1
+def MeetProjection.Best : {ι : Type} →
+  [Fintype ι] → Finset (Finset ι) → ((Finset ι → ℝ) → Prop) → (Finset ι → ℝ) → Prop :=
+fun {ι} [Fintype ι] D C r =>
+  MeetProjection.Law D r ∧
+    C r ∧ ∀ (s : Finset ι → ℝ), MeetProjection.Law D s → C s → MeetProjection.entropy s ≤ MeetProjection.entropy r
+MeetProjection.admissible_iff_hits {ι : Type} [DecidableEq ι] (D F : Finset (Finset ι)) (A : Finset ι) :
+  MeetProjection.Admissible D F A ↔ MeetProjection.Hits D F A
+MeetProjection.stable_meetFamily {ι : Type} [DecidableEq ι] (F G : Finset (Finset ι)) (hF : MeetProjection.Stable F F) :
+  MeetProjection.Stable (MeetProjection.meetFamily F G) F
+MeetProjection.test_twins {ι : Type} [DecidableEq ι] {Λ : Type} {D F : Finset (Finset ι)} {A : Finset ι}
+  (L : Finset ι → Λ) (hs : MeetProjection.Stable D F)
+  (small : ∀ z ∈ D, ∀ x ∈ F, z ∩ A ⊆ x ∩ A → MeetProjection.Twins F (z \ x) → MeetProjection.Preserves F L z x)
+  (z : Finset ι) (hz : z ∈ D) (x : Finset ι) (hx : x ∈ F) (ha : z ∩ A ⊆ x ∩ A) : MeetProjection.Preserves F L z x
+MeetProjection.hits_iff_singletons {ι : Type} [DecidableEq ι] {D F : Finset (Finset ι)} (hs : MeetProjection.Stable D F)
+  (hsep : MeetProjection.Separates F) (A : Finset ι) :
+  MeetProjection.Hits D F A ↔ ∀ (i : ι), MeetProjection.Necessary D F i → i ∈ A
+MeetProjection.holley_test {ι : Type} [DecidableEq ι] [Fintype ι] (r p f : Finset ι → ℝ)
+  (hr : ∀ (x : Finset ι), 0 ≤ r x) (hp : ∀ (x : Finset ι), 0 ≤ p x) (hf : ∀ (x : Finset ι), 0 ≤ f x) (hm : Monotone f)
+  (hc : ∀ (x y : Finset ι), r x * p y ≤ r (x ∩ y) * p (x ∪ y)) :
+  (∑ x, r x * f x) * ∑ y, p y ≤ (∑ x, r x) * ∑ y, p y * f y
+MeetProjection.lift_test {Ω L : Type} [Fintype Ω] [Fintype L] [DecidableEq L] [PartialOrder L] (π : Ω → L)
+  (r p f : Ω → ℝ) (hr : ∀ (x : Ω), 0 ≤ r x) (hp : ∀ (x : Ω), 0 ≤ p x) (hf : ∀ (x : Ω), 0 ≤ f x)
+  (hπ : ∀ (g : L → ℝ), (∀ (a : L), 0 ≤ g a) → Monotone g → ∑ x, r x * g (π x) ≤ ∑ y, p y * g (π y))
+  (hc :
+    ∀ (a b : L),
+      a ≤ b →
+        (∑ x, MeetProjection.slice π r a x * f x) * ∑ y, MeetProjection.slice π p b y ≤
+          (∑ x, MeetProjection.slice π r a x) * ∑ y, MeetProjection.slice π p b y * f y) :
+  ∑ x, r x * f x ≤ ∑ y, p y * f y
+MeetProjection.optimum_falls {ι : Type} [DecidableEq ι] [Fintype ι] (D : Finset (Finset ι)) (r : Finset ι → ℝ)
+  (hr : ∀ (x : Finset ι), 0 ≤ r x) (hs : ∀ x ∉ D, r x = 0)
+  (ho :
+    ∀ (s : Finset ι → ℝ),
+      (∀ (x : Finset ι), 0 ≤ s x) →
+        (∀ x ∉ D, s x = 0) →
+          ∑ x, s x = ∑ x, r x → MeetProjection.Below s r → MeetProjection.entropy s ≤ MeetProjection.entropy r) :
+  MeetProjection.FallsOn D r
+MeetProjection.of_free_additions {ι : Type} [DecidableEq ι] (D F : Finset (Finset ι)) (A : Finset ι)
+  (ha : ∀ i ∉ A, ∀ x ∈ F, insert i x ∈ F) : MeetProjection.Hits D F A
+MeetProjection.slice_cross {ι : Type} [DecidableEq ι] {D F : Finset (Finset ι)} {A : Finset ι}
+  (hs : MeetProjection.Stable D F) (ha : MeetProjection.Admissible D F A) {r : Finset ι → ℝ}
+  (hr : ∀ (z : Finset ι), 0 ≤ r z) (hf : MeetProjection.FallsOn D r) {c : ℝ} (hc : 0 ≤ c) {a b : Finset ι} (hab : a ⊆ b)
+  (z x : Finset ι) :
+  MeetProjection.slice (fun x => x ∩ A) r a z * MeetProjection.slice (fun x => x ∩ A) (MeetProjection.flat F c) b x ≤
+    MeetProjection.slice (fun x => x ∩ A) r a (z ∩ x) *
+      MeetProjection.slice (fun x => x ∩ A) (MeetProjection.flat F c) b (z ∪ x)
+MeetProjection.projected_iff {ι : Type} [DecidableEq ι] [Fintype ι] {D F : Finset (Finset ι)} {A : Finset ι}
+  (hs : MeetProjection.Stable D F) (ha : MeetProjection.Hits D F A) {r : Finset ι → ℝ} (hr : ∀ (z : Finset ι), 0 ≤ r z)
+  (hf : MeetProjection.FallsOn D r) {c : ℝ} (hc : 0 ≤ c) :
+  MeetProjection.Below r (MeetProjection.flat F c) ↔ MeetProjection.BelowOn A r (MeetProjection.flat F c)
+MeetProjection.meet_projected_iff {ι : Type} [DecidableEq ι] [Fintype ι] {F G : Finset (Finset ι)} {A B : Finset ι}
+  (hF : MeetProjection.Stable F F) (hG : MeetProjection.Stable G G)
+  (ha : MeetProjection.Hits (MeetProjection.meetFamily F G) F A)
+  (hb : MeetProjection.Hits (MeetProjection.meetFamily F G) G B) {r : Finset ι → ℝ} (hr : ∀ (z : Finset ι), 0 ≤ r z)
+  (hf : MeetProjection.FallsOn (MeetProjection.meetFamily F G) r) {c d : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) :
+  MeetProjection.Below r (MeetProjection.flat F c) ∧ MeetProjection.Below r (MeetProjection.flat G d) ↔
+    MeetProjection.BelowOn A r (MeetProjection.flat F c) ∧ MeetProjection.BelowOn B r (MeetProjection.flat G d)
+MeetProjection.example_hits :
+  have F := {{1}, {1, 2}, {0, 1, 2}};
+  have G := {{0}, {0, 2}, {0, 1, 2}};
+  MeetProjection.Stable F F ∧
+    MeetProjection.Stable G G ∧
+      MeetProjection.Hits (MeetProjection.meetFamily F G) F {0} ∧
+        MeetProjection.Hits (MeetProjection.meetFamily F G) G {1} ∧
+          ¬MeetProjection.Hits (MeetProjection.meetFamily F G) F ∅ ∧
+            ¬MeetProjection.Hits (MeetProjection.meetFamily F G) G ∅
+MeetProjection.meet_entropy {ι : Type} [DecidableEq ι] [Fintype ι] {F G : Finset (Finset ι)} {A B : Finset ι}
+  (hF : MeetProjection.Stable F F) (hG : MeetProjection.Stable G G)
+  (ha : MeetProjection.Hits (MeetProjection.meetFamily F G) F A)
+  (hb : MeetProjection.Hits (MeetProjection.meetFamily F G) G B) {c d : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) {r : Finset ι → ℝ}
+  (h :
+    MeetProjection.Best (MeetProjection.meetFamily F G)
+      (fun s =>
+        MeetProjection.BelowOn A s (MeetProjection.flat F c) ∧ MeetProjection.BelowOn B s (MeetProjection.flat G d))
+      r) :
+  MeetProjection.Best (MeetProjection.meetFamily F G)
+    (fun s => MeetProjection.Below s (MeetProjection.flat F c) ∧ MeetProjection.Below s (MeetProjection.flat G d)) r
+MeetProjection.compact_projected {ι : Type} [DecidableEq ι] [Fintype ι] (D : Finset (Finset ι)) (A B : Finset ι)
+  (p q : Finset ι → ℝ) :
+  IsCompact {r | MeetProjection.Law D r ∧ MeetProjection.BelowOn A r p ∧ MeetProjection.BelowOn B r q}
+MeetProjection.meet_replacement {ι : Type} [DecidableEq ι] [Fintype ι] {F G : Finset (Finset ι)} {A B : Finset ι}
+  (hF : MeetProjection.Stable F F) (hG : MeetProjection.Stable G G)
+  (ha : MeetProjection.Hits (MeetProjection.meetFamily F G) F A)
+  (hb : MeetProjection.Hits (MeetProjection.meetFamily F G) G B) {c d : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d) {r : Finset ι → ℝ}
+  (hl : MeetProjection.Law (MeetProjection.meetFamily F G) r)
+  (hr : MeetProjection.BelowOn A r (MeetProjection.flat F c) ∧ MeetProjection.BelowOn B r (MeetProjection.flat G d)) :
+  ∃ s,
+    MeetProjection.Best (MeetProjection.meetFamily F G)
+        (fun t => MeetProjection.Below t (MeetProjection.flat F c) ∧ MeetProjection.Below t (MeetProjection.flat G d))
+        s ∧
+      MeetProjection.entropy r ≤ MeetProjection.entropy s
+'MeetProjection.admissible_iff_hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.mem_meetFamily' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.meetFamily_comm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.stable_meetFamily' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.restrict_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.test_twins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.hits_iff_singletons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.holley_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.sum_fibers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.sum_labels' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.lift_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.sum_adjust_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.entropy_pair_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.optimum_falls' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.of_free_additions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.flat_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.slice_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.slice_cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.projected_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.meet_projected_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.example_hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.below_trans_on' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.meet_entropy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.compact_projected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MeetProjection.meet_replacement' depends on axioms: [propext, Classical.choice, Quot.sound]
