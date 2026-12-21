@@ -1,0 +1,276 @@
+def Amplify.codeDot : {n : ℕ} → (Fin n → ZMod 2) → (Fin n → ZMod 2) → ZMod 2 :=
+fun {n} x y => ∑ i, x i * y i
+def Amplify.codeBit : ZMod 2 → ℕ :=
+fun x => if x = 1 then 1 else 0
+def Amplify.codeEntry : {n m : ℕ} → Fin m ≃ { v // v ≠ 0 } → (Fin n → ZMod 2) → Fin m → ZMod 2 :=
+fun {n m} e a j => Amplify.codeDot a ↑(e j)
+def Amplify.codeRow : {n m : ℕ} → Fin m ≃ { v // v ≠ 0 } → Fin m → Finset (Fin m) :=
+fun {n m} e a => {j | Amplify.codeEntry e (↑(e a)) j = 1}
+def Amplify.singles : {I J : Type} → [Fintype J] → [DecidableEq J] → (I → Finset J) → Finset I → Finset J :=
+fun {I J} [Fintype J] [DecidableEq J] S T => {j | {i ∈ T | j ∈ S i}.card = 1}
+@[reducible] def Amplify.Register : Type → ℕ → Type :=
+fun I m => Option (I × Option (Fin m))
+def Amplify.token : {I : Type} →
+  [Fintype I] → [DecidableEq I] → (m : ℕ) → I → Finset (Fin m) → Finset (Amplify.Register I m) :=
+fun {I} [Fintype I] [DecidableEq I] m i u =>
+  {a |
+    (match a with
+      | none => true
+      | some (k, none) => decide (k ≠ i)
+      | some (k, some v) => decide (k ≠ i ∨ v ∈ u)) =
+      true}
+def Amplify.channel : {I : Type} →
+  [Fintype I] → [DecidableEq I] → (m : ℕ) → Finset I → Finset (Finset (Amplify.Register I m)) :=
+fun {I} [Fintype I] [DecidableEq I] m T =>
+  if h : T.card = 1 then Finset.image (Amplify.token m ⋯.choose) Finset.univ else if T = ∅ then {∅} else {Finset.univ}
+def Amplify.heavy : {I J : Type} →
+  [Fintype I] →
+    [DecidableEq I] →
+      [Fintype J] →
+        [DecidableEq J] → (I → Finset J) → (m : ℕ) → Finset I → Finset (J → Finset (Amplify.Register I m)) :=
+fun {I J} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J] S m T =>
+  Fintype.piFinset fun j => Amplify.channel m ({i ∈ T | j ∈ S i})
+def Amplify.light : {V D : Type} →
+  [Fintype V] → [Fintype D] → [DecidableEq D] → Finset (Finset V) → Finset D → Finset (D → Finset V) :=
+fun {V D} [Fintype V] [Fintype D] [DecidableEq D] F A => Fintype.piFinset fun d => if d ∈ A then {Finset.univ} else F
+def Amplify.switches : {m : ℕ} →
+  (Fin m → Finset (Fin m)) → (r w : ℕ) → Fin r × Fin m → Finset ((Fin r × Fin m) × Fin w) :=
+fun {m} S r w i => ({i.1} ×ˢ S i.2) ×ˢ Finset.univ
+def Amplify.liftMask : {m : ℕ} → (Fin m → Finset (Fin m)) → (r : ℕ) → Fin r × Fin m → Finset (Fin m) :=
+fun {m} S r i => S i.2
+def Amplify.parts : (I : Type) → [Fintype I] → [DecidableEq I] → Finset (Finset I) :=
+fun I [Fintype I] [DecidableEq I] => {t ∈ Finset.univ.powerset | 2 ≤ t.card}
+def Amplify.pool : {I Ω : Type} → [Fintype I] → [DecidableEq I] → [DecidableEq Ω] → (Finset I → Finset Ω) → Finset Ω :=
+fun {I Ω} [Fintype I] [DecidableEq I] [DecidableEq Ω] G =>
+  (Amplify.parts I).biUnion G ∪ Finset.univ.biUnion fun i => G {i}
+@[reducible] def Amplify.Row : Type → ℕ → ℕ → ℕ → Type :=
+fun V m r w => (Fin m → Finset (Amplify.Register (Fin r × Fin m) m)) × ((Fin r × Fin m) × Fin w → Finset V)
+def Amplify.layer : {V : Type} →
+  [Fintype V] →
+    {m : ℕ} →
+      Finset (Finset V) →
+        (Fin m → Finset (Fin m)) → (r w : ℕ) → Finset (Fin r × Fin m) → Finset (Amplify.Row V m r w) :=
+fun {V} [Fintype V] {m} F S r w T =>
+  Amplify.heavy (Amplify.liftMask S r) m T ×ˢ Amplify.light F (T.biUnion (Amplify.switches S r w))
+def Amplify.baseSize : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ :=
+fun f m h r w => 2 ^ (m * h) * f ^ (r * m * w - h * w)
+def Amplify.UC : {α : Type} → [DecidableEq α] → Finset (Finset α) → Prop :=
+fun {α} [DecidableEq α] F => ∀ x ∈ F, ∀ y ∈ F, x ∪ y ∈ F
+def Amplify.Rare : {α B : Type} → [DecidableEq α] → [DecidableEq B] → Finset (Finset α) → (α → B) → Prop :=
+fun {α B} [DecidableEq α] [DecidableEq B] F g => ∀ (b : B), 2 * {x ∈ F | b ∈ Finset.image g x}.card < F.card
+def Amplify.encodeRow : {J R D V : Type} →
+  [Fintype J] →
+    [Fintype R] →
+      [DecidableEq R] →
+        [Fintype D] → [Fintype V] → [DecidableEq V] → (J → Finset R) × (D → Finset V) → Finset (J × R ⊕ D × V) :=
+fun {J R D V} [Fintype J] [Fintype R] [DecidableEq R] [Fintype D] [Fintype V] [DecidableEq V] x =>
+  {p |
+    (match p with
+      | Sum.inl (j, r) => decide (r ∈ x.1 j)
+      | Sum.inr (d, v) => decide (v ∈ x.2 d)) =
+      true}
+def Amplify.Strict : {V : Type} → [DecidableEq V] → Finset (Finset V) → Prop :=
+fun {V} [DecidableEq V] F => ∀ (v : V), 2 * {x ∈ F | v ∈ x}.card < F.card
+def Amplify.Large : ℕ → ℕ → Prop :=
+fun k L => ∃ α B x fb da db A g, Fintype.card B ≤ k ∧ Amplify.UC A ∧ Amplify.Rare A g ∧ L ≤ A.card
+def Amplify.cost : ℕ → ℕ → ℕ :=
+fun f v =>
+  have r := 4 * f;
+  have w := 8 * (r + 5);
+  8 * (1 + r * w * v)
+def Amplify.column : {α : Type} → [DecidableEq α] → Finset (Finset α) → α → Finset (Finset α) :=
+fun {α} [DecidableEq α] F a => {x ∈ F | a ∈ x}
+def Amplify.leaders : {α : Type} → [DecidableEq α] → [Fintype α] → Finset (Finset α) → Finset (Finset (Finset α)) :=
+fun {α} [DecidableEq α] [Fintype α] F =>
+  Finset.image (Amplify.column F)
+    {a | ∀ (b : α), Amplify.column F a ⊆ Amplify.column F b → Amplify.column F b ⊆ Amplify.column F a}
+def Amplify.mark : {α B : Type} → [DecidableEq B] → (α → B) → Finset α → Finset (α ⊕ B) :=
+fun {α B} [DecidableEq B] g x => x.disjSum (Finset.image g x)
+def Amplify.owner : {α B : Type} → (α → B) → α ⊕ B → B :=
+fun {α B} g => Sum.elim g id
+def Amplify.Many : ℕ → ℕ → Prop :=
+fun k L => ∃ V fv dv F, (Amplify.leaders F).card ≤ k ∧ Amplify.UC F ∧ Amplify.Strict F ∧ L ≤ F.card
+def Amplify.Frankl : Prop :=
+∀ (V : Type) [Fintype V] [inst : DecidableEq V] (F : Finset (Finset V)),
+  2 ≤ F.card → Amplify.UC F → ∃ v, F.card ≤ 2 * {x ∈ F | v ∈ x}.card
+def Amplify.Below : ℕ → ℕ → Prop :=
+fun q k =>
+  ∀ (α B : Type) [Fintype α] [inst : Fintype B] [inst_1 : DecidableEq α] [inst_2 : DecidableEq B]
+    (A : Finset (Finset α)) (g : α → B), Fintype.card B ≤ k → Amplify.UC A → Amplify.Rare A g → A.card ^ q < 2 ^ (k * k)
+def Amplify.Subquadratic : Prop :=
+∀ (q : ℕ), 1 ≤ q → ∃ K, ∀ (k : ℕ), K ≤ k → Amplify.Below q k
+Amplify.code_raw (N : ℕ) (hn : 1 ≤ N) :
+  ∃ m t,
+    2 * N + 1 ≤ m ∧
+      m ≤ 8 * N ∧
+        7 ≤ m ∧
+          m + 1 = 2 * t ∧
+            ∃ S,
+              (∀ (a : Fin m), (S a).card = t) ∧
+                (∀ (j : Fin m), {a | j ∈ S a}.card = t) ∧
+                  (∀ (a b : Fin m), a ≠ b → 2 * (S a \ S b).card = t) ∧
+                    ∀ (a b c : Fin m), t ≤ (S a ∩ S b ∪ S a ∩ S c ∪ S b ∩ S c).card
+Amplify.codes (N : ℕ) (hn : 1 ≤ N) :
+  ∃ m h,
+    2 * N + 1 ≤ m ∧
+      m ≤ 8 * N ∧
+        m = 2 * h + 1 ∧
+          ∃ S,
+            (∀ (a : Fin m), (S a).card = h) ∧
+              (∀ (j : Fin m), {a | j ∈ S a}.card = h) ∧
+                (∀ (a b : Fin m), a ≠ b → m ≤ 8 * (S a \ S b).card) ∧
+                  (∀ (a b : Fin m), (S a \ S b).card + (S b \ S a).card ≤ h + 3) ∧
+                    ∀ (a b c : Fin m), a ≠ b → a ≠ c → b ≠ c → h ≤ (S a ∩ S b ∪ S a ∩ S c ∪ S b ∩ S c).card + 2
+Amplify.heavy_card {I J : Type} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J] (S : I → Finset J) (m : ℕ)
+  (T : Finset I) : (Amplify.heavy S m T).card = 2 ^ (m * (Amplify.singles S T).card)
+Amplify.heavy_join {I J : Type} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J] (S : I → Finset J) (m : ℕ)
+  {T U : Finset I} {x y : J → Finset (Amplify.Register I m)} (hx : x ∈ Amplify.heavy S m T)
+  (hy : y ∈ Amplify.heavy S m U) : (fun j => x j ∪ y j) ∈ Amplify.heavy S m (T ∪ U)
+Amplify.light_count {V D : Type} [Fintype V] [DecidableEq V] [Fintype D] [DecidableEq D] (F : Finset (Finset V))
+  (A : Finset D) {d : D} (hd : d ∉ A) (v : V) :
+  {x ∈ Amplify.light F A | v ∈ x d}.card * F.card = {x ∈ F | v ∈ x}.card * (Amplify.light F A).card
+Amplify.switch_union {m h : ℕ} (S : Fin m → Finset (Fin m)) (r w : ℕ) (hh : ∀ (a : Fin m), (S a).card = h)
+  (hm : m ≤ 8 * h) (hd : ∀ (a b : Fin m), a ≠ b → m ≤ 8 * (S a \ S b).card) {T : Finset (Fin r × Fin m)}
+  (ht : 2 ≤ T.card) : h * w + m * (w / 8) ≤ (T.biUnion (Amplify.switches S r w)).card
+Amplify.light_bound {V X : Type} [Fintype V] [DecidableEq V] {r m w N : ℕ} (F : Finset (Finset V))
+  (S : Fin m → Finset (Fin m)) (H : Fin r × Fin m → Finset X) (hr : r = 4 * F.card) (hf : 2 ≤ F.card) (hm : 1 ≤ m)
+  (rare : ∀ (v : V), 2 * {x ∈ F | v ∈ x}.card < F.card)
+  (hs : ∀ (i : Fin r × Fin m), (H i ×ˢ Amplify.light F (Amplify.switches S r w i)).card = N)
+  (d : (Fin r × Fin m) × Fin w) (v : V) :
+  2 * ∑ i, {x ∈ H i ×ˢ Amplify.light F (Amplify.switches S r w i) | v ∈ x.2 d}.card + N ≤
+    Fintype.card (Fin r × Fin m) * N
+Amplify.singles_bound {m h : ℕ} (S : Fin m → Finset (Fin m)) (r : ℕ) (hm : m = 2 * h + 1)
+  (hh : ∀ (a : Fin m), (S a).card = h) (hp : ∀ (a b : Fin m), (S a \ S b).card + (S b \ S a).card ≤ h + 3)
+  (hq : ∀ (a b c : Fin m), a ≠ b → a ≠ c → b ≠ c → h ≤ (S a ∩ S b ∪ S a ∩ S c ∪ S b ∩ S c).card + 2)
+  {T : Finset (Fin r × Fin m)} (ht : 2 ≤ T.card) : (Amplify.singles (Amplify.liftMask S r) T).card ≤ h + 3
+Amplify.pool_lower {I Ω : Type} [Fintype I] [DecidableEq I] [DecidableEq Ω] (G : Finset I → Finset Ω) {N : ℕ}
+  (hs : ∀ (i : I), (G {i}).card = N) (hd : ∀ (i j : I), i ≠ j → Disjoint (G {i}) (G {j})) :
+  Fintype.card I * N ≤ (Amplify.pool G).card
+Amplify.mixed_small {I Ω : Type} [Fintype I] [DecidableEq I] [DecidableEq Ω] (G : Finset I → Finset Ω) {N : ℕ}
+  (hm : ∀ (T : Finset I), 2 ≤ T.card → 4 * 2 ^ Fintype.card I * (G T).card ≤ N) :
+  4 * ((Amplify.parts I).biUnion G).card ≤ N
+Amplify.pool_rare {I Ω : Type} [Fintype I] [DecidableEq I] [DecidableEq Ω] (G : Finset I → Finset Ω) {N : ℕ}
+  (hn : 0 < N) (hl : Fintype.card I * N ≤ (Amplify.pool G).card) (hm : 4 * ((Amplify.parts I).biUnion G).card ≤ N)
+  (P : Ω → Prop) [DecidablePred P] (hb : 2 * ∑ i, (Finset.filter P (G {i})).card + N ≤ Fintype.card I * N) :
+  2 * (Finset.filter P (Amplify.pool G)).card < (Amplify.pool G).card
+Amplify.loss_budget {m r w h f u d a : ℕ} (hf : 2 ≤ f) (hm : 1 ≤ m) (hw : w = 8 * (r + 5)) (hu : u ≤ h + 3) (ha : a ≤ d)
+  (hc : h * w + m * (w / 8) ≤ a) : 4 * 2 ^ (r * m) * (2 ^ (m * u) * f ^ (d - a)) ≤ 2 ^ (m * h) * f ^ (d - h * w)
+Amplify.layer_budget {V : Type} [Fintype V] [DecidableEq V] {m h : ℕ} (F : Finset (Finset V))
+  (S : Fin m → Finset (Fin m)) (r w : ℕ) (hf : 2 ≤ F.card) (hw : w = 8 * (r + 5)) (hm : m = 2 * h + 1) (hz : 0 < h)
+  (hh : ∀ (a : Fin m), (S a).card = h) (hd : ∀ (a b : Fin m), a ≠ b → m ≤ 8 * (S a \ S b).card)
+  (hp : ∀ (a b : Fin m), (S a \ S b).card + (S b \ S a).card ≤ h + 3)
+  (hq : ∀ (a b c : Fin m), a ≠ b → a ≠ c → b ≠ c → h ≤ (S a ∩ S b ∪ S a ∩ S c ∪ S b ∩ S c).card + 2) :
+  4 * ((Amplify.parts (Fin r × Fin m)).biUnion (Amplify.layer F S r w)).card ≤ Amplify.baseSize F.card m h r w
+Amplify.encode {J R D V : Type} [Fintype J] [DecidableEq J] [Fintype R] [DecidableEq R] [Fintype D] [DecidableEq D]
+  [Fintype V] [DecidableEq V] (G : Finset ((J → Finset R) × (D → Finset V)))
+  (hc : ∀ x ∈ G, ∀ y ∈ G, (fun j => x.1 j ∪ y.1 j, fun d => x.2 d ∪ y.2 d) ∈ G)
+  (hh : ∀ (j : J), 2 * {x ∈ G | (x.1 j).Nonempty}.card < G.card)
+  (hl : ∀ (d : D) (v : V), 2 * {x ∈ G | v ∈ x.2 d}.card < G.card) :
+  ∃ A g, Amplify.UC A ∧ Amplify.Rare A g ∧ A.card = G.card
+Amplify.finite_lift {V : Type} [Fintype V] [DecidableEq V] {m h r w : ℕ} (F : Finset (Finset V)) (hf : 2 ≤ F.card)
+  (hc : Amplify.UC F) (hz : Amplify.Strict F) (hr : r = 4 * F.card) (hw : w = 8 * (r + 5)) (S : Fin m → Finset (Fin m))
+  (hm : m = 2 * h + 1) (hp : 0 < h) (hh : ∀ (a : Fin m), (S a).card = h) (hj : ∀ (j : Fin m), {a | j ∈ S a}.card = h)
+  (hd : ∀ (a b : Fin m), a ≠ b → m ≤ 8 * (S a \ S b).card)
+  (hu : ∀ (a b : Fin m), (S a \ S b).card + (S b \ S a).card ≤ h + 3)
+  (hq : ∀ (a b c : Fin m), a ≠ b → a ≠ c → b ≠ c → h ≤ (S a ∩ S b ∪ S a ∩ S c ∪ S b ∩ S c).card + 2) :
+  ∃ A g, Amplify.UC A ∧ Amplify.Rare A g ∧ r * m * Amplify.baseSize F.card m h r w ≤ A.card
+Amplify.amplify {V : Type} [Fintype V] [DecidableEq V] (F : Finset (Finset V)) (hf : 2 ≤ F.card) (hc : Amplify.UC F)
+  (hz : Amplify.Strict F) (n : ℕ) (hn : 1 ≤ n) : Amplify.Large (Amplify.cost F.card (Fintype.card V) * n) (2 ^ (n * n))
+Amplify.large_iff_many (k L : ℕ) : Amplify.Large k L ↔ Amplify.Many k L
+Amplify.counterexample_scales (h : ¬Amplify.Frankl) :
+  ∃ C, 0 < C ∧ ∀ (n : ℕ), 1 ≤ n → Amplify.Large (C * n) (2 ^ (n * n))
+Amplify.quadratic_growth (h : ¬Amplify.Frankl) : ∃ q K, 1 ≤ q ∧ 1 ≤ K ∧ ∀ (k : ℕ), K ≤ k → ¬Amplify.Below q k
+Amplify.frankl_iff_sparse_scales : Amplify.Frankl ↔ ∀ (q : ℕ), 1 ≤ q → ∀ (K : ℕ), ∃ k, K ≤ k ∧ Amplify.Below q k
+Amplify.frankl_iff_subquadratic : Amplify.Frankl ↔ Amplify.Subquadratic
+Amplify.frankl_iff_one_scale : Amplify.Frankl ↔ ∀ (C : ℕ), 0 < C → ∃ n, 1 ≤ n ∧ ¬Amplify.Large (C * n) (2 ^ (n * n))
+Amplify.frankl_iff_column_test : Amplify.Frankl ↔ ∀ (C : ℕ), 0 < C → ∃ n, 1 ≤ n ∧ ¬Amplify.Many (C * n) (2 ^ (n * n))
+Amplify.strict_sanity :
+  have F := {∅, Finset.univ};
+  F.card = 2 ∧ Amplify.UC F ∧ (Amplify.leaders F).card = 1 ∧ ¬Amplify.Strict F ∧ ¬Amplify.Rare F id
+Amplify.singleton_sanity :
+  have F := {∅};
+  F.card = 1 ∧ Amplify.UC F ∧ Amplify.Strict F ∧ Amplify.Rare F id
+'Amplify.code_dot_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.code_dot_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.code_flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.code_pair_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.code_majority_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.code_balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.code_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.code_weight_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.code_weight_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.code_row_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.code_symmetric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.code_pair_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.code_majority' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.code_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.code_raw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.code_matching' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.code_erase_column' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.code_erase_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.code_erase_majority' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.codes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.token_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.token_join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.token_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.channel_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.channel_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.channel_many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.channel_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.channel_join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.heavy_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.heavy_join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.heavy_token' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.heavy_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.heavy_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.light_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.light_join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.light_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.switch_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.switch_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.switch_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.light_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.singles_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.pair_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.overlap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.mask_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.singles_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.pool_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.pool_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.mixed_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.pool_rare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.loss_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.frequent_mask_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.layer_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.layer_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.layer_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.pool_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.layer_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.encode_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.encode_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.encode_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.encode_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.encode_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.encode_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.encode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.finite_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.cost_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.amplify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.leader_above' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.leaders_rare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.mark_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.mark_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.mark_above' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.mark_rare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.mark_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.large_iff_many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.rare_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.frankl_below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.counterexample_scales' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.quadratic_growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.frankl_iff_sparse_scales' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.frankl_iff_subquadratic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.frankl_iff_one_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.frankl_iff_column_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.strict_sanity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Amplify.singleton_sanity' depends on axioms: [propext, Classical.choice, Quot.sound]
