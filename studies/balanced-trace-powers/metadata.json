@@ -33,9 +33,10 @@
   },
   "ai_research": {
     "models": [
-      "chatgpt"
+      "chatgpt",
+      "gemini"
     ],
-    "details": "ChatGPT derived the repeated intersection estimate, formalized the finite counting proof in Lean with integer moments and a natural-number power mean lemma, and ran the repository verifier and independent kernel replay."
+    "details": "ChatGPT derived the repeated intersection estimate, formalized the finite counting proof in Lean with integer moments and a natural-number power mean lemma, and ran the repository verifier and independent kernel replay. Gemini also contributed one round of research on the underlying conjecture."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
