@@ -46,9 +46,10 @@
   },
   "ai_research": {
     "models": [
-      "chatgpt"
+      "chatgpt",
+      "gemini"
     ],
-    "details": "ChatGPT selected the intersection example, checked sources, derived the integer maps and rank bounds, formalized the statements, and ran kernel replay. The small sparse matrices are present in Lean source."
+    "details": "ChatGPT selected the intersection example, checked sources, derived the integer maps and rank bounds, formalized the statements, and ran kernel replay. The small sparse matrices are present in Lean source. Gemini also contributed one round of research on the underlying conjecture."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
