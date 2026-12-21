@@ -33,9 +33,10 @@
   },
   "ai_research": {
     "models": [
-      "chatgpt"
+      "chatgpt",
+      "gemini"
     ],
-    "details": "ChatGPT formulated the rectangle question, tested abstract integer section tables, proved the strict inequality by resolving the equality case of the union bound, and checked the Lean proofs including a realizable abstract table."
+    "details": "ChatGPT formulated the rectangle question, tested abstract integer section tables, proved the strict inequality by resolving the equality case of the union bound, and checked the Lean proofs including a realizable abstract table. Gemini also contributed one round of research on the underlying conjecture."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
