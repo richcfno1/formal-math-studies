@@ -32,9 +32,10 @@
   },
   "ai_research": {
     "models": [
-      "chatgpt"
+      "chatgpt",
+      "gemini"
     ],
-    "details": "ChatGPT formulated the inverse problem, derived the example and sharp bound, checked the finite models in Python, and formalized the edge thresholds, graph embeddings, 27-position intersection tables, invertible changes of basis and implications of two pricing rules in Lean."
+    "details": "ChatGPT formulated the inverse problem, derived the example and sharp bound, checked the finite models in Python, and formalized the edge thresholds, graph embeddings, 27-position intersection tables, invertible changes of basis and implications of two pricing rules in Lean. Gemini also contributed one round of research on the underlying conjecture."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
