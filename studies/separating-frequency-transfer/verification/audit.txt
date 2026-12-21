@@ -1,0 +1,208 @@
+@[reducible] def Slope.Fam : Type → Type :=
+fun α => Finset (Finset α)
+def Slope.IC : {α : Type} → [DecidableEq α] → Slope.Fam α → Prop :=
+fun {α} [DecidableEq α] B => ∀ x ∈ B, ∀ y ∈ B, x ∩ y ∈ B
+def Slope.degree : {α : Type} → [DecidableEq α] → Slope.Fam α → α → ℕ :=
+fun {α} [DecidableEq α] B x => {b ∈ B | x ∈ b}.card
+def Slope.Separated : {α : Type} → [DecidableEq α] → Slope.Fam α → Prop :=
+fun {α} [DecidableEq α] B => Function.Injective fun x => {b ∈ B | x ∈ b}
+def Slope.Cap : ℝ → Prop :=
+fun q =>
+  ∀ (α : Type) [Fintype α] [inst : DecidableEq α] [Nonempty α] (B : Slope.Fam α),
+    Slope.IC B → 2 ≤ Finset.card B → ∃ x, ↑(Slope.degree B x) ≤ q * ↑(Finset.card B)
+def Slope.Meets : {α : Type} → [DecidableEq α] → Slope.Fam α → Slope.Fam α → Slope.Fam α → Prop :=
+fun {α} [DecidableEq α] A B C => ∀ a ∈ A, ∀ b ∈ B, a ∩ b ∈ C
+def Slope.pack : {α I : Type} → [DecidableEq α] → [DecidableEq I] → [Fintype I] → (I → Finset α) → Finset (I × α) :=
+fun {α I} [DecidableEq α] [DecidableEq I] [Fintype I] v =>
+  Finset.univ.biUnion fun i => Finset.image (fun a => (i, a)) (v i)
+def Slope.box : {α I : Type} →
+  [DecidableEq α] → [DecidableEq I] → [Fintype I] → (I → Slope.Fam α) → Slope.Fam (I × α) :=
+fun {α I} [DecidableEq α] [DecidableEq I] [Fintype I] V => Finset.image Slope.pack (Fintype.piFinset V)
+def Slope.freq : {α : Type} → [DecidableEq α] → Slope.Fam α → α → ℝ :=
+fun {α} [DecidableEq α] A x => ↑(Slope.degree A x) / ↑(Finset.card A)
+def Slope.score : {I : Type} → [DecidableEq I] → [Fintype I] → (I → ℝ) → I → ℝ :=
+fun {I} [DecidableEq I] [Fintype I] h i => ∑ σ, h (σ i)
+def Slope.copies : {α : Type} → [DecidableEq α] → (s : ℕ) → Slope.Fam α → Slope.Fam (Fin s × α) :=
+fun {α} [DecidableEq α] s F => Slope.box fun x => F
+def Slope.mass : {α : Type} → Slope.Fam α → ℝ :=
+fun {α} F => Real.log ↑(Finset.card F)
+def Slope.pads : {α : Type} → {a : ℕ} → (b : ℕ) → (Fin a → Slope.Fam α) → Fin a ⊕ Fin b → Slope.Fam α :=
+fun {α} {a} b C x =>
+  match x with
+  | Sum.inl i => C i
+  | Sum.inr val => {∅}
+def Slope.buffer : {α : Type} →
+  {a : ℕ} → (b : ℕ) → Slope.Fam α → (Fin a → Slope.Fam α) → Fin a ⊕ Fin b → Fin a ⊕ Fin b → Slope.Fam α :=
+fun {α} {a} b B C x x_1 =>
+  match x, x_1 with
+  | Sum.inl i, Sum.inl k => if i = k then C i else B
+  | x, x_2 => {∅}
+def Slope.gramBit : {α : Type} → [DecidableEq α] → (α → Slope.Fam α) → α → Finset α → ℝ :=
+fun {α} [DecidableEq α] A x b => if b ∈ A x then 1 else 0
+def Slope.gramLoad : {α : Type} → [DecidableEq α] → {a : ℕ} → (α → Slope.Fam α) → (Fin a → α) → Finset α → ℝ :=
+fun {α} [DecidableEq α] {a} A f b => ∑ t, Slope.gramBit A (f t) b
+def Slope.UC : {α : Type} → [DecidableEq α] → Slope.Fam α → Prop :=
+fun {α} [DecidableEq α] F => ∀ x ∈ F, ∀ y ∈ F, x ∪ y ∈ F
+def Slope.Universal : ℝ → Prop :=
+fun c =>
+  ∀ (α : Type) [Fintype α] [inst : DecidableEq α] [Nonempty α] (F : Slope.Fam α),
+    Slope.UC F → 2 ≤ Finset.card F → ∃ x, c * ↑(Finset.card F) ≤ ↑(Slope.degree F x)
+def Slope.dualRows : {α : Type} → [DecidableEq α] → [Fintype α] → Slope.Fam α → Slope.Fam α :=
+fun {α} [DecidableEq α] [Fintype α] F => Finset.image (fun b => bᶜ) F
+def Slope.copyRow : {α β : Type} → [DecidableEq α] → [Fintype β] → (β → α) → Finset α → Finset β :=
+fun {α β} [DecidableEq α] [Fintype β] π s => {y | π y ∈ s}
+def Slope.crown : {α β : Type} →
+  [DecidableEq α] → [Fintype β] → [DecidableEq β] → (β → α) → Slope.Fam α → Slope.Fam β :=
+fun {α β} [DecidableEq α] [Fintype β] [DecidableEq β] π F =>
+  Finset.image (Slope.copyRow π) F ∪ Finset.image Finset.univ.erase Finset.univ
+Slope.slices {α : Type} [DecidableEq α] [Fintype α] [Nonempty α] {B : Slope.Fam α} {h : ℕ} (ic : Slope.IC B)
+  (zero : ∅ ∈ B) (sep : Slope.Separated B) (hh : 2 ≤ h) (lb : ∀ (x : α), h ≤ Slope.degree B x) :
+  ∃ R C A,
+    Finset.card R + Fintype.card α + 1 = Finset.card B ∧
+      (∀ (x : α), C x ⊆ B) ∧
+        (∀ (x : α), Slope.IC (C x)) ∧
+          (∀ (x : α), Finset.card (C x) = h) ∧
+            (∀ (x : α), A x ⊆ C x) ∧
+              (∀ (x : α), A x ⊆ R) ∧ (∀ (x : α), Finset.card (A x) = h - 1) ∧ ∀ (x : α), ∀ b ∈ A x, x ∈ b
+Slope.gram {α : Type} [DecidableEq α] [Fintype α] [Nonempty α] {R : Slope.Fam α} {C A : α → Slope.Fam α} {d : ℕ}
+  (sub : ∀ (x : α), A x ⊆ C x) (res : ∀ (x : α), A x ⊆ R) (sz : ∀ (x : α), Finset.card (A x) = d)
+  (mem : ∀ (x : α), ∀ b ∈ A x, x ∈ b) (a : ℕ) (ha : 0 < a) :
+  ∃ f, ∀ (j : α), ↑a * ↑d ^ 2 ≤ ↑(Finset.card R) * (∑ t, ↑(Slope.degree (C (f t)) j) + ↑d)
+Slope.box_freq {α I : Type} [DecidableEq α] [DecidableEq I] [Fintype I] (V : I → Slope.Fam α)
+  (h : ∀ (i : I), Finset.Nonempty (V i)) (i : I) (x : α) : Slope.freq (Slope.box V) (i, x) = Slope.freq (V i) x
+Slope.pair_lt {I : Type} [DecidableEq I] [Fintype I] (h : I → ℝ) (H : I → I → ℝ) (diag : ∀ (i : I), H i i = h i)
+  (gap : ∑ i, ∑ j, H i j < ↑(Fintype.card I) * ∑ i, h i) (i j : I) (ne : i ≠ j) : ∑ σ, H (σ i) (σ j) < Slope.score h i
+Slope.pool {α I J : Type} [DecidableEq α] [Fintype I] [Fintype J] [Nonempty I] [Fintype α] [Nonempty α] {q : ℝ}
+  (cap : Slope.Cap q) (hq : 0 ≤ q) (F : I → Slope.Fam α) (D : J → Slope.Fam α) (B : Slope.Fam α) (N : ℕ) (big : 2 ≤ N)
+  (sz : ∀ (i : I), Finset.card (F i) = N) (small : ∀ (j : J), Finset.card (D j) < N) (sub : ∀ (i : I), F i ⊆ B)
+  (extra : ∀ (j : J), D j ⊆ B) (self : ∀ (i : I), Slope.IC (F i))
+  (cross : ∀ (i k : I), i ≠ k → ∃ j, Slope.Meets (F i) (F k) (D j)) (absorb : ∀ (j : J), Slope.Meets (D j) B (D j)) :
+  ∃ x, ∑ i, Slope.freq (F i) x ≤ q * ↑(Fintype.card I)
+Slope.permuted {α I : Type} [DecidableEq α] [Fintype I] [DecidableEq I] [Nonempty I] [Fintype α] [Nonempty α] {q : ℝ}
+  (cap : Slope.Cap q) (hq : 0 ≤ q) (B : Slope.Fam α) (V : I → Slope.Fam α) (W : I → I → Slope.Fam α)
+  (ne : ∀ (i : I), Finset.Nonempty (V i)) (wn : ∀ (i k : I), Finset.Nonempty (W i k)) (sub : ∀ (i : I), V i ⊆ B)
+  (extra : ∀ (i k : I), W i k ⊆ B) (ic : ∀ (i : I), Slope.IC (V i))
+  (cross : ∀ (i k : I), i ≠ k → Slope.Meets (V i) (V k) (W i k))
+  (stable : ∀ (i k : I), i ≠ k → Slope.Meets (W i k) B (W i k)) (diag : ∀ (i : I), W i i = V i)
+  (pos : 0 < ∑ i, Slope.mass (V i)) (gap : ∑ i, ∑ k, Slope.mass (W i k) < ↑(Fintype.card I) * ∑ i, Slope.mass (V i)) :
+  ∃ x, ∑ i, Slope.freq (V i) x ≤ q * ↑(Fintype.card I)
+Slope.mixture {α : Type} {a h : ℕ} [DecidableEq α] [Fintype α] [Nonempty α] {B : Slope.Fam α} {q : ℝ}
+  (cap : Slope.Cap q) (hq : 0 ≤ q) (ic : Slope.IC B) (zero : ∅ ∈ B) (hh : 2 ≤ h) (C : Fin a → Slope.Fam α)
+  (sub : ∀ (i : Fin a), C i ⊆ B) (self : ∀ (i : Fin a), Slope.IC (C i)) (sz : ∀ (i : Fin a), Finset.card (C i) = h)
+  (b : ℕ) (ha : 0 < a) (gap : ↑a * Real.log ↑(Finset.card B) < (↑a + ↑b) * Real.log ↑h) :
+  ∃ x, ∑ i, ↑(Slope.degree (C i) x) ≤ q * (↑a + ↑b) * ↑h
+Slope.cap_of_universal {c : ℝ} (hc : Slope.Universal c) : Slope.Cap (1 - c)
+Slope.universal_zero : Slope.Universal 0
+Slope.complement_data {α : Type} [Fintype α] [DecidableEq α] {F : Slope.Fam α} {h : ℕ} (uc : Slope.UC F)
+  (top : Finset.univ ∈ F) (sep : Slope.Separated F) (avoid : ∀ (x : α), Slope.degree F x + h ≤ Finset.card F) :
+  ∃ B, Finset.card B = Finset.card F ∧ Slope.IC B ∧ ∅ ∈ B ∧ Slope.Separated B ∧ ∀ (x : α), h ≤ Slope.degree B x
+Slope.complement_sanity :
+  have F := Finset.univ.powerset;
+  Slope.UC F ∧ Finset.univ ∈ F ∧ Slope.Separated F ∧ ∀ (x : Fin 2), Slope.degree F x + 2 ≤ Finset.card F
+Slope.transfer_arithmetic {M r h : ℕ} {q : ℝ} (hq : 0 ≤ q) (hh : 2 ≤ h) (hm : h ≤ M)
+  (bound :
+    ∀ (a b : ℕ),
+      0 < a → ↑a * Real.log ↑M < (↑a + ↑b) * Real.log ↑h → ↑a * (↑h - 1) ^ 2 ≤ ↑r * (q * (↑a + ↑b) * ↑h + (↑h - 1))) :
+  (↑h - 1) ^ 2 * Real.log ↑h ≤ q * ↑h * ↑r * Real.log ↑M
+Slope.linear_estimate {M r h : ℕ} {q : ℝ} (hh : 2 ≤ h) (hm : h ≤ M)
+  (bound : (↑h - 1) ^ 2 * Real.log ↑h ≤ q * ↑h * ↑r * Real.log ↑M) : ↑h ≤ q * ↑r + 2 + ↑M / Real.log ↑M
+Slope.ic_transfer {α : Type} [Fintype α] [DecidableEq α] [Nonempty α] {h : ℕ} {q : ℝ} (cap : Slope.Cap q) (hq : 0 ≤ q)
+  {B : Slope.Fam α} (ic : Slope.IC B) (zero : ∅ ∈ B) (sep : Slope.Separated B) (hh : 2 ≤ h)
+  (lb : ∀ (x : α), h ≤ Slope.degree B x) :
+  Fintype.card α + h ≤ Finset.card B ∧
+    (↑h - 1) ^ 2 * Real.log ↑h ≤ q * ↑h * (↑(Finset.card B) - ↑(Fintype.card α) - 1) * Real.log ↑(Finset.card B)
+Slope.frequency_transfer {α : Type} [Fintype α] [DecidableEq α] [Nonempty α] {h : ℕ} {c : ℝ} {F : Slope.Fam α}
+  (univBound : Slope.Universal c) (hc : c ≤ 1) (uc : Slope.UC F) (top : Finset.univ ∈ F) (sep : Slope.Separated F)
+  (hh : 2 ≤ h) (avoid : ∀ (x : α), Slope.degree F x + h ≤ Finset.card F) :
+  Fintype.card α + h ≤ Finset.card F ∧
+    (↑h - 1) ^ 2 * Real.log ↑h ≤ (1 - c) * ↑h * (↑(Finset.card F) - ↑(Fintype.card α) - 1) * Real.log ↑(Finset.card F)
+Slope.frequency_linear {α : Type} [Fintype α] [DecidableEq α] [Nonempty α] {h : ℕ} {c : ℝ} {F : Slope.Fam α}
+  (univBound : Slope.Universal c) (hc : c ≤ 1) (uc : Slope.UC F) (top : Finset.univ ∈ F) (sep : Slope.Separated F)
+  (hh : 2 ≤ h) (avoid : ∀ (x : α), Slope.degree F x + h ≤ Finset.card F) :
+  ↑h ≤ (1 - c) * (↑(Finset.card F) - ↑(Fintype.card α) - 1) + 2 + ↑(Finset.card F) / Real.log ↑(Finset.card F)
+Slope.half_test {α : Type} [Fintype α] [DecidableEq α] [Nonempty α] {c : ℝ} {F : Slope.Fam α}
+  (univBound : Slope.Universal c) (hc : c ≤ 1) (uc : Slope.UC F) (top : Finset.univ ∈ F) (sep : Slope.Separated F)
+  (big : 2 ≤ Finset.card F)
+  (test :
+    (1 - c) * (↑(Finset.card F) - ↑(Fintype.card α) - 1) * Real.log ↑(Finset.card F) <
+      (↑(Finset.card F) / 2 - 2) * Real.log (↑(Finset.card F) / 2)) :
+  ∃ x, Finset.card F ≤ 2 * Slope.degree F x
+Slope.crown_data {α β : Type} [DecidableEq α] [Fintype β] [DecidableEq β] [Fintype α] [Nonempty β] {F : Slope.Fam α}
+  (uc : Slope.UC F) (top : Finset.univ ∈ F) (π : β → α) (fib : ∀ (x : α), 2 ≤ {y | π y = x}.card) :
+  Slope.Separated (Slope.crown π F) ∧
+    Finset.card (Slope.crown π F) = Finset.card F + Fintype.card β ∧
+      Slope.UC (Slope.crown π F) ∧
+        Finset.univ ∈ Slope.crown π F ∧
+          ∀ (y : β), Slope.degree (Slope.crown π F) y = Slope.degree F (π y) + Fintype.card β - 1
+Slope.crown_bound {α β : Type} [DecidableEq α] [Fintype β] [DecidableEq β] [Fintype α] [Nonempty α] [Nonempty β]
+  {F : Slope.Fam α} {d : ℕ} (uc : Slope.UC F) (top : Finset.univ ∈ F) (hd : ∀ (x : α), Slope.degree F x ≤ d)
+  (size : 2 * Fintype.card α ≤ Fintype.card β) :
+  ∃ G,
+    Slope.Separated G ∧
+      Finset.card G = Finset.card F + Fintype.card β ∧
+        Slope.UC G ∧ Finset.univ ∈ G ∧ ∀ (y : β), Slope.degree G y ≤ d + Fintype.card β - 1
+'Slope.mem_pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.injective_pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.mem_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.box_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.box_freq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.box_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.box_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.box_meets' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.score_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.summed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.score_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.pair_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.collect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.drop_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.copies_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.copies_meet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.copies_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.pool' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.box_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.permuted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.pads_meet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.pads_absorb' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.pads_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.pad_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.buffer_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.mixture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.gram_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.gram_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.gram_exchange' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.gram_overlap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.gram' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.trim_slice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.least_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.rows_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.select_slice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.slices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.universal_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.dualRows_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.dualRows_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.dualRows_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.dualRows_inter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.dualRows_separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.cap_of_universal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.complement_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.complement_sanity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.transfer_arithmetic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.linear_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.mem_copyRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.copyRow_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.crown_erased' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.crown_separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.crown_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.erase_univ_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.crown_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.crown_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.crown_union_erased' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.crown_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.crown_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.crown_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.copy_map' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.crown_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.ic_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.frequency_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.frequency_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Slope.half_test' depends on axioms: [propext, Classical.choice, Quot.sound]

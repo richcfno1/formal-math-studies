@@ -1,0 +1,135 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "separating-frequency-transfer",
+  "title": "A frequency bound for separating union-closed families from a universal constant",
+  "summary": "For a separating union-closed family with M rows, n points and at least h ≥ 2 omissions per point, every universal frequency guarantee c implies (h−1)² log h ≤ (1−c) h (M−n−1) log M. Lean also checks a half-frequency test and a complementary construction by replication.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Víctor Falgas-Ravry, Minimal weight in union-closed families, arXiv:1101.2589, Section 2, Lemma 2.",
+      "url": "https://arxiv.org/pdf/1101.2589#page=5",
+      "note": "Distinguished rows for separating families."
+    },
+    {
+      "citation": "Mira-Cult, Deleting rows before taking the entropy of a union, The first deletion, commit 85b6380.",
+      "url": "https://github.com/Mira-Cult/math/blob/85b63806bb4c38a7615f8bb7b33cc95835236d92/notes/combinatorics/union-closed-families/manuscripts/projection-entropy.md",
+      "note": "Removes maximal avoiding rows and studies counterexamples under a projection assumption."
+    },
+    {
+      "citation": "Long Mathematics, Near-capacity input laws force Boolean cubes, Numerical choices, research draft, 11 December 2026.",
+      "url": "https://github.com/long-mathematics/frankl-union-closed-sets/blob/main/research/full-conjecture/entropy-cubes/README.md",
+      "note": "Related deletion and residual counting."
+    },
+    {
+      "citation": "Jonas Gebendorfer, Structure, Residual-Degree Bounds, and Target Capacity for Minimal Regular Counterexamples to Frankl's Union-Closed Sets Conjecture, 2026.",
+      "url": "https://www.researchgate.net/publication/411040817_Structure_Residual-Degree_Bounds_and_Target_Capacity_for_Minimal_Regular_Counterexamples_to_Frankl%27s_Union-Closed_Sets_Conjecture",
+      "note": "A universal frequency estimate on an avoiding section under regularity and minimality hypotheses."
+    },
+    {
+      "citation": "Mira-Cult, Entropy loss below the abundance infimum, equation (3), commit 85b6380.",
+      "url": "https://github.com/Mira-Cult/math/blob/85b63806bb4c38a7615f8bb7b33cc95835236d92/notes/combinatorics/union-closed-families/manuscripts/entropy-below-infimum.md",
+      "note": "The subfamily mixture comparison used here follows from this estimate."
+    },
+    {
+      "citation": "Long Mathematics, A common weighting for subfamilies and row laws at any frequency bound, Section 1, equation (1), research draft, 13 December 2026.",
+      "url": "https://github.com/long-mathematics/frankl-union-closed-sets/blob/main/tensor/amplification/descent/weights/README.md",
+      "note": "An independent-label comparison with an absorbing row."
+    },
+    {
+      "citation": "Long Mathematics, Conditional transfer of the three sampling comparisons to nonuniform laws, research draft, 11 December 2026.",
+      "url": "https://github.com/long-mathematics/frankl-union-closed-sets/blob/main/research/full-conjecture/entropy-cubes/transfer.md",
+      "note": "A conditional asymptotic ratio using additional component estimates."
+    },
+    {
+      "citation": "Proof of Hu’s theorem, Theorem 1 (Y. Hu), supplementary note to Bruhn and Schaudt.",
+      "url": "https://www.uni-ulm.de/fileadmin/website_uni_ulm/mawi.inst.081/Henning/HuResult.pdf",
+      "note": "Replication and co-singletons give a reverse implication relating separating families to the universal bound."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Henning Bruhn",
+      "Oliver Schaudt"
+    ],
+    "venue": "The journey of the union-closed sets conjecture, arXiv:1309.3297v2 (2013)",
+    "reference": "Union-closed sets conjecture, Section 1, page 1. This study poses and proves a separate finite transfer inequality (1).",
+    "url": "https://arxiv.org/pdf/1309.3297#page=1"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked study metadata, related repository work and preprints, including arguments on separating families, avoiding sections, common weights and conditional transfer. Searched the web for arXiv, Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems, formal-conjectures and related references. Access and coverage were limited for some indexes. The component comparisons and construction have antecedents. No exact earlier instance of the combined finite inequality was identified. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT combined closed avoiding sections, discrete quadratic minimization and permuted products. Small families were enumerated outside the proof. The Lean proofs adapt disjoint products and permutation averaging from companion workspace code credited in the writeup. External numerical bounds and the limiting interpretation are outside the formal statements."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "SlopeDefs",
+      "Products",
+      "Balance",
+      "Collect",
+      "PowerPool",
+      "Permuted",
+      "Padding",
+      "Mixture",
+      "Gram",
+      "Slices",
+      "Complement",
+      "Estimates",
+      "Crown",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Slope.slices",
+      "Slope.gram",
+      "Slope.box_freq",
+      "Slope.pair_lt",
+      "Slope.pool",
+      "Slope.permuted",
+      "Slope.mixture",
+      "Slope.cap_of_universal",
+      "Slope.universal_zero",
+      "Slope.complement_data",
+      "Slope.complement_sanity",
+      "Slope.transfer_arithmetic",
+      "Slope.linear_estimate",
+      "Slope.ic_transfer",
+      "Slope.frequency_transfer",
+      "Slope.frequency_linear",
+      "Slope.half_test",
+      "Slope.crown_data",
+      "Slope.crown_bound"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 65,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "combinatorics",
+    "union-closed-sets",
+    "frankl-conjecture",
+    "extremal-set-theory"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
