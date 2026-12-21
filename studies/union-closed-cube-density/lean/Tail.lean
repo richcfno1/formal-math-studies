@@ -1,5 +1,5 @@
 import Split
-import Layers
+import Transfer
 
 /-! # Bounds on rows contained in a block, after removing the empty row -/
 
@@ -79,9 +79,9 @@ theorem block_empty (hu : UC F) (ht : Thin F) (he : ∅ ∉ F)
 
 /-- For the last layers, the deficit of one unit on each smaller cube
 preserves the constant term and adds a correction linear in the dimension. -/
-theorem tail16 (hu : UC F) (ht : Thin F) (he : ∅ ∉ F) (V : Finset α)
+theorem tail_four (hu : UC F) (ht : Thin F) (he : ∅ ∉ F) (V : Finset α)
     (hv : 2 ≤ V.card) :
-    16/3 * (under V F).card - 10/9 * (2:ℝ)^V.card + (4*(V.card:ℝ)+32)/9 ≤
+    4 * (under V F).card - 2/3 * (2:ℝ)^V.card + (2*(V.card:ℝ)+4)/3 ≤
       mass V (under V F) := by
   induction V using Finset.strongInductionOn with
   | _ V ih =>
@@ -93,58 +93,34 @@ theorem tail16 (hu : UC F) (ht : Thin F) (he : ∅ ∉ F) (V : Finset α)
     have a := card_erase_add_one hj
     have prev := ih _ (erase_ssubset hj) (by omega)
     have r := block_size hu ht he (V.erase j)
-    have b := link_gap hb hl
-    have y := (layer_bound_all hb hl hc).1
+    have b := up_gap hl
+    have y := (generator_bounds hb hl hc).1
     rw [eq,sz,← a,pow_succ,Nat.cast_add,Nat.cast_add,Nat.cast_one]
     linarith only [prev,r,b,y]
 
-theorem tail13 (hu : UC F) (ht : Thin F) (he : ∅ ∉ F) (V : Finset α)
+theorem tail_three (hu : UC F) (ht : Thin F) (he : ∅ ∉ F) (V : Finset α)
     (hv : 3 ≤ V.card) :
-    13/3 * (under V F).card - 29/36 * (2:ℝ)^V.card + (4*(V.card:ℝ)+28)/9 ≤
+    3 * (under V F).card - 5/12 * (2:ℝ)^V.card + (4*(V.card:ℝ)+5)/6 ≤
       mass V (under V F) := by
   obtain ⟨j,hj,hl⟩ := ht V (card_pos.mp (by omega))
   obtain ⟨hb,hc,sz,eq,_⟩ := slice_data hu hj
   have a := card_erase_add_one hj
-  have prev := tail16 hu ht he (V.erase j) (by omega)
-  have y := (layer_bound_all hb hl hc).2.1
+  have prev := tail_four hu ht he (V.erase j) (by omega)
+  have y := (generator_bounds hb hl hc).2.1
   rw [eq,sz,← a,pow_succ,Nat.cast_add,Nat.cast_add,Nat.cast_one]
-  linarith only [prev,y]
+  linarith only [prev,y,up_gap hl]
 
-theorem tail10 (hu : UC F) (ht : Thin F) (he : ∅ ∉ F) (V : Finset α)
+theorem tail_two (hu : UC F) (ht : Thin F) (he : ∅ ∉ F) (V : Finset α)
     (hv : 4 ≤ V.card) :
-    10/3 * (under V F).card - 19/36 * (2:ℝ)^V.card + (4*(V.card:ℝ)+24)/9 ≤
+    2 * (under V F).card - 1/4 * (2:ℝ)^V.card + (8*(V.card:ℝ)+3)/12 ≤
       mass V (under V F) := by
   obtain ⟨j,hj,hl⟩ := ht V (card_pos.mp (by omega))
   obtain ⟨hb,hc,sz,eq,_⟩ := slice_data hu hj
   have a := card_erase_add_one hj
-  have prev := tail13 hu ht he (V.erase j) (by omega)
-  have y := (layer_bound_all hb hl hc).2.2.1
+  have prev := tail_three hu ht he (V.erase j) (by omega)
+  have y := (generator_bounds hb hl hc).2.2
   rw [eq,sz,← a,pow_succ,Nat.cast_add,Nat.cast_add,Nat.cast_one]
-  linarith only [prev,y]
-
-theorem tail7 (hu : UC F) (ht : Thin F) (he : ∅ ∉ F) (V : Finset α)
-    (hv : 5 ≤ V.card) :
-    7/3 * (under V F).card - 47/144 * (2:ℝ)^V.card + (4*(V.card:ℝ)+20)/9 ≤
-      mass V (under V F) := by
-  obtain ⟨j,hj,hl⟩ := ht V (card_pos.mp (by omega))
-  obtain ⟨hb,hc,sz,eq,_⟩ := slice_data hu hj
-  have a := card_erase_add_one hj
-  have prev := tail10 hu ht he (V.erase j) (by omega)
-  have y := (layer_bound_all hb hl hc).2.2.2.1
-  rw [eq,sz,← a,pow_succ,Nat.cast_add,Nat.cast_add,Nat.cast_one]
-  linarith only [prev,y]
-
-theorem tail4 (hu : UC F) (ht : Thin F) (he : ∅ ∉ F) (V : Finset α)
-    (hv : 6 ≤ V.card) :
-    4/3 * (under V F).card - 7/36 * (2:ℝ)^V.card + (4*(V.card:ℝ)+16)/9 ≤
-      mass V (under V F) := by
-  obtain ⟨j,hj,hl⟩ := ht V (card_pos.mp (by omega))
-  obtain ⟨hb,hc,sz,eq,_⟩ := slice_data hu hj
-  have a := card_erase_add_one hj
-  have prev := tail7 hu ht he (V.erase j) (by omega)
-  have y := (layer_bound_all hb hl hc).2.2.2.2
-  rw [eq,sz,← a,pow_succ,Nat.cast_add,Nat.cast_add,Nat.cast_one]
-  linarith only [prev,y]
+  linarith only [prev,y,up_gap hl]
 
 end
 end Trigger

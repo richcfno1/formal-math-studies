@@ -1,8 +1,8 @@
 {
   "$schema": "../../tools/schema/metadata.schema.json",
   "slug": "union-closed-cube-density",
-  "title": "Frankl's conjecture at cube density 11/96",
-  "summary": "A finite union-closed family with a nonempty member and no point in at least half the rows satisfies 672m + 128n ≤ 77·2^n + 160, where m counts rows and n counts points. Every nonempty block of points then has an internal link whose upward closure has density below one third.",
+  "title": "Frankl's conjecture at cube density 5/48",
+  "summary": "A finite union-closed family with a nonempty member and no point in at least half the rows satisfies 48m + 16n ≤ 5·2^n + 54, where m counts rows and n counts points. Every nonempty block of points then has an internal link whose upward closure has density below one third.",
   "kind": "conjecture",
   "verdict": "proved",
   "novelty_status": "unverified-novel",
@@ -10,7 +10,7 @@
     {
       "citation": "C. D. Long, Frankl's conjecture at cube density 17/48, preprint, 10 December 2026, Theorem 1 and pages 4–5.",
       "url": "https://hexagonmath.org/pdf/2612.01185v1#page=1",
-      "note": "A previous sufficient density. Its proof also uses estimates on the edge profile at thirds. Here we apply that profile to upper subfamilies in a single-root test and then to raised layers."
+      "note": "A previous sufficient density. Its proof also uses estimates on the edge profile at thirds. Here we apply that profile to upper subfamilies in a single-root test and then to level sets of increasing weights."
     },
     {
       "citation": "D. Ellis, N. Keller and N. Lifshitz, On a biased edge isoperimetric inequality for the discrete cube, Theorem 1.1.",
@@ -20,7 +20,7 @@
     {
       "citation": "H. Bruhn and O. Schaudt, The journey of the union-closed sets conjecture, Lemmas 27 and 29, pages 23–24 of the preprint, after D. Reimer.",
       "url": "https://arxiv.org/pdf/1309.3297#page=23",
-      "note": "Raising a union-closed family and packing disjoint intervals controls the cost of each layer. The Lean proof includes these steps."
+      "note": "The first version used this method to obtain 11/96. The revised proof distributes mass over generators and does not require raising."
     },
     {
       "citation": "Formal Math Studies, Single-root tests characterize the stable-family inequalities for Frankl-completeness, PR 145, commit 4939faf.",
@@ -38,18 +38,18 @@
       "Christopher D. Long"
     ],
     "venue": "Frankl's conjecture at cube density 17/48, Hexagon preprint 2612.01185v1 (2026)",
-    "reference": "Theorem 1 on page 1 proves a sufficient density of 17/48. The question here is whether the same conclusion holds at 11/96. The general conjecture is stated in Bruhn and Schaudt, Section 1.",
+    "reference": "Theorem 1 on page 1 proves a sufficient density of 17/48. The question here is whether the same conclusion holds at 5/48. The general conjecture is stated in Bruhn and Schaudt, Section 1.",
     "url": "https://hexagonmath.org/pdf/2612.01185v1#page=1"
   },
   "literature_search": {
     "checked_date": "2026-12-20",
-    "notes": "Checked the local study metadata and live catalog, related repository PRs, arXiv, Hexagon, OpenAlex and available citation records, formal-conjectures, Google Scholar, zbMATH, MathSciNet, OEIS and Erdos Problems. Several search interfaces gave limited results or restricted access. Checked the statement of Long's Theorem 1, the edge profile and the raising argument in the linked sources. Project notes with a one-quarter bound are credited in the proof guide. No previous proof of the 11/96 threshold was identified. Priority has not been established."
+    "notes": "Checked the local study metadata and live catalog, related repository PRs, arXiv, Hexagon, OpenAlex and available citation records, formal-conjectures, Google Scholar, zbMATH, MathSciNet, OEIS and Erdos Problems. Several search interfaces gave limited results or restricted access. Checked the statement of Long's Theorem 1, the edge profile and the raising argument in the linked sources. Project notes with a one-quarter bound are credited in the proof guide. No previous proof of the 5/48 threshold was identified. Priority has not been established."
   },
   "ai_research": {
     "models": [
       "chatgpt"
     ],
-    "details": "ChatGPT combined single-root tests with the edge profile and a deletion argument from parallel project notes. It optimized the layer bounds, checked the constants, proved all steps in Lean and replayed the proof."
+    "details": "ChatGPT combined single-root tests with the edge profile and a deletion argument from parallel project notes. It used a monotone distribution over generators, checked the constants, proved all steps in Lean and replayed the proof."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
@@ -72,12 +72,13 @@
       "Cube",
       "EdgeIso",
       "Profile",
-      "Reimer",
       "Force",
       "Split",
-      "Layers",
+      "DownEdges",
+      "Basin",
+      "UpMass",
+      "Transfer",
       "Tail",
-      "First",
       "Main"
     ],
     "entry_file": "lean/Main.lean",
@@ -86,17 +87,18 @@
       "Trigger.single_root_iff",
       "Trigger.cube_edge",
       "Trigger.third_profile",
-      "Trigger.scaled_profile",
       "Trigger.force_tests",
       "Trigger.thin_of_scarce",
-      "Trigger.raise_family",
-      "Trigger.layer_bound_all",
+      "Trigger.down_edges",
+      "Trigger.basin_mono",
+      "Trigger.small_up_mass",
+      "Trigger.cost_transfer",
+      "Trigger.generator_bounds",
       "Trigger.total_scarce",
       "Trigger.block_size",
-      "Trigger.tail16",
-      "Trigger.tail4",
-      "Trigger.three_steps",
-      "Trigger.first_layer",
+      "Trigger.tail_four",
+      "Trigger.tail_three",
+      "Trigger.tail_two",
       "Trigger.at_least_seven",
       "Trigger.scarce_density",
       "Trigger.frankl_density",
@@ -111,7 +113,7 @@
   "verification": {
     "leanchecker_replayed": true,
     "nanoda_checked": true,
-    "nanoda_targets": 118,
+    "nanoda_targets": 114,
     "data_certificates": [],
     "last_verified": "2026-12-20"
   },

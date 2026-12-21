@@ -1,4 +1,4 @@
-import First
+import Tail
 import Force
 
 /-! # A density bound for union-closed families -/
@@ -53,18 +53,17 @@ theorem at_least_seven (hu : UC F) (hr : Scarce F) (hx : ∃ x ∈ F, x.Nonempty
 /-- Deleting the empty row makes each individual column contribution
 nonpositive. Omit the first peeled column from the sum. -/
 theorem scarce_density (hu : UC F) (hr : Scarce F) (hx : ∃ x ∈ F, x.Nonempty) :
-    672 * F.card + 128 * Fintype.card α ≤ 77 * 2 ^ Fintype.card α + 160 := by
+    48 * F.card + 16 * Fintype.card α ≤ 5 * 2 ^ Fintype.card α + 54 := by
   obtain ⟨hc,ht,he⟩ := clean_family hu (thin_of_scarce hu hr)
   let G := F.erase ∅
   let V := (univ : Finset α)
   have hv : 7 ≤ V.card := at_least_seven hu hr hx
   obtain ⟨j,hj,hl⟩ := ht V (card_pos.mp (by omega))
   have hv' : (V.erase j).card + 1 = V.card := card_erase_add_one hj
-  have tail := tail4 hc ht he (V.erase j) (by omega)
+  have tail := tail_two hc ht he (V.erase j) (by omega)
   have eq : under V G = G := filter_eq_self.mpr fun _ _ => subset_univ _
   obtain ⟨hb,hb',sz,sm,sg⟩ := slice_data hc hj
-  have strongtail := tail7 hc ht he (V.erase j) (by omega)
-  have first := first_layer (by omega) hb hl hb'
+  have first := (generator_bounds hb hl hb').2.1
   have hs := (total_scarce hr).2 j
   have c₁ : ((under V G).card:ℝ) =
       ((under (V.erase j) G).card:ℝ) + ((link (under V G) j).card:ℝ) := by
@@ -81,22 +80,17 @@ theorem scarce_density (hu : UC F) (hr : Scarce F) (hx : ∃ x ∈ F, x.Nonempty
         omega)
   change mass V G - (2 * (((G.filter fun s => j ∈ s).card:ℝ)) - (G.card:ℝ)) ≤ 0 at hs
   rw [← eq] at hs
-  have hrare := scarce_column hr j
-  change 2 * (((G.filter fun t => j ∈ t).card:ℝ)) - (G.card:ℝ) ≤ 0 at hrare
-  rw [← eq] at hrare
-  have n : 672 * (F.card:ℝ) + 128 * (V.card:ℝ) ≤ 77 * (2:ℝ)^V.card + 160 := by
+  have n : 48 * (F.card:ℝ) + 16 * (V.card:ℝ) ≤ 5 * (2:ℝ)^V.card + 54 := by
     rw [← hv',pow_succ,Nat.cast_add,Nat.cast_one]
-    rcases first with f|f
-    · linarith only [strongtail,f,c₁,c₂,sm,pos,hs]
-    · linarith only [tail,f,c₁,c₂,sm,pos,hs,hrare,Nat.cast_nonneg (α := ℝ) (V.erase j).card]
+    linarith only [first,tail,up_gap hl,c₁,c₂,sm,pos,hs]
   unfold V at n
   rw [card_univ] at n
   exact_mod_cast n
 
-/-- A nontrivial union-closed family of density at least 11/96
+/-- A nontrivial union-closed family of density at least 5/48
 has a point in at least half of its rows. -/
 theorem frankl_density (hu : UC F) (hx : ∃ x ∈ F, x.Nonempty)
-    (hd : 11 * 2 ^ Fintype.card α ≤ 96 * F.card) :
+    (hd : 5 * 2 ^ Fintype.card α ≤ 48 * F.card) :
     ∃ i : α, F.card ≤ 2 * (F.filter fun s => i ∈ s).card := by
   by_contra! hr
   have h := scarce_density hu hr hx
@@ -107,7 +101,7 @@ theorem frankl_density (hu : UC F) (hx : ∃ x ∈ F, x.Nonempty)
 /-- A two-row family can have exact half-frequency at every point. -/
 theorem pair_check :
     let G : Finset (Finset (Fin 2)) := {∅,univ}
-    UC G ∧ (∃ x ∈ G, x.Nonempty) ∧ 11 * 2 ^ Fintype.card (Fin 2) ≤ 96 * G.card ∧
+    UC G ∧ (∃ x ∈ G, x.Nonempty) ∧ 5 * 2 ^ Fintype.card (Fin 2) ≤ 48 * G.card ∧
       ∀ i, G.card = 2 * (G.filter fun s => i ∈ s).card := by
   unfold UC
   decide

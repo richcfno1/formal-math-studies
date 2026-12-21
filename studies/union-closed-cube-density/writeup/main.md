@@ -5,10 +5,10 @@
 Let $\mathcal F\subseteq 2^V$ be closed under binary union and have at least one nonempty member. Put $n=|V|$ and $m=|\mathcal F|$. If every point occurs in fewer than half of the members then
 
 $$
- \boxed{672m+128n\le77\cdot 2^n+160.} \tag{1}
+ \boxed{48m+16n\le5\cdot 2^n+54.} \tag{1}
 $$
 
-In particular, density at least $11/96$ suffices for Frankl's conclusion. Both assertions are proved in [Main.lean](../lean/Main.lean) as `scarce_density` and `frankl_density`. The statement allows the empty member and unused points. We call a family **scarce** if every point has frequency strictly below one half.
+In particular, density at least $5/48$ suffices for Frankl's conclusion. Both assertions are proved in [Main.lean](../lean/Main.lean) as `scarce_density` and `frankl_density`. The statement allows the empty member and unused points. We call a family **scarce** if every point has frequency strictly below one half.
 
 The main structural step uses all the original frequencies to find a point inside **any** nonempty block $K\subseteq V$. For $j\in K$ define the link and its upward closure in $2^{K-j}$ by
 
@@ -66,12 +66,7 @@ $$
  Q(t)\ge t\quad(0\le t\le2/3). \tag{4}
 $$
 
-To see these simultaneously, use symmetry and $Q(t)=t+Q(2t)/2$ up to $1/2$. For $t\le1/3$ apply the second bound in dimension $d-1$ to $2t$. For $1/3\le t\le1/2$ use nonnegativity. For $1/2\le t\le2/3$, put $s=1-t$. Then $1-2s\le1/3$ and $Q(t)=s+Q(1-2s)/2\ge 1-s$. The zero-dimensional cases are $0,1$. For $1/6\le t\le1/3$ we also have $Q(t)\ge1/2$ since $Q(2t)\ge 1-2t$ by symmetry and (4). Consequently, for every nonnegative integer $j$,
-
-$$
- Q(t)\ge(j+2)t\quad(2^jt\le1/3),\qquad
- Q(t)\ge jt+2^{-j-1}\quad(1/6\le2^jt\le1/3). \tag{5}
-$$
+To see these simultaneously, use symmetry and $Q(t)=t+Q(2t)/2$ up to $1/2$. For $t\le1/3$ apply the second bound in dimension $d-1$ to $2t$. For $1/3\le t\le1/2$ use nonnegativity. For $1/2\le t\le2/3$, put $s=1-t$. Then $1-2s\le1/3$ and $Q(t)=s+Q(1-2s)/2\ge 1-s$. The zero-dimensional cases are $0,1$.
 
 The formal statements in [Profile.lean](../lean/Profile.lean) keep the factor $2^d$ throughout. Only integer cardinalities are substituted into the profile estimates.
 
@@ -82,7 +77,7 @@ We use the following single-root criterion in the intersection convention. Let $
 $$
  \sum_{s\in A} b(s)\ge0
  \quad\text{for each }j\text{ and every upper } A\subseteq E_j
- \text{ in }2^{V-j}. \tag{6}
+ \text{ in }2^{V-j}. \tag{5}
 $$
 
 Then $\sum_{x\in H}b(x)\le0$ for every intersection-closed $H$ stable under intersection with $D$. Section 7 below details the proof included in this study.
@@ -93,45 +88,50 @@ $$
  \sum_{x\in H} b(x)=\sum_{i\in K}(m-2|\{X\in\mathcal F:i\in X\}|)>0.
 $$
 
-If $j\notin K$, (6) holds by pairing opposite endpoints in the directions of $K$. For $j\in K$, slice $A$ according to its exact pattern outside $K$. In each slice the inside patterns form an upper family $L$ on $K-j$. For $s\in L$, the relative complement $(K-j)\setminus s$ lies outside $U_j(K)$. Otherwise a row through $j$ inside $K$ would be disjoint from the corresponding member of $A$. Its complement would witness that $j$ was not forced.
+If $j\notin K$, (5) holds by pairing opposite endpoints in the directions of $K$. For $j\in K$, slice $A$ according to its exact pattern outside $K$. In each slice the inside patterns form an upper family $L$ on $K-j$. For $s\in L$, the relative complement $(K-j)\setminus s$ lies outside $U_j(K)$. Otherwise a row through $j$ inside $K$ would be disjoint from the corresponding member of $A$. Its complement would witness that $j$ was not forced.
 
-Consequently $|L|+|U_j(K)|\le 2^{|K|-1}$. If (2) failed for all $j\in K$, each $L$ would have density at most $2/3$. Equations (3) and (4) give $S_{K-j}(L)\ge |L|$. The contribution to (6) from the slice is $S_{K-j}(L)-|L|$, so (6) holds. This contradicts the positive sum on $H$. See [Force.lean](../lean/Force.lean) and `thin_of_scarce`.
+Consequently $|L|+|U_j(K)|\le 2^{|K|-1}$. If (2) failed for all $j\in K$, each $L$ would have density at most $2/3$. Equations (3) and (4) give $S_{K-j}(L)\ge |L|$. The contribution to (5) from the slice is $S_{K-j}(L)-|L|$, so (5) holds. This contradicts the positive sum on $H$. See [Force.lean](../lean/Force.lean) and `thin_of_scarce`.
 
-## 4. Five bounds on a layer
+## 4. Distributing each row over its generators
 
-Suppose $\mathcal B$ is union-closed on a $d$-point cube, with upward closure of density $u\le1/3$. Write $t=|\mathcal B|/2^d$ and $E=S_K(\mathcal B)/2^d$. We prove
-
-$$
- E\ge\max\left(4t-\frac23,\ \frac{10}3t-\frac12,\
- \frac73t-\frac14,\ \frac43t-\frac18,\ \frac13t-\frac1{16}\right). \tag{7}
-$$
-
-Raise the family in one coordinate at a time, moving a row to its upper neighbor exactly when that neighbor is absent. This preserves cardinality. It preserves upward closure in processed directions, since the new lower and upper layers are the intersection and union of the old layers. The final image $\mathcal B^*$ is upper.
-
-At each step union with any original row preserves the current family. For a moving row this follows by taking the upper neighbor after the union. For a stationary row both endpoints after the union are present. Thus an original row can never first become contained in a moving row. If it did, its union with the moving row before that step would already be the intended destination. Write $f(x)$ for the final row obtained from $x$. It follows that the intervals $[x,f(x)]$ are pairwise disjoint, since an intersection would give mutual containment of the two original rows.
-
-With $h_x=|f(x)\setminus x|$, all these intervals lie in the upward closure, so
+Let $B$ be a union-closed family in $2^W$, let $U$ be its upward closure, and put $b=|B|$, $u=|U|$. We use **counts** throughout. If $3u<2^{|W|}$, we claim
 
 $$
- \sum_{x\in\mathcal B}2^{h_x}\le 2^d u,\qquad
- S_K(\mathcal B^*)=S_K(\mathcal B)+2\sum_{x\in\mathcal B}h_x.
+ S_W(B)\ge\max\left(3b-u,\ 2b-u/2,\ b-u/4\right). \tag{6}
 $$
 
-For integers $h,j\ge0$ we have $2h\le 2j-2+2^{1-j}2^h$, by $1+a\le2^a$ for integer $a=h-j$. By (3),
+For $y\in U$, let $I(y)$ be the union of all rows in $B$ contained in $y$. At least one such row exists, so union closure gives $I(y)\in B$. It is the unique largest row inside $y$. For $x\in B$ define
 
 $$
- E\ge Q(t)-(2j-2)t-2^{1-j}/3. \tag{8}
+ D_x=\{z\subseteq W:z\cap x=\varnothing,\ I(x\cup z)=x\},\qquad m_x=|D_x|.
 $$
 
-For $j=0,1,2,3$ and $1/6\le2^jt\le1/3$, substitute both bounds in (5) into (8). This gives
-$E\ge\max((4-j)t-2^{1-j}/3,(2-j)t-2^{-j}/6)$.
-The two lines meet at $t=2^{-j}/4$. On the two parts of each interval, checking the endpoints proves all five bounds in (7). For $t\le1/48$, use $j=4$ in (8) with $Q(t)\ge6t$ to get $E\ge-1/24$, which suffices. See [Reimer.lean](../lean/Reimer.lean) and [Layers.lean](../lean/Layers.lean).
+Each $D_x$ is a downset containing the empty set. If $x\subseteq x'$ are rows, then $D_{x'}\subseteq D_x$. Indeed, for $z\in D_{x'}$, every row inside $x\cup z$ lies in $x'$ and therefore in $(x\cup z)\cap x'=x$. The fibres $x\cup z$ for $z\in D_x$ partition $U$, so $\sum_{x\in B}m_x=u$. See [Basin.lean](../lean/Basin.lean).
+
+Give each $y\in U$ weight $w(y)=1/m_{I(y)}$, setting the weight to zero outside $U$. Each fibre receives total weight one. Since $I$ is increasing and the downsets shrink with inclusion of their indices, $w$ is increasing as well. Its positive superlevel sets are upper families of density below one third. Apply (3) and (4) to these sets and sum over the successive increments of the weight. This gives
+
+$$
+ 2b\le\sum_{y\in U} w(y)(2|y|-|W|)
+     =S_W(B)+\sum_{x\in B}\frac{2}{m_x}\sum_{z\in D_x}|z|. \tag{7}
+$$
+
+The formal proof in [UpMass.lean](../lean/UpMass.lean) and [Transfer.lean](../lean/Transfer.lean) subtracts two inside the weighted sum. If $B$ is empty all sums vanish. All divisions used for fibres have strictly positive denominators.
+
+For a downset of size $m$, the sum of the row sizes equals its number $e$ of internal edges. We use
+
+$$
+ 2e\le m(m-1),\qquad 4e\le m^2,\qquad 8e\le 4m+m^2. \tag{8}
+$$
+
+The first two hold for simple graphs and simple bipartite graphs respectively. For the third, split into two sections of sizes $a\ge c$. The sections are downsets and the smaller lies in the larger, with exactly $c$ edges crossing. If $a\ge4$, induct on both sections and use $8c\le2ac$. If $a\le4$, apply the second bound to both sections and use $(a-c)^2\le4(a-c)$. In dimension zero the edge count is zero. [DownEdges.lean](../lean/DownEdges.lean) proves all three simultaneously by induction.
+
+Thus each term $2e_x/m_x$ in (7) is bounded above by each of $m_x-1$, $m_x/2$ and $1+m_x/4$. Summing proves (6).
 
 ## 5. Counting the remaining rows
 
 Delete the empty row if present and call the resulting family $G$. Its links are unchanged, and it remains union-closed. For every point the signed column sum on $G$ is at most zero because the original integer sum was strictly negative. In particular the total sum remains nonpositive even if we omit any one column.
 
-Write $G_K=\{x\in G:x\subseteq K\}$. Given nonempty $K$, take $j$ from (2), put $W=K-j$, $R=G_W$ and $B=B_j(K)$. Thus $B$ is union-closed and satisfies (7). Put $r=|R|$, $b=|B|$, $d=|K|$, $N=2^{d-1}$. We have the exact identities
+Write $G_K=\{x\in G:x\subseteq K\}$. Given nonempty $K$, take $j$ from (2), put $W=K-j$, $R=G_W$ and $B=B_j(K)$. Thus $B$ is union-closed and satisfies (6). Put $r=|R|$, $b=|B|$, $d=|K|$, $N=2^{d-1}$. We have the exact identities
 
 $$
  |G_K|=r+b,\qquad
@@ -142,70 +142,41 @@ By (2), $3b+1\le N$. Induction using (9), starting at $G_\varnothing=\varnothing
 
 We must have $n\ge7$. Otherwise every row of $G$ contributes nonnegatively to $S_V(G)$, so each must contribute zero. Since $G$ is nonempty, this requires $n=6$ and all its members to be triples. Union closure forces all these triples to coincide, giving a point of positive signed sum on $G$.
 
-For each row of the following table and all $d$ at least the indicated minimum, we claim
+The following estimates hold for each block of size $d$ in the stated range. Let $h=|G_K|$.
+
+| Minimum $d$ | Lower bound for $S_K(G_K)$ | Lean |
+| --- | --- | --- |
+| 2 | $4h-\tfrac23 2^d+(2d+4)/3$ | `tail_four` |
+| 3 | $3h-\tfrac5{12}2^d+(4d+5)/6$ | `tail_three` |
+| 4 | $2h-\tfrac14 2^d+(8d+3)/12$ | `tail_two` |
+
+To prove the first line, the base case $d=2$ is equality. Apply the same line on $R$ by induction and use $S_W(B)\ge 3b-u$ from (6), where $u=|U_j(K)|$. In (9) the excess above the desired bound is at least
 
 $$
- S_K(G_K)\ \ge\ a|G_K|-c\,2^d+(4d+z)/9. \tag{10}
+ (N/3-r)+(N/3-u)-2/3\ \ge\ 0,
 $$
 
-| Minimum $d$ | $a$ | $c$ | $z$ | Lean |
-| --- | --- | --- | --- | --- |
-| 2 | $16/3$ | $10/9$ | 32 | `tail16` |
-| 3 | $13/3$ | $29/36$ | 28 | `tail13` |
-| 4 | $10/3$ | $19/36$ | 24 | `tail10` |
-| 5 | $7/3$ | $47/144$ | 20 | `tail7` |
-| 6 | $4/3$ | $7/36$ | 16 | `tail4` |
+using $3r+1\le N$ and $3u+1\le N$. For the second line use the first on $R$ and $S_W(B)\ge 2b-u/2$. For the last line use the second on $R$ and $S_W(B)\ge b-u/4$. In both calculations substitute $u\le(N-1)/3$. The term $b-r$ in (9) equalizes the coefficients of the two row counts. See [Split.lean](../lean/Split.lean) and [Tail.lean](../lean/Tail.lean).
 
-For the first line the case $d=2$ is equality. In the induction step insert the same bound on $R$ and $S_W(B)\ge4b-2N/3$ into (9). Relative to the target the difference is at least
+## 6. Omitting one column
+
+Apply (9) to $K=V$. We may omit the first column from the total since each remaining column has nonpositive signed sum. Using $n-1\ge4$, the last line of the table on $R$ and the middle bound of (6) on $B$ gives
 
 $$
- (N/3-r)+(N/3-b)/3-4/9\ \ge\ 0.
+ \begin{aligned}
+ 0&\ge S_W(R)+S_W(B)\\
+  &\ge 2r-\frac14 N+\frac{8n-5}{12}+2b-\frac{N-1}{6}\\
+  &= 2(r+b)-\frac5{12}\,2^{n-1}+\frac{8n-3}{12}.
+ \end{aligned} \tag{10}
 $$
 
-For each later line use the previous one on $R$ and the bound of slope $a-1$ from (7) on $B$. The term $b-r$ in (9) makes both slopes equal to $a$. The new $c$ is the average of the previous coefficient and the loss in the chosen line of (7). This proves (10). See [Split.lean](../lean/Split.lean) and [Tail.lean](../lean/Tail.lean).
-
-## 6. The first coordinate
-
-There is a useful gain from the fact that the first point itself has low frequency. For the first link $B$ on $W=V-j$, let $N=2^{n-1}$, $t=b/N$ and $E=S_W(B)/N$ as in Section 4. We claim
-
-$$
- E\ge\tfrac73 t-\tfrac5{24}\qquad\text{or}\qquad E\ge\tfrac1{24}. \tag{11}
-$$
-
-For $t\le1/12$ the fourth line of (7) implies the first alternative. For $t\ge1/8$ it implies the second. In the remaining interval, write $s=1-8t\in[0,1/3]$. Three steps of the profile recursion and symmetry give $Q(t)=3t+Q(s)/8$. Take $j=1$ in (8), giving $E\ge Q(t)-1/3$.
-
-* If $s\le1/6$, then $Q(s)\ge3s$ by (5). Hence $Q(t)\ge3/8$ and the second alternative holds.
-* If $1/6\le s\le1/3$, then $Q(s)\ge\max(2s,1/2)\ge1/3+2s/3$. Thus $Q(t)\ge7t/3+1/8$, giving the first alternative.
-
-This is `first_layer` in [First.lean](../lean/First.lean).
-
-Now use $K=V$ in (9), omitting the signed contribution of the first point itself. The two inequalities from scarcity on $G$ are
-
-$$
- S_W(R)+S_W(B)\le0,\qquad b\le r.
-$$
-
-Since $n-1\ge6$, in the first case of (11) we may use the fourth row of (10) to obtain
-
-$$
- 0\ge \tfrac73(r+b)-\left(\tfrac{47}{144}+\tfrac5{24}\right)N+
-       (4n+16)/9.
-$$
-
-With $m\le r+b+1$ this gives $m\le(11/96)2^n-(4n-5)/21$. In the second case use the last row of (10) to obtain
-
-$$
- 0\ge\tfrac43 r-\left(\tfrac7{36}-\tfrac1{24}\right)N+
-       (4n+12)/9.
-$$
-
-Here $m\le 2r+1$, giving $m\le(11/96)2^n-2n/3-1$. This is stronger than the first case. Clearing denominators gives (1), and $n\ge7$ gives the density conclusion including equality. No small cases or finite optimization problems are left to a search program.
+Since $r+b\ge m-1$, multiplying by 24 gives (1). Now $16n>54$, so $48m<5\cdot2^n$. The contrapositive includes equality at the stated threshold. The proof requires no enumeration.
 
 ## 7. The single-root step used in Section 3
 
 The modules through [Weights.lean](../lean/Weights.lean) give a self-contained version of the argument from [PR 145](https://github.com/richcfno1/formal-math-studies/pull/145). Here is the sufficiency direction in the notation of Section 3.
 
-For any nonnegative decreasing function $w$ on $2^V$, the upper tests (6) imply
+For any nonnegative decreasing function $w$ on $2^V$, the upper tests (5) imply
 
 $$
  \ell_j\sum_{t\in E_j}w(t)
@@ -214,7 +185,7 @@ $$
 
 On $2^{V-j}$ start with $f=w1_{E_j}$. In each direction average each decreasing pair of values, leaving ordered pairs unchanged. This preserves mass and support in the increasing event, as well as monotonicity in earlier directions. In the chosen direction the sum of the positive upward differences is unchanged. In any other direction it cannot increase. Indeed the operation $P$ on pairs is monotone and preserves sums. For two pairs $u,v$, subtract $P(v)$ from $P(u\vee v)$ to bound $(P(u)-P(v))_+$ componentwise. The sum of the resulting bound equals the sum of $(u-v)_+$.
 
-After all directions, the resulting increasing function $g$ satisfies $\sum g(t)b(t)\ge0$ by (6) on its positive superlevel sets. Its total positive upward difference weighted by the directions is $\sum g(t)b(t)+\ell_j\sum g(t)$. For the original $f$ that difference was the right side of (11). This proves (11).
+After all directions, the resulting increasing function $g$ satisfies $\sum g(t)b(t)\ge0$ by (5) on its positive superlevel sets. Its total positive upward difference weighted by the directions is $\sum g(t)b(t)+\ell_j\sum g(t)$. For the original $f$ that difference was the right side of (11). This proves (11).
 
 For any nonnegative decreasing $a$, give each $s$ mass $w(s)=a(C(s))/m(C(s))$, where $m(x)$ counts sets generating the closed row $x$. For closed $y\subseteq x$, adjoining $x\setminus y$ injects generators of $y$ into generators of $x$. Thus $w$ is decreasing. On an edge $s,s+i$ with $i\notin s$, put $y=C(s)$, $x=C(s+i)$, $T=x\setminus(y+i)$ and $k=|T|$. Then
 
@@ -239,11 +210,11 @@ $$
  =\sum_s w(s)b(s)+2\sum_j\ell_j\sum_{s\in E_j}w(s)\le0.
 $$
 
-For stable $H$, adjoin $H$ to $D$. This preserves intersection closure and only shrinks the forcing events, so (6) persists. The downset generated by $H$ selects exactly $H$ within $D\cup H$ by stability. Taking its indicator as $a$ proves the needed conclusion.
+For stable $H$, adjoin $H$ to $D$. This preserves intersection closure and only shrinks the forcing events, so (5) persists. The downset generated by $H$ selects exactly $H$ within $D\cup H$ by stability. Taking its indicator as $a$ proves the needed conclusion.
 
 ## 8. Prior work and limits
 
-[Long, Theorem 1](https://hexagonmath.org/pdf/2612.01185v1#page=1) gives the density $17/48$ and [pages 4–5](https://hexagonmath.org/pdf/2612.01185v1#page=5) use bounds at thirds for the edge profile. The classical edge-isoperimetric result is also stated in [Ellis, Keller and Lifshitz, Theorem 1.1](https://arxiv.org/pdf/1702.01675#page=2). For Reimer's raising method see [Bruhn and Schaudt, Lemmas 27 and 29](https://arxiv.org/pdf/1309.3297#page=23).
+[Long, Theorem 1](https://hexagonmath.org/pdf/2612.01185v1#page=1) gives the density $17/48$ and [pages 4–5](https://hexagonmath.org/pdf/2612.01185v1#page=5) use bounds at thirds for the edge profile. The classical edge-isoperimetric result is also stated in [Ellis, Keller and Lifshitz, Theorem 1.1](https://arxiv.org/pdf/1702.01675#page=2). The [initial version of this study](https://github.com/richcfno1/formal-math-studies/tree/d7e18b16371efb8c05a1bd9193f845da783b27cf/studies/union-closed-cube-density) used [Reimer's raising method](https://arxiv.org/pdf/1309.3297#page=23) to obtain $11/96$. Distributing mass to generators gives (6) directly and improves that threshold.
 
 The deletion order and the idea of omitting the first column build on parallel project notes `Frankl/structure/Peel.md` and `PeelTwo.md`, which used a one-half link condition. Related notes `PeelQuarter.md` and `PeelSecond.md` reached a quarter and 9/40 with further estimates. Independent parallel notes `Frankl-Bridge/structure/LocalThird.md` also use the single-root criterion on small blocks. The earlier [uniform closure study](https://github.com/richcfno1/formal-math-studies/pull/144) supplied the starting condition. Here the single-root tests permit the one-third bound. The proof uses no results from those notes as assumptions.
 

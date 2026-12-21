@@ -30,25 +30,25 @@ import Main
 #print Trigger.Scarce
 #print Trigger.profile
 #print Trigger.edgeSubadd
-#print Trigger.liftRow
-#print Trigger.raisedInterval
 #print Trigger.forceClosure
-#print Trigger.Lines
+#print Trigger.coreRow
+#print Trigger.basin
 
 #check Trigger.single_root_iff
 #check Trigger.cube_edge
 #check Trigger.third_profile
-#check Trigger.scaled_profile
 #check Trigger.force_tests
 #check Trigger.thin_of_scarce
-#check Trigger.raise_family
-#check Trigger.layer_bound_all
+#check Trigger.down_edges
+#check Trigger.basin_mono
+#check Trigger.small_up_mass
+#check Trigger.cost_transfer
+#check Trigger.generator_bounds
 #check Trigger.total_scarce
 #check Trigger.block_size
-#check Trigger.tail16
-#check Trigger.tail4
-#check Trigger.three_steps
-#check Trigger.first_layer
+#check Trigger.tail_four
+#check Trigger.tail_three
+#check Trigger.tail_two
 #check Trigger.at_least_seven
 #check Trigger.scarce_density
 #check Trigger.frankl_density
@@ -120,18 +120,6 @@ import Main
 #print axioms Trigger.cube_edge
 #print axioms Trigger.third_profile
 #print axioms Trigger.root_profile
-#print axioms Trigger.third_band
-#print axioms Trigger.scaled_profile
-#print axioms Trigger.liftRow_bounds
-#print axioms Trigger.liftRow_top
-#print axioms Trigger.liftRow_union
-#print axioms Trigger.liftRow_reflect
-#print axioms Trigger.raising_map
-#print axioms Trigger.upper_of_insert
-#print axioms Trigger.raisedInterval_card
-#print axioms Trigger.raisedInterval_bounds
-#print axioms Trigger.raisedInterval_pack
-#print axioms Trigger.raise_family
 #print axioms Trigger.force_card
 #print axioms Trigger.force_top_closed
 #print axioms Trigger.force_closed
@@ -152,21 +140,29 @@ import Main
 #print axioms Trigger.scarce_column
 #print axioms Trigger.mass_columns
 #print axioms Trigger.total_scarce
-#print axioms Trigger.layer_cost
-#print axioms Trigger.layer_sum
-#print axioms Trigger.layer_lines
-#print axioms Trigger.layer_bound_all
+#print axioms Trigger.down_edges
+#print axioms Trigger.core_sub
+#print axioms Trigger.sub_core
+#print axioms Trigger.core_mono
+#print axioms Trigger.core_mem
+#print axioms Trigger.basin_eq
+#print axioms Trigger.basin_data
+#print axioms Trigger.basin_mono
+#print axioms Trigger.basin_sum
+#print axioms Trigger.small_up_mass
+#print axioms Trigger.up_gap
+#print axioms Trigger.basin_split
+#print axioms Trigger.basin_card
+#print axioms Trigger.basin_pos
+#print axioms Trigger.cost_transfer
+#print axioms Trigger.generator_bounds
 #print axioms Trigger.clean_family
 #print axioms Trigger.link_gap
 #print axioms Trigger.block_size
 #print axioms Trigger.block_empty
-#print axioms Trigger.tail16
-#print axioms Trigger.tail13
-#print axioms Trigger.tail10
-#print axioms Trigger.tail7
-#print axioms Trigger.tail4
-#print axioms Trigger.three_steps
-#print axioms Trigger.first_layer
+#print axioms Trigger.tail_four
+#print axioms Trigger.tail_three
+#print axioms Trigger.tail_two
 #print axioms Trigger.thin_of_scarce
 #print axioms Trigger.at_least_seven
 #print axioms Trigger.scarce_density
