@@ -2,7 +2,7 @@
   "$schema": "../../tools/schema/metadata.schema.json",
   "slug": "recoupled-block-bound",
   "title": "A block size bound with two sampling laws",
-  "summary": "For a union-closed family with block frequencies at most one half, the entropy of the union support under any admissible pairing bounds a second moment under independent sampling. A normalized matrix test reduces the dimension factor with an explicit fourth moment cost.",
+  "summary": "For a union-closed family with block frequencies at most one half, the entropy of the union support under any admissible pairing bounds a second moment under independent sampling. A normalized matrix test reduces the dimension factor using a proved fourth moment estimate for conditional prediction errors.",
   "kind": "conjecture",
   "verdict": "proved",
   "novelty_status": "unverified-novel",
@@ -33,13 +33,13 @@
   },
   "literature_search": {
     "checked_date": "2026-12-20",
-    "notes": "Checked repository study metadata, companion notes, related GitHub drafts, preprints, references and citing work on maximal columns, support rank and entropy loss. Searches included arXiv and web queries targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures. Some indexes were inaccessible or had limited coverage. The rank step is prior work. The combined transfer with a normalized test were not identified in the search. Priority remains unverified."
+    "notes": "Checked repository study metadata, companion notes, related GitHub drafts, preprints, references and citing work on maximal columns, support rank and entropy loss. Searches included arXiv and web queries targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures. Some indexes were inaccessible or had limited coverage. The rank step is prior work. The combined transfer with a normalized test was not identified in the search. Priority remains unverified."
   },
   "ai_research": {
     "models": [
       "chatgpt"
     ],
-    "details": "ChatGPT developed the two-term transfer and test, checked scalar inequalities and formalized the finite implications. Companion Frankl-Bridge working notes StrictRank and RankGapBound motivated re-pairing after exposing exceptional positions. The fourth moment estimate is an input in the normalized theorem."
+    "details": "ChatGPT developed the two-term transfer and test, checked scalar inequalities and formalized the finite implications. Companion Frankl-Bridge working notes StrictRank and RankGapBound motivated re-pairing after exposing exceptional positions. The concrete predictor, independent fourth moment bound and arithmetic implications are formalized. A paper application also uses the companion local stability argument. Its information bounds, construction of the joint law and limit step require separate review."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
@@ -67,6 +67,12 @@
       "Fourth",
       "Innovation",
       "Examples",
+      "Prediction",
+      "Normalize",
+      "MomentStep",
+      "Moment",
+      "Window",
+      "RateCertificate",
       "Main"
     ],
     "entry_file": "lean/Main.lean",
@@ -96,7 +102,19 @@
       "BlockBound.permute_right",
       "BlockBound.diagonal_free",
       "BlockBound.bit_counts",
-      "BlockBound.cap_two_sharp"
+      "BlockBound.cap_two_sharp",
+      "BlockBound.noise_zero",
+      "BlockBound.coeff_diag",
+      "BlockBound.coeff_sq",
+      "BlockBound.coeff_orth",
+      "BlockBound.coeff_tri",
+      "BlockBound.direction_moments",
+      "BlockBound.innovation_fourth",
+      "BlockBound.deficit_ceiling",
+      "BlockBound.high_piece",
+      "BlockBound.gap_certificate",
+      "BlockBound.aggregate_rate",
+      "BlockBound.predicted_transport"
     ],
     "allowed_axioms": [
       "propext",
@@ -107,7 +125,7 @@
   "verification": {
     "leanchecker_replayed": true,
     "nanoda_checked": true,
-    "nanoda_targets": 76,
+    "nanoda_targets": 107,
     "data_certificates": [],
     "last_verified": "2026-12-21"
   },

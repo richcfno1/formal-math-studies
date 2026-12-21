@@ -1,6 +1,8 @@
 import Fourth
 import Innovation
 import Examples
+import Moment
+import RateCertificate
 
 /-! # Re-pairing and normalized test kernels for block partitions -/
 
@@ -52,6 +54,32 @@ theorem entropy_transport {F : Finset (Finset α)} [Nonempty ↥F] (uc : UC F)
   have h := family_bound uc g hs tag C refineS vary l r had (k * Real.log 2)
     (mul_nonneg (Nat.cast_nonneg _) (Real.log_nonneg (by norm_num)))
   simpa only [budget,Fintype.card_coe,hz,L] using h
+
+end
+end BlockBound
+
+namespace BlockBound
+open Finset
+noncomputable section
+variable {α I E D : Type} [DecidableEq α] [Fintype I] [LinearOrder I]
+  [Fintype E] [Nonempty E] [DecidableEq D]
+
+/-- Concrete version for every choice of block order. Neither moment
+estimates nor matrix identities are required of the caller. -/
+theorem predicted_transport {F : Finset (Finset α)} [Nonempty ↥F] (uc : UC F)
+    (g : α → I) (hs : Sparse (touches g F))
+    (tag : ↥F → D) (C : ↥F → Finset I)
+    (refineS : ∀ x y, tag x = tag y → touches g F x = touches g F y)
+    (vary : ∀ x y i, tag x = tag y → i ∉ C x → contents g F x i = contents g F y i)
+    (l r : E → ↥F) (had : Admissible (touches g F) C l r) (b : ℝ) (hb : 0 ≤ b)
+    (t : ℝ) (ht : 0 < t) :
+    residual tag t (192 * (Fintype.card I : ℝ)^2) ^ 2 ≤
+      ((Fintype.card I : ℝ) + 1 - 2 * ∑ i, variance (touches g F) i /
+        (1 + variance (touches g F) i)) * budget (touches g F) tag l r b := by
+  let S := touches g F
+  exact paired_innovation uc g hs tag C refineS vary l r had b hb (coeff S)
+    (fun i => variance S i / (1+variance S i)) (coeff_diag S) (coeff_sq S)
+    (coeff_orth S) (coeff_tri S) t _ ht (innovation_fourth S)
 
 end
 end BlockBound

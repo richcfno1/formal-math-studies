@@ -71,6 +71,39 @@ fun {Ω I} [DecidableEq I] S C π =>
     C p.1 = C (π p).1 ∧ C p.2 = C (π p).2 ∧ S p.1 ∩ C p.2 = S (π p).1 ∩ C p.2 ∧ S p.2 ∩ C p.1 = S (π p).2 ∩ C p.1
 def BlockBound.bitLabel : Bool → Finset Unit :=
 fun b => if b = true then {()} else ∅
+def BlockBound.past : {Ω I : Type} → [LinearOrder I] → (Ω → Finset I) → I → Ω → Finset I :=
+fun {Ω I} [LinearOrder I] S i x => {j ∈ S x | j < i}
+def BlockBound.predict : {Ω I : Type} → [Fintype Ω] → [LinearOrder I] → (Ω → Finset I) → I → Ω → ℝ :=
+fun {Ω I} [Fintype Ω] [LinearOrder I] S i x =>
+  (∑ y with BlockBound.past S i y = BlockBound.past S i x, BlockBound.signBit S y i) /
+    ↑(BlockBound.count (BlockBound.past S i) (BlockBound.past S i x))
+def BlockBound.noise : {Ω I : Type} → [Fintype Ω] → [LinearOrder I] → (Ω → Finset I) → I → Ω → ℝ :=
+fun {Ω I} [Fintype Ω] [LinearOrder I] S i x => BlockBound.signBit S x i - BlockBound.predict S i x
+def BlockBound.variance : {Ω I : Type} → [Fintype Ω] → [LinearOrder I] → (Ω → Finset I) → I → ℝ :=
+fun {Ω I} [Fintype Ω] [LinearOrder I] S i => BlockBound.mean fun x => BlockBound.noise S i x ^ 2
+def BlockBound.coeff : {Ω I : Type} → [Fintype Ω] → [LinearOrder I] → (Ω → Finset I) → Ω → I → ℝ :=
+fun {Ω I} [Fintype Ω] [LinearOrder I] S x i => BlockBound.noise S i x / (1 + BlockBound.variance S i)
+def BlockBound.PastFn : {Ω I : Type} → [LinearOrder I] → (Ω → Finset I) → I → (Ω → ℝ) → Prop :=
+fun {Ω I} [LinearOrder I] S i f => ∀ (x y : Ω), BlockBound.past S i x = BlockBound.past S i y → f x = f y
+def BlockBound.stepVal : {Ω I : Type} → [Fintype Ω] → [LinearOrder I] → (Ω → Finset I) → Ω → I → Ω → ℝ :=
+fun {Ω I} [Fintype Ω] [LinearOrder I] S y i x => BlockBound.coeff S x i * BlockBound.signBit S y i
+def BlockBound.survival : ℝ → ℝ :=
+fun r => min 1 (64e-3 / (18 * r + 114e-4))
+def BlockBound.cutCost : Bool → ℝ → ℝ → ℝ → ℝ :=
+fun hi f h r =>
+  (1 - BlockBound.survival r) * (0.1887219 * f) +
+    BlockBound.survival r * ((if hi = true then 1 - h else h) + (18 * r + 114e-4))
+def BlockBound.lowFlag : Bool → ℝ :=
+fun hi => if hi = true then 0 else 1
+def BlockBound.highFlag : Bool → ℝ :=
+fun hi => if hi = true then 1 else 0
+def BlockBound.localBounds : Bool → ℝ → ℝ → ℝ → ℝ → Prop :=
+fun hi c f h r =>
+  0 ≤ c ∧
+    f ≤ 1 ∧
+      0 ≤ r ∧
+        if hi = true then 23 / 24 ≤ f ∧ 1 - h ≤ 16 * c ∧ r ≤ 32 * c
+        else 0 ≤ f ∧ f ≤ 2 * c / 56e-4 ∧ max (0.1887219 * f) h ≤ 358 * c + 23e-6
 BlockBound.charges {Ω I A : Type} [Fintype Ω] [Nonempty Ω] [Fintype I] [DecidableEq I] [DecidableEq A] (f : Ω → I → A) :
   ∃ w,
     (∀ (i : I), 0 ≤ w i) ∧
@@ -235,6 +268,50 @@ BlockBound.bit_counts :
 BlockBound.cap_two_sharp (c : ℝ) (h : c < 2) (hc : 1 ≤ c) :
   have bit := fun v => if v = true then 1 else 0;
   (BlockBound.mean fun p => min (bit p.1 + bit p.2) c) < BlockBound.mean fun p => min (bit p.1 + bit !p.1) 1
+BlockBound.noise_zero {Ω I : Type} [Fintype Ω] [LinearOrder I] (S : Ω → Finset I) (i : I) (f : Ω → ℝ)
+  (hf : BlockBound.PastFn S i f) : (BlockBound.mean fun x => f x * BlockBound.noise S i x) = 0
+BlockBound.coeff_diag {Ω I : Type} [Fintype Ω] [LinearOrder I] (S : Ω → Finset I) (i : I) :
+  (BlockBound.mean fun x => BlockBound.coeff S x i * BlockBound.signBit S x i) =
+    BlockBound.variance S i / (1 + BlockBound.variance S i)
+BlockBound.coeff_sq {Ω I : Type} [Fintype Ω] [LinearOrder I] (S : Ω → Finset I) (i : I) :
+  (BlockBound.mean fun x => BlockBound.coeff S x i ^ 2) =
+    BlockBound.variance S i / (1 + BlockBound.variance S i) -
+      (BlockBound.variance S i / (1 + BlockBound.variance S i)) ^ 2
+BlockBound.coeff_orth {Ω I : Type} [Fintype Ω] [LinearOrder I] (S : Ω → Finset I) (i j : I) (h : i ≠ j) :
+  (BlockBound.mean fun x => BlockBound.coeff S x i * BlockBound.coeff S x j) = 0
+BlockBound.coeff_tri {Ω I : Type} [Fintype Ω] [LinearOrder I] (S : Ω → Finset I) (i j : I) (h : i ≠ j) :
+  ((BlockBound.mean fun x => BlockBound.coeff S x i * BlockBound.signBit S x j) *
+      BlockBound.mean fun x => BlockBound.coeff S x j * BlockBound.signBit S x i) =
+    0
+BlockBound.direction_moments {Ω I : Type} [Fintype Ω] [LinearOrder I] [Nonempty Ω] (S : Ω → Finset I) (y : Ω)
+  (s : Finset I) :
+  (BlockBound.mean fun x => (∑ j ∈ s, BlockBound.stepVal S y j x) ^ 2) ≤ ↑s.card ∧
+    (BlockBound.mean fun x => (∑ j ∈ s, BlockBound.stepVal S y j x) ^ 4) ≤ 12 * ↑s.card ^ 2
+BlockBound.innovation_fourth {Ω I : Type} [Fintype Ω] [LinearOrder I] [Nonempty Ω] [Fintype I] (S : Ω → Finset I) :
+  BlockBound.fourth (BlockBound.innov S (BlockBound.coeff S)) ≤ 192 * ↑(Fintype.card I) ^ 2
+BlockBound.deficit_ceiling : 3 / 4 * Real.log 3 / Real.log 2 - 1 < 0.1887219
+BlockBound.high_piece {r : ℝ} (hr : 0 ≤ r) :
+  (1 - BlockBound.survival r) * 0.189 + BlockBound.survival r * (18 * r + 114e-4) ≤ 114e-4 + 25 * r
+BlockBound.gap_certificate {c e s low high : ℝ} (he : e ≤ 1) (hs : 0 ≤ s) (hind : c ≤ (1 - e) * (0.1887219 * e - s))
+  (hl : low ≤ 1 - e + 2 * s / 56e-4) (hh : high * (23 / 24) ≤ e)
+  (hpair : c ≤ (1 - e) * (816 * s + 64023e-6 * low + 114e-4 * high)) : c < 4714999e-8
+BlockBound.aggregate_rate {I : Type} [Fintype I] [Nonempty I] (hi : I → Bool) (c f h r : I → ℝ)
+  (hl : ∀ (i : I), BlockBound.localBounds (hi i) (c i) (f i) (h i) (r i)) (X η : ℝ) (hη : 0 ≤ η)
+  (hind : X ≤ (1 - BlockBound.mean f) * (0.1887219 * BlockBound.mean f - BlockBound.mean c + η))
+  (hpair : X ≤ (1 - BlockBound.mean f) * ((BlockBound.mean fun i => BlockBound.cutCost (hi i) (f i) (h i) (r i)) + η)) :
+  X - η < 4714999e-8
+BlockBound.predicted_transport {α I E D : Type} [DecidableEq α] [Fintype I] [LinearOrder I] [Fintype E] [Nonempty E]
+  [DecidableEq D] {F : Finset (Finset α)} [Nonempty ↥F] (uc : BlockBound.UC F) (g : α → I)
+  (hs : BlockBound.Sparse (BlockBound.touches g F)) (tag : ↥F → D) (C : ↥F → Finset I)
+  (refineS : ∀ (x y : ↥F), tag x = tag y → BlockBound.touches g F x = BlockBound.touches g F y)
+  (vary : ∀ (x y : ↥F) (i : I), tag x = tag y → i ∉ C x → BlockBound.contents g F x i = BlockBound.contents g F y i)
+  (l r : E → ↥F) (had : BlockBound.Admissible (BlockBound.touches g F) C l r) (b : ℝ) (hb : 0 ≤ b) (t : ℝ)
+  (ht : 0 < t) :
+  BlockBound.residual tag t (192 * ↑(Fintype.card I) ^ 2) ^ 2 ≤
+    (↑(Fintype.card I) + 1 -
+        2 *
+          ∑ i, BlockBound.variance (BlockBound.touches g F) i / (1 + BlockBound.variance (BlockBound.touches g F) i)) *
+      BlockBound.budget (BlockBound.touches g F) tag l r b
 'BlockBound.mean_plus' depends on axioms: [propext, Classical.choice, Quot.sound]
 'BlockBound.mean_minus' depends on axioms: [propext, Classical.choice, Quot.sound]
 'BlockBound.mean_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -309,5 +386,36 @@ BlockBound.cap_two_sharp (c : ℝ) (h : c < 2) (hc : 1 ≤ c) :
 'BlockBound.diagonal_free' depends on axioms: [propext, Classical.choice, Quot.sound]
 'BlockBound.bit_counts' depends on axioms: [propext, Classical.choice, Quot.sound]
 'BlockBound.cap_two_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.predict_past' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.earlier_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.earlier_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.noise_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.var_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.coeff_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.coeff_diag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.coeff_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.coeff_orth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.coeff_tri' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.noise_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.predict_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.step_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.step_bdd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.step_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.step_weighted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.step_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.raise_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.fourth_step_real' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.raise_fourth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.direction_moments' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.sym_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.innovation_fourth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.deficit_ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.low_piece' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.high_piece' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.gap_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.gap_certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.cut_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.aggregate_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
 'BlockBound.paired_innovation' depends on axioms: [propext, Classical.choice, Quot.sound]
 'BlockBound.entropy_transport' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.predicted_transport' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -61,7 +61,15 @@ $$
 
 Here $(q-t)_+\le q^4/t^3$. The fourth moment and both expectations defining $\kappa$ still refer to the original sampling law.
 
-For intuition, in any fixed order let $u_i=z_i-\mathbb E[z_i\mid z_{<i}]$, $v_i=\mathbb E u_i^2$. Set $a_i=u_i/(1+v_i)$ and $e_i=v_i/(1+v_i)$. The stated identities follow from orthogonality of the later error to every earlier variable and $\mathbb E u_i z_i=v_i$. This choice illustrates the hypotheses. Lean proves the algebraic implication with those hypotheses explicit.
+In any fixed order let $u_i=z_i-\mathbb E[z_i\mid z_{<i}]$, $v_i=\mathbb E u_i^2$. Set $a_i=u_i/(1+v_i)$ and $e_i=v_i/(1+v_i)$. The stated identities follow from orthogonality of the later error to every earlier variable and $\mathbb E u_i z_i=v_i$. Lean also constructs this choice and proves (3) with $D=192k^2$ in `predicted_transport`.
+
+Indeed, hold $y$ fixed in one direction of the test and let $d_i=a_i(x)z_i(y)$. Given the earlier hits of $x$, its conditional mean is zero, its conditional second moment is at most one and $|d_i|\le2$. For a partial sum $A$,
+
+$
+ (A+d_i)^4\le A^4+4A^3d_i+8A^2d_i^2+12d_i^2.
+$
+
+After $n$ steps the second moment is at most $n$. The next fourth moment increases by at most $8n+12$, so the fourth moment after $k$ steps is at most $12k^2$. Add the reversed direction using $(a+b)^4\le8(a^4+b^4)$ and average. See [the application](proof-guide.md) for a choice of pairing that retains this bound.
 
 ## 3. Two nonnegative summands
 

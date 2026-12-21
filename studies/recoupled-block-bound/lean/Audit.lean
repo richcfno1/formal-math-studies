@@ -25,6 +25,18 @@ import Main
 #print BlockBound.innov
 #print BlockBound.compatible
 #print BlockBound.bitLabel
+#print BlockBound.past
+#print BlockBound.predict
+#print BlockBound.noise
+#print BlockBound.variance
+#print BlockBound.coeff
+#print BlockBound.PastFn
+#print BlockBound.stepVal
+#print BlockBound.survival
+#print BlockBound.cutCost
+#print BlockBound.lowFlag
+#print BlockBound.highFlag
+#print BlockBound.localBounds
 
 #check BlockBound.charges
 #check BlockBound.window_size
@@ -51,6 +63,18 @@ import Main
 #check BlockBound.diagonal_free
 #check BlockBound.bit_counts
 #check BlockBound.cap_two_sharp
+#check BlockBound.noise_zero
+#check BlockBound.coeff_diag
+#check BlockBound.coeff_sq
+#check BlockBound.coeff_orth
+#check BlockBound.coeff_tri
+#check BlockBound.direction_moments
+#check BlockBound.innovation_fourth
+#check BlockBound.deficit_ceiling
+#check BlockBound.high_piece
+#check BlockBound.gap_certificate
+#check BlockBound.aggregate_rate
+#check BlockBound.predicted_transport
 
 #print axioms BlockBound.mean_plus
 #print axioms BlockBound.mean_minus
@@ -126,5 +150,36 @@ import Main
 #print axioms BlockBound.diagonal_free
 #print axioms BlockBound.bit_counts
 #print axioms BlockBound.cap_two_sharp
+#print axioms BlockBound.predict_past
+#print axioms BlockBound.earlier_sign
+#print axioms BlockBound.earlier_coeff
+#print axioms BlockBound.noise_zero
+#print axioms BlockBound.var_pos
+#print axioms BlockBound.coeff_zero
+#print axioms BlockBound.coeff_diag
+#print axioms BlockBound.coeff_sq
+#print axioms BlockBound.coeff_orth
+#print axioms BlockBound.coeff_tri
+#print axioms BlockBound.noise_second
+#print axioms BlockBound.predict_sq
+#print axioms BlockBound.step_sq
+#print axioms BlockBound.step_bdd
+#print axioms BlockBound.step_zero
+#print axioms BlockBound.step_weighted
+#print axioms BlockBound.step_second
+#print axioms BlockBound.raise_second
+#print axioms BlockBound.fourth_step_real
+#print axioms BlockBound.raise_fourth
+#print axioms BlockBound.direction_moments
+#print axioms BlockBound.sym_four
+#print axioms BlockBound.innovation_fourth
+#print axioms BlockBound.deficit_ceiling
+#print axioms BlockBound.low_piece
+#print axioms BlockBound.high_piece
+#print axioms BlockBound.gap_window
+#print axioms BlockBound.gap_certificate
+#print axioms BlockBound.cut_bounds
+#print axioms BlockBound.aggregate_rate
 #print axioms BlockBound.paired_innovation
 #print axioms BlockBound.entropy_transport
+#print axioms BlockBound.predicted_transport
