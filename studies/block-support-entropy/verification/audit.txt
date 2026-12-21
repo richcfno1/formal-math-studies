@@ -1,0 +1,304 @@
+def BlockBound.mean : {Ω : Type} → [Fintype Ω] → (Ω → ℝ) → ℝ :=
+fun {Ω} [Fintype Ω] f => (∑ x, f x) / ↑(Fintype.card Ω)
+def BlockBound.count : {Ω A : Type} → [Fintype Ω] → [DecidableEq A] → (Ω → A) → A → ℕ :=
+fun {Ω A} [Fintype Ω] [DecidableEq A] f a => {x | f x = a}.card
+def BlockBound.info : {Ω A : Type} → [Fintype Ω] → [DecidableEq A] → (Ω → A) → ℝ :=
+fun {Ω A} [Fintype Ω] [DecidableEq A] f =>
+  BlockBound.mean fun x => Real.log ↑(Fintype.card Ω) - Real.log ↑(BlockBound.count f (f x))
+def BlockBound.see : {I A : Type} → [DecidableEq I] → Finset I → (I → A) → I → Option A :=
+fun {I A} [DecidableEq I] s v i => if i ∈ s then some (v i) else none
+def BlockBound.absent : {Ω I : Type} → [DecidableEq I] → (Ω → Finset I) → Ω → I → ℝ :=
+fun {Ω I} [DecidableEq I] S x i => if i ∈ S x then 0 else 1
+def BlockBound.Sparse : {Ω I : Type} → [Fintype Ω] → [DecidableEq I] → (Ω → Finset I) → Prop :=
+fun {Ω I} [Fintype Ω] [DecidableEq I] S => ∀ (i : I), 2 * {x | i ∈ S x}.card ≤ Fintype.card Ω
+def BlockBound.joinLabels : {Ω I : Type} → [DecidableEq I] → (Ω → Finset I) → Ω × Ω → Finset I :=
+fun {Ω I} [DecidableEq I] S xy => S xy.1 ∪ S xy.2
+def BlockBound.price : {Ω I : Type} → [Fintype Ω] → [Fintype I] → [DecidableEq I] → (Ω → Finset I) → Finset I → ℝ :=
+fun {Ω I} [Fintype Ω] [Fintype I] [DecidableEq I] S s =>
+  ↑(BlockBound.count S s) / ↑(Fintype.card Ω) + 1 / ↑(Fintype.card (Finset I))
+def BlockBound.charge_cell : {Ω A : Type} → [Fintype Ω] → [DecidableEq A] → (Ω → A) → Ω → ℝ :=
+fun {Ω A} [Fintype Ω] [DecidableEq A] f x => ↑(BlockBound.count f (f x))
+@[reducible] def BlockBound.Cell : {Ω I : Type} → (Ω → Finset I) → Ω → Type :=
+fun {Ω I} S x => { z // S z = S x }
+def BlockBound.window : {Ω I A : Type} →
+  [DecidableEq I] → [Fintype I] → (S : Ω → Finset I) → (Ω → I → A) → (x : Ω) → Ω → BlockBound.Cell S x → I → Option A :=
+fun {Ω I A} [DecidableEq I] [Fintype I] S f x y z => BlockBound.see (Finset.univ \ S y) (f ↑z)
+def BlockBound.reveal : {Ω I : Type} → [Fintype I] → [DecidableEq I] → (Ω → Finset I) → (Ω → I → ℝ) → Ω → Ω → ℝ :=
+fun {Ω I} [Fintype I] [DecidableEq I] S W x y => ∑ i, W x i * BlockBound.absent S y i
+def BlockBound.UC : {α : Type} → [DecidableEq α] → Finset (Finset α) → Prop :=
+fun {α} [DecidableEq α] F => ∀ x ∈ F, ∀ y ∈ F, x ∪ y ∈ F
+def BlockBound.touches : {α I : Type} → [DecidableEq I] → (α → I) → (F : Finset (Finset α)) → ↥F → Finset I :=
+fun {α I} [DecidableEq I] g F x => Finset.image g ↑x
+def BlockBound.maximal : {α : Type} → [DecidableEq α] → [Fintype α] → Finset (Finset α) → Finset α :=
+fun {α} [DecidableEq α] [Fintype α] F =>
+  {x | ∀ (y : α), {b ∈ F | x ∈ b} ⊆ {b ∈ F | y ∈ b} → {b ∈ F | y ∈ b} ⊆ {b ∈ F | x ∈ b}}
+def BlockBound.rate : {Ω A : Type} → [Fintype Ω] → [DecidableEq A] → (Ω → A) → (Ω → Bool) → Ω → ℝ :=
+fun {Ω A} [Fintype Ω] [DecidableEq A] f b x =>
+  ↑(BlockBound.count (fun y => (f y, b y)) (f x, true)) / ↑(BlockBound.count f (f x))
+def BlockBound.beta : ℝ :=
+Real.log 2 - Real.binEntropy (1 / 4)
+def BlockBound.prefixSet : {Ω I : Type} → [DecidableEq I] → (Ω → Finset I) → Finset I → Ω → Finset I :=
+fun {Ω I} [DecidableEq I] S t x => S x ∩ t
+def BlockBound.missing : {Ω I : Type} → [DecidableEq I] → (Ω → Finset I) → I → Ω → Bool :=
+fun {Ω I} [DecidableEq I] S i x => decide (i ∉ S x)
+BlockBound.charges {Ω I A : Type} [Fintype Ω] [Nonempty Ω] [Fintype I] [DecidableEq I] [DecidableEq A] (f : Ω → I → A) :
+  ∃ w,
+    (∀ (i : I), 0 ≤ w i) ∧
+      ∑ i, w i = BlockBound.info f ∧ ∀ (s : Finset I), ∑ i ∈ s, w i ≤ BlockBound.info fun x => BlockBound.see s (f x)
+BlockBound.info_cross {Ω A : Type} [Fintype Ω] [Nonempty Ω] [DecidableEq A] [Fintype A] (f : Ω → A) (p : A → ℝ)
+  (pos : ∀ (a : A), 0 < p a) (norm : ∑ a, p a ≤ 2) :
+  BlockBound.info f ≤ (BlockBound.mean fun x => -Real.log (p (f x))) + Real.log 2
+BlockBound.info_given {Ω A : Type} [Fintype Ω] [Nonempty Ω] [DecidableEq A] {T : Type} [Fintype T] [Nonempty T]
+  (f : Ω × T → A) : (BlockBound.mean fun t => BlockBound.info fun x => f (x, t)) ≤ BlockBound.info f
+BlockBound.mask_lower {Ω I : Type} [Fintype Ω] [DecidableEq I] [Fintype I] [Nonempty Ω] {S : Ω → Finset I}
+  (hs : BlockBound.Sparse S) (w : I → ℝ) (p : ∀ (i : I), 0 ≤ w i) :
+  (∑ i, w i) / 2 ≤ BlockBound.mean fun x => ∑ i, w i * BlockBound.absent S x i
+BlockBound.window_size {Ω I A : Type} [Fintype Ω] [DecidableEq I] [Fintype I] [DecidableEq A] (S : Ω → Finset I)
+  (f : Ω → I → A) (op : Ω → Ω → Ω) (join : ∀ (x y : Ω), S (op x y) = S x ∪ S y)
+  (left : ∀ (x y : Ω), ∀ i ∉ S y, f (op x y) i = f x i) (right : ∀ (x y : Ω), ∀ i ∉ S x, f (op x y) i = f y i)
+  (x y : Ω) :
+  (Finset.image (BlockBound.window S f x y) Finset.univ).card *
+      (Finset.image (BlockBound.window S f y x) Finset.univ).card ≤
+    BlockBound.count S (S x ∪ S y)
+BlockBound.reveals {Ω I A : Type} [Fintype Ω] [Fintype I] [DecidableEq I] [DecidableEq A] (S : Ω → Finset I)
+  (f : Ω → I → A) (inj : Function.Injective f) (op : Ω → Ω → Ω) (join : ∀ (x y : Ω), S (op x y) = S x ∪ S y)
+  (left : ∀ (x y : Ω), ∀ i ∉ S y, f (op x y) i = f x i) (right : ∀ (x y : Ω), ∀ i ∉ S x, f (op x y) i = f y i) :
+  ∃ W,
+    (∀ (x : Ω) (i : I), 0 ≤ W x i) ∧
+      (∀ (x : Ω), ∑ i, W x i = Real.log ↑(BlockBound.count S (S x))) ∧
+        (∀ (x : Ω), BlockBound.reveal S W x x = 0) ∧
+          ∀ (x y : Ω),
+            BlockBound.reveal S W x y + BlockBound.reveal S W y x ≤ Real.log ↑(BlockBound.count S (S x ∪ S y))
+BlockBound.reveal_avg {Ω I : Type} [Fintype Ω] [Fintype I] [DecidableEq I] [Nonempty Ω] (S : Ω → Finset I)
+  (hs : BlockBound.Sparse S) (W : Ω → I → ℝ) (p : ∀ (x : Ω) (i : I), 0 ≤ W x i)
+  (e : ∀ (x : Ω), ∑ i, W x i = Real.log ↑(BlockBound.count S (S x))) :
+  (BlockBound.mean fun x =>
+      BlockBound.mean fun y => Real.log ↑(Fintype.card Ω) - BlockBound.reveal S W x y - BlockBound.reveal S W y x) ≤
+    BlockBound.info S
+BlockBound.support_rank {Ω I : Type} [Fintype Ω] [Fintype I] (L : ℝ) (W B : Ω → I → ℝ) (R : Ω → Ω → ℝ)
+  (eq : ∀ (x y : Ω), R x y = L - ∑ i, W x i * B y i - ∑ i, W y i * B x i) (diag : ∀ (x : Ω), R x x = L) :
+  (↑(Fintype.card Ω) * L) ^ 2 ≤ (↑(Fintype.card I) + 1) * ∑ x, ∑ y, R x y ^ 2
+BlockBound.square_upper {Ω I : Type} [Fintype Ω] [Nonempty Ω] [Fintype I] [DecidableEq I] (S : Ω → Finset I)
+  (R : Ω → Ω → ℝ) (L : ℝ) (pos : 0 ≤ L) (rangeR : ∀ (x y : Ω), 0 ≤ R x y ∧ R x y ≤ L)
+  (cut : ∀ (x y : Ω), -Real.log (BlockBound.price S (S x ∪ S y)) ≤ R x y)
+  (avg : (BlockBound.mean fun x => BlockBound.mean fun y => R x y) ≤ BlockBound.info S) :
+  (BlockBound.mean fun p => R p.1 p.2 ^ 2) ≤
+    (L + ↑(Fintype.card I) * Real.log 2) * BlockBound.info S -
+      L * (BlockBound.info (BlockBound.joinLabels S) - Real.log 2)
+BlockBound.weight_bound {Ω I : Type} [Fintype Ω] [Nonempty Ω] [Fintype I] [DecidableEq I] (S : Ω → Finset I)
+  (hs : BlockBound.Sparse S) (W : Ω → I → ℝ) (p : ∀ (x : Ω) (i : I), 0 ≤ W x i)
+  (e : ∀ (x : Ω), ∑ i, W x i = Real.log ↑(BlockBound.count S (S x))) (self : ∀ (x : Ω), BlockBound.reveal S W x x = 0)
+  (joint :
+    ∀ (x y : Ω), BlockBound.reveal S W x y + BlockBound.reveal S W y x ≤ Real.log ↑(BlockBound.count S (S x ∪ S y)))
+  (closed : ∀ (x y : Ω), 0 < BlockBound.count S (S x ∪ S y)) :
+  have L := Real.log ↑(Fintype.card Ω);
+  L ^ 2 ≤
+    (↑(Fintype.card I) + 1) *
+      ((L + ↑(Fintype.card I) * Real.log 2) * BlockBound.info S -
+        L * (BlockBound.info (BlockBound.joinLabels S) - Real.log 2))
+BlockBound.label_lower {Ω I : Type} [Fintype Ω] [Nonempty Ω] [Fintype I] [DecidableEq I] (S : Ω → Finset I)
+  (hs : BlockBound.Sparse S) : BlockBound.info S / 2 ≤ BlockBound.info (BlockBound.joinLabels S)
+BlockBound.label_upper {Ω I : Type} [Fintype Ω] [Nonempty Ω] [Fintype I] [DecidableEq I] (S : Ω → Finset I) :
+  BlockBound.info S ≤ ↑(Fintype.card I) * Real.log 2
+BlockBound.block_data {α I : Type} [DecidableEq α] [DecidableEq I] [Fintype I] {F : Finset (Finset α)}
+  (uc : BlockBound.UC F) (g : α → I) :
+  ∃ f op,
+    Function.Injective f ∧
+      (∀ (x y : ↥F), BlockBound.touches g F (op x y) = BlockBound.touches g F x ∪ BlockBound.touches g F y) ∧
+        (∀ (x y : ↥F), ∀ i ∉ BlockBound.touches g F y, f (op x y) i = f x i) ∧
+          ∀ (x y : ↥F), ∀ i ∉ BlockBound.touches g F x, f (op x y) i = f y i
+BlockBound.maximal_projection {α : Type} [DecidableEq α] [Fintype α] {F : Finset (Finset α)}
+  (half : ∀ (x : α), 2 * {b ∈ F | x ∈ b}.card ≤ F.card) :
+  ∃ g,
+    (∀ (b : ↥F) (i : ↥(BlockBound.maximal F)), i ∈ BlockBound.touches g F b ↔ ↑i ∈ ↑b) ∧
+      BlockBound.Sparse (BlockBound.touches g F)
+BlockBound.block_sanity :
+  have F := Finset.univ.powerset;
+  F.card = 4 ∧ BlockBound.UC F ∧ (BlockBound.maximal F).card = 2 ∧ BlockBound.Sparse (BlockBound.touches id F)
+BlockBound.quadratic_param {L K U k a : ℝ} (ha : 0 < a) (_ha' : a ≤ 1) (hK : 0 ≤ K) (hK' : K ≤ k * Real.log 2)
+  (hU : (1 - a) * K ≤ U) (h : L ^ 2 ≤ (k + 1) * ((L + k * Real.log 2) * K - L * (U - Real.log 2))) :
+  L ≤ (a * k * (k + 1) + (k + 1) + k / a) * Real.log 2
+BlockBound.quadratic_half {L K U k : ℝ} (hK : 0 ≤ K) (hK' : K ≤ k * Real.log 2) (hU : K / 2 ≤ U)
+  (h : L ^ 2 ≤ (k + 1) * ((L + k * Real.log 2) * K - L * (U - Real.log 2))) :
+  L ≤ (k * (k + 1) / 2 + 3 * k + 1) * Real.log 2
+BlockBound.label_bound {Ω I A : Type} [Fintype Ω] [Nonempty Ω] [Fintype I] [DecidableEq I] [DecidableEq A]
+  (S : Ω → Finset I) (hs : BlockBound.Sparse S) (f : Ω → I → A) (inj : Function.Injective f) (op : Ω → Ω → Ω)
+  (join : ∀ (x y : Ω), S (op x y) = S x ∪ S y) (left : ∀ (x y : Ω), ∀ i ∉ S y, f (op x y) i = f x i)
+  (right : ∀ (x y : Ω), ∀ i ∉ S x, f (op x y) i = f y i) :
+  have L := Real.log ↑(Fintype.card Ω);
+  L ^ 2 ≤
+    (↑(Fintype.card I) + 1) *
+      ((L + ↑(Fintype.card I) * Real.log 2) * BlockBound.info S -
+        L * (BlockBound.info (BlockBound.joinLabels S) - Real.log 2))
+BlockBound.block_entropy {I α : Type} [Fintype I] [DecidableEq I] [DecidableEq α] {F : Finset (Finset α)}
+  (uc : BlockBound.UC F) (ne : F.Nonempty) (g : α → I) (hs : BlockBound.Sparse (BlockBound.touches g F)) :
+  have S := BlockBound.touches g F;
+  have L := Real.log ↑F.card;
+  L ^ 2 ≤
+    (↑(Fintype.card I) + 1) *
+      ((L + ↑(Fintype.card I) * Real.log 2) * BlockBound.info S -
+        L * (BlockBound.info (BlockBound.joinLabels S) - Real.log 2))
+BlockBound.block_param {I α : Type} [Fintype I] [DecidableEq I] [DecidableEq α] {F : Finset (Finset α)}
+  (uc : BlockBound.UC F) (ne : F.Nonempty) (g : α → I) (hs : BlockBound.Sparse (BlockBound.touches g F)) {a : ℝ}
+  (ha : 0 < a) (ha' : a ≤ 1)
+  (hu :
+    (1 - a) * BlockBound.info (BlockBound.touches g F) ≤
+      BlockBound.info (BlockBound.joinLabels (BlockBound.touches g F))) :
+  have k := ↑(Fintype.card I);
+  Real.log ↑F.card ≤ (a * k * (k + 1) + (k + 1) + k / a) * Real.log 2
+BlockBound.rate_entropy {Ω A : Type} [Fintype Ω] [DecidableEq A] (f : Ω → A) (b : Ω → Bool) :
+  (BlockBound.info fun x => (f x, b x)) - BlockBound.info f =
+    BlockBound.mean fun x => Real.binEntropy (BlockBound.rate f b x)
+BlockBound.convex_gap {y : ℝ} (hy : y ∈ Set.Icc 0 1) :
+  ConvexOn ℝ (Set.Icc 0 1) fun x => Real.binEntropy (x * y) - y * Real.binEntropy x
+BlockBound.scalar_bit {Ω : Type} [Fintype Ω] [Nonempty Ω] (p : Ω → ℝ) (hp : ∀ (x : Ω), p x ∈ Set.Icc 0 1)
+  (half : 1 / 2 ≤ BlockBound.mean p) :
+  (BlockBound.mean fun x => Real.binEntropy (p x)) - BlockBound.beta ≤
+    BlockBound.mean fun t => Real.binEntropy (p t.1 * p t.2)
+BlockBound.refine_bit {Ω A B : Type} [Fintype Ω] [DecidableEq A] [DecidableEq B] [Nonempty Ω] (f : Ω → A) (g : Ω → B)
+  (b : Ω → Bool) (h : ∀ (x y : Ω), f x = f y → g x = g y) :
+  (BlockBound.info fun x => (f x, b x)) - BlockBound.info f ≤ (BlockBound.info fun x => (g x, b x)) - BlockBound.info g
+BlockBound.prefix_loss {Ω I : Type} [Fintype Ω] [Nonempty Ω] [DecidableEq I] (S : Ω → Finset I)
+  (hs : BlockBound.Sparse S) (t : Finset I) :
+  BlockBound.info (BlockBound.prefixSet S t) - ↑t.card * BlockBound.beta ≤
+    BlockBound.info (BlockBound.prefixSet (BlockBound.joinLabels S) t)
+BlockBound.union_loss {Ω I : Type} [Fintype Ω] [Nonempty Ω] [DecidableEq I] [Fintype I] (S : Ω → Finset I)
+  (hs : BlockBound.Sparse S) :
+  BlockBound.info S - ↑(Fintype.card I) * BlockBound.beta ≤ BlockBound.info (BlockBound.joinLabels S)
+BlockBound.beta_upper_exact : BlockBound.beta ≤ 77 / 408 * Real.log 2
+BlockBound.add_loss {L K U k : ℝ} (hk : 0 ≤ k) (hl : 0 ≤ L) (hk' : K ≤ k * Real.log 2)
+  (hu : K - k * BlockBound.beta ≤ U) (h : L ^ 2 ≤ (k + 1) * ((L + k * Real.log 2) * K - L * (U - Real.log 2))) :
+  L ^ 2 ≤ (k + 1) * ((k * Real.log 2) ^ 2 + L * (k * BlockBound.beta + Real.log 2))
+BlockBound.add_loss_numeric {L k : ℝ} (hk : 0 ≤ k)
+  (h : L ^ 2 ≤ (k + 1) * ((k * Real.log 2) ^ 2 + L * (k * BlockBound.beta + Real.log 2))) :
+  L ≤ (77 / 408 * k * (k + 1) + 63 / 10 * k + 1) * Real.log 2
+BlockBound.block_coarse {I α : Type} [Fintype I] [DecidableEq I] [DecidableEq α] {F : Finset (Finset α)}
+  (uc : BlockBound.UC F) (ne : F.Nonempty) (g : α → I) (hs : BlockBound.Sparse (BlockBound.touches g F)) :
+  have k := ↑(Fintype.card I);
+  Real.log ↑F.card ≤ (k * (k + 1) / 2 + 3 * k + 1) * Real.log 2
+BlockBound.block_quadratic {I α : Type} [Fintype I] [DecidableEq I] [DecidableEq α] {F : Finset (Finset α)}
+  (uc : BlockBound.UC F) (ne : F.Nonempty) (g : α → I) (hs : BlockBound.Sparse (BlockBound.touches g F)) :
+  have k := ↑(Fintype.card I);
+  have L := Real.log ↑F.card;
+  L ^ 2 ≤ (k + 1) * ((k * Real.log 2) ^ 2 + L * (k * BlockBound.beta + Real.log 2))
+BlockBound.block_size {I α : Type} [Fintype I] [DecidableEq I] [DecidableEq α] {F : Finset (Finset α)}
+  (uc : BlockBound.UC F) (ne : F.Nonempty) (g : α → I) (hs : BlockBound.Sparse (BlockBound.touches g F)) :
+  have k := ↑(Fintype.card I);
+  Real.log ↑F.card ≤ (77 / 408 * k * (k + 1) + 63 / 10 * k + 1) * Real.log 2
+BlockBound.maximal_size {α : Type} [DecidableEq α] {F : Finset (Finset α)} [Fintype α] (uc : BlockBound.UC F)
+  (ne : F.Nonempty) (half : ∀ (x : α), 2 * {b ∈ F | x ∈ b}.card ≤ F.card) :
+  have k := ↑(BlockBound.maximal F).card;
+  Real.log ↑F.card ≤ (77 / 408 * k * (k + 1) + 63 / 10 * k + 1) * Real.log 2
+BlockBound.strict_majority {α : Type} [DecidableEq α] {F : Finset (Finset α)} [Fintype α] (uc : BlockBound.UC F)
+  (ne : F.Nonempty)
+  (big :
+    have k := ↑(BlockBound.maximal F).card;
+    (77 / 408 * k * (k + 1) + 63 / 10 * k + 1) * Real.log 2 < Real.log ↑F.card) :
+  ∃ x, F.card < 2 * {b ∈ F | x ∈ b}.card
+'BlockBound.mean_plus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.mean_minus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.mean_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.mean_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.mean_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.mean_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.mean_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.mean_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.mean_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.mean_nonnegative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.mean_absent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.mask_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.mask_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.total_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.price_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.price_norm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.price_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.price_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.support_count_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.cell_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.info_count_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.info_count_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.info_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.info_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.info_gibbs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.info_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.info_cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.info_given' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.charge_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.charge_expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.charge_cell_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.charge_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.charge_refine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.charge_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.charge_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.charge_restrict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.charge_decrease' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.charge_greedy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.charge_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.charge_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.charges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.cell_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.window_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.window_info' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.window_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.cell_weights' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.reveals' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.reveal_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.reproduce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.projector' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.contract' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.support_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.rank_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.square_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.weight_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.label_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.label_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.block_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.maximal_above' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.maximal_projection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.sparse_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.block_sanity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.quadratic_param' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.quadratic_half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.bit_log_term' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.bit_log_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.bit_fiber_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.bit_count_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.rate_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.bit_mean_fibers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.rate_fiber_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.rate_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.rate_entropy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.beta_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.gap_derivative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.convex_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.scalar_bit_jensen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.scalar_bit_rscale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.scalar_bit_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.scalar_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.info_same' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.rate_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.refine_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.info_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.missing_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.history_refines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.zero_info' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.prefix_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.input_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.prefix_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.union_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.beta_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.beta_upper_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.beta_upper_fine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.beta_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.add_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.add_loss_param' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.add_loss_numeric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.label_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.label_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.block_entropy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.block_param' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.block_coarse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.block_quadratic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.block_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.maximal_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BlockBound.strict_majority' depends on axioms: [propext, Classical.choice, Quot.sound]

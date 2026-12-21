@@ -1,0 +1,132 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "block-support-entropy",
+  "title": "A block count bound using the entropy of union supports",
+  "summary": "In a union-closed family of M distinct rows, if each of k blocks meets at most half the rows, then L=log₂ M satisfies L² ≤ (k+1)(k² + (1+δk)L) with δ=1−h₂(1/4). This improves the quadratic leading coefficient for maximal incidence columns.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Christopher D. Long, A rank bound for a partition into blocks, research draft, 11 December 2026, equations (1)–(3).",
+      "url": "https://github.com/long-mathematics/frankl-union-closed-sets/blob/main/research/full-conjecture/union-products/support-rank.md",
+      "note": "Gives the private projection and rank method, the k(k+1) log size bound and the maximal-column reduction. This study adds an entropy term for the output support to the second moment."
+    },
+    {
+      "citation": "Zachary Chase and Shachar Lovett, Approximate union closed conjecture, arXiv:2211.11689v1 (2022), Corollary 3.2 and Claim 4.1, pages 2–3.",
+      "url": "https://arxiv.org/pdf/2211.11689#page=3",
+      "note": "Chain rule with both input prefixes and a multiplicative estimate. We use an additive estimate, with a proof included in the formalization."
+    },
+    {
+      "citation": "Henning Bruhn and Oliver Schaudt, The journey of the union-closed sets conjecture, arXiv:1309.3297v2 (2013), Section 1, page 1.",
+      "url": "https://arxiv.org/pdf/1309.3297#page=1",
+      "note": "Statement of the parent conjecture. The present study provides a conditional size bound."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Christopher D. Long"
+    ],
+    "venue": "A rank bound for a partition into blocks, research draft, 11 December 2026",
+    "reference": "Equations (1)–(3), Sections 1–3. The question of improving the size bound by retaining output label entropy is posed here.",
+    "url": "https://github.com/long-mathematics/frankl-union-closed-sets/blob/main/research/full-conjecture/union-products/support-rank.md"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Checked repository study metadata, companion notes, related GitHub drafts, preprints, references and citing work on maximal columns, support rank and entropy loss. Searches included arXiv and web queries targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures. Some indexes were inaccessible or had limited coverage. The rank step is prior work. The combined second moment bound and its stated coefficient were not identified in the search. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT developed the output-support correction, tested small families and binary label laws, and proved the finite estimates in Lean. The formalization includes a projector proof of the earlier rank estimate, the private projection count, a sharp additive binary entropy estimate and an exact integer comparison for the final coefficient."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "BlockDefs",
+      "Means",
+      "Prices",
+      "Info",
+      "Charges",
+      "Cells",
+      "Weights",
+      "SupportRank",
+      "SecondMoment",
+      "LabelEntropy",
+      "FamilyBlocks",
+      "Consequences",
+      "BitDefs",
+      "BitRate",
+      "ConvexBit",
+      "ScalarBit",
+      "Histories",
+      "ReadBits",
+      "Numerical",
+      "SharpBits",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "BlockBound.charges",
+      "BlockBound.info_cross",
+      "BlockBound.info_given",
+      "BlockBound.mask_lower",
+      "BlockBound.window_size",
+      "BlockBound.reveals",
+      "BlockBound.reveal_avg",
+      "BlockBound.support_rank",
+      "BlockBound.square_upper",
+      "BlockBound.weight_bound",
+      "BlockBound.label_lower",
+      "BlockBound.label_upper",
+      "BlockBound.block_data",
+      "BlockBound.maximal_projection",
+      "BlockBound.block_sanity",
+      "BlockBound.quadratic_param",
+      "BlockBound.quadratic_half",
+      "BlockBound.label_bound",
+      "BlockBound.block_entropy",
+      "BlockBound.block_param",
+      "BlockBound.rate_entropy",
+      "BlockBound.convex_gap",
+      "BlockBound.scalar_bit",
+      "BlockBound.refine_bit",
+      "BlockBound.prefix_loss",
+      "BlockBound.union_loss",
+      "BlockBound.beta_upper_exact",
+      "BlockBound.add_loss",
+      "BlockBound.add_loss_numeric",
+      "BlockBound.block_coarse",
+      "BlockBound.block_quadratic",
+      "BlockBound.block_size",
+      "BlockBound.maximal_size",
+      "BlockBound.strict_majority"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 107,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "combinatorics",
+    "union-closed-sets",
+    "frankl-conjecture",
+    "entropy",
+    "linear-algebra"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
