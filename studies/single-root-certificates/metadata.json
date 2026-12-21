@@ -47,9 +47,10 @@
   },
   "ai_research": {
     "models": [
-      "chatgpt"
+      "chatgpt",
+      "gemini"
     ],
-    "details": "ChatGPT formulated the single-root characterization, tested small families using linear programming, derived the density and edge inequalities, formalized both directions in Lean and checked the numerical examples."
+    "details": "ChatGPT formulated the single-root characterization, tested small families using linear programming, derived the density and edge inequalities, formalized both directions in Lean and checked the numerical examples. Gemini also contributed one round of research on the underlying conjecture."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
