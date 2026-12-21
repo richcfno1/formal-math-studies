@@ -4,6 +4,8 @@
 
 **The uniform certificate persists in larger families.** Complement the closed rows inside the original ground set. In every finite union-closed extension of this family, even with new points, some original point belongs to at least half the rows. This follows by summing the inequality over the possible sets of outside points and choosing the point after summation.
 
+The same flag tables give a lower bound on the number of intersections between two input families. It is exact when each closed set on both sides has a least generator. A single common flag triggered by two specified points yields seven eighths of the cube.
+
 The study also proves an exact identity for a monotone rule operator. It counts deletions that eliminate every currently missing consequence. This gives another sufficient condition with a separate proof.
 
 ## Question and scope
@@ -26,6 +28,7 @@ All declarations are in `Trigger`.
 | `Main` | `quantitative`, `weighted_half`, `half_average` and `half_rare` give the signed bound and its consequences |
 | `Main` | `refine_cut`, `stable_average`, `stable_rare` and `block_rare` prove the uniform certificate and aggregate arbitrary indexed slices |
 | `Horn` | `horn_identity`, `horn_average` and `horn_common` treat monotone rule operators, including nonidempotent ones |
+| `Single`, `Overlap` | `core_flag`, `overlap_le`, `le_overlap`, `overlap_exact` and `overlap_two` bound intersection counts and identify an equality condition |
 | `Audit` | Definitions, theorem signatures and dependencies on axioms |
 
 ## Verification
@@ -37,6 +40,6 @@ python -B tools/verify_study.py studies/closure-trigger-bound
 python -B tools/validate_repo.py --strict-clean
 ```
 
-The standard verifier runs strict compilation and kernel replay. A separate local Nanoda run on all 94 theorem targets checked 11,275 declarations. The examples in the exposition are explanatory calculations. The formal proofs use no enumeration certificate.
+The standard verifier runs strict compilation and kernel replay. A separate local Nanoda run on all 105 theorem targets checked 11,314 declarations. The examples in the exposition are explanatory calculations. The formal proofs use no enumeration certificate.
 
 The literature search through 2026-12-20 is recorded in [metadata.json](metadata.json). Some indexes restricted access. We found prior work on the unweighted boundary inequality and the common-witness case. Priority of the quantitative bound is unverified. This is an AI-assisted formal study without peer review.

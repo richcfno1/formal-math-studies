@@ -11,11 +11,15 @@ Budget compiled  1efed6d82b33777f7e9aeba8504156e47887e8a4b9412f6b6fbf690c9a16e69
 Pairs compiled  1339a63ebeb6a272e7840b3601e219e491e48e3687ac622af31c80bdf93da44e
 Distribution compiled  299d53a2fec74d9aa7d2ec3147543ab8ffc51d733309adde119ffa3ec63da0cb
 Horn compiled  0eca243228f5ab8e643a5bcc2ea535f17b02af02d8566317cf5133630aa82d71
-Main compiled  1c7214603672395c0110fd4ae9dbb8d4afbf21217f3ad1a5910705c580b6019c
-Audit compiled  e281d562cc2f7b4c3300d7a112ea2d013a46e34f57895dac49547670aaafac4b
-94 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Single compiled  b349f4b8de243dbb81c2401aafbad2c337ebc5666067cdff1901ea500b4e2276
+Overlap compiled  4d2dc56391abc7212f0bb07cbdcd13f31417d844d60cc4e56e4566fea275dc19
+Main compiled  688b39b5bda3eb4c7b2c40ab89a85430c0a6ec079d3eb2a2192c492443ea7276
+Audit compiled  ef1b0dfa1920368b61360637cb55e278e62057d46b7f5be2ffd6b4dcce9cc78d
+105 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
 Checking all proof modules by kernel replay.
 replaying Main
+replaying Overlap
+replaying Single
 replaying Horn
 replaying Distribution
 replaying Pairs

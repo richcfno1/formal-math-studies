@@ -56,6 +56,16 @@ def Trigger.models : {α : Type} → [DecidableEq α] → [Fintype α] → (Fins
 fun {α} [DecidableEq α] [Fintype α] A => {Z | Trigger.holes A Z = ∅}
 def Trigger.repairs : {α : Type} → [DecidableEq α] → [Fintype α] → (Finset α → Finset α) → Finset α → Finset α :=
 fun {α} [DecidableEq α] [Fintype α] A T => {k | k ∉ T ∧ Trigger.holes A T ⊆ {k}}
+def Trigger.HasCore : {α : Type} → (Finset α → Finset α) → Prop :=
+fun {α} C => ∀ (x : Finset α), C x = x → ∃ m, C m = x ∧ ∀ (t : Finset α), C t = x → m ⊆ t
+def Trigger.joint : {α : Type} →
+  [LinearOrder α] → (Finset α → Finset α) → (Finset α → Finset α) → Finset α → Finset α :=
+fun {α} [LinearOrder α] C D s => C s ∩ D s
+def Trigger.intersections : {α : Type} →
+  [LinearOrder α] → [Fintype α] → (Finset α → Finset α) → (Finset α → Finset α) → Finset (Finset α) :=
+fun {α} [LinearOrder α] [Fintype α] C D => Finset.image (fun xy => xy.1 ∩ xy.2) (Trigger.rows C ×ˢ Trigger.rows D)
+def Trigger.overlap : {α : Type} → [LinearOrder α] → [Fintype α] → (Finset α → Finset α) → (Finset α → Finset α) → ℝ :=
+fun {α} [LinearOrder α] [Fintype α] C D => ∑ s, 1 / 2 ^ (Trigger.flags C s ∩ Trigger.flags D s).card
 def Trigger.sliceSize : (α : Type) → [Fintype α] → ℝ :=
 fun α [Fintype α] => 2 ^ (Fintype.card α - 1)
 def Trigger.refineBy : {α : Type} →
@@ -123,6 +133,20 @@ Trigger.horn_average {α : Type} [DecidableEq α] [Fintype α] {A : Finset α �
 Trigger.horn_common {α : Type} [DecidableEq α] [Fintype α] {A : Finset α → Finset α} (h : Monotone A)
   (hc : ∀ (j : α), ∃ b, ∀ (Z : Finset α), j ∈ Trigger.holes A Z → b ∈ Z) :
   2 * ∑ X ∈ Trigger.models A, X.card ≤ Fintype.card α * (Trigger.models A).card
+Trigger.core_flag {α : Type} [LinearOrder α] [Fintype α] {C : Finset α → Finset α} (h : Trigger.ClosedMap C)
+  (hc : Trigger.HasCore C) (s : Finset α) (j : α) : j ∈ Trigger.flags C s ↔ j ∈ C (s.erase j)
+Trigger.joint_rows {α : Type} [LinearOrder α] [Fintype α] {C D : Finset α → Finset α} (h : Trigger.ClosedMap C)
+  (g : Trigger.ClosedMap D) : Trigger.rows (Trigger.joint C D) = Trigger.intersections C D
+Trigger.overlap_le {α : Type} [LinearOrder α] [Fintype α] {C D : Finset α → Finset α} (h : Trigger.ClosedMap C)
+  (g : Trigger.ClosedMap D) : Trigger.overlap C D ≤ ↑(Trigger.intersections C D).card
+Trigger.overlap_exact {α : Type} [LinearOrder α] [Fintype α] {C D : Finset α → Finset α} (h : Trigger.ClosedMap C)
+  (g : Trigger.ClosedMap D) (hc : Trigger.HasCore C) (hd : Trigger.HasCore D) :
+  Trigger.overlap C D = ↑(Trigger.intersections C D).card
+Trigger.le_overlap {α : Type} [LinearOrder α] [Fintype α] {C D : Finset α → Finset α} (h : Trigger.ClosedMap C)
+  (g : Trigger.ClosedMap D) : max ↑(Trigger.rows C).card ↑(Trigger.rows D).card ≤ Trigger.overlap C D
+Trigger.overlap_two {α : Type} [LinearOrder α] [Fintype α] {C D : Finset α → Finset α} (a b c : α) (hab : a ≠ b)
+  (hp : ∀ (s : Finset α), Trigger.flags C s ∩ Trigger.flags D s = if a ∈ s ∧ b ∈ s then {c} else ∅) :
+  8 * Trigger.overlap C D = 7 * 2 ^ Fintype.card α
 'Trigger.in_lowerEvent' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Trigger.in_upperEvent' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Trigger.slice_erase_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -205,6 +229,17 @@ Trigger.horn_common {α : Type} [DecidableEq α] [Fintype α] {A : Finset α →
 'Trigger.horn_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Trigger.horn_average' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Trigger.horn_common' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.mark_of_erased' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.core_flag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.joint_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.joint_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.flag_comp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.joint_flags' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.joint_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.overlap_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.overlap_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.le_overlap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trigger.overlap_two' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Trigger.slice_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Trigger.quantitative' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Trigger.weighted_half' depends on axioms: [propext, Classical.choice, Quot.sound]

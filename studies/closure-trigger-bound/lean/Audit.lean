@@ -27,6 +27,10 @@ import Main
 #print Trigger.safe
 #print Trigger.models
 #print Trigger.repairs
+#print Trigger.HasCore
+#print Trigger.joint
+#print Trigger.intersections
+#print Trigger.overlap
 #print Trigger.sliceSize
 #print Trigger.refineBy
 
@@ -48,6 +52,12 @@ import Main
 #check Trigger.horn_identity
 #check Trigger.horn_average
 #check Trigger.horn_common
+#check Trigger.core_flag
+#check Trigger.joint_rows
+#check Trigger.overlap_le
+#check Trigger.overlap_exact
+#check Trigger.le_overlap
+#check Trigger.overlap_two
 
 #print axioms Trigger.in_lowerEvent
 #print axioms Trigger.in_upperEvent
@@ -131,6 +141,17 @@ import Main
 #print axioms Trigger.horn_identity
 #print axioms Trigger.horn_average
 #print axioms Trigger.horn_common
+#print axioms Trigger.mark_of_erased
+#print axioms Trigger.core_flag
+#print axioms Trigger.joint_closed
+#print axioms Trigger.joint_rows
+#print axioms Trigger.flag_comp
+#print axioms Trigger.joint_flags
+#print axioms Trigger.joint_mass
+#print axioms Trigger.overlap_le
+#print axioms Trigger.overlap_exact
+#print axioms Trigger.le_overlap
+#print axioms Trigger.overlap_two
 #print axioms Trigger.slice_eq
 #print axioms Trigger.quantitative
 #print axioms Trigger.weighted_half

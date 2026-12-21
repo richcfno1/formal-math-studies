@@ -69,6 +69,8 @@
       "Pairs",
       "Distribution",
       "Horn",
+      "Single",
+      "Overlap",
       "Main"
     ],
     "entry_file": "lean/Main.lean",
@@ -91,7 +93,13 @@
       "Trigger.block_rare",
       "Trigger.horn_identity",
       "Trigger.horn_average",
-      "Trigger.horn_common"
+      "Trigger.horn_common",
+      "Trigger.core_flag",
+      "Trigger.joint_rows",
+      "Trigger.overlap_le",
+      "Trigger.overlap_exact",
+      "Trigger.le_overlap",
+      "Trigger.overlap_two"
     ],
     "allowed_axioms": [
       "propext",
@@ -102,7 +110,7 @@
   "verification": {
     "leanchecker_replayed": true,
     "nanoda_checked": true,
-    "nanoda_targets": 94,
+    "nanoda_targets": 105,
     "data_certificates": [],
     "last_verified": "2026-12-20"
   },

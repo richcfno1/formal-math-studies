@@ -153,3 +153,25 @@ The following calculations illustrate the hypotheses independently of the Lean p
 Take $F_1=\{b,bc,abc\}$ and $F_2=\{a,ac,abc\}$. Each has a constant point. For their family of pairwise intersections the only absent row is $ab$, so the only nonzero probability is $q_c=1/4$. The signed sum is $-1$, while (1) gives the upper bound $-1/2$ since only $c$ can be flagged and $G_c=1$ for constant weight one. On $r\ge 1$ disjoint copies the closure acts separately in each block. The probabilities are unchanged, the signed sum is $-r7^{r-1}$ and the bound is $-r7^{r-1}/2$. These are statements about the intersection family once identified. They do not lower-bound its cardinality without that information.
 
 The criterion gives no universal guarantee that a suitable nonempty block exists. For example, if the only closed sets are the empty and full sets on three points, all three probabilities are $3/4$, and each point still has frequency exactly one half.
+
+## 8. Counting intersections from two flag tables
+
+For two closure operators $C_1,C_2$ on the same ordered set, let $F_1,F_2$ be their closed families and let $D$ consist of all $x\cap y$ with $x\in F_1,y\in F_2$. Write $U_1,U_2$ for the two flag sets of Section 3. The following sum uses only the two input tables.
+
+$$
+\max(|F_1|,|F_2|)\le B=\sum_{s\subseteq V}2^{-|U_1(s)\cap U_2(s)|}\le |D|.
+$$
+
+Indeed the pointwise intersection $J(s)=C_1(s)\cap C_2(s)$ is a closure operator with fixed family $D$. Monotonicity gives $U_J(s)\subseteq U_1(s)\cap U_2(s)$. The unweighted mass identity in Section 3 for these three operators gives both inequalities.
+
+Suppose each closed set of each operator has a least generator, meaning a subset generating the set that is contained in every subset generating it. For either operator $C$ with flags $U$, we then have
+
+$$
+j\in U(s)\quad\Longleftrightarrow\quad j\in C(s-j).
+$$
+
+The reverse direction follows from monotonicity. A flag implies $j\in C(C(s)-j)$, so $C(s)-j$ still generates $C(s)$. The least generator is contained in both $s$ and $C(s)-j$, and hence in $s-j$. This proves the forward direction. Under the two least-generator hypotheses, a common flag therefore belongs to $J(s-j)$ and is a flag for $J$. Thus $B=|D|$ for every order.
+
+For a concrete calculation, suppose the only common flag is $c$, present exactly when $s$ contains two distinct points $a,b$. Three quarters of the rows contribute one each and the rest contribute one half. Lean proves $8B=7\cdot 2^n$ under that flag hypothesis. In the three-point product example of Section 7, $F_1$ always flags $b$ and flags $c$ precisely in the presence of $a$. The rule for $F_2$ exchanges $a,b$. Both have least generators, so this gives the exact count seven from the two inputs. The verification of the flag hypothesis on these specific rows is a hand calculation. For independent products the flag sets decompose on the blocks, so the bound multiplies.
+
+The least-generator condition has a role. On a two-by-two grid take all unions of whole rows on one side and all unions of whole columns on the other. For the singleton consisting of the first point, each input has a later point in its closure that forces the first point back. In the joint closure this singleton and the empty set are both closed. The two input flags therefore overcount by at least one flag on this subset for every order, making the upper inequality strict.

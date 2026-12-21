@@ -1,5 +1,6 @@
 import Distribution
 import Horn
+import Overlap
 
 /-! # Average size of the fixed sets of a closure operator -/
 
