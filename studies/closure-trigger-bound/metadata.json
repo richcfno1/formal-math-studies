@@ -1,0 +1,126 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "closure-trigger-bound",
+  "title": "Average rarity from uniform closure probabilities",
+  "summary": "If each point is forced by at most half the subsets of the other points, then the fixed sets of a closure operator have average size at most half the ground size. This extends to decreasing row weights and gives a uniform certificate for every intersection-closed family stable under intersection with the fixed sets.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "J. Kahn and J. Park, An isoperimetric inequality for the Hamming cube and some consequences, Theorem 1.1.",
+      "url": "https://arxiv.org/pdf/1909.04274#page=1",
+      "note": "Their result implies the constant-weight boundary estimate. The closure argument needs decreasing weights inside an increasing event."
+    },
+    {
+      "citation": "V. Lozin and V. Zamaraev, Union-closed sets and Horn Boolean functions, JCTA 202 (2024), 105818, Theorem 4 and its proof, pp. 6–7.",
+      "url": "https://doi.org/10.1016/j.jcta.2023.105818",
+      "note": "Their dependency condition gives a global common witness per head. Their proof already yields average rarity in this case. The safe-deletion identity gives a separate proof and a local condition."
+    },
+    {
+      "citation": "M. Hachimori and K. Kashiwabara, Average-Rare Order Ideals in Functional Preorders, Theorem 2.8 and Conjecture 6.1.",
+      "url": "https://arxiv.org/pdf/2511.19833#page=13",
+      "note": "Functional preorders and the single-head question provide comparison classes. Here the main hypothesis measures forcing under full closure."
+    },
+    {
+      "citation": "K. Kashiwabara, dr1nds, Dr1nds/Induction/Main.lean, Q_main.",
+      "url": "https://github.com/kashiwabarakenji/dr1nds/blob/6882db68062a9ec38cadbe74689742482af086a9/Dr1nds/Induction/Main.lean",
+      "note": "Prior Lean development for the single-head case. The present study makes no priority claim for this case."
+    },
+    {
+      "citation": "B. Poonen, Union-closed families, JCTA 59 (1992), 253–268, as restated in J. Pulaj, Cutting Planes for Families Implying Frankl's Conjecture, Theorem 1.",
+      "url": "https://arxiv.org/pdf/1702.05947#page=4",
+      "note": "The test by stable families is due to Poonen. The closure probability condition here provides the uniform vector in that test."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Masahiro Hachimori",
+      "Kenji Kashiwabara"
+    ],
+    "venue": "Average-Rare Order Ideals in Functional Preorders, arXiv:2511.19833",
+    "reference": "Section 1, p. 2, definition of average rarity and Definition 1.1. The uniform forcing criterion is posed here. Conjecture 6.1 on p. 13 is a related special case of the separate rule argument.",
+    "url": "https://arxiv.org/pdf/2511.19833#page=2"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-20",
+    "notes": "Reviewed 130 local studies, arXiv, OpenAlex citations, the authors' public material, formal-conjectures and public indexes for OEIS and Erdos Problems. Searches of Google Scholar, zbMATH, MathSciNet, OEIS and Erdos Problems were limited by access restrictions. Found prior work on the unweighted inequality and the common-witness case. No matching quantitative closure estimate was located. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt",
+      "gemini"
+    ],
+    "details": "ChatGPT derived the closure criterion and rule identity, tested the unweighted bound on small closure systems, wrote the Lean proofs, checked literature and prepared the documentation. Gemini also contributed one round of research on the underlying conjecture."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Model",
+      "IsoSlices",
+      "IsoPivot",
+      "Iso",
+      "Law",
+      "Totals",
+      "Charge",
+      "Budget",
+      "Pairs",
+      "Distribution",
+      "Horn",
+      "Single",
+      "Overlap",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Trigger.iso",
+      "Trigger.mass_identity",
+      "Trigger.balanced",
+      "Trigger.later",
+      "Trigger.total_fee",
+      "Trigger.pair_cost",
+      "Trigger.allocation_bound",
+      "Trigger.quantitative",
+      "Trigger.weighted_half",
+      "Trigger.half_average",
+      "Trigger.half_rare",
+      "Trigger.refine_cut",
+      "Trigger.stable_average",
+      "Trigger.stable_rare",
+      "Trigger.block_rare",
+      "Trigger.horn_identity",
+      "Trigger.horn_average",
+      "Trigger.horn_common",
+      "Trigger.core_flag",
+      "Trigger.joint_rows",
+      "Trigger.overlap_le",
+      "Trigger.overlap_exact",
+      "Trigger.le_overlap",
+      "Trigger.overlap_two"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 105,
+    "data_certificates": [],
+    "last_verified": "2026-12-20"
+  },
+  "tags": [
+    "combinatorics",
+    "closure-systems",
+    "isoperimetry",
+    "union-closed-sets"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
