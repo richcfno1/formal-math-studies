@@ -63,9 +63,10 @@
   },
   "ai_research": {
     "models": [
-      "chatgpt"
+      "chatgpt",
+      "gemini"
     ],
-    "details": "ChatGPT combined closed avoiding sections, discrete quadratic minimization and permuted products. Small families were enumerated outside the proof. The Lean proofs adapt disjoint products and permutation averaging from companion workspace code credited in the writeup. External numerical bounds and the limiting interpretation are outside the formal statements."
+    "details": "ChatGPT combined closed avoiding sections, discrete quadratic minimization and permuted products. Small families were enumerated outside the proof. The Lean proofs adapt disjoint products and permutation averaging from companion workspace code credited in the writeup. External numerical bounds and the limiting interpretation are outside the formal statements. Gemini also contributed one round of research on the underlying conjecture."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
