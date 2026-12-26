@@ -19,12 +19,12 @@ R(u)=S_\lambda=\frac{c\lambda^2}{2-h\lambda},\qquad
 \|u\|^2=\frac{S_\lambda^2-\mu^2}{\lambda^2}.
 $$
 
-Every such eigenvalue and direction yields an exact orbit. When $L$ is attained, all initial pairs converge to zero if and only if $g(\mu,L)\le2$. The condition $hL<2$ itself is necessary and sufficient for all initial pairs to be bounded. These are different transitions.
+Every such eigenvalue and direction yields an exact orbit. When $L$ is attained, all initial pairs converge to zero if and only if $g(\mu,L)\le2$. For an attained $L$, the condition $hL<2$ itself is necessary and sufficient for all initial pairs to be bounded. These are different transitions.
 
 Suppose $hL<2<g(\mu,L)$. We prove three selection rules.
 
 1. If $r_n>0$ for every $n$ and the projections of $x_0,x_1$ onto the leading eigenspace are independent, the limit is a nonzero leading mode. The formal input is a nonzero two-by-two minor of inner products with two leading eigenvectors.
-2. If $hL\ge1$, the limit is a nonzero leading mode exactly when at some time two consecutive **phase-corrected** projections onto a common leading vector are positive. This can certify selection after finitely many steps. Absence of the witness cannot in general be decided by inspecting a finite prefix.
+2. If $hL\ge1$, the limit is a nonzero leading mode exactly when at some time two consecutive **phase-corrected** projections onto a common leading vector are positive. This can certify selection after finitely many steps. The criterion provides no a priori deadline for finding a witness.
 3. If the leading mode is missed in this window, each leading scalar component contracts every two steps by at least the factor bound $r_n/(1+r_n)$ in the sense of `suppressed` below. No lower bound on the schedule is needed here.
 
 The two sufficient mechanisms are useful in different regimes. The first works all the way down to $hL>0$, including the range where a sign can be reversed by a small gain. The second applies to a simple eigenvalue, where every two-by-two minor vanishes.
@@ -48,13 +48,13 @@ E_t(u,v)-E_t(v,w)=
  A(w)-A(v)-\langle F(v),w-v\rangle+\frac t2\|w-u\|^2.
 $$
 
-Cauchy–Schwarz on the augmented pair $(\mu,Hv),(\mu,Hw)$ gives the supporting-plane inequality for $R$. The proof in `Energy.lean` squares nonnegative scalars and uses the ordinary inner-product bound. Thus the first three terms on the right sum to at least $hm\|w-v\|^2/2$. Decreasing the parameter can only reduce the next energy. In particular the square increments have uniformly bounded partial sums. With $\gamma=2-hL>0$ the estimate
+Cauchy–Schwarz on the augmented pair $(\mu,Hv),(\mu,Hw)$ gives the supporting-plane inequality for $R$. The proof in `Energy.lean` squares nonnegative scalars and uses the ordinary inner-product bound. Thus the first three terms on the right sum to at least $hm\|w-v\|^2/2$. Decreasing the parameter can only reduce the next energy. Suppose $\gamma=2-hL>0$. The estimate
 
 $$
 E_t(u,v)\ge \frac{\gamma}{4}\|v\|^2-c\mu-\frac{c^2L^2}{\gamma}
 $$
 
-follows by bounding $R(v)$ by $\mu+L\|v\|$ and completing the square. It gives boundedness and vanishing increments.
+follows by bounding $R(v)$ by $\mu+L\|v\|$ and completing the square. It gives bounded trajectories and uniformly bounded partial sums of squared increments, so the increments vanish.
 
 ### 2. What a limiting energy determines
 

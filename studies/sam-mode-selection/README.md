@@ -1,6 +1,6 @@
 # Mode selection in smoothed sharpness-aware dynamics with negative momentum
 
-What can the first two iterates tell us about the direction of an eventual oscillation? On a quadratic, two linearly independent projections onto a repeated leading eigenspace suffice, even when the schedule tends to zero. In a separate parameter window a pair of signs suffices, including for a simple leading eigenvalue.
+What can the first two iterates tell us about an eventual oscillation? In the oscillatory window below, two independent projections onto a repeated leading eigenspace guarantee selection of that eigenspace when every $r_n>0$, even if $r_n$ tends to zero. The test determines the amplitude and the eigenspace. The direction within that space can depend on the trajectory. When $hL\ge1$ in the same window, a pair of signs also suffices, including for a simple leading eigenvalue.
 
 For a positive definite self-adjoint $H$, write $L$ for its largest eigenvalue. Set $R(x)=\sqrt{\mu^2+\|Hx\|^2}$ with $\mu>0$. The raw update is
 
