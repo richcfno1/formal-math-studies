@@ -1,0 +1,274 @@
+def Patch.Above.{u_1} : {I : Type u_1} → [Fintype I] → (I → ℝ) → (I → ℝ) → ℝ → ℝ :=
+fun {I} [Fintype I] x a t => ∑ i, if t < x i then a i else 0
+def Patch.Required.{u_1} : {I : Type u_1} → (I → ℝ) → (I → ℝ) → Finset I → ℝ → ℝ :=
+fun {I} x b s t => ∑ j ∈ s, if t ≤ x j then b j else 0
+structure Patch.Plan.{u_1} {I : Type u_1} [Fintype I] (x a b : I → ℝ) (q : I → I → ℝ) : Prop
+number of parameters: 6
+fields:
+  Patch.Plan.nn : ∀ (i j : I), 0 ≤ q i j
+  Patch.Plan.desc : ∀ (i j : I), 0 < q i j → x j < x i
+  Patch.Plan.row : ∀ (i : I), ∑ j, q i j = a i
+  Patch.Plan.col : ∀ (j : I), ∑ i, q i j = b j
+constructor:
+  Patch.Plan.mk.{u_1} {I : Type u_1} [Fintype I] {x a b : I → ℝ} {q : I → I → ℝ} (nn : ∀ (i j : I), 0 ≤ q i j)
+    (desc : ∀ (i j : I), 0 < q i j → x j < x i) (row : ∀ (i : I), ∑ j, q i j = a i)
+    (col : ∀ (j : I), ∑ i, q i j = b j) : Patch.Plan x a b q
+def Patch.outflow.{u_1} : {I : Type u_1} → [Fintype I] → (I → I → ℝ) → (I → ℝ) → I → ℝ :=
+fun {I} [Fintype I] w x i => ∑ j, (w i j * x i - w j i * x j)
+structure Patch.Balanced.{u_1} {I : Type u_1} [Fintype I] (w : I → I → ℝ) : Prop
+number of parameters: 3
+fields:
+  Patch.Balanced.nn : ∀ (i j : I), 0 ≤ w i j
+  Patch.Balanced.bal : ∀ (i : I), ∑ j, w i j = ∑ j, w j i
+constructor:
+  Patch.Balanced.mk.{u_1} {I : Type u_1} [Fintype I] {w : I → I → ℝ} (nn : ∀ (i j : I), 0 ≤ w i j)
+    (bal : ∀ (i : I), ∑ j, w i j = ∑ j, w j i) : Patch.Balanced w
+structure Patch.Reversible.{u_1} {I : Type u_1} (w : I → I → ℝ) : Prop
+number of parameters: 2
+fields:
+  Patch.Reversible.nn : ∀ (i j : I), 0 ≤ w i j
+  Patch.Reversible.symm : ∀ (i j : I), w i j = w j i
+constructor:
+  Patch.Reversible.mk.{u_1} {I : Type u_1} {w : I → I → ℝ} (nn : ∀ (i j : I), 0 ≤ w i j)
+    (symm : ∀ (i j : I), w i j = w j i) : Patch.Reversible w
+def Patch.give.{u_1} : {I : Type u_1} → (I → ℝ) → I → ℝ :=
+fun {I} f i => max (f i) 0
+def Patch.takeIn.{u_1} : {I : Type u_1} → (I → ℝ) → I → ℝ :=
+fun {I} f i => max (-f i) 0
+structure Patch.Cuts.{u_1} {I : Type u_1} [Fintype I] (x f : I → ℝ) : Prop
+number of parameters: 4
+fields:
+  Patch.Cuts.total : ∑ i, f i = 0
+  Patch.Cuts.levels : ∀ (t : ℝ), Patch.Required x (Patch.takeIn f) Finset.univ t ≤ Patch.Above x (Patch.give f) t
+constructor:
+  Patch.Cuts.mk.{u_1} {I : Type u_1} [Fintype I] {x f : I → ℝ} (total : ∑ i, f i = 0)
+    (levels : ∀ (t : ℝ), Patch.Required x (Patch.takeIn f) Finset.univ t ≤ Patch.Above x (Patch.give f) t) :
+    Patch.Cuts x f
+def Patch.conduct.{u_1} : {I : Type u_1} → (I → ℝ) → (I → I → ℝ) → I → I → ℝ :=
+fun {I} x q i j => q i j / (x i - x j) + q j i / (x j - x i)
+structure Patch.Habitat.{u_2} (I : Type u_2) : Type u_2
+number of parameters: 1
+fields:
+  Patch.Habitat.a : I → ℝ
+  Patch.Habitat.k : I → ℝ
+  Patch.Habitat.pa : ∀ (i : I), 0 < self.a i
+  Patch.Habitat.pk : ∀ (i : I), 0 < self.k i
+constructor:
+  Patch.Habitat.mk.{u_2} {I : Type u_2} (a k : I → ℝ) (pa : ∀ (i : I), 0 < a i) (pk : ∀ (i : I), 0 < k i) :
+    Patch.Habitat I
+def Patch.growth.{u_1} : {I : Type u_1} → Patch.Habitat I → (I → ℝ) → I → ℝ :=
+fun {I} H x i => H.a i * x i * (H.k i - x i)
+structure Patch.Steady.{u_1} {I : Type u_1} [Fintype I] (H : Patch.Habitat I) (w : I → I → ℝ) (x : I → ℝ) : Prop
+number of parameters: 5
+fields:
+  Patch.Steady.pos : ∀ (i : I), 0 < x i
+  Patch.Steady.eqn : ∀ (i : I), Patch.growth H x i = Patch.outflow w x i
+constructor:
+  Patch.Steady.mk.{u_1} {I : Type u_1} [Fintype I] {H : Patch.Habitat I} {w : I → I → ℝ} {x : I → ℝ}
+    (pos : ∀ (i : I), 0 < x i) (eqn : ∀ (i : I), Patch.growth H x i = Patch.outflow w x i) : Patch.Steady H w x
+def Patch.denom.{u_1} : {I : Type u_1} → [Fintype I] → Patch.Habitat I → (I → I → ℝ) → ℝ → I → ℝ :=
+fun {I} [Fintype I] H w M i => ∑ j, w i j + 2 * H.a i * M
+def Patch.step.{u_1} : {I : Type u_1} → [Fintype I] → Patch.Habitat I → (I → I → ℝ) → ℝ → (I → ℝ) → I → ℝ :=
+fun {I} [Fintype I] H w M x i => (∑ j, w j i * x j + H.a i * x i * (H.k i + 2 * M - x i)) / Patch.denom H w M i
+def Patch.state.{u_1} : {I : Type u_1} → [Fintype I] → Patch.Habitat I → (I → I → ℝ) → I → ℝ :=
+fun {I} [Fintype I] H w => if hw : Patch.Balanced w then ⋯.choose else H.k
+def Patch.Full.{u_1} : {I : Type u_1} → (I → I → ℝ) → Prop :=
+fun {I} w => Patch.Reversible w ∧ ∀ (i j : I), 0 < w i j
+def Patch.pad.{u_1} : {I : Type u_1} → (I → I → ℝ) → ℝ → I → I → ℝ :=
+fun {I} w t i j => w i j + t
+def Patch.segment.{u_1} : {I : Type u_1} → (I → I → ℝ) → (I → I → ℝ) → ℝ → I → I → ℝ :=
+fun {I} w v t i j => (1 - t) * w i j + t * v i j
+def Patch.Endpoints.{u_1} : {I : Type u_1} → Patch.Habitat I → (I → ℝ) → (I → ℝ) → Prop :=
+fun {I} H p d => ∀ (i j : I), H.k j < H.k i → d i ≤ p j ∧ d i * H.k j ≤ p j * H.k i
+def Patch.AvoidsZero.{u_1} : {I : Type u_1} → Patch.Habitat I → (I → ℝ) → (I → ℝ) → Prop :=
+fun {I} H p d => ∀ (i j : I), H.k j < H.k i → ¬(d i = 0 ∧ p j = 0)
+def Patch.rate.{u_1} : {I : Type u_1} → (I → ℝ) → (I → ℝ) → (I → ℝ) → I → I → ℝ :=
+fun {I} p d x i j => p j / x j - d i / x i
+def Patch.score.{u_1} : {I : Type u_1} → [Fintype I] → Patch.Habitat I → (I → ℝ) → (I → ℝ) → (I → ℝ) → ℝ :=
+fun {I} [Fintype I] H p d x => ∑ i, H.a i * (p i * max (x i - H.k i) 0 - d i * max (H.k i - x i) 0)
+def Patch.window.{u_1} : {I : Type u_1} → Patch.Habitat I → (I → ℝ) → (I → ℝ) → ℝ → Prop :=
+fun {I} H p d r => (∃ i j, H.k j < H.k i ∧ p j / d i < r) ∧ ∃ i j, H.k j < H.k i ∧ r < p j * H.k i / (d i * H.k j)
+def Patch.bill.{u_1} : {I : Type u_1} → ℝ → (I → ℝ) → I → ℝ :=
+fun {I} r d i => r * d i
+def Patch.earned.{u_1} : {I : Type u_1} → [Fintype I] → Patch.Habitat I → (I → ℝ) → (I → ℝ) → ℝ :=
+fun {I} [Fintype I] H p x => Patch.score H p 0 x
+def Patch.spent.{u_1} : {I : Type u_1} → [Fintype I] → Patch.Habitat I → (I → ℝ) → (I → ℝ) → ℝ :=
+fun {I} [Fintype I] H d x => Patch.score H 0 (-d) x
+def Patch.aggregate.{u_1} : {I : Type u_1} → [Fintype I] → (I → ℝ) → (I → ℝ) → ℝ :=
+fun {I} [Fintype I] b x => ∑ i, b i * x i
+def Patch.price.{u_1} : {I : Type u_1} → Patch.Habitat I → (I → ℝ) → I → ℝ :=
+fun {I} H b i => b i / H.a i
+def Patch.exampleHabitat : Patch.Habitat (Fin 3) :=
+{ a := fun x => 1, k := fun i => if i = 0 then 3 else 2, pa := Patch.exampleHabitat._proof_4,
+  pk := Patch.exampleHabitat._proof_5 }
+def Patch.rewards : Fin 3 → ℝ :=
+fun i => if i = 1 then 1 else 4
+Patch.match_levels.{u_1} {I : Type u_1} [Fintype I] {a : I → ℝ} [DecidableEq I] (x b : I → ℝ) (s : Finset I)
+  (hb : ∀ j ∈ s, 0 < b j) (ha : ∀ (i : I), 0 ≤ a i) (ht : ∑ i, a i = ∑ j ∈ s, b j)
+  (hc : ∀ (t : ℝ), Patch.Required x b s t ≤ Patch.Above x a t) :
+  ∃ q, Patch.Plan x a (fun i => if i ∈ s then b i else 0) q
+Patch.threshold_matching.{u_1} {I : Type u_1} [Fintype I] {x a b : I → ℝ} (ha : ∀ (i : I), 0 ≤ a i)
+  (hb : ∀ (i : I), 0 ≤ b i) (ht : ∑ i, a i = ∑ i, b i)
+  (hc : ∀ (t : ℝ), Patch.Required x b Finset.univ t ≤ Patch.Above x a t) : ∃ q, Patch.Plan x a b q
+Patch.necessary.{u_1} {I : Type u_1} [Fintype I] {w : I → I → ℝ} (hw : Patch.Balanced w) (x : I → ℝ) :
+  Patch.Cuts x (Patch.outflow w x)
+Patch.cuts_plan.{u_1} {I : Type u_1} [Fintype I] {x f : I → ℝ} (hc : Patch.Cuts x f) :
+  ∃ q, Patch.Plan x (Patch.give f) (Patch.takeIn f) q
+Patch.realize.{u_1} {I : Type u_1} [Fintype I] {q : I → I → ℝ} {x a b : I → ℝ} (hp : Patch.Plan x a b q) :
+  Patch.Reversible (Patch.conduct x q) ∧ ∀ (i : I), Patch.outflow (Patch.conduct x q) x i = a i - b i
+Patch.realization.{u_1} {I : Type u_1} [Fintype I] (x f : I → ℝ) :
+  (∃ w, Patch.Balanced w ∧ Patch.outflow w x = f) ↔ Patch.Cuts x f
+Patch.direct_realization.{u_1} {I : Type u_1} [Fintype I] (x f : I → ℝ) :
+  Patch.Cuts x f ↔
+    ∃ q,
+      Patch.Plan x (Patch.give f) (Patch.takeIn f) q ∧
+        Patch.Reversible (Patch.conduct x q) ∧ Patch.outflow (Patch.conduct x q) x = f
+Patch.steady_box.{u_1} {I : Type u_1} [Fintype I] {w : I → I → ℝ} (H : Patch.Habitat I) (hw : Patch.Balanced w)
+  {m M : ℝ} (hm : 0 < m) (hl : ∀ (i : I), m ≤ H.k i) (hu : ∀ (i : I), H.k i ≤ M) (h : m ≤ M) :
+  ∃ x, Patch.Steady H w x ∧ ∀ (i : I), x i ∈ Set.Icc m M
+Patch.steady_exists.{u_1} {I : Type u_1} [Fintype I] {w : I → I → ℝ} (H : Patch.Habitat I) (hw : Patch.Balanced w) :
+  ∃ x, Patch.Steady H w x
+Patch.comparison.{u_1} {I : Type u_1} [Fintype I] {H : Patch.Habitat I} {w : I → I → ℝ} {x y : I → ℝ}
+  (hw : Patch.Balanced w) (hx : ∀ (i : I), 0 < x i) (hy : ∀ (i : I), 0 < y i)
+  (hs : ∀ (i : I), Patch.outflow w x i ≤ Patch.growth H x i) (ht : ∀ (i : I), Patch.growth H y i ≤ Patch.outflow w y i)
+  (i : I) : x i ≤ y i
+Patch.steady_unique.{u_1} {I : Type u_1} [Fintype I] {H : Patch.Habitat I} {w : I → I → ℝ} {x y : I → ℝ}
+  (hw : Patch.Balanced w) (hx : Patch.Steady H w x) (hy : Patch.Steady H w y) : x = y
+Patch.state_cont.{u_1} {I : Type u_1} [Fintype I] {W : ℝ → I → I → ℝ} {D : Set ℝ} (H : Patch.Habitat I)
+  (hb : ∀ t ∈ D, Patch.Balanced (W t)) (h : ∀ (i j : I), ContinuousOn (fun t => W t i j) D) (i : I) :
+  ContinuousOn (fun t => Patch.state H (W t) i) D
+Patch.full_moves.{u_1} {I : Type u_1} [Fintype I] {H : Patch.Habitat I} {w : I → I → ℝ} {x : I → ℝ} (hw : Patch.Full w)
+  (hx : Patch.Steady H w x) {i j : I} (hk : H.k j < H.k i) : x ≠ H.k
+Patch.interior_rate.{u_1} {I : Type u_1} {H : Patch.Habitat I} {p d x : I → ℝ} (he : Patch.Endpoints H p d) {i j : I}
+  (hj : 0 < x j) (lo : H.k j < x j) (mid : x j < x i) (hi : x i < H.k i) :
+  0 ≤ Patch.rate p d x i j ∧ (Patch.rate p d x i j = 0 ↔ d i = 0 ∧ p j = 0)
+Patch.accounting.{u_1} {I : Type u_1} {H : Patch.Habitat I} {x : I → ℝ} {q : I → I → ℝ} [Fintype I] (p d : I → ℝ)
+  (hx : ∀ (i : I), 0 < x i) (hq : Patch.Plan x (Patch.give (Patch.growth H x)) (Patch.takeIn (Patch.growth H x)) q) :
+  Patch.score H p d x = ∑ i, ∑ j, q i j * Patch.rate p d x i j
+Patch.active.{u_1} {I : Type u_1} {H : Patch.Habitat I} {x : I → ℝ} {q : I → I → ℝ} [Fintype I]
+  (hx : ∀ (i : I), 0 < x i) (hq : Patch.Plan x (Patch.give (Patch.growth H x)) (Patch.takeIn (Patch.growth H x)) q)
+  {i j : I} (h : 0 < q i j) : H.k j < x j ∧ x j < x i ∧ x i < H.k i
+Patch.lower_bound.{u_1} {I : Type u_1} {H : Patch.Habitat I} {p d x : I → ℝ} {w : I → I → ℝ} [Fintype I]
+  (he : Patch.Endpoints H p d) (hw : Patch.Balanced w) (hx : Patch.Steady H w x) : 0 ≤ Patch.score H p d x
+Patch.equality.{u_1} {I : Type u_1} {H : Patch.Habitat I} {p d x : I → ℝ} {q : I → I → ℝ} [Fintype I]
+  (he : Patch.Endpoints H p d) (hx : ∀ (i : I), 0 < x i)
+  (hq : Patch.Plan x (Patch.give (Patch.growth H x)) (Patch.takeIn (Patch.growth H x)) q) :
+  Patch.score H p d x = 0 ↔ ∀ (i j : I), 0 < q i j → d i = 0 ∧ p j = 0
+Patch.positive.{u_1} {I : Type u_1} {H : Patch.Habitat I} {p d x : I → ℝ} {w : I → I → ℝ} [Fintype I]
+  (he : Patch.Endpoints H p d) (ha : Patch.AvoidsZero H p d) (hw : Patch.Balanced w) (hx : Patch.Steady H w x)
+  (hm : x ≠ H.k) : 0 < Patch.score H p d x
+Patch.pair_witness.{u_1} {I : Type u_1} {H : Patch.Habitat I} {i j : I} {z : ℝ} [Fintype I] (hz : 1 < z)
+  (hk : z * H.k j < H.k i) :
+  ∃ w x,
+    Patch.Reversible w ∧
+      Patch.Steady H w x ∧
+        x ≠ H.k ∧ x i = z * x j ∧ ∃ c, 0 < c ∧ ∀ (p d : I → ℝ), Patch.score H p d x = c * (p j * z - d i)
+Patch.failed_pair.{u_1} {I : Type u_1} {H : Patch.Habitat I} {p d : I → ℝ} (h : ¬Patch.Endpoints H p d) :
+  ∃ i j z, 1 < z ∧ z * H.k j < H.k i ∧ p j * z < d i
+Patch.perturb.{u_1} {I : Type u_1} [Fintype I] {H : Patch.Habitat I} {p d x : I → ℝ} {w : I → I → ℝ}
+  (hw : Patch.Reversible w) (hx : Patch.Steady H w x) (h : Patch.score H p d x < 0) :
+  ∃ v y, Patch.Full v ∧ Patch.Steady H v y ∧ Patch.score H p d y < 0
+Patch.obstruction.{u_1} {I : Type u_1} [Fintype I] {H : Patch.Habitat I} {p d : I → ℝ} (h : ¬Patch.Endpoints H p d) :
+  ∃ v y, Patch.Full v ∧ Patch.Steady H v y ∧ Patch.score H p d y < 0
+Patch.complete_cone.{u_1} {I : Type u_1} [Fintype I] (H : Patch.Habitat I) (p d : I → ℝ) :
+  (∀ (w : I → I → ℝ) (x : I → ℝ), Patch.Full w → Patch.Steady H w x → 0 ≤ Patch.score H p d x) ↔ Patch.Endpoints H p d
+Patch.response_cone.{u_1} {I : Type u_1} [Fintype I] (H : Patch.Habitat I) (p d : I → ℝ) :
+  (∀ (w : I → I → ℝ) (x : I → ℝ), Patch.Balanced w → Patch.Steady H w x → 0 ≤ Patch.score H p d x) ↔
+    Patch.Endpoints H p d
+Patch.strict_cone.{u_1} {I : Type u_1} [Fintype I] (H : Patch.Habitat I) (p d : I → ℝ) :
+  (∀ (w : I → I → ℝ) (x : I → ℝ), Patch.Balanced w → Patch.Steady H w x → x ≠ H.k → 0 < Patch.score H p d x) ↔
+    Patch.Endpoints H p d ∧ Patch.AvoidsZero H p d
+Patch.interpolate.{u_1} {I : Type u_1} [Fintype I] {H : Patch.Habitat I} {p d x : I → ℝ} {w v : I → I → ℝ} {y : I → ℝ}
+  (hw : Patch.Full w) (hx : Patch.Steady H w x) (hv : Patch.Full v) (hy : Patch.Steady H v y) {r : ℝ}
+  (h1 : Patch.score H p d x ≤ r) (h2 : r ≤ Patch.score H p d y) :
+  ∃ u z, Patch.Full u ∧ Patch.Steady H u z ∧ Patch.score H p d z = r
+Patch.cost_pos.{u_1} {I : Type u_1} {H : Patch.Habitat I} {d x : I → ℝ} [Fintype I] {w : I → I → ℝ}
+  (hd : ∀ (i : I), 0 < d i) (hw : Patch.Balanced w) (hx : Patch.Steady H w x) (hm : x ≠ H.k) : 0 < Patch.spent H d x
+Patch.inside_window.{u_1} {I : Type u_1} {H : Patch.Habitat I} {p d x : I → ℝ} {r : ℝ} [Fintype I] {w : I → I → ℝ}
+  (hp : ∀ (j : I), 0 < p j) (hd : ∀ (i : I), 0 < d i) (hw : Patch.Balanced w) (hx : Patch.Steady H w x) (hm : x ≠ H.k)
+  (hr : Patch.earned H p x / Patch.spent H d x = r) : Patch.window H p d r
+Patch.realize_window.{u_1} {I : Type u_1} {H : Patch.Habitat I} {p d : I → ℝ} {r : ℝ} [Fintype I]
+  (hp : ∀ (j : I), 0 < p j) (hd : ∀ (i : I), 0 < d i) (h : Patch.window H p d r) :
+  ∃ w x, Patch.Full w ∧ Patch.Steady H w x ∧ x ≠ H.k ∧ Patch.earned H p x / Patch.spent H d x = r
+Patch.attainable_ratios.{u_1} {I : Type u_1} {p d : I → ℝ} [Fintype I] (H : Patch.Habitat I) (hp : ∀ (j : I), 0 < p j)
+  (hd : ∀ (i : I), 0 < d i) (r : ℝ) :
+  (∃ w x, Patch.Balanced w ∧ Patch.Steady H w x ∧ x ≠ H.k ∧ Patch.earned H p x / Patch.spent H d x = r) ↔
+    Patch.window H p d r
+Patch.full_ratios.{u_1} {I : Type u_1} {p d : I → ℝ} [Fintype I] (H : Patch.Habitat I) (hp : ∀ (j : I), 0 < p j)
+  (hd : ∀ (i : I), 0 < d i) (r : ℝ) :
+  (∃ w x, Patch.Full w ∧ Patch.Steady H w x ∧ x ≠ H.k ∧ Patch.earned H p x / Patch.spent H d x = r) ↔
+    Patch.window H p d r
+Patch.universal_increase.{u_1} {I : Type u_1} [Fintype I] (H : Patch.Habitat I) (b : I → ℝ) (hb : ∀ (i : I), 0 < b i) :
+  (∀ (w : I → I → ℝ) (x : I → ℝ), Patch.Balanced w → Patch.Steady H w x → Patch.aggregate b H.k ≤ Patch.aggregate b x) ↔
+    ∀ (i j : I), H.k j < H.k i → b i / H.a i ≤ b j / H.a j
+Patch.universal_decrease.{u_1} {I : Type u_1} [Fintype I] (H : Patch.Habitat I) (b : I → ℝ) (hb : ∀ (i : I), 0 < b i) :
+  (∀ (w : I → I → ℝ) (x : I → ℝ), Patch.Balanced w → Patch.Steady H w x → Patch.aggregate b x ≤ Patch.aggregate b H.k) ↔
+    ∀ (i j : I), H.k j < H.k i → b j / (H.a j * H.k j) ≤ b i / (H.a i * H.k i)
+Patch.gap_realized :
+  ∃ w x,
+    Patch.Full w ∧
+      Patch.Steady Patch.exampleHabitat w x ∧
+        x ≠ Patch.exampleHabitat.k ∧
+          Patch.earned Patch.exampleHabitat Patch.rewards x / Patch.spent Patch.exampleHabitat (fun x => 1) x = 2
+Patch.gap_misses_pairs (i j : Fin 3) (z : ℝ) (hz : 1 < z)
+  (hk : z * Patch.exampleHabitat.k j < Patch.exampleHabitat.k i) : Patch.rewards j * z ≠ 2
+'Patch.match_levels' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.threshold_matching' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.balanced_of_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.conservation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.split_net' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.stationary_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.cuts_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.realization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.direct_realization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.denom_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.step_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.step_residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.constant_flow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.steady_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.steady_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.steady_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.state_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.scale_residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.out_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.state_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.pad_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.pad_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.segment_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.full_moves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.interior_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.local_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.accounting' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.active' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.plan_of_state' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.nonnegative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.pair_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.pair_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.failed_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.score_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.perturb' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.complete_cone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.response_cone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.strict_cone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.opposite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.interpolate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.left_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.right_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.price_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.cost_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.inside_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.realize_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.attainable_ratios' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.full_ratios' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.aggregate_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.universal_increase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.universal_decrease' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.gap_realized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Patch.gap_misses_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]

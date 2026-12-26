@@ -1,0 +1,125 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "logistic-patch-redistribution",
+  "title": "Which logistic redistributions are possible? Directed realization and the exact range of gain-to-loss ratios",
+  "summary": "For a fixed stationary profile, all balanced directed networks and all strictly positive reversible networks give the same open interval of weighted gain-to-loss ratios. The study also characterizes states by strict transport cuts and gives the full cone of valid signed two-price inequalities, including equality and sharp counterexamples.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "A. N. Gorban, Local Equivalence of Reversible and General Markov Kinetics, arXiv:1205.2052, Theorem 1 and Section 2.2.",
+      "url": "https://arxiv.org/pdf/1205.2052#page=8",
+      "note": "The equality of reversible and general instantaneous velocity cones is known. The threshold matching proof below also gives direct source-to-sink currents."
+    },
+    {
+      "citation": "B. Elbetch, T. Benzekri, D. Massart and T. Sari, The multi-patch logistic equation, Discrete and Continuous Dynamical Systems B, DOI 10.3934/dcdsb.2021025.",
+      "url": "https://www.aimsciences.org/article/doi/10.3934/dcdsb.2021025",
+      "note": "Symmetric dispersal and comparisons between total equilibrium population and the sum of carrying capacities."
+    },
+    {
+      "citation": "B. Elbetch, T. Benzekri, D. Massart and T. Sari, The multi-patch logistic equation with asymmetric migration, Sections 2–4.",
+      "url": "https://arxiv.org/abs/2103.13144",
+      "note": "Accounts for positive equilibria, large migration and special conditions for total population comparisons. Those special cases are background."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Bilel Elbetch",
+      "Tounsia Benzekri",
+      "Daniel Massart",
+      "Tewfik Sari"
+    ],
+    "venue": "The multi-patch logistic equation with asymmetric migration, arXiv:2103.13144",
+    "url": "https://arxiv.org/pdf/2103.13144#page=11",
+    "reference": "Equation (2.1) and Section 4, especially Propositions 4.1 and 4.2. The two-price range and universal tests at fixed stationary profile are questions formulated here."
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Searched for universal effects of dispersal on total equilibrium, attainable biomass, two-patch conditions, topology, stationary profiles and Markov velocity cones. Did not locate the signed two-price theorem and exact full-network ratio image. Checked the local catalog, open worktrees, branches, GitHub and relevant papers via the web and arXiv. Searches aimed at Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjecture repositories had limited coverage or blocked access. Priority and first formalization have not been established."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT (Codex) formulated the questions, researched related work, developed the mathematics, wrote the Lean proofs and prepared the exposition."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Threshold",
+      "Network",
+      "Steady",
+      "Continuity",
+      "Accounting",
+      "Witness",
+      "Cone",
+      "Range",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Patch.match_levels",
+      "Patch.threshold_matching",
+      "Patch.necessary",
+      "Patch.cuts_plan",
+      "Patch.realize",
+      "Patch.realization",
+      "Patch.direct_realization",
+      "Patch.steady_box",
+      "Patch.steady_exists",
+      "Patch.comparison",
+      "Patch.steady_unique",
+      "Patch.state_cont",
+      "Patch.full_moves",
+      "Patch.interior_rate",
+      "Patch.accounting",
+      "Patch.active",
+      "Patch.lower_bound",
+      "Patch.equality",
+      "Patch.positive",
+      "Patch.pair_witness",
+      "Patch.failed_pair",
+      "Patch.perturb",
+      "Patch.obstruction",
+      "Patch.complete_cone",
+      "Patch.response_cone",
+      "Patch.strict_cone",
+      "Patch.interpolate",
+      "Patch.cost_pos",
+      "Patch.inside_window",
+      "Patch.realize_window",
+      "Patch.attainable_ratios",
+      "Patch.full_ratios",
+      "Patch.universal_increase",
+      "Patch.universal_decrease",
+      "Patch.gap_realized",
+      "Patch.gap_misses_pairs"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 60,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "dynamical-systems",
+    "network-flows",
+    "positive-systems",
+    "dispersal",
+    "transportation"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

@@ -1,0 +1,24 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Threshold compiled  cec00ba927dfe22c17679b576448dcd67391d6264e6368159cc573653e35211d
+Network compiled  7331a26ebf9d0e9f1a33592b75ec8700ea7980150696c109c461241824c955da
+Steady compiled  2e6de1290bfb25af60333ca2e435306a8a6336e06f8fe5eee7760ebf5b52e9f9
+Continuity compiled  a8689ad44a7d1d4f116a33afd2e4c8efe9cfc2d808db4b82f05e124a1919cd72
+Accounting compiled  f965f33ab7f087ce59b5d1dfe146f5c198d6b95d1f55331e7c8fdace0a0001d6
+Witness compiled  c7c050aac3da33c1c232726ad94d08e042948e74dcc5964dbd2a480235318544
+Cone compiled  c883a7d9a293300e61227091ec3a20eaab1819f845e6b1be528bd32626682f4a
+Range compiled  e927900fdb109e9ddfb9d0856bd853291706c8b2dda985c37be6b2ea57b6d1b4
+Main compiled  2a101b23ed8991368c8f81dab681b55c3981418a1cdce409fabb2841f5140c2b
+Audit compiled  ae39ab18f599618734aeba1f8b4015fccfc52e7c005e42961a4c0ebe8187f8a3
+60 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Range
+replaying Cone
+replaying Witness
+replaying Accounting
+replaying Continuity
+replaying Steady
+replaying Network
+replaying Threshold
+PASS: replay exit code 0.
