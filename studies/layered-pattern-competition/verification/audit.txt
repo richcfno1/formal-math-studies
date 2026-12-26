@@ -1,0 +1,404 @@
+def Layer.sq : List ℝ → ℝ :=
+fun x => List.brecOn x Layer.sq._f
+def Layer.value : ℝ → List ℝ → ℝ :=
+fun t x => List.brecOn x (Layer.value._f t)
+def Layer.Good : List ℝ → Prop :=
+fun l => ∀ a ∈ l, 0 < a
+def Layer.Feasible : List ℝ → Prop :=
+fun l => Layer.Good l ∧ l.sum = 1
+def Layer.profiles : ℝ → ℕ → Set (ℝ × ℝ × ℝ) :=
+fun t n => {z | ∃ l, (∀ a ∈ l, a ∈ Set.Icc 0 1) ∧ l.length = n ∧ (l.sum, Layer.sq l, Layer.value t l) = z}
+def Layer.grow : ℝ → ℝ × ℝ × ℝ × ℝ → ℝ × ℝ × ℝ :=
+fun t y => (y.1 + y.2.1, y.1 ^ 2 + y.2.2.1, y.2.2.2 + y.1 * y.2.2.1 + t * y.1 ^ 2 * y.2.1)
+structure Layer.Best (t : ℝ) (n : ℕ) (l : List ℝ) : Prop
+number of parameters: 3
+fields:
+  Layer.Best.legal : Layer.Feasible l
+  Layer.Best.size : l.length ≤ n
+  Layer.Best.best : ∀ (k : List ℝ), Layer.Feasible k → k.length ≤ n → Layer.value t k ≤ Layer.value t l
+  Layer.Best.short : ∀ (k : List ℝ), Layer.Feasible k → k.length < l.length → Layer.value t k < Layer.value t l
+constructor:
+  Layer.Best.mk {t : ℝ} {n : ℕ} {l : List ℝ} (legal : Layer.Feasible l) (size : l.length ≤ n)
+    (best : ∀ (k : List ℝ), Layer.Feasible k → k.length ≤ n → Layer.value t k ≤ Layer.value t l)
+    (short : ∀ (k : List ℝ), Layer.Feasible k → k.length < l.length → Layer.value t k < Layer.value t l) :
+    Layer.Best t n l
+def Layer.cut : ℝ → List ℝ → List ℝ → ℝ :=
+fun t L R => 2 * (L.sum + t * R.sum)
+structure Layer.Pair (t a b c : ℝ) : Prop
+number of parameters: 4
+fields:
+  Layer.Pair.pa : 0 < a
+  Layer.Pair.pb : 0 < b
+  Layer.Pair.slack : c < b + t * a
+  Layer.Pair.stat : (b - a) * (b + t * a - c) = (1 - t) * a * b
+constructor:
+  Layer.Pair.mk {t a b c : ℝ} (pa : 0 < a) (pb : 0 < b) (slack : c < b + t * a)
+    (stat : (b - a) * (b + t * a - c) = (1 - t) * a * b) : Layer.Pair t a b c
+def Layer.phase : ℝ → ℝ :=
+fun t => 1 - 4 * t + 4 * t ^ 2 - 4 * t ^ 3
+def Layer.poly : ℝ → ℝ → ℝ → ℝ :=
+fun t a b => b ^ 2 - 2 * (1 - t) * a * b - t * a ^ 2
+def Layer.Global : ℝ → List ℝ → Prop :=
+fun t l => Layer.Feasible l ∧ ∀ (k : List ℝ), Layer.Feasible k → Layer.value t k ≤ Layer.value t l
+structure Layer.Minimal (t : ℝ) (l : List ℝ) : Prop
+number of parameters: 2
+fields:
+  Layer.Minimal.global_opt : Layer.Global t l
+  Layer.Minimal.min_length : ∀ (k : List ℝ), Layer.Feasible k → k.length < l.length → Layer.value t k < Layer.value t l
+constructor:
+  Layer.Minimal.mk {t : ℝ} {l : List ℝ} (global_opt : Layer.Global t l)
+    (min_length : ∀ (k : List ℝ), Layer.Feasible k → k.length < l.length → Layer.value t k < Layer.value t l) :
+    Layer.Minimal t l
+def Layer.s : ℝ :=
+√3
+def Layer.potential : ℝ → ℝ → ℝ → ℝ :=
+fun t x a => (4 * |a - Layer.s * x| + 28 * t) / (x + a)
+def Layer.baseline : ℝ :=
+(2 * Layer.s - 3) / 3
+def Layer.reverseSlope : ℝ :=
+(7 * Layer.s - 12) / 3
+def Layer.ratio : ℝ :=
+2 * Layer.s - 3
+def Layer.strainRev : (ℝ → ℝ) → List ℝ → ℝ :=
+fun f x => List.brecOn x (Layer.strainRev._f f)
+def Layer.strain : (ℝ → ℝ) → List ℝ → ℝ :=
+fun f l => Layer.strainRev f l.reverse
+def Layer.deviation : List ℝ → ℝ :=
+fun l => Layer.strain (fun x => |x|) l
+def Layer.damage : List ℝ → ℝ :=
+fun l => Layer.strain (fun x => x ^ 2) l
+def Layer.reverseValue : List ℝ → ℝ :=
+fun l => Layer.value 1 l - Layer.value 0 l
+def Layer.volume : ℝ → ℝ :=
+fun u => (u + 2) * (u ^ 2 + 3 * u + 3)
+def Layer.response : ℝ → ℝ :=
+fun u => Layer.reverseSlope * (u ^ 2 + (5 + Layer.s) * u + 12 + 5 * Layer.s) - 1
+structure Layer.Digraph (I : Type) : Type
+number of parameters: 1
+fields:
+  Layer.Digraph.arc : I → I → Prop
+  Layer.Digraph.asym : ∀ {i j : I}, self.arc i j → ¬self.arc j i
+constructor:
+  Layer.Digraph.mk {I : Type} (arc : I → I → Prop) (asym : ∀ {i j : I}, arc i j → ¬arc j i) : Layer.Digraph I
+def Layer.Apart : {I : Type} → Layer.Digraph I → I → I → Prop :=
+fun {I} D i j => ¬D.arc i j ∧ ¬D.arc j i
+def Layer.starKernel : {I : Type} → Layer.Digraph I → ℝ → I → I → I → ℝ :=
+fun {I} D t x i j =>
+  (if Layer.Apart D i j ∧ D.arc x i ∧ D.arc x j then 1 else 0) +
+    if Layer.Apart D i j ∧ D.arc i x ∧ D.arc j x then t else 0
+def Layer.bend : {I : Type} → Layer.Digraph I → ℝ → I → I → I → ℝ :=
+fun {I} D t x i j =>
+  Layer.starKernel D t x i i + Layer.starKernel D t x j j - Layer.starKernel D t x i j - Layer.starKernel D t x j i
+def Layer.shift : {I : Type} → (I → ℝ) → ℝ → I → I → I → ℝ :=
+fun {I} w b i j x => (w x + if x = i then b else 0) - if x = j then b else 0
+def Layer.merge : {I : Type} → (I → ℝ) → I → I → I → ℝ :=
+fun {I} w i j => Layer.shift w (w j) i j
+def Layer.leaves : {I : Type} → Layer.Digraph I → ℝ → (I → ℝ) → [Fintype I] → I → ℝ :=
+fun {I} D t w [Fintype I] x => ∑ i, w i * ∑ j, w j * Layer.starKernel D t x i j
+def Layer.starScore : {I : Type} → Layer.Digraph I → ℝ → (I → ℝ) → [Fintype I] → ℝ :=
+fun {I} D t w [Fintype I] => ∑ x, w x * Layer.leaves D t w x
+def Layer.curvature : {I : Type} → Layer.Digraph I → ℝ → (I → ℝ) → [Fintype I] → I → I → ℝ :=
+fun {I} D t w [Fintype I] i j => ∑ x, w x * Layer.bend D t x i j
+def Layer.slope : {I : Type} → Layer.Digraph I → ℝ → (I → ℝ) → [Fintype I] → I → I → I → ℝ :=
+fun {I} D t w [Fintype I] x i j =>
+  ∑ y, w y * (Layer.starKernel D t x y i - Layer.starKernel D t x y j) + ∑ z, w z * Layer.starKernel D t x i z -
+    ∑ z, w z * Layer.starKernel D t x j z
+structure Layer.Carries {I : Type} (w : I → ℝ) (s : Finset I) : Prop
+number of parameters: 3
+fields:
+  Layer.Carries.pos : ∀ x ∈ s, 0 < w x
+  Layer.Carries.zero : ∀ x ∉ s, w x = 0
+constructor:
+  Layer.Carries.mk {I : Type} {w : I → ℝ} {s : Finset I} (pos : ∀ x ∈ s, 0 < w x) (zero : ∀ x ∉ s, w x = 0) :
+    Layer.Carries w s
+def Layer.Complete : {I : Type} → Layer.Digraph I → Finset I → Prop :=
+fun {I} D s => ∀ i ∈ s, ∀ j ∈ s, i ≠ j → D.arc i j ∨ D.arc j i
+def Layer.pairStar : {I : Type} → Layer.Digraph I → ℝ → (I → ℝ) → I → I → ℝ :=
+fun {I} D t w i j => w i * (w j * (w j * Layer.starKernel D t i j j))
+def Layer.inversion : {I : Type} → Layer.Digraph I → ℝ → (I → ℝ) → I → I → ℝ :=
+fun {I} D t w i j => if D.arc i j then (1 - t) * w i * w j * max (w i - w j) 0 else 0
+def Layer.charge : {I : Type} → Layer.Digraph I → ℝ → (I → ℝ) → I → I → ℝ :=
+fun {I} D t w i j => Layer.pairStar D t w i j + Layer.inversion D t w i j
+def Layer.charges : {I : Type} → Layer.Digraph I → ℝ → (I → ℝ) → Finset I → ℝ :=
+fun {I} D t w s => ∑ i ∈ s, ∑ j ∈ s, Layer.charge D t w i j
+def Layer.orderGraph : (n : ℕ) → Layer.Digraph (Fin n) :=
+fun n => { arc := fun x1 x2 => x1 < x2, asym := ⋯ }
+def Layer.fall2 : ℕ → ℝ :=
+fun n => ↑n * (↑n - 1)
+def Layer.fall3 : ℕ → ℝ :=
+fun n => Layer.fall2 n * (↑n - 2)
+def Layer.samePairs : List ℕ → ℝ :=
+fun x => List.brecOn x Layer.samePairs._f
+def Layer.raw : ℝ → List ℕ → ℝ :=
+fun t x => List.brecOn x (Layer.raw._f t)
+def Layer.density : ℝ → List ℕ → ℝ :=
+fun t k => 3 * Layer.raw t k / Layer.fall3 k.sum
+def Layer.toss : ℝ → ℝ → ℕ → (ℕ → ℕ → ℝ) → ℝ :=
+fun p q x x_1 => Nat.brecOn (motive := fun x => (ℕ → ℕ → ℝ) → ℝ) x (Layer.toss._f p q) x_1
+def Layer.tilt : ℝ → ℝ → ℝ → ℝ → ℕ → ℕ → ℝ :=
+fun t A B β i j =>
+  A * Layer.fall3 j + β * B * Layer.fall2 j + B * (↑i * Layer.fall2 j) + t * (↑j * Layer.fall2 i) + β * Layer.fall2 i
+def Layer.crossPairs : List ℕ → ℝ :=
+fun x => List.brecOn x Layer.crossPairs._f
+def Layer.scaled : ℝ → List ℕ → List ℝ :=
+fun m k => List.map (fun i => ↑i / m) k
+def Layer.Wins : ℝ → {I : Type} → [Fintype I] → Layer.Digraph I → (I → ℝ) → Prop :=
+fun t {I} [Fintype I] D w =>
+  (∀ (i : I), 0 ≤ w i) ∧
+    ∑ i, w i = 1 ∧
+      ∀ (J : Type) [inst_1 : Fintype J] (E : Layer.Digraph J) (v : J → ℝ),
+        (∀ (j : J), 0 ≤ v j) → ∑ j, v j = 1 → Layer.starScore E t v ≤ Layer.starScore D t w
+def Layer.Enough : ℝ → ℕ → Prop :=
+fun t n => ∃ I x D w, Fintype.card I ≤ n ∧ Layer.Wins t D w
+Layer.best_exists (t : ℝ) {n : ℕ} (hn : 1 ≤ n) : ∃ l, Layer.Best t n l
+Layer.split_value (t : ℝ) (L R : List ℝ) (a b : ℝ) :
+  Layer.value t (L ++ a :: b :: R) = Layer.value t (L ++ (a + b) :: R) + a * b * (b + t * a - Layer.cut t L R)
+Layer.local_pair {t a b : ℝ} {L R : List ℝ} {n : ℕ} (h : Layer.Best t n (L ++ a :: b :: R)) :
+  Layer.Pair t a b (Layer.cut t L R)
+Layer.gap_bound {t a b c : ℝ} (h : Layer.Pair t a b c) (ht : t ≤ 1 / 2) (hp : 0 < t) : c < b
+Layer.first_ratio {t a b c : ℝ} {R : List ℝ} {n : ℕ} (ht : 0 < t) (ht' : t ≤ 1)
+  (h : Layer.Best t n (a :: b :: c :: R)) : 2 * t * c < b
+Layer.unique_phase : ∃! t, t ∈ Set.Ioo 0 1 ∧ Layer.phase t = 0
+Layer.three_forces {t a b c : ℝ} {R : List ℝ} {n : ℕ} (ht : 0 < t) (ht' : t ≤ 1)
+  (h : Layer.Best t n (a :: b :: c :: R)) : 0 < Layer.phase t
+Layer.two_exists {t : ℝ} (ht : 0 < t) : ∃ a b, Layer.Best t 2 [a, b]
+Layer.triple_improves {t a b : ℝ} (ht : 0 < t) (ht' : t ≤ 1) (hp : 0 < Layer.phase t) (h : Layer.Best t 2 [a, b]) :
+  ∃ x y, Layer.Feasible [x, y, b] ∧ Layer.value t [a, b] < Layer.value t [x, y, b]
+Layer.two_transition {t a b : ℝ} (ht : 0 < t) (ht' : t ≤ 1) (h : Layer.Best t 2 [a, b]) :
+  Layer.Global t [a, b] ↔ Layer.phase t ≤ 0
+Layer.optimal_ratio {t a b : ℝ} (ht : 0 < t) (ht' : t ≤ 1) (h : Layer.Best t 2 [a, b]) :
+  b = a * (1 - t + √((1 - t) ^ 2 + t))
+Layer.support_bound {t : ℝ} {l : List ℝ} {n : ℕ} (ht : 0 < t) (ht' : t ≤ 1) (h : Layer.Best t n l) (hn : 2 ≤ n) :
+  (3 / 2) ^ (l.length - 2) * (t / 2) ≤ 1
+Layer.finite_search {t : ℝ} {l : List ℝ} (ht : 0 < t) (ht' : t ≤ 1) {m : ℕ} (hm : 2 / t < (3 / 2) ^ m)
+  (hl : Layer.Best t (m + 2) l) : Layer.Minimal t l
+Layer.finite_optimum {t : ℝ} (ht : 0 < t) (ht' : t ≤ 1) : ∃ l, Layer.Minimal t l
+Layer.contraction {x y a b t : ℝ} (ht : 0 < t) (ht' : t ≤ 1 / 4) (hx : 0 ≤ x) (hy : 0 ≤ y) (hm : x + a + b + y = 1)
+  (h : Layer.Pair t a b (2 * (x + t * y))) : |b - Layer.s * (x + a)| * (x + a) ≤ |a - Layer.s * x| * (x + a) + 4 * t * b
+Layer.step_potential {x y a b t : ℝ} (ht : 0 < t) (ht' : t ≤ 1 / 4) (hx : 0 ≤ x) (hy : 0 ≤ y) (hm : x + a + b + y = 1)
+  (h : Layer.Pair t a b (2 * (x + t * y))) (h0 : t / 2 ≤ x + a) :
+  |Real.log (x + a + b) - Real.log (x + a) - Real.log (1 + Layer.s)| + Layer.potential t (x + a) b ≤
+    Layer.potential t x a
+Layer.cumulative {a t : ℝ} {L R : List ℝ} {n : ℕ} (ht : 0 < t) (ht' : t ≤ 1 / 4) (h : Layer.Best t n (L ++ a :: R))
+  (h0 : t / 2 ≤ L.sum + a) : |Real.log (L.sum + a) + ↑R.length * Real.log (1 + Layer.s)| ≤ Layer.potential t L.sum a
+Layer.layer_asymptotic {t : ℝ} {l : List ℝ} (ht : 0 < t) (ht' : t ≤ 1 / 4) (h : Layer.Minimal t l) :
+  |(↑l.length - 2) * Real.log (1 + Layer.s) - Real.log (1 / t)| ≤ 73
+Layer.count_estimate {t : ℝ} {l : List ℝ} (ht : 0 < t) (ht' : t ≤ 1 / 4) (h : Layer.Minimal t l) :
+  |↑l.length - (2 + Real.log (1 / t) / Real.log (1 + Layer.s))| ≤ 73 / Real.log (1 + Layer.s)
+Layer.base_defect (l : List ℝ) : Layer.baseline * l.sum ^ 3 - Layer.value 0 l = Layer.baseline * Layer.damage l
+Layer.strain_nn (l : List ℝ) (hl : Layer.Good l) :
+  0 ≤ Layer.deviation l ∧ 0 ≤ Layer.damage l ∧ Layer.deviation l ^ 2 ≤ l.sum * Layer.damage l
+Layer.reverse_deviation (l : List ℝ) (hl : Layer.Good l) :
+  |Layer.reverseSlope * l.sum ^ 3 - Layer.reverseValue l| ≤ l.sum * Layer.deviation l
+Layer.geometric_lower (t M : ℝ) (hM : ∀ (l : List ℝ), Layer.Feasible l → Layer.value t l ≤ M) (u : ℝ) (hu : 0 < u) :
+  (u ^ 2 + t * u * (u / (u + 2))) / ((1 + u) ^ 3 - 1) ≤ M
+Layer.zero_unattained (l : List ℝ) : ¬Layer.Global 0 l
+Layer.upper_stability {t : ℝ} {l : List ℝ} (ht : 0 ≤ t) (hl : Layer.Feasible l) :
+  Layer.value t l + Layer.baseline * Layer.damage l ≤ Layer.baseline + Layer.reverseSlope * t + t * Layer.deviation l
+Layer.quadratic_upper {t : ℝ} {l : List ℝ} (ht : 0 ≤ t) (hl : Layer.Feasible l) :
+  Layer.value t l ≤ Layer.baseline + Layer.reverseSlope * t + t ^ 2 / (4 * Layer.baseline)
+Layer.quadratic_lower {t : ℝ} (ht : 0 ≤ t) (ht' : t ≤ 1) {M : ℝ}
+  (hM : ∀ (l : List ℝ), Layer.Feasible l → Layer.value t l ≤ M) :
+  Layer.baseline + Layer.reverseSlope * t + t ^ 2 / 4096 ≤ M
+Layer.value_expansion {t : ℝ} {l : List ℝ} (ht : 0 ≤ t) (ht' : t ≤ 1) (h : Layer.Global t l) :
+  t ^ 2 / 4096 ≤ Layer.value t l - (Layer.baseline + Layer.reverseSlope * t) ∧
+    Layer.value t l - (Layer.baseline + Layer.reverseSlope * t) ≤ t ^ 2 / (4 * Layer.baseline)
+Layer.optimizer_stability {t : ℝ} {l : List ℝ} (ht : 0 ≤ t) (ht' : t ≤ 1) (h : Layer.Global t l) :
+  Layer.deviation l ≤ t / Layer.baseline ∧ Layer.damage l ≤ (t / Layer.baseline) ^ 2
+Layer.bend_eq {I : Type} (D : Layer.Digraph I) (t : ℝ) (x : I) {i j : I} (h : Layer.Apart D i j) :
+  Layer.bend D t x i j = (if D.arc x i ↔ D.arc x j then 0 else 1) + if D.arc i x ↔ D.arc j x then 0 else t
+Layer.merge_identity {I : Type} (D : Layer.Digraph I) (t : ℝ) (w : I → ℝ) [Fintype I] {i j : I}
+  (h : Layer.Apart D i j) :
+  w i * Layer.starScore D t (Layer.merge w i j) + w j * Layer.starScore D t (Layer.merge w j i) =
+    (w i + w j) * (Layer.starScore D t w + w i * w j * Layer.curvature D t w i j)
+Layer.tournament_cost {I : Type} (D : Layer.Digraph I) (t : ℝ) (w : I → ℝ) [Fintype I] {s : Finset I}
+  (hc : Layer.Complete D s) (hw : Layer.Carries w s) :
+  Layer.starScore D t w + ∑ i ∈ s, ∑ j ∈ s, Layer.inversion D t w i j = Layer.charges D t w s
+Layer.oriented_reduction {I : Type} (D : Layer.Digraph I) (t : ℝ) (w : I → ℝ) [Fintype I] (ht : 0 < t) (ht' : t ≤ 1)
+  (hw : ∀ (i : I), 0 ≤ w i) (hm : ∑ i, w i = 1) :
+  ∃ l, Layer.Feasible l ∧ l.length ≤ Fintype.card I ∧ Layer.starScore D t w ≤ Layer.value t l
+Layer.oriented_defect {I : Type} (D : Layer.Digraph I) (t : ℝ) (w : I → ℝ) [Fintype I] (ht : 0 < t) (ht' : t ≤ 1)
+  (hw : ∀ (i : I), 0 ≤ w i) (hm : ∑ i, w i = 1) {M : ℝ}
+  (hM : ∀ (l : List ℝ), Layer.Feasible l → l.length ≤ Fintype.card I → Layer.value t l ≤ M) {i j : I}
+  (ha : Layer.Apart D i j) : Layer.starScore D t w + w i * w j * Layer.curvature D t w i j ≤ M
+Layer.oriented_twins {I : Type} (D : Layer.Digraph I) (t : ℝ) (w : I → ℝ) [Fintype I] (ht : 0 < t) (ht' : t ≤ 1)
+  (hw : ∀ (i : I), 0 ≤ w i) (hm : ∑ i, w i = 1)
+  (hM : ∀ (l : List ℝ), Layer.Feasible l → l.length ≤ Fintype.card I → Layer.value t l ≤ Layer.starScore D t w)
+  {i j : I} (ha : Layer.Apart D i j) (hi : 0 < w i) (hj : 0 < w j) (x : I) :
+  0 < w x → (D.arc x i ↔ D.arc x j) ∧ (D.arc i x ↔ D.arc j x)
+Layer.tournament_order {I : Type} (D : Layer.Digraph I) (t : ℝ) (w : I → ℝ) [Fintype I] (ht : t < 1) (hm : ∑ i, w i = 1)
+  (hM : ∀ (l : List ℝ), Layer.Feasible l → l.length ≤ Fintype.card I → Layer.value t l ≤ Layer.starScore D t w)
+  {s : Finset I} (hc : Layer.Complete D s) (hw : Layer.Carries w s) {i j : I} (hi : i ∈ s) (hj : j ∈ s)
+  (ha : D.arc i j) : w i ≤ w j
+Layer.oriented_realizes (t : ℝ) {l : List ℝ} (hl : Layer.Feasible l) :
+  (∀ (i : Fin l.length), 0 < l.get i) ∧
+    ∑ i, l.get i = 1 ∧ Layer.starScore (Layer.orderGraph l.length) t l.get = Layer.value t l
+Layer.oriented_cap (t : ℝ) (ht : 0 < t) (ht' : t ≤ 1) (n : ℕ) (M : ℝ) :
+  (∀ (l : List ℝ), Layer.Feasible l → l.length ≤ n → Layer.value t l ≤ M) ↔
+    ∀ (J : Type) [inst : Fintype J] (G : Layer.Digraph J) (v : J → ℝ),
+      Fintype.card J ≤ n → (∀ (i : J), 0 ≤ v i) → ∑ i, v i = 1 → Layer.starScore G t v ≤ M
+Layer.tilted_round (t : ℝ) (l : List ℝ) (hl : Layer.Good l) (hL : 0 < l.sum) (n : ℕ) (β : ℝ) :
+  ∃ k,
+    k.length = l.length ∧
+      k.sum = n ∧
+        Layer.fall3 n * (Layer.value t l / l.sum ^ 3) + β * Layer.fall2 n * (Layer.sq l / l.sum ^ 2) ≤
+          Layer.raw t k + β * Layer.samePairs k
+Layer.discrete_lower (t : ℝ) {l : List ℝ} (hl : Layer.Feasible l) (n : ℕ) (hn : 3 ≤ n) :
+  ∃ k, k.length = l.length ∧ k.sum = n ∧ 3 * Layer.value t l ≤ Layer.density t k
+Layer.discrete_identity (t : ℝ) (k : List ℕ) (hn : 3 ≤ k.sum) :
+  ∃ l,
+    Layer.Feasible l ∧
+      l.length ≤ k.length ∧
+        ↑k.sum ^ 3 * Layer.value t l = Layer.raw t k + (1 + t) * Layer.crossPairs k ∧
+          ↑k.sum ^ 2 * (1 - Layer.sq l) = 2 * Layer.crossPairs k
+Layer.discrete_upper (t : ℝ) (ht : 0 ≤ t) (k : List ℕ) (hn : 3 ≤ k.sum) :
+  ∃ l,
+    Layer.Feasible l ∧
+      l.length ≤ k.length ∧ Layer.density t k ≤ 3 * Layer.value t l * ↑k.sum ^ 2 / ((↑k.sum - 1) * (↑k.sum - 2))
+Layer.order_wins {t : ℝ} {l : List ℝ} (ht : 0 < t) (ht' : t ≤ 1) (h : Layer.Global t l) :
+  Layer.Wins t (Layer.orderGraph l.length) l.get
+Layer.host_budget {t : ℝ} {l : List ℝ} (ht : 0 < t) (ht' : t ≤ 1) (h : Layer.Minimal t l) (n : ℕ) :
+  Layer.Enough t n ↔ l.length ≤ n
+Layer.host_transition {t : ℝ} (ht : 0 < t) (ht' : t ≤ 1) : Layer.Enough t 2 ↔ Layer.phase t ≤ 0
+Layer.least_host_law {t : ℝ} (ht : 0 < t) (ht' : t ≤ 1 / 4) :
+  ∃ m,
+    (∀ (n : ℕ), Layer.Enough t n ↔ m ≤ n) ∧
+      |↑m - (2 + Real.log (1 / t) / Real.log (1 + Layer.s))| ≤ 73 / Real.log (1 + Layer.s)
+Layer.density_bounds {t : ℝ} {n : ℕ} (ht : 0 < t) (ht' : t ≤ 1) (hn : 3 ≤ n) :
+  ∃ l,
+    Layer.Minimal t l ∧
+      (∃ k, k.length = l.length ∧ k.sum = n ∧ 3 * Layer.value t l ≤ Layer.density t k) ∧
+        ∀ (k : List ℕ), k.sum = n → Layer.density t k ≤ 3 * Layer.value t l * ↑n ^ 2 / ((↑n - 1) * (↑n - 2))
+'Layer.mass_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.sq_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.value_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.profiles_compact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.prune' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.embed_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.best_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.split_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.exchange' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.local_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.gap_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.stationary_polynomial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.step_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.compare_poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.sign_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.first_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.three_forces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.phase_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.unique_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.needs_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.two_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.pair_poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.split_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.triple_improves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.two_transition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.optimal_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.neighbors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.seed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.grows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.support_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.finite_search' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.finite_optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.budget_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.first_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.root_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.root_lo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.root_hi' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.factor_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.error_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.split_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.acceleration' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.contraction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.log_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.step_potential' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.cumulative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.seed_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.seed_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.seed_potential' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.layer_asymptotic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.count_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.base_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.reverseSlope_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.strain_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.value_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.base_defect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.strain_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.square_deviation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.decomposition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.reverse_deviation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.scale_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.homogeneous_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.geometric_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.geometric_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.zero_unattained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.upper_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.quadratic_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.volume_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.tilt_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.tilt_margin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.quadratic_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.value_expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.optimizer_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.no_loop' does not depend on any axioms
+'Layer.apart_self' does not depend on any axioms
+'Layer.apart_flip' does not depend on any axioms
+'Layer.bend_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.bend_twin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.merge_flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.shift_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.merge_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.leaves_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.leaves_locked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.score_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.merge_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.merge_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.curvature_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.curvature_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.carries_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.merge_carries' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.charge_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.charge_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.inversion_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.charge_erase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.tournament_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.score_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.tournament_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.supports_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.reduction_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.oriented_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.oriented_defect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.oriented_twins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.tournament_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.get_totals' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.order_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.oriented_realizes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.oriented_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.toss_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.toss_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.toss_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.toss_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.toss_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.toss_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.toss_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.toss_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.toss_cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.toss_triples' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.toss_mixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.toss_tilt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.tilted_round' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.fall3_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.discrete_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.discrete_approx' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.crossPairs_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.crossPairs_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.scaled_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.discrete_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.discrete_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.order_wins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.host_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.host_transition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.least_host_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Layer.density_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]

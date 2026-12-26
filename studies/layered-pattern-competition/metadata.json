@@ -1,0 +1,138 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "layered-pattern-competition",
+  "title": "Competing 132 and 213 patterns and the least support of an optimal oriented star mixture",
+  "summary": "A positive reverse weight gives an attained finite optimum. A cubic determines the exact two-layer transition. The minimum number of layers grows as log(1/t)/log(1+√3) with bounded additive error. The optimum has an explicit linear expansion with a two-sided quadratic remainder. Weighted oriented graphs, continuous Price polynomials and finite integer layer counts are linked by reduction and rounding.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "J. de Oliveira Bastos and L. N. Coregliano, arXiv:1510.07312v3, Theorem 1.3, Proposition 2.1 and Corollary 2.2.",
+      "url": "https://arxiv.org/pdf/1510.07312#page=5",
+      "note": "Reviews the reduction of nonnegative layered combinations to layered hosts and the limiting Price polynomial, crediting Albert et al. and Price. These reductions are prior work."
+    },
+    {
+      "citation": "H. Huang, On the maximum induced density of directed stars and related problems, arXiv:1303.3101, Lemma 2.1 and the argument following it.",
+      "url": "https://arxiv.org/pdf/1303.3101#page=3",
+      "note": "Cloning nonneighbors and optimizing a transitive blow-up for a single oriented star. The t = 0 geometric solution and its value are known. The weighted argument here tracks the two-direction defect."
+    },
+    {
+      "citation": "V. Vatter, Packing densities of permutations, Rutgers talk notes, 2004, the 132 example.",
+      "url": "https://vincevatter.com/talks/2004-rutgers-packing-densities-notes/",
+      "note": "Background and attribution for the geometric 132 construction and the classical packing density."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Josefran de Oliveira Bastos",
+      "Leonardo Nagami Coregliano"
+    ],
+    "venue": "Packing densities of layered permutations and the minimum number of monotone sequences in layered permutations, arXiv:1510.07312v3",
+    "url": "https://arxiv.org/pdf/1510.07312#page=3",
+    "reference": "Problem 1.2 and Theorem 1.3, also Section 2. The specific support transition, singular asymptotics and oriented graph questions for 132 + t·213 are posed here."
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Looked for Price bounds, packing complexity, layered linear combinations, simultaneous 132 and 213 densities, oriented star inducibility, and work referring to the single-star and layered bounds. Did not locate the two-weight transition, least-support asymptotic or quadratic remainder. Checked the local catalog, open worktrees, branches, GitHub and relevant papers via the web and arXiv. Searches aimed at Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjecture repositories had limited coverage or blocked access. Priority and first formalization have not been established."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT (Codex) formulated the questions, researched related work, developed the mathematics, wrote the Lean proofs and prepared the exposition."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Profiles",
+      "Variation",
+      "Transition",
+      "Finite",
+      "Scale",
+      "Asymptotic",
+      "Stability",
+      "Geometric",
+      "Expansion",
+      "Stars",
+      "Tournament",
+      "Discrete",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Layer.best_exists",
+      "Layer.split_value",
+      "Layer.local_pair",
+      "Layer.gap_bound",
+      "Layer.first_ratio",
+      "Layer.unique_phase",
+      "Layer.three_forces",
+      "Layer.two_exists",
+      "Layer.triple_improves",
+      "Layer.two_transition",
+      "Layer.optimal_ratio",
+      "Layer.support_bound",
+      "Layer.finite_search",
+      "Layer.finite_optimum",
+      "Layer.contraction",
+      "Layer.step_potential",
+      "Layer.cumulative",
+      "Layer.layer_asymptotic",
+      "Layer.count_estimate",
+      "Layer.base_defect",
+      "Layer.strain_nn",
+      "Layer.reverse_deviation",
+      "Layer.geometric_lower",
+      "Layer.zero_unattained",
+      "Layer.upper_stability",
+      "Layer.quadratic_upper",
+      "Layer.quadratic_lower",
+      "Layer.value_expansion",
+      "Layer.optimizer_stability",
+      "Layer.bend_eq",
+      "Layer.merge_identity",
+      "Layer.tournament_cost",
+      "Layer.oriented_reduction",
+      "Layer.oriented_defect",
+      "Layer.oriented_twins",
+      "Layer.tournament_order",
+      "Layer.oriented_realizes",
+      "Layer.oriented_cap",
+      "Layer.tilted_round",
+      "Layer.discrete_lower",
+      "Layer.discrete_identity",
+      "Layer.discrete_upper",
+      "Layer.order_wins",
+      "Layer.host_budget",
+      "Layer.host_transition",
+      "Layer.least_host_law",
+      "Layer.density_bounds"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 133,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "permutation-patterns",
+    "extremal-combinatorics",
+    "inducibility",
+    "stability",
+    "asymptotics"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
