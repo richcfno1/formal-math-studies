@@ -1,0 +1,253 @@
+@[reducible] def RecordLaw.Payoff : Type :=
+List ℝ → ℝ
+@[reducible] def RecordLaw.Law : Type :=
+RecordLaw.Payoff → ℝ
+def RecordLaw.Floor : (ℝ → ℝ) → ℝ → Prop :=
+fun h B => ∀ (m : ℝ), 0 < m → m ≤ B → h m < m
+def RecordLaw.State : (ℝ → ℝ) → ℝ → ℝ → ℝ → Prop :=
+fun h B m x => 0 < m ∧ m ≤ B ∧ h m ≤ x ∧ x ≤ m
+def RecordLaw.freeze : ℕ → ℝ → RecordLaw.Law :=
+fun t m F => F (List.replicate t m)
+def RecordLaw.push : ℝ → RecordLaw.Law → RecordLaw.Law :=
+fun z L F => L fun u => F (z :: u)
+def RecordLaw.fork : {I : Type} → [Fintype I] → ℝ → (I → ℝ) → (I → ℝ) → (I → RecordLaw.Law) → RecordLaw.Law :=
+fun {I} [Fintype I] m w y L F => ∑ i, w i * RecordLaw.push (max m (y i)) (L i) F
+def RecordLaw.Attain : (ℝ → ℝ) → ℝ → ℕ → ℝ → ℝ → RecordLaw.Law → Prop :=
+fun h B x x_1 x_2 x_3 =>
+  Nat.brecOn (motive := fun x => ℝ → ℝ → RecordLaw.Law → Prop) x (RecordLaw.Attain._f h B) x_1 x_2 x_3
+def RecordLaw.Plan : ℝ → ℝ → List ℝ → Prop :=
+fun B x x_1 => List.brecOn (motive := fun x => ℝ → Prop) x_1 (RecordLaw.Plan._f B) x
+def RecordLaw.win : (ℝ → ℝ) → ℝ → ℝ → ℝ → ℝ :=
+fun h m x z => (x - h m) / (z - h m)
+def RecordLaw.ladder : (ℝ → ℝ) → ℝ → ℝ → List ℝ → RecordLaw.Law :=
+fun h x x_1 x_2 => List.brecOn (motive := fun x => ℝ → ℝ → RecordLaw.Law) x_2 (RecordLaw.ladder._f h) x x_1
+def RecordLaw.family : (ℝ → ℝ) → ℝ → ℕ → ℝ → ℝ → Set RecordLaw.Law :=
+fun h B n m x => {L | ∃ p, p.length = n ∧ RecordLaw.Plan B m p ∧ L = RecordLaw.ladder h m x p}
+def RecordLaw.Balance : (ℝ → ℝ) → ℝ → ℝ → ℝ → ℕ → RecordLaw.Law → RecordLaw.Law → Prop :=
+fun h m x y t K A =>
+  ∀ (F : RecordLaw.Payoff),
+    (x - h m) * (RecordLaw.push (max m y) K F - RecordLaw.freeze (t + 1) m F) =
+      (y - h m) * (A F - RecordLaw.freeze (t + 1) m F)
+def RecordLaw.inverse : (ℝ → ℝ) → ℝ → ℝ → RecordLaw.Payoff → RecordLaw.Payoff :=
+fun h x x_1 x_2 x_3 =>
+  List.brecOn (motive := fun x => ℝ → ℝ → RecordLaw.Payoff → ℝ) x_3 (RecordLaw.inverse._f h) x x_1 x_2
+def RecordLaw.decode : (ℝ → ℝ) → ℝ → ℝ → RecordLaw.Law → RecordLaw.Law :=
+fun h m x K g => K (RecordLaw.inverse h m x g)
+def RecordLaw.atom : List ℝ → RecordLaw.Law :=
+fun p g => g p
+def RecordLaw.simplex : ℝ → ℝ → ℕ → Set RecordLaw.Law :=
+fun B m n => (convexHull ℝ) {P | ∃ p, p.length = n ∧ RecordLaw.Plan B m p ∧ P = RecordLaw.atom p}
+def RecordLaw.encode : (ℝ → ℝ) → ℝ → ℝ → RecordLaw.Law → RecordLaw.Law :=
+fun h m x P F => P fun p => RecordLaw.ladder h m x p F
+def RecordLaw.spot : List ℝ → RecordLaw.Payoff :=
+fun p q => if q = p then 1 else 0
+def RecordLaw.survive : (ℝ → ℝ) → ℝ → ℝ → List ℝ → ℝ :=
+fun h x x_1 x_2 => List.brecOn (motive := fun x => ℝ → ℝ → ℝ) x_2 (RecordLaw.survive._f h) x x_1
+def RecordLaw.Rising : ℝ → List ℝ → Prop :=
+fun x x_1 => List.brecOn (motive := fun x => ℝ → Prop) x_1 RecordLaw.Rising._f x
+def RecordLaw.floorRate : ℝ → ℝ → ℝ :=
+fun a m => a * m
+def RecordLaw.peak : ℝ → RecordLaw.Payoff :=
+fun x x_1 => List.brecOn (motive := fun x => ℝ → ℝ) x_1 RecordLaw.peak._f x
+def RecordLaw.factor : ℝ → ℝ → ℝ → ℝ :=
+fun a m z => (1 - a) * z / (z - a * m)
+def RecordLaw.cost : ℝ → ℝ → List ℝ → ℝ :=
+fun a x x_1 => List.brecOn (motive := fun x => ℝ → ℝ) x_1 (RecordLaw.cost._f a) x
+def RecordLaw.baseCost : ℝ → ℝ → ℝ :=
+fun a r => (1 - a) * r / (r - a)
+def RecordLaw.slope : ℝ → ℝ → ℝ :=
+fun a r => a / (r - a)
+def RecordLaw.loss : ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun a r m z =>
+  Real.log (RecordLaw.factor a m z) - Real.log (RecordLaw.baseCost a r) - RecordLaw.slope a r * Real.log (r * m / z)
+def RecordLaw.deviation : ℝ → ℝ → List ℝ → ℝ :=
+fun r x x_1 => List.brecOn (motive := fun x => ℝ → ℝ) x_1 (RecordLaw.deviation._f r) x
+def RecordLaw.geometric : ℝ → ℝ → ℕ → List ℝ :=
+fun r x x_1 => Nat.brecOn (motive := fun x => ℝ → List ℝ) x_1 (RecordLaw.geometric._f r) x
+def RecordLaw.penalty : ℝ → ℝ → ℝ → List ℝ → ℝ :=
+fun a r m p => RecordLaw.slope a r * (RecordLaw.deviation r m p + Real.log (r ^ p.length * m / RecordLaw.peak m p))
+def RecordLaw.optimal : ℝ → ℝ → ℝ → ℝ → ℕ → RecordLaw.Law :=
+fun a r m x n => RecordLaw.ladder (RecordLaw.floorRate a) m x (RecordLaw.geometric r m n)
+def RecordLaw.value : ℝ → ℝ → ℝ → ℝ → ℕ → ℝ :=
+fun a r m x n => (x - (x - a * m) * RecordLaw.baseCost a r ^ n) / a
+def RecordLaw.minSurvival : ℝ → ℝ → ℝ → ℝ → ℕ → ℝ :=
+fun a r m x n => (x - a * m) * RecordLaw.baseCost a r ^ n / ((1 - a) * (r ^ n * m))
+def RecordLaw.Supported : ℝ → ℝ → ℕ → RecordLaw.Law → Prop :=
+fun B m n P =>
+  ∃ s,
+    (∀ p ∈ s, p.length = n ∧ RecordLaw.Plan B m p) ∧ ∀ (g : RecordLaw.Payoff), P g = ∑ p ∈ s, P (RecordLaw.spot p) * g p
+def RecordLaw.growth : ℝ → ℝ → ℕ → ℝ :=
+fun B m n => (B / m) ^ (↑n)⁻¹
+RecordLaw.hull_iff {h : ℝ → ℝ} {B m x : ℝ} {t : ℕ} {L : RecordLaw.Law} (f : RecordLaw.Floor h B)
+  (s : RecordLaw.State h B m x) : RecordLaw.Attain h B t m x L ↔ L ∈ (convexHull ℝ) (RecordLaw.family h B t m x)
+RecordLaw.unique_mixture {h : ℝ → ℝ} {B m x : ℝ} {t : ℕ} {L : RecordLaw.Law} (f : RecordLaw.Floor h B)
+  (s : RecordLaw.State h B m x) (hx : h m < x) :
+  RecordLaw.Attain h B t m x L ↔ ∃! P, P ∈ RecordLaw.simplex B m t ∧ RecordLaw.encode h m x P = L
+RecordLaw.intrinsic_test {h : ℝ → ℝ} {B m x : ℝ} {t : ℕ} {L : RecordLaw.Law} (f : RecordLaw.Floor h B)
+  (s : RecordLaw.State h B m x) (hx : h m < x) :
+  RecordLaw.Attain h B t m x L ↔
+    L ∈ RecordLaw.simplex B m t ∧ ∀ (p : List ℝ), 0 ≤ L (RecordLaw.inverse h m x (RecordLaw.spot p))
+RecordLaw.finite_test {h : ℝ → ℝ} {B m x : ℝ} {t : ℕ} {L : RecordLaw.Law} (f : RecordLaw.Floor h B)
+  (s : RecordLaw.State h B m x) (hx : h m < x) (a : L ∈ RecordLaw.simplex B m t) :
+  RecordLaw.Attain h B t m x L ↔ ∀ (p : List ℝ), 0 ≤ L (RecordLaw.inverse h m x (RecordLaw.spot p))
+RecordLaw.at_floor {B m : ℝ} {t : ℕ} {L : RecordLaw.Law} {h : ℝ → ℝ} (f : RecordLaw.Floor h B) (hm : 0 < m)
+  (hb : m ≤ B) : RecordLaw.Attain h B t m (h m) L ↔ L = RecordLaw.freeze t m
+RecordLaw.exposed {h : ℝ → ℝ} {B m x : ℝ} {t : ℕ} {L : RecordLaw.Law} (f : RecordLaw.Floor h B)
+  (s : RecordLaw.State h B m x) (hx : h m < x) (a : RecordLaw.Attain h B t m x L) {p : List ℝ}
+  (vp : RecordLaw.Plan B m p) :
+  RecordLaw.decode h m x L (RecordLaw.spot p) ≤ 1 ∧
+    (RecordLaw.decode h m x L (RecordLaw.spot p) = 1 ↔ L = RecordLaw.ladder h m x p)
+RecordLaw.inverse_ladder {h : ℝ → ℝ} {B m x : ℝ} (f : RecordLaw.Floor h B) (s : RecordLaw.State h B m x) (hx : h m < x)
+  {p : List ℝ} (v : RecordLaw.Plan B m p) (g : RecordLaw.Payoff) :
+  RecordLaw.decode h m x (RecordLaw.ladder h m x p) g = g p
+RecordLaw.right_inverse {h : ℝ → ℝ} {B m x : ℝ} (f : RecordLaw.Floor h B) (s : RecordLaw.State h B m x) (hx : h m < x)
+  {p : List ℝ} (vp : RecordLaw.Plan B m p) (F : RecordLaw.Payoff) :
+  RecordLaw.inverse h m x (fun u => RecordLaw.ladder h m x u F) p = F p
+RecordLaw.decoded_plan {h : ℝ → ℝ} {B m x : ℝ} {t : ℕ} {L : RecordLaw.Law} (f : RecordLaw.Floor h B)
+  (s : RecordLaw.State h B m x) (hx : h m < x) (a : RecordLaw.Attain h B t m x L) :
+  RecordLaw.decode h m x L ∈ RecordLaw.simplex B m t ∧ RecordLaw.encode h m x (RecordLaw.decode h m x L) = L
+RecordLaw.signed_decode {h : ℝ → ℝ} {B m x : ℝ} {t : ℕ} {L : RecordLaw.Law} (f : RecordLaw.Floor h B)
+  (s : RecordLaw.State h B m x) (hx : h m < x) (a : L ∈ RecordLaw.simplex B m t) :
+  RecordLaw.Supported B m t (RecordLaw.decode h m x L) ∧ (RecordLaw.decode h m x L fun x => 1) = 1
+RecordLaw.survive_pos {h : ℝ → ℝ} {B m x : ℝ} (f : RecordLaw.Floor h B) (s : RecordLaw.State h B m x) (hx : h m < x)
+  {p : List ℝ} (v : RecordLaw.Plan B m p) : 0 < RecordLaw.survive h m x p
+RecordLaw.inverse_bound {h : ℝ → ℝ} {B m x : ℝ} (f : RecordLaw.Floor h B) (s : RecordLaw.State h B m x) (hx : h m < x)
+  {p : List ℝ} (v : RecordLaw.Plan B m p) {g : RecordLaw.Payoff}
+  (hg : ∀ (u : List ℝ), u.length = p.length → |g u| ≤ 1) :
+  |RecordLaw.inverse h m x g p| ≤ 2 / RecordLaw.survive h m x p - 1
+RecordLaw.inverse_sharp {h : ℝ → ℝ} {B m x : ℝ} (f : RecordLaw.Floor h B) (s : RecordLaw.State h B m x) (hx : h m < x)
+  {p : List ℝ} (v : RecordLaw.Plan B m p) (r : RecordLaw.Rising m p) :
+  RecordLaw.inverse h m x (fun q => if q = p then 1 else -1) p = 2 / RecordLaw.survive h m x p - 1
+RecordLaw.peak_product {B m a : ℝ} (ha : a < 1) (hm : 0 < m) (x : ℝ) {p : List ℝ} (v : RecordLaw.Plan B m p) :
+  x - a * RecordLaw.ladder (RecordLaw.floorRate a) m x p (RecordLaw.peak m) = (x - a * m) * RecordLaw.cost a m p
+RecordLaw.completion_product {B m a : ℝ} (ha : a < 1) (hm : 0 < m) (x : ℝ) {p : List ℝ} (v : RecordLaw.Plan B m p)
+  (ne : p ≠ []) :
+  RecordLaw.survive (RecordLaw.floorRate a) m x p * ((1 - a) * RecordLaw.peak m p) = (x - a * m) * RecordLaw.cost a m p
+RecordLaw.budget {B m a r : ℝ} (a0 : 0 < a) (ha : a < 1) (hr : 1 ≤ r) (hm : 0 < m) (hb : m ≤ B) {p : List ℝ}
+  (v : RecordLaw.Plan B m p) :
+  RecordLaw.baseCost a r ^ p.length * (1 + RecordLaw.penalty a r m p) ≤ RecordLaw.cost a m p
+RecordLaw.penalty_lower {B m a r : ℝ} (a0 : 0 < a) (ha : a < 1) (hr : 1 ≤ r) (hm : 0 < m) (hb : m ≤ B) {p : List ℝ}
+  (v : RecordLaw.Plan B m p) (cap : B ≤ r ^ p.length * m) :
+  RecordLaw.slope a r * RecordLaw.deviation r m p ≤ RecordLaw.penalty a r m p
+RecordLaw.least_cost {B m a r : ℝ} (a0 : 0 < a) (ha : a < 1) (hr : 1 ≤ r) (hm : 0 < m) (hb : m ≤ B) {p : List ℝ}
+  (v : RecordLaw.Plan B m p) (cap : B ≤ r ^ p.length * m) :
+  RecordLaw.baseCost a r ^ p.length ≤ RecordLaw.cost a m p ∧
+    (RecordLaw.cost a m p = RecordLaw.baseCost a r ^ p.length → p = RecordLaw.geometric r m p.length)
+RecordLaw.arbitrary_cap {B m x a : ℝ} {t : ℕ} (a0 : 0 < a) (ha : a < 1) (ht : 0 < t) (hm : 0 < m) (hb : m ≤ B)
+  (low : a * m ≤ x) (high : x ≤ m) :
+  have r := RecordLaw.growth B m t;
+  RecordLaw.Attain (RecordLaw.floorRate a) B t m x (RecordLaw.optimal a r m x t) ∧
+    RecordLaw.optimal a r m x t (RecordLaw.peak m) = RecordLaw.value a r m x t ∧
+      ∀ (K : RecordLaw.Law),
+        RecordLaw.Attain (RecordLaw.floorRate a) B t m x K →
+          K (RecordLaw.peak m) ≤ RecordLaw.value a r m x t ∧
+            (K (RecordLaw.peak m) = RecordLaw.value a r m x t ↔ K = RecordLaw.optimal a r m x t)
+RecordLaw.peak_frontier {m x a r : ℝ} {t : ℕ} {L : RecordLaw.Law} (a0 : 0 < a) (ha : a < 1) (hr : 1 ≤ r)
+  (s : RecordLaw.State (RecordLaw.floorRate a) (r ^ t * m) m x)
+  (w : RecordLaw.Attain (RecordLaw.floorRate a) (r ^ t * m) t m x L) :
+  L (RecordLaw.peak m) ≤ RecordLaw.value a r m x t ∧
+    (L (RecordLaw.peak m) = RecordLaw.value a r m x t ↔ L = RecordLaw.optimal a r m x t)
+RecordLaw.realize_max {m x a r : ℝ} {t : ℕ} (a0 : 0 < a) (ha : a < 1) (hr : 1 ≤ r)
+  (s : RecordLaw.State (RecordLaw.floorRate a) (r ^ t * m) m x) :
+  RecordLaw.Attain (RecordLaw.floorRate a) (r ^ t * m) t m x (RecordLaw.optimal a r m x t) ∧
+    RecordLaw.optimal a r m x t (RecordLaw.peak m) = RecordLaw.value a r m x t
+RecordLaw.stability {m x a r : ℝ} {t : ℕ} {L : RecordLaw.Law} (a0 : 0 < a) (ha : a < 1) (hr : 1 ≤ r)
+  (s : RecordLaw.State (RecordLaw.floorRate a) (r ^ t * m) m x) (hx : a * m < x)
+  (w : RecordLaw.Attain (RecordLaw.floorRate a) (r ^ t * m) t m x L) :
+  (x - a * m) * RecordLaw.baseCost a r ^ t * RecordLaw.decode (RecordLaw.floorRate a) m x L (RecordLaw.penalty a r m) ≤
+    a * (RecordLaw.value a r m x t - L (RecordLaw.peak m))
+RecordLaw.complete_min {m x a r : ℝ} {t : ℕ} (a0 : 0 < a) (ha : a < 1) (hr : 1 ≤ r)
+  (s : RecordLaw.State (RecordLaw.floorRate a) (r ^ t * m) m x) (hx : a * m < x) (ht : 0 < t) {p : List ℝ}
+  (len : p.length = t) (v : RecordLaw.Plan (r ^ t * m) m p) :
+  RecordLaw.minSurvival a r m x t ≤ RecordLaw.survive (RecordLaw.floorRate a) m x p ∧
+    (RecordLaw.survive (RecordLaw.floorRate a) m x p = RecordLaw.minSurvival a r m x t ↔ p = RecordLaw.geometric r m t)
+RecordLaw.control {m x a r : ℝ} {t : ℕ} (a0 : 0 < a) (ha : a < 1) (hr : 1 ≤ r)
+  (s : RecordLaw.State (RecordLaw.floorRate a) (r ^ t * m) m x) (hx : a * m < x) (ht : 0 < t) {p : List ℝ}
+  (len : p.length = t) (v : RecordLaw.Plan (r ^ t * m) m p) {g : RecordLaw.Payoff}
+  (hg : ∀ (u : List ℝ), u.length = t → |g u| ≤ 1) :
+  |RecordLaw.inverse (RecordLaw.floorRate a) m x g p| ≤ 2 / RecordLaw.minSurvival a r m x t - 1
+RecordLaw.control_sharp {m x a r : ℝ} {t : ℕ} (a0 : 0 < a) (ha : a < 1) (hr : 1 < r)
+  (s : RecordLaw.State (RecordLaw.floorRate a) (r ^ t * m) m x) (hx : a * m < x) (ht : 0 < t) :
+  ∃ g,
+    (∀ (u : List ℝ), |g u| ≤ 1) ∧
+      RecordLaw.inverse (RecordLaw.floorRate a) m x g (RecordLaw.geometric r m t) =
+        2 / RecordLaw.minSurvival a r m x t - 1
+'RecordLaw.current' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.constant_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.win_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.ladder_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.tree_convex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.implement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.floor_hull' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.affine_start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.lift_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.lift_child' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.surplus_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.floor_fork' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.combine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.reduce_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.hull_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.win_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.inverse_flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.evaluate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.inverse_ladder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.encoded_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.decoded_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.decoded_encoded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.unique_mixture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.membership' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.flat_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.flat_ladder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.right_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.reconstruct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.path_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.unique_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.exposed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.survive_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.inverse_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.inverse_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.rate_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.peak_flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.peak_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.factor_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.cost_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.peak_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.completion_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.base_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.slope_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.sqrt_slack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.local_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.deviation_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.deviation_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.log_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.penalty_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.least_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.geometric_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.geometric_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.geometric_rising' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.geometric_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.geometric_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.realize_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.plan_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.peak_frontier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.plan_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.complete_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.coefficient_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.control' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.control_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.atom_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.enlarge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.combine_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.prepend_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.positive_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.positive_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.inverse_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.signed_decode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.finite_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.record_simplex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.intrinsic_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.at_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.cap_growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RecordLaw.arbitrary_cap' depends on axioms: [propext, Classical.choice, Quot.sound]

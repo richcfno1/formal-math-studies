@@ -1,0 +1,125 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "drawdown-frontier",
+  "title": "Record laws of finite martingales under drawdown constraints",
+  "summary": "The attainable running-maximum paths form a simplex of ladder laws. A signed inverse gives a finite membership test, and under proportional drawdown a geometric ladder simultaneously optimizes the expected peak and attains the sharp inverse amplification bound.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "T. P. Hill and R. P. Kertz, Stop rule inequalities for uniformly bounded sequences of random variables (1983), Proposition 2.6, Proposition 3.3 and Theorem 3.6.",
+      "url": "https://doi.org/10.1090/S0002-9947-1983-0697070-7",
+      "note": "A reduction for expected maxima, examples and the exact two-dimensional prophet region in the unit interval."
+    },
+    {
+      "citation": "L. E. Dubins and J. Pitman, A maximal inequality for skew fields (1980).",
+      "url": "https://doi.org/10.1007/BF00538887",
+      "note": "The zero-floor maximum bound as credited in Hill and Kertz, Corollary 3.4."
+    },
+    {
+      "citation": "L. C. G. Rogers, The joint law of the maximum and terminal value of a martingale (1993).",
+      "url": "https://doi.org/10.1007/BF01196729",
+      "note": "A joint distribution characterization at the terminal time."
+    },
+    {
+      "citation": "L. Carraro, N. El Karoui and J. Obłój, On Azéma–Yor processes, their optimal properties and the Bachelier-drawdown equation (2012).",
+      "url": "https://arxiv.org/abs/0902.1328",
+      "note": "Processes with continuous running maximum and drawdown constraints."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Theodore P. Hill",
+      "Robert P. Kertz"
+    ],
+    "venue": "Stop rule inequalities for uniformly bounded sequences of random variables, Transactions of the AMS 278 (1983), 197–207",
+    "reference": "Proposition 2.6 and Theorem 3.6, pp. 200–202, for motivation. The fixed-horizon path-law, inversion and conditioning questions under a record-dependent floor are posed in this study.",
+    "url": "https://doi.org/10.1090/S0002-9947-1983-0697070-7"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Checked 148 studies at the base commit and concurrent worktrees and branches. Searched the web and arXiv for martingale records, bounded prophet regions, discrete maximum processes, drawdown constraints, law inversion and extremal measures. Site-specific searches for formal-conjectures, GitHub, Google Scholar, zbMATH, MathSciNet, OEIS and Erdős Problems had limited coverage, including access restrictions. No equivalent full fixed-horizon law and conditioning result was located. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the path question, derived a surplus reweighting, signed inverse and product estimates, compared related results, implemented the Lean development and ran rational tests and independent replay. No independent human review."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Trees",
+      "Mix",
+      "Lift",
+      "Reduction",
+      "Decode",
+      "Simplex",
+      "Recovery",
+      "Sensitivity",
+      "Peak",
+      "Loss",
+      "Product",
+      "Geometric",
+      "Optimality",
+      "Condition",
+      "FiniteMass",
+      "Criterion",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "RecordLaw.hull_iff",
+      "RecordLaw.unique_mixture",
+      "RecordLaw.intrinsic_test",
+      "RecordLaw.finite_test",
+      "RecordLaw.at_floor",
+      "RecordLaw.exposed",
+      "RecordLaw.inverse_ladder",
+      "RecordLaw.right_inverse",
+      "RecordLaw.decoded_plan",
+      "RecordLaw.signed_decode",
+      "RecordLaw.survive_pos",
+      "RecordLaw.inverse_bound",
+      "RecordLaw.inverse_sharp",
+      "RecordLaw.peak_product",
+      "RecordLaw.completion_product",
+      "RecordLaw.budget",
+      "RecordLaw.penalty_lower",
+      "RecordLaw.least_cost",
+      "RecordLaw.arbitrary_cap",
+      "RecordLaw.peak_frontier",
+      "RecordLaw.realize_max",
+      "RecordLaw.stability",
+      "RecordLaw.complete_min",
+      "RecordLaw.control",
+      "RecordLaw.control_sharp"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 79,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "probability",
+    "martingales",
+    "convexity",
+    "stability",
+    "extremal-problems"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
