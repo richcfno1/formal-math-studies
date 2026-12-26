@@ -1,0 +1,701 @@
+def Shearer.Free.{u_1} : {V : Type u_1} → SimpleGraph V → Finset V → Prop :=
+fun {V} G S => ∀ i ∈ S, ∀ j ∈ S, ¬G.Adj i j
+def Shearer.away.{u_1} : {V : Type u_1} → SimpleGraph V → Finset V → V → Finset V :=
+fun {V} G S v => {i ∈ S | ¬G.Adj v i}
+def Shearer.Z.{u_1, u_2} : {V : Type u_1} → SimpleGraph V → {R : Type u_2} → [CommRing R] → (V → R) → Finset V → R :=
+fun {V} G {R} [CommRing R] p S => ∑ I ∈ S.powerset, if Shearer.Free G I then ∏ i ∈ I, -p i else 0
+def Shearer.Interior.{u_1} : {V : Type u_1} → SimpleGraph V → (V → ℝ) → Finset V → Prop :=
+fun {V} G p S => ∀ T ⊆ S, 0 < Shearer.Z G p T
+def Shearer.Closed.{u_1} : {V : Type u_1} → SimpleGraph V → (V → ℝ) → Finset V → Prop :=
+fun {V} G p S => ∀ T ⊆ S, 0 ≤ Shearer.Z G p T
+def Shearer.ray.{u_1} : {V : Type u_1} → (V → ℝ) → ℂ → V → ℂ :=
+fun {V} p t i => t * ↑(p i)
+Shearer.away_sub.{u_1} {V : Type u_1} (G : SimpleGraph V) (S : Finset V) (v : V) : Shearer.away G S v ⊆ S
+Shearer.free_insert.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {S : Finset V} {v : V} :
+  Shearer.Free G (insert v S) ↔ Shearer.Free G S ∧ ∀ i ∈ S, ¬G.Adj v i
+Shearer.Z_empty.{u_1, u_2} {V : Type u_1} {R : Type u_2} [CommRing R] (G : SimpleGraph V) (p : V → R) :
+  Shearer.Z G p ∅ = 1
+Shearer.Z_insert.{u_1, u_2} {V : Type u_1} [DecidableEq V] {R : Type u_2} [CommRing R] (G : SimpleGraph V) (p : V → R)
+  {v : V} {S : Finset V} (hv : v ∉ S) :
+  Shearer.Z G p (insert v S) = Shearer.Z G p S - p v * Shearer.Z G p (Shearer.away G S v)
+Shearer.Z_anti.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {S T : Finset V}
+  (hp : ∀ (i : V), 0 ≤ p i) (hS : Shearer.Closed G p S) (h : T ⊆ S) : Shearer.Z G p S ≤ Shearer.Z G p T
+Shearer.angular_chain {a b c : ℝ} {A B C : ℂ} (hb : 0 < b) (hc : 0 ≤ c) (hca : c ≤ a)
+  (hAB : ‖A - B‖ * b ≤ (a - b) * ‖B‖) (hBC : ‖B - C‖ * b ≤ (b - c) * ‖B‖) : ‖A - C‖ * c ≤ (a - c) * ‖C‖
+Shearer.relative_deletion.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {z : V → ℂ}
+  {S T : Finset V} (hp : ∀ (i : V), 0 ≤ p i) (hz : ∀ (i : V), ‖z i‖ ≤ p i) (hS : Shearer.Interior G p S) (hT : T ⊆ S) :
+  ‖Shearer.Z G z T - Shearer.Z G z S‖ * Shearer.Z G p S ≤ (Shearer.Z G p T - Shearer.Z G p S) * ‖Shearer.Z G z S‖
+Shearer.interior_norm.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {z : V → ℂ} {S : Finset V}
+  (hp : ∀ (i : V), 0 ≤ p i) (hz : ∀ (i : V), ‖z i‖ ≤ p i) (hS : Shearer.Interior G p S) :
+  Shearer.Z G p S ≤ ‖Shearer.Z G z S‖
+Shearer.phase_norm.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {z : V → ℂ} {S : Finset V}
+  {u : V} (hp : ∀ (i : V), 0 ≤ p i) (hz : ∀ (i : V), ‖z i‖ ≤ p i) (hu : u ∉ S) (hS : Shearer.Interior G p S) :
+  Shearer.Z G p (insert u S) + (p u - (z u).re) * Shearer.Z G p S ≤ ‖Shearer.Z G z (insert u S)‖
+Shearer.phase.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {z : V → ℂ} {S : Finset V} {u : V}
+  (hp : ∀ (i : V), 0 ≤ p i) (hz : ∀ (i : V), ‖z i‖ ≤ p i) (hu : u ∉ S) (hS : Shearer.Interior G p S)
+  (hzero : Shearer.Z G z (insert u S) = 0) : Shearer.Z G p (insert u S) + (p u - (z u).re) * Shearer.Z G p S ≤ 0
+Shearer.ray_continuous.{u_1} {V : Type u_1} [DecidableEq V] (G : SimpleGraph V) (w : V → ℝ) (S : Finset V) :
+  Continuous fun b => Shearer.Z G (fun i => b * w i) S
+Shearer.ray_at_zero.{u_1} {V : Type u_1} [DecidableEq V] (G : SimpleGraph V) (w : V → ℝ) (S : Finset V) :
+  Shearer.Z G (fun i => 0 * w i) S = 1
+Shearer.singleton_eval.{u_1} {V : Type u_1} [DecidableEq V] (G : SimpleGraph V) (p : V → ℝ) (u : V) :
+  Shearer.Z G p {u} = 1 - p u
+def Shearer.Boundary.{u_1} : {V : Type u_1} → [Fintype V] → SimpleGraph V → (V → ℝ) → Prop :=
+fun {V} [Fintype V] G p =>
+  (∀ (i : V), 0 < p i) ∧ Shearer.Z G p Finset.univ = 0 ∧ ∀ (T : Finset V), T ≠ Finset.univ → 0 < Shearer.Z G p T
+Shearer.boundary_crossing.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} [Fintype V] (hc : G.Connected)
+  {S : Finset V} (hs : S.Nonempty) (hne : S ≠ Finset.univ) : ∃ v ∉ S, ∃ i ∈ S, G.Adj v i
+Shearer.proper_positive.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} [Fintype V]
+  (hc : G.Connected) (hp : ∀ (i : V), 0 < p i) (hn : Shearer.Closed G p Finset.univ) (S : Finset V)
+  (hne : S ≠ Finset.univ) : 0 < Shearer.Z G p S
+Shearer.boundary_exists.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} [Fintype V] (hc : G.Connected)
+  {w : V → ℝ} (hw : ∀ (i : V), 0 < w i) : ∃ b, 0 < b ∧ Shearer.Boundary G fun i => b * w i
+Shearer.boundary_unit.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} [Fintype V]
+  (hb : Shearer.Boundary G p) (i : V) : p i ≤ 1
+Shearer.boundary_interior.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} [Fintype V]
+  (hb : Shearer.Boundary G p) (i : V) : Shearer.Interior G p (Finset.univ.erase i)
+Shearer.boundary_stability.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} [Fintype V] {z : V → ℂ}
+  (hb : Shearer.Boundary G p) (hz : ∀ (i : V), ‖z i‖ ≤ p i) (i : V) :
+  ‖z i - ↑(p i)‖ ^ 2 * Shearer.Z G p (Finset.univ.erase i) ≤ 2 * p i * ‖Shearer.Z G z Finset.univ‖
+Shearer.boundary_unique.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} [Fintype V] {z : V → ℂ}
+  (hb : Shearer.Boundary G p) (hz : ∀ (i : V), ‖z i‖ ≤ p i) (hz0 : Shearer.Z G z Finset.univ = 0) : z = fun i => ↑(p i)
+Shearer.edge_univ : Finset.univ = {false, true}
+Shearer.edge_eval.{u_1} {R : Type u_1} [CommRing R] (x : Bool → R) : Shearer.Z ⊤ x Finset.univ = 1 - x true - x false
+Shearer.edge_boundary {p : Bool → ℝ} (hp : ∀ (i : Bool), 0 < p i) (hs : p false + p true = 1) : Shearer.Boundary ⊤ p
+def Shearer.edgeArc : ℝ → Bool → ℂ :=
+fun t i => { re := 1 / 2 - t ^ 2, im := if i = true then t * √(1 - t ^ 2) else -(t * √(1 - t ^ 2)) }
+Shearer.edge_arc_exact {t : ℝ} (ht : 0 < t) (ht1 : t < 1) :
+  (Shearer.Boundary ⊤ fun x => 1 / 2) ∧
+    (∀ (i : Bool), ‖Shearer.edgeArc t i‖ = 1 / 2) ∧
+      (∀ (i : Bool), ‖Shearer.edgeArc t i - 1 / 2‖ = t) ∧ ‖Shearer.Z ⊤ (Shearer.edgeArc t) Finset.univ‖ = 2 * t ^ 2
+Shearer.exponent_sharp {α K ε : ℝ} (ha : 1 / 2 < α) (hK : 0 < K) (he : 0 < ε) :
+  ∃ z,
+    (∀ (i : Bool), ‖z i‖ = 1 / 2) ∧
+      (∀ (i : Bool), ‖z i - 1 / 2‖ < ε) ∧ K * ‖Shearer.Z ⊤ z Finset.univ‖ ^ α < ‖z false - 1 / 2‖
+Shearer.no_linear_bound {K : ℝ} (hK : 0 < K) :
+  ∃ z, (∀ (i : Bool), ‖z i‖ = 1 / 2) ∧ K * ‖Shearer.Z ⊤ z Finset.univ‖ < ‖z false - 1 / 2‖
+Shearer.constant_sharp {C : ℝ} (hC : C < 2) :
+  ∃ p z,
+    Shearer.Boundary ⊤ p ∧
+      (∀ (i : Bool), ‖z i‖ = p i) ∧
+        C * p false * ‖Shearer.Z ⊤ z Finset.univ‖ < ‖z false - ↑(p false)‖ ^ 2 * Shearer.Z ⊤ p (Finset.univ.erase false)
+inductive Shearer.Route.{u_1} : {V : Type u_1} → [DecidableEq V] → SimpleGraph V → Finset V → V → V → ℕ → Prop
+number of parameters: 3
+constructors:
+Shearer.Route.edge : ∀ {V : Type u_1} [inst : DecidableEq V] {G : SimpleGraph V} {S : Finset V} {u v : V},
+  G.Adj u v → Shearer.Route G S u v 1
+Shearer.Route.step : ∀ {V : Type u_1} [inst : DecidableEq V] {G : SimpleGraph V} {S : Finset V} {u v w : V} {d : ℕ},
+  w ∈ S → G.Adj u w → Shearer.Route G (S.erase w) w v d → Shearer.Route G S u v (d + 1)
+def Shearer.extendQuot.{u_1} : {V : Type u_1} → [DecidableEq V] → SimpleGraph V → (V → ℝ) → Finset V → V → ℝ :=
+fun {V} [DecidableEq V] G p S v => Shearer.Z G p (insert v S) / Shearer.Z G p S
+def Shearer.crossGap.{u_1} : {V : Type u_1} → [DecidableEq V] → SimpleGraph V → (V → ℝ) → Finset V → V → V → ℝ :=
+fun {V} [DecidableEq V] G p S u v =>
+  Shearer.Z G p (insert u S) * Shearer.Z G p (insert v S) - Shearer.Z G p S * Shearer.Z G p (insert u (insert v S))
+Shearer.cross_edge.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {S : Finset V} {u v : V}
+  (hu : u ∉ S) (hv : v ∉ S) (he : G.Adj u v) :
+  Shearer.crossGap G p S u v = p u * p v * (Shearer.Z G p (Shearer.away G S u) * Shearer.Z G p (Shearer.away G S v))
+Shearer.cross_nonedge.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {S : Finset V} {u v : V}
+  (hS : Shearer.Interior G p S) (hu : u ∉ S) (hne : u ≠ v) (he : ¬G.Adj u v) :
+  Shearer.crossGap G p S u v =
+    p u * (Shearer.Z G p (Shearer.away G S u) * Shearer.Z G p S) *
+      (Shearer.extendQuot G p (Shearer.away G S u) v - Shearer.extendQuot G p S v)
+Shearer.cross_quot.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {S : Finset V} {u v : V}
+  (hs : 0 < Shearer.Z G p S) (hu : 0 < Shearer.Z G p (insert u S)) :
+  Shearer.crossGap G p S u v =
+    Shearer.Z G p S * Shearer.Z G p (insert u S) * (Shearer.extendQuot G p S v - Shearer.extendQuot G p (insert u S) v)
+Shearer.extend_anti.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {S : Finset V} {v : V}
+  {T : Finset V} (hp : ∀ (i : V), 0 ≤ p i) (hS : Shearer.Interior G p S) (hv : v ∉ S) (h : T ⊆ S) :
+  Shearer.extendQuot G p S v ≤ Shearer.extendQuot G p T v
+Shearer.cross_step.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {S : Finset V} {u v w : V}
+  (hp : ∀ (i : V), 0 ≤ p i) (hS : Shearer.Interior G p S) (hu : u ∉ S) (hv : v ∉ S) (hne : u ≠ v) (he : ¬G.Adj u v)
+  (hw : w ∈ S) (hew : G.Adj u w) : p u * Shearer.crossGap G p (S.erase w) w v ≤ Shearer.crossGap G p S u v
+Shearer.cross_edge_bound.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {S : Finset V} {u v : V}
+  {m : ℝ} (hm : 0 < m) (hp : ∀ (i : V), m ≤ p i) (hS : Shearer.Interior G p S) (hu : u ∉ S) (hv : v ∉ S)
+  (he : G.Adj u v) : m ^ 2 * Shearer.Z G p S ^ 2 ≤ Shearer.crossGap G p S u v
+Shearer.cross_route.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {S : Finset V} {u v : V}
+  {m : ℝ} {D : ℕ} (hm : 0 < m) (hm1 : m ≤ 1) (hp : ∀ (i : V), m ≤ p i) (hS : Shearer.Interior G p S) (hu : u ∉ S)
+  (hv : v ∉ S) (hne : u ≠ v) (hpath : Shearer.Route G S u v D) :
+  m ^ (D + 1) * Shearer.Z G p S ^ 2 ≤ Shearer.crossGap G p S u v
+Shearer.pair_bound.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {S : Finset V} {u v : V} {m : ℝ}
+  {D : ℕ} (hm : 0 < m) (hm1 : m ≤ 1) (hp : ∀ (i : V), m ≤ p i) (hS : Shearer.Interior G p S) (hu : u ∉ S) (hv : v ∉ S)
+  (hne : u ≠ v) (hcl : 0 ≤ Shearer.Z G p (insert u (insert v S))) (hpath : Shearer.Route G S u v D) :
+  m ^ (D + 1) * Shearer.Z G p S ^ 2 ≤ Shearer.Z G p (insert u S) * Shearer.Z G p (insert v S)
+Shearer.route_support.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {S : Finset V} {u v : V} (w : G.Walk u v)
+  (hw : w.IsPath) (hne : u ≠ v) (h : ∀ i ∈ w.support, i ≠ u → i ≠ v → i ∈ S) : Shearer.Route G S u v w.length
+Shearer.prefix_strict.{u_1} {V : Type u_1} {G : SimpleGraph V} {u v i : V} {w : G.Walk u v} (hi : i ∈ w.support)
+  (hne : i ≠ v) : G.dist u i < w.length
+Shearer.nearest_route.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} [Fintype V] (hc : G.Connected)
+  {K : Finset V} (hk : 1 < K.card) : ∃ u ∈ K, ∃ v ∈ K, u ≠ v ∧ Shearer.Route G (Finset.univ \ K) u v (G.dist u v)
+def Shearer.mass.{u_1} : {V : Type u_1} → [DecidableEq V] → (Finset V → ℝ) → Finset V → ℕ → ℝ :=
+fun {V} [DecidableEq V] f S k => ∑ K ∈ Finset.powersetCard k S, f (S \ K)
+Shearer.mass_zero.{u_1} {V : Type u_1} [DecidableEq V] (f : Finset V → ℝ) (S : Finset V) : Shearer.mass f S 0 = f S
+Shearer.mass_one.{u_1} {V : Type u_1} [DecidableEq V] (f : Finset V → ℝ) (S : Finset V) :
+  Shearer.mass f S 1 = ∑ i ∈ S, f (S.erase i)
+Shearer.mass_nonneg.{u_1} {V : Type u_1} [DecidableEq V] {S : Finset V} {f : Finset V → ℝ} (hn : ∀ T ⊆ S, 0 ≤ f T)
+  (k : ℕ) : 0 ≤ Shearer.mass f S k
+Shearer.mass_incidence.{u_1} {V : Type u_1} [DecidableEq V] (f : Finset V → ℝ) (S : Finset V) (k : ℕ) :
+  ∑ K ∈ Finset.powersetCard (k + 1) S, ∑ i ∈ K, f (S \ K.erase i) = ↑(S.card - k) * Shearer.mass f S k
+Shearer.mass_step.{u_1} {V : Type u_1} [DecidableEq V] {S : Finset V} {f : Finset V → ℝ} {c : ℝ} {k : ℕ}
+  (hn : ∀ T ⊆ S, 0 ≤ f T) (hstep : ∀ K ∈ Finset.powersetCard (k + 1) S, ∃ i ∈ K, c * f (S \ K) ≤ f (S \ K.erase i)) :
+  c * Shearer.mass f S (k + 1) ≤ ↑S.card * Shearer.mass f S k
+Shearer.thinning_swap.{u_1} {V : Type u_1} [DecidableEq V] (S : Finset V) (w : Finset V → ℂ) (y : ℂ) :
+  ∑ K ∈ S.powerset, y ^ K.card * ∑ I ∈ (S \ K).powerset, w I = ∑ I ∈ S.powerset, (1 + y) ^ (S \ I).card * w I
+Shearer.thinning_layers.{u_1} {V : Type u_1} [DecidableEq V] (f : Finset V → ℝ) (S : Finset V) (y : ℂ) :
+  ∑ k ∈ Finset.range (S.card + 1), y ^ k * ↑(Shearer.mass f S k) = ∑ K ∈ S.powerset, y ^ K.card * ↑(f (S \ K))
+Shearer.thinning.{u_1} {V : Type u_1} [DecidableEq V] (G : SimpleGraph V) (p : V → ℝ) (S : Finset V) (t : ℂ)
+  (ht : t ≠ 0) :
+  Shearer.Z G (Shearer.ray p t) S =
+    t ^ S.card * ∑ k ∈ Finset.range (S.card + 1), (1 / t - 1) ^ k * ↑(Shearer.mass (Shearer.Z G p) S k)
+def Shearer.Tail.{u_1} : {V : Type u_1} → [DecidableEq V] → SimpleGraph V → (V → ℝ) → Finset V → ℝ → ℕ → Prop :=
+fun {V} [DecidableEq V] G p S c j =>
+  ∀ (k : ℕ), j ≤ k → c * Shearer.mass (Shearer.Z G p) S (k + 1) ≤ ↑S.card * Shearer.mass (Shearer.Z G p) S k
+Shearer.layer_bound.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {S : Finset V} {c : ℝ} {j : ℕ}
+  (hcl : Shearer.Closed G p S) (hc : 0 < c) (htail : Shearer.Tail G p S c j) {y : ℂ} (hy : 2 * ↑S.card * ‖y‖ ≤ c)
+  (n : ℕ) :
+  ‖∑ k ∈ Finset.range n, y ^ (k + j) * ↑(Shearer.mass (Shearer.Z G p) S (k + j))‖ ≤
+    2 * ‖y‖ ^ j * Shearer.mass (Shearer.Z G p) S j
+Shearer.local_gap.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {S : Finset V} {c : ℝ}
+  (hcl : Shearer.Closed G p S) (hc : 0 < c) (htail : Shearer.Tail G p S c 1) (h0 : Shearer.Z G p S = 0)
+  (h1 : 0 < Shearer.mass (Shearer.Z G p) S 1) (hs : 0 < S.card) {t : ℂ} (ht : t ≠ 0) (hne : t ≠ 1)
+  (hz : Shearer.Z G (Shearer.ray p t) S = 0) : c ≤ 2 * ↑S.card * ‖1 / t - 1‖
+Shearer.radial_remainder.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {S : Finset V} {c : ℝ}
+  (hcl : Shearer.Closed G p S) (hc : 0 < c) (htail : Shearer.Tail G p S c 1) {r : ℝ} (hr : 1 ≤ r)
+  (hsmall : 4 * ↑S.card * (r - 1) ≤ c) :
+  r ^ S.card * (Shearer.Z G p S - 2 * (r - 1) * Shearer.mass (Shearer.Z G p) S 1) ≤ Shearer.Z G (fun i => r * p i) S
+Shearer.radial_full.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {S : Finset V} {c : ℝ}
+  (hcl : Shearer.Closed G p S) (hc : 0 < c) (htail : Shearer.Tail G p S c 1) (h0 : Shearer.Z G p S = 0) {r : ℝ}
+  (hr : 1 ≤ r) (hsmall : 4 * ↑S.card * (r - 1) ≤ c) :
+  -(2 * r ^ S.card * (r - 1) * Shearer.mass (Shearer.Z G p) S 1) ≤ Shearer.Z G (fun i => r * p i) S
+Shearer.radial_sub.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {S : Finset V} {c : ℝ}
+  (hcl : Shearer.Closed G p S) (hc : 0 < c) (htail : Shearer.Tail G p S c 0) {r : ℝ} (hr : 1 ≤ r)
+  (hsmall : 4 * ↑S.card * (r - 1) ≤ c) : r ^ S.card * Shearer.Z G p S / 2 ≤ Shearer.Z G (fun i => r * p i) S
+Shearer.reciprocal_derivative (a : ℕ → ℂ) {n : ℕ} (hn : 0 < n) :
+  HasDerivAt (fun t => ∑ k ∈ Finset.range (n + 1), (1 / t - 1) ^ k * a k) (-a 1) 1
+Shearer.boundary_nonempty.{u_1} {V : Type u_1} [Fintype V] {G : SimpleGraph V} {p : V → ℝ} (hb : Shearer.Boundary G p) :
+  Finset.univ.Nonempty
+Shearer.ray_derivative.{u_1} {V : Type u_1} [Fintype V] {G : SimpleGraph V} {p : V → ℝ} [DecidableEq V]
+  (hb : Shearer.Boundary G p) :
+  HasDerivAt (fun t => Shearer.Z G (Shearer.ray p t) Finset.univ) (-↑(Shearer.mass (Shearer.Z G p) Finset.univ 1)) 1
+Shearer.ray_simple.{u_1} {V : Type u_1} [Fintype V] {G : SimpleGraph V} {p : V → ℝ} [DecidableEq V]
+  (hb : Shearer.Boundary G p) :
+  Shearer.Z G (Shearer.ray p 1) Finset.univ = 0 ∧ deriv (fun t => Shearer.Z G (Shearer.ray p t) Finset.univ) 1 ≠ 0
+def Shearer.PairTest.{u_1} : {V : Type u_1} → [DecidableEq V] → [Fintype V] → SimpleGraph V → (V → ℝ) → ℝ → Prop :=
+fun {V} [DecidableEq V] [Fintype V] G p c =>
+  ∀ (u v : V),
+    u ≠ v →
+      c * Shearer.Z G p ((Finset.univ.erase u).erase v) ≤
+        max (Shearer.Z G p (Finset.univ.erase u)) (Shearer.Z G p (Finset.univ.erase v))
+def Shearer.CanReturn.{u_1} : {V : Type u_1} → [DecidableEq V] → [Fintype V] → SimpleGraph V → (V → ℝ) → ℝ → Prop :=
+fun {V} [DecidableEq V] [Fintype V] G p c =>
+  ∀ (K : Finset V), 1 < K.card → ∃ i ∈ K, c * Shearer.Z G p (Finset.univ \ K) ≤ Shearer.Z G p (Finset.univ \ K.erase i)
+Shearer.boundary_closed.{u_1} {V : Type u_1} {G : SimpleGraph V} {p : V → ℝ} [Fintype V] (hb : Shearer.Boundary G p)
+  (A : Finset V) : Shearer.Closed G p A
+Shearer.pair_sdiff.{u_1} {V : Type u_1} [DecidableEq V] [Fintype V] (u v : V) :
+  Finset.univ \ {u, v} = (Finset.univ.erase u).erase v
+Shearer.return_pair.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} [Fintype V] {c : ℝ}
+  (h : Shearer.CanReturn G p c) : Shearer.PairTest G p c
+Shearer.return_vertex.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {S : Finset V} [Fintype V]
+  {c : ℝ} {u v : V} (hb : Shearer.Boundary G p) (hne : u ≠ v) (hu : u ∉ S) (hv : v ∉ S)
+  (h : c * Shearer.Z G p ((Finset.univ.erase u).erase v) ≤ Shearer.Z G p (Finset.univ.erase u)) :
+  c * Shearer.Z G p S ≤ Shearer.Z G p (insert v S)
+Shearer.pair_return.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} [Fintype V] {c : ℝ}
+  (hb : Shearer.Boundary G p) (h : Shearer.PairTest G p c) : Shearer.CanReturn G p c
+Shearer.diameter_returns.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} [Fintype V] {m : ℝ}
+  {D : ℕ} (hc : G.Connected) (hd : ∀ (i j : V), G.dist i j ≤ D) (hb : Shearer.Boundary G p) (hm : 0 < m)
+  (hp : ∀ (i : V), m ≤ p i) : Shearer.CanReturn G p √(m ^ (D + 1))
+Shearer.full_tail.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} [Fintype V] {c : ℝ}
+  (hb : Shearer.Boundary G p) (h : Shearer.PairTest G p c) : Shearer.Tail G p Finset.univ c 1
+def Shearer.Peak.{u_1} : {V : Type u_1} → [DecidableEq V] → [Fintype V] → SimpleGraph V → (V → ℝ) → V → Prop :=
+fun {V} [DecidableEq V] [Fintype V] G p u =>
+  ∀ (i : V), Shearer.Z G p (Finset.univ.erase i) ≤ Shearer.Z G p (Finset.univ.erase u)
+Shearer.peak_tail.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {S : Finset V} [Fintype V]
+  {c : ℝ} {u : V} (hb : Shearer.Boundary G p) (h : Shearer.PairTest G p c) (hu : Shearer.Peak G p u)
+  (hs : S ⊆ Finset.univ.erase u) : Shearer.Tail G p S c 0
+Shearer.peak_mass.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} [Fintype V] {u : V}
+  (hu : Shearer.Peak G p u) :
+  Shearer.mass (Shearer.Z G p) Finset.univ 1 ≤ ↑Finset.univ.card * Shearer.Z G p (Finset.univ.erase u)
+Shearer.peak_positive.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {T : Finset V} [Fintype V]
+  {c : ℝ} {u : V} (hb : Shearer.Boundary G p) (h : Shearer.PairTest G p c) (hc : 0 < c) (hu : Shearer.Peak G p u)
+  {r : ℝ} (hr : 1 ≤ r) (hs : 4 * ↑Finset.univ.card * (r - 1) ≤ c) (ht : T ⊆ Finset.univ.erase u) :
+  r ^ T.card * Shearer.Z G p T / 2 ≤ Shearer.Z G (fun i => r * p i) T
+Shearer.reciprocal_identity {t : ℂ} (ht : t ≠ 0) : ‖1 / t - 1‖ ^ 2 * ‖t‖ ^ 2 = (‖t‖ - 1) ^ 2 + 2 * (‖t‖ - t.re)
+Shearer.annulus_scalar {a c n : ℝ} {t : ℂ} (ha : 0 < a) (ha1 : a ≤ 1) (hc : 0 < c) (hc1 : c ≤ 1) (hn : 1 ≤ n)
+  (hr : 1 ≤ ‖t‖) (hl : c ≤ 2 * n * ‖1 / t - 1‖)
+  (hph : 4 * n * (‖t‖ - 1) ≤ c → (‖t‖ - t.re) * a ≤ 4 * ‖t‖ * (‖t‖ - 1) * n) : a * c ^ 2 ≤ 36 * n ^ 3 * (‖t‖ - 1)
+Shearer.peak_phase.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} [Fintype V] {c : ℝ} {u : V}
+  {t : ℂ} (hb : Shearer.Boundary G p) (h : Shearer.PairTest G p c) (hc : 0 < c) (hu : Shearer.Peak G p u) (hr : 1 ≤ ‖t‖)
+  (hz : Shearer.Z G (Shearer.ray p t) Finset.univ = 0) (hs : 4 * ↑Finset.univ.card * (‖t‖ - 1) ≤ c) :
+  (‖t‖ - t.re) * p u ≤ 4 * ‖t‖ * (‖t‖ - 1) * ↑Finset.univ.card
+Shearer.ray_outside.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} [Fintype V] {t : ℂ}
+  (hb : Shearer.Boundary G p) (hne : t ≠ 1) (hz : Shearer.Z G (Shearer.ray p t) Finset.univ = 0) (i : V) : 1 < ‖t‖
+Shearer.pair_local.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} [Fintype V] {c : ℝ} {t : ℂ}
+  (hb : Shearer.Boundary G p) (h : Shearer.PairTest G p c) (hc : 0 < c) (hne : t ≠ 1)
+  (hz : Shearer.Z G (Shearer.ray p t) Finset.univ = 0) (i : V) : c ≤ 2 * ↑Finset.univ.card * ‖1 / t - 1‖
+Shearer.pair_gap.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} [Fintype V] {c : ℝ} {u : V}
+  {t : ℂ} (hb : Shearer.Boundary G p) (h : Shearer.PairTest G p c) (hc : 0 < c) (hc1 : c ≤ 1) (hu : Shearer.Peak G p u)
+  (hne : t ≠ 1) (hz : Shearer.Z G (Shearer.ray p t) Finset.univ = 0) :
+  p u * c ^ 2 ≤ 36 * ↑(Fintype.card V) ^ 3 * (‖t‖ - 1)
+Shearer.weighted_gap.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} [Fintype V] {t : ℂ}
+  (hc : G.Connected) {D : ℕ} (hd : ∀ (i j : V), G.dist i j ≤ D) (hb : Shearer.Boundary G p) {m : ℝ} (hm : 0 < m)
+  (hp : ∀ (i : V), m ≤ p i) (hne : t ≠ 1) (hz : Shearer.Z G (Shearer.ray p t) Finset.univ = 0) :
+  m ^ (D + 2) ≤ 36 * ↑(Fintype.card V) ^ 3 * (‖t‖ - 1)
+Shearer.union_bound.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} {p : V → ℝ} {S : Finset V}
+  (hp : ∀ (i : V), 0 ≤ p i) (hs : Shearer.Closed G p S) : 1 - ∑ i ∈ S, p i ≤ Shearer.Z G p S
+def Shearer.I.{u_1} : {V : Type u_1} → [Fintype V] → SimpleGraph V → ℂ → ℂ :=
+fun {V} [Fintype V] G z => Shearer.Z G (fun x => z) Finset.univ
+def Shearer.First.{u_1} : {V : Type u_1} → [Fintype V] → SimpleGraph V → ℝ → Prop :=
+fun {V} [Fintype V] G b => 0 < b ∧ Shearer.I G ↑b = 0 ∧ ∀ (z : ℂ), Shearer.I G z = 0 → z ≠ ↑b → b < ‖z‖
+Shearer.real_eval.{u_1} {V : Type u_1} [Fintype V] (G : SimpleGraph V) (x : ℝ) :
+  Shearer.I G ↑x = ↑(Shearer.Z G (fun x_1 => x) Finset.univ)
+Shearer.normalized_root.{u_1} {V : Type u_1} {G : SimpleGraph V} [Fintype V] {b : ℝ} {z : ℂ} (hb : 0 < b)
+  (hz : Shearer.I G z = 0) (hne : z ≠ ↑b) : z / ↑b ≠ 1 ∧ Shearer.Z G (Shearer.ray (fun x => b) (z / ↑b)) Finset.univ = 0
+Shearer.constant_first.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} [Fintype V] {b : ℝ} (hc : G.Connected)
+  (hb : Shearer.Boundary G fun x => b) : Shearer.First G b
+Shearer.first_exists.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} [Fintype V] (hc : G.Connected) :
+  ∃ b, Shearer.First G b
+Shearer.first_unique.{u_1} {V : Type u_1} {G : SimpleGraph V} [Fintype V] {b a : ℝ} (ha : Shearer.First G a)
+  (hb : Shearer.First G b) : a = b
+Shearer.first_boundary.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} [Fintype V] {b : ℝ} (hc : G.Connected)
+  (hb : Shearer.First G b) : Shearer.Boundary G fun x => b
+Shearer.first_size.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} [Fintype V] {b : ℝ} (hc : G.Connected)
+  (hb : Shearer.First G b) : 1 ≤ ↑(Fintype.card V) * b
+Shearer.complex_separation.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} [Fintype V] {b : ℝ} {z : ℂ} {D : ℕ}
+  (hc : G.Connected) (hd : ∀ (i j : V), G.dist i j ≤ D) (hb : Shearer.First G b) (hz : Shearer.I G z = 0)
+  (hne : z ≠ ↑b) : b ^ (D + 3) ≤ 36 * ↑(Fintype.card V) ^ 3 * (‖z‖ - b)
+Shearer.reciprocal_separation.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} [Fintype V] {b : ℝ} {z : ℂ}
+  {D : ℕ} (hc : G.Connected) (hd : ∀ (i j : V), G.dist i j ≤ D) (hb : Shearer.First G b) (hz : Shearer.I G z = 0)
+  (hne : z ≠ ↑b) : √(b ^ (D + 1)) * ‖z‖ ≤ 2 * ↑(Fintype.card V) * ‖z - ↑b‖
+Shearer.order_distance.{u_1} {V : Type u_1} {G : SimpleGraph V} [Fintype V] (hc : G.Connected) (i j : V) :
+  G.dist i j ≤ Fintype.card V - 1
+Shearer.order_separation.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} [Fintype V] {b : ℝ} {z : ℂ}
+  (hc : G.Connected) (hb : Shearer.First G b) (hz : Shearer.I G z = 0) (hne : z ≠ ↑b) :
+  1 ≤ 36 * ↑(Fintype.card V) ^ (Fintype.card V + 5) * (‖z‖ - b)
+def Shearer.blow.{u_1} : {V : Type u_1} → SimpleGraph V → (s : V → ℕ) → SimpleGraph ((i : V) × Fin (s i)) :=
+fun {V} G s => { Adj := fun x y => x ≠ y ∧ (x.fst = y.fst ∨ G.Adj x.fst y.fst), symm := ⋯, loopless := ⋯ }
+Shearer.blow_lift.{u_1} {V : Type u_1} {s : V → ℕ} (G : SimpleGraph V) (hs : ∀ (i : V), 0 < s i)
+  {x y : (i : V) × Fin (s i)} (hxy : x.fst ≠ y.fst) : ∃ f, f x.fst = x ∧ f y.fst = y
+Shearer.blow_connected.{u_1} {V : Type u_1} {G : SimpleGraph V} {s : V → ℕ} (hc : G.Connected)
+  (hs : ∀ (i : V), 0 < s i) : (Shearer.blow G s).Connected
+Shearer.blow_dist.{u_1} {V : Type u_1} {G : SimpleGraph V} {s : V → ℕ} (hc : G.Connected) (hs : ∀ (i : V), 0 < s i)
+  (x y : (i : V) × Fin (s i)) : (Shearer.blow G s).dist x y ≤ max 1 (G.dist x.fst y.fst)
+Shearer.blow_dist_lower.{u_1} {V : Type u_1} {G : SimpleGraph V} {s : V → ℕ} (hc : G.Connected)
+  (hs : ∀ (i : V), 0 < s i) (x y : (i : V) × Fin (s i)) : G.dist x.fst y.fst ≤ (Shearer.blow G s).dist x y
+Shearer.blow_card_eq.{u_1} {V : Type u_1} [Fintype V] (s : V → ℕ) : Fintype.card ((i : V) × Fin (s i)) = ∑ i, s i
+Shearer.blow_card.{u_1} {V : Type u_1} {s : V → ℕ} [Fintype V] {B : ℕ} (hs : ∀ (i : V), s i ≤ B) :
+  Fintype.card ((i : V) × Fin (s i)) ≤ B * Fintype.card V
+Shearer.Z_on_set.{u_1, u_2} {V : Type u_1} {G : SimpleGraph V} {R : Type u_2} [CommRing R] {p q : V → R} {T : Finset V}
+  (he : ∀ i ∈ T, p i = q i) : Shearer.Z G p T = Shearer.Z G q T
+def Shearer.fiberWeight.{u_1, u_2} : {V : Type u_1} →
+  {s : V → ℕ} →
+    {R : Type u_2} →
+      [CommRing R] → [DecidableEq V] → ((i : V) × Fin (s i) → R) → Finset ((i : V) × Fin (s i)) → V → R :=
+fun {V} {s} {R} [CommRing R] [DecidableEq V] w U i => ∑ x ∈ U, if x.fst = i then w x else 0
+Shearer.blow_restrict.{u_1, u_2} {V : Type u_1} {s : V → ℕ} {R : Type u_2} [CommRing R] [DecidableEq V]
+  (G : SimpleGraph V) (w : (i : V) × Fin (s i) → R) (U : Finset ((i : V) × Fin (s i))) (T : Finset V)
+  (h : ∀ x ∈ U, x.fst ∈ T) : Shearer.Z (Shearer.blow G s) w U = Shearer.Z G (Shearer.fiberWeight w U) T
+Shearer.blow_const.{u_1, u_2} {V : Type u_1} {R : Type u_2} [CommRing R] [Fintype V] (G : SimpleGraph V) (s : V → ℕ)
+  (t : R) : Shearer.Z (Shearer.blow G s) (fun x => t) Finset.univ = Shearer.Z G (fun i => t * ↑(s i)) Finset.univ
+Shearer.blow_Z.{u_1} {V : Type u_1} [Fintype V] (G : SimpleGraph V) (s : V → ℕ) (t : ℝ) :
+  Shearer.Z (Shearer.blow G s) (fun x => t) Finset.univ = Shearer.Z G (fun i => t * ↑(s i)) Finset.univ
+Shearer.Z_split.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} (p : V → ℝ) {A B : Finset V}
+  (hd : Disjoint A B) (hc : ∀ u ∈ A, ∀ v ∈ B, ¬G.Adj u v) : Shearer.Z G p (A ∪ B) = Shearer.Z G p A * Shearer.Z G p B
+def Shearer.pathWeight : (k : ℕ) → ℝ → ℝ → ℝ → Fin (k + k + 1) → ℝ :=
+fun k a b d i => if ↑i = k then d else if ↑i = 0 ∨ ↑i = k + k then a else b
+def Shearer.armPoly : ℝ → ℝ → ℕ → ℝ :=
+fun a b x => Nat.brecOn x (Shearer.armPoly._f a b)
+def Shearer.arm : (k : ℕ) → Bool → ℕ → Finset (Fin (k + k + 1)) :=
+fun k b j => {i | (if b = true then k + k - ↑i else ↑i) < j}
+Shearer.arm_value (k : ℕ) (b : Bool) (a r d t : ℝ) (j : ℕ) (hj : j ≤ k) :
+  Shearer.Z (SimpleGraph.pathGraph (k + k + 1)) (fun i => t * Shearer.pathWeight k a r d i) (Shearer.arm k b j) =
+    Shearer.armPoly (t * a) (t * r) j
+Shearer.both_arms (k : ℕ) (a r d t : ℝ) (j : ℕ) (hj : j ≤ k) :
+  Shearer.Z (SimpleGraph.pathGraph (k + k + 1)) (fun i => t * Shearer.pathWeight k a r d i)
+      (Shearer.arm k false j ∪ Shearer.arm k true j) =
+    Shearer.armPoly (t * a) (t * r) j ^ 2
+Shearer.path_factor {k : ℕ} (hk : 0 < k) (a b d t : ℝ) :
+  Shearer.Z (SimpleGraph.pathGraph (k + k + 1)) (fun i => t * Shearer.pathWeight k a b d i) Finset.univ =
+    Shearer.armPoly (t * a) (t * b) k ^ 2 - t * d * Shearer.armPoly (t * a) (t * b) (k - 1) ^ 2
+Shearer.path_length {n : ℕ} {u v : Fin (n + 1)} (p : (SimpleGraph.pathGraph (n + 1)).Walk u v) : ↑v ≤ ↑u + p.length
+Shearer.path_diameter (n : ℕ) :
+  (∀ (u v : Fin (n + 1)), (SimpleGraph.pathGraph (n + 1)).dist u v ≤ n) ∧
+    (SimpleGraph.pathGraph (n + 1)).dist 0 (Fin.last n) = n
+def Shearer.half : ℝ → ℝ → ℕ → ℝ :=
+fun q t => Shearer.armPoly (t * (1 - q)) (t * (q * (1 - q)))
+Shearer.half_step (q t : ℝ) (n : ℕ) :
+  Shearer.half q t (n + 2) = Shearer.half q t (n + 1) - t * (q * (1 - q)) * Shearer.half q t n
+Shearer.half_continuous (q : ℝ) (n : ℕ) : Continuous fun t => Shearer.half q t n
+Shearer.half_one (q : ℝ) (n : ℕ) : Shearer.half q 1 n = q ^ n
+Shearer.half_below {q t : ℝ} (hq : 0 < q) (hQ : q ≤ 1 / 4) (_ht : 0 ≤ t) (hu : t ≤ 1) (n : ℕ) :
+  0 < Shearer.half q t n ∧ q * Shearer.half q t n ≤ Shearer.half q t (n + 1)
+Shearer.half_extend {q t : ℝ} {k : ℕ} (hq : 0 < q) (hQ : q ≤ 1 / 4) (ht : 0 ≤ t) (hu : t ≤ 1) (hk : 0 < k) :
+  0 < Shearer.half q t k - t * (q * (1 - q)) * Shearer.half q t (k - 1)
+Shearer.half_above {q t : ℝ} (hq : 0 < q) (hQ : q ≤ 1 / 4) (hl : 1 ≤ t) (hu : t * (q * (1 - q)) ≤ 1 / 4) (n : ℕ) :
+  Shearer.half q t n ≤ 0 ∧ 2 * Shearer.half q t (n + 1) ≤ Shearer.half q t n ∨
+    0 < Shearer.half q t n ∧
+      Shearer.half q t n ≤ q ^ n ∧ Shearer.half q t (n + 1) - q * Shearer.half q t n ≤ (1 - q) ^ (n + 1) * (1 - t)
+Shearer.half_sandwich {q t : ℝ} (hq : 0 < q) (hQ : q ≤ 1 / 4) (ht : 0 ≤ t) (hu : t ≤ 1) (n : ℕ) :
+  (1 - q) ^ (n + 1) * (1 - t) ≤ Shearer.half q t (n + 1) - q * Shearer.half q t n ∧
+    (1 - q) * Shearer.half q t n - Shearer.half q t (n + 1) ≤ (1 - 2 * q) * q ^ n
+Shearer.half_scale {q : ℝ} (hq : 0 < q) (hQ : q ≤ 1 / 4) (n : ℕ) :
+  (1 - q) ^ (n + 1) * (2 * (q / (1 - q)) ^ n) = 2 * (1 - q) * q ^ n
+Shearer.half_left {q t : ℝ} {k : ℕ} (hq : 0 < q) (hQ : q ≤ 1 / 4) (ht : 0 ≤ t)
+  (hu : t ≤ 1 - 2 * (q / (1 - q)) ^ (k - 1)) (hk : 0 < k) :
+  0 < Shearer.half q t (k - 1) ∧ Shearer.half q t (k - 1) ≤ 2 * Shearer.half q t k
+Shearer.half_right {q t : ℝ} {k : ℕ} (hq : 0 < q) (hQ : q ≤ 1 / 4) (ht : 1 + 2 * (q / (1 - q)) ^ (k - 1) ≤ t)
+  (hu : t * (q * (1 - q)) ≤ 1 / 4) (hk : 0 < k) : 2 * Shearer.half q t k ≤ -|Shearer.half q t (k - 1)|
+def Shearer.tunnelValue : ℝ → ℝ → ℕ → ℝ → ℝ :=
+fun q d k t => Shearer.half q t k ^ 2 - t * d * Shearer.half q t (k - 1) ^ 2
+Shearer.tunnel_eval {k : ℕ} (hk : 0 < k) (q d t : ℝ) :
+  Shearer.Z (SimpleGraph.pathGraph (k + k + 1)) (fun i => t * Shearer.pathWeight k (1 - q) (q * (1 - q)) d i)
+      Finset.univ =
+    Shearer.tunnelValue q d k t
+Shearer.tunnel_continuous (q d : ℝ) (k : ℕ) : Continuous (Shearer.tunnelValue q d k)
+Shearer.tunnel_neg {q d : ℝ} {k : ℕ} (hq : 0 < q) (hQ : q ≤ 1 / 4) (hk : 0 < k) (hd : q * (1 - q) ≤ d) :
+  Shearer.tunnelValue q d k 1 < 0
+Shearer.tunnel_bulk {q : ℝ} (hq : 0 < q) (hQ : q ≤ 1 / 4) : 0 < q * (1 - q) ∧ q * (1 - q) ≤ 3 / 16
+Shearer.tunnel_scale {q : ℝ} {k : ℕ} (hq : 0 < q) (hQ : q ≤ 1 / 4) (hk : 3 ≤ k) :
+  0 < 2 * (q / (1 - q)) ^ (k - 1) ∧ 2 * (q / (1 - q)) ^ (k - 1) ≤ 1 / 3
+Shearer.tunnel_left {q t d : ℝ} {k : ℕ} (hq : 0 < q) (hQ : q ≤ 1 / 4) (hk : 3 ≤ k) (hcap : d ≤ 3 / 16) (ht : 0 ≤ t)
+  (hu : t ≤ 1 - 2 * (q / (1 - q)) ^ (k - 1)) : 0 < Shearer.tunnelValue q d k t
+Shearer.tunnel_right {q d : ℝ} {k : ℕ} (hq : 0 < q) (hQ : q ≤ 1 / 4) (hk : 3 ≤ k) (hcap : d ≤ 3 / 16) :
+  0 ≤ Shearer.tunnelValue q d k (1 + 2 * (q / (1 - q)) ^ (k - 1))
+Shearer.path_tunnelling_scaled {q r : ℝ} {k : ℕ} (hq : 0 < q) (hQ : q ≤ 1 / 4) (hk : 3 ≤ k) (hr : 1 ≤ r)
+  (hcap : r * (q * (1 - q)) ≤ 3 / 16) :
+  (∀ (t : ℝ),
+      0 ≤ t →
+        t ≤ 1 - 2 * (q / (1 - q)) ^ (k - 1) →
+          0 <
+            Shearer.Z (SimpleGraph.pathGraph (k + k + 1))
+              (fun i => t * Shearer.pathWeight k (1 - q) (q * (1 - q)) (r * (q * (1 - q))) i) Finset.univ) ∧
+    Shearer.Z (SimpleGraph.pathGraph (k + k + 1)) (Shearer.pathWeight k (1 - q) (q * (1 - q)) (r * (q * (1 - q))))
+          Finset.univ <
+        0 ∧
+      ∃ t,
+        1 < t ∧
+          t ≤ 1 + 2 * (q / (1 - q)) ^ (k - 1) ∧
+            Shearer.Z (SimpleGraph.pathGraph (k + k + 1))
+                (fun i => t * Shearer.pathWeight k (1 - q) (q * (1 - q)) (r * (q * (1 - q))) i) Finset.univ =
+              0
+Shearer.path_tunnelling {q : ℝ} {k : ℕ} (hq : 0 < q) (hQ : q ≤ 1 / 4) (hk : 3 ≤ k) :
+  (∀ (t : ℝ),
+      0 ≤ t →
+        t ≤ 1 - 2 * (q / (1 - q)) ^ (k - 1) →
+          0 <
+            Shearer.Z (SimpleGraph.pathGraph (k + k + 1))
+              (fun i => t * Shearer.pathWeight k (1 - q) (q * (1 - q)) (q * (1 - q)) i) Finset.univ) ∧
+    Shearer.Z (SimpleGraph.pathGraph (k + k + 1)) (Shearer.pathWeight k (1 - q) (q * (1 - q)) (q * (1 - q)))
+          Finset.univ <
+        0 ∧
+      ∃ t,
+        1 < t ∧
+          t ≤ 1 + 2 * (q / (1 - q)) ^ (k - 1) ∧
+            Shearer.Z (SimpleGraph.pathGraph (k + k + 1))
+                (fun i => t * Shearer.pathWeight k (1 - q) (q * (1 - q)) (q * (1 - q)) i) Finset.univ =
+              0
+def Shearer.sizes : ℕ → (k : ℕ) → ℕ → Fin (k + k + 1) → ℕ :=
+fun L k j i => ((1 + if i = 0 then L else 0) + if i = Fin.last (k + k) then L else 0) + if i = ⟨k, ⋯⟩ then j else 0
+def Shearer.bar : (L k j : ℕ) → SimpleGraph ((i : Fin (k + k + 1)) × Fin (Shearer.sizes L k j i)) :=
+fun L k j => Shearer.blow (SimpleGraph.pathGraph (k + k + 1)) (Shearer.sizes L k j)
+Shearer.sizes_pos (L k j : ℕ) (i : Fin (k + k + 1)) : 0 < Shearer.sizes L k j i
+Shearer.bar_size (L k j : ℕ) :
+  Fintype.card ((i : Fin (k + k + 1)) × Fin (Shearer.sizes L k j i)) = 2 * L + 2 * k + 1 + j
+Shearer.bar_connected (L k j : ℕ) : (Shearer.bar L k j).Connected
+Shearer.bar_diameter (L j : ℕ) {k : ℕ} (hk : 0 < k) :
+  (∀ (i v : (i : Fin (k + k + 1)) × Fin (Shearer.sizes L k j i)), (Shearer.bar L k j).dist i v ≤ 2 * k) ∧
+    ∃ i v, (Shearer.bar L k j).dist i v = 2 * k
+Shearer.scaled_weights {L k j : ℕ} (hk : 0 < k) {q : ℝ} (hq : q * (↑L + 1) = 1) (i : Fin (k + k + 1)) :
+  q * (1 - q) * ↑(Shearer.sizes L k j i) = Shearer.pathWeight k (1 - q) (q * (1 - q)) ((↑j + 1) * (q * (1 - q))) i
+Shearer.bar_eval {L k j : ℕ} (hk : 0 < k) {q : ℝ} (hq : q * (↑L + 1) = 1) (t : ℝ) :
+  Shearer.Z (Shearer.bar L k j) (fun x => t * (q * (1 - q))) Finset.univ =
+    Shearer.Z (SimpleGraph.pathGraph (k + k + 1))
+      (fun i => t * Shearer.pathWeight k (1 - q) (q * (1 - q)) ((↑j + 1) * (q * (1 - q))) i) Finset.univ
+Shearer.real_zero.{u_1} {V : Type u_1} {G : SimpleGraph V} [Fintype V] {x : ℝ} :
+  Shearer.I G ↑x = 0 ↔ Shearer.Z G (fun x_1 => x) Finset.univ = 0
+Shearer.first_before.{u_1} {V : Type u_1} [DecidableEq V] {G : SimpleGraph V} [Fintype V] {b x : ℝ}
+  (hb : Shearer.First G b) (hx : 0 < x) (hneg : Shearer.Z G (fun x_1 => x) Finset.univ < 0) : b < x
+Shearer.bar_roots {L k j : ℕ} (hl : 10 ≤ L) (hk : 3 ≤ k) (hj : j ≤ 1) :
+  ∃ b x,
+    Shearer.First (Shearer.bar L k j) b ∧ b < x ∧ Shearer.I (Shearer.bar L k j) ↑x = 0 ∧ x - b ≤ 4 * (1 / ↑L) ^ (k - 1)
+Shearer.degree_ratio.{u_1} {V : Type u_1} [DecidableEq V] [Fintype V] {G : SimpleGraph V} {p : V → ℝ} {S T : Finset V}
+  {d : ℕ} {r : ℝ} (hd : ∀ (u : V), {v | G.Adj u v}.card ≤ d) (hr : 0 ≤ r) (hr1 : r < 1)
+  (hp : ∀ (i : V), p i ≤ r * (1 - r) ^ d) (ht : T ⊆ S) : (1 - r) ^ (S \ T).card * Shearer.Z G p T ≤ Shearer.Z G p S
+Shearer.degree_criterion.{u_1} {V : Type u_1} [DecidableEq V] [Fintype V] {G : SimpleGraph V} {p : V → ℝ} {d : ℕ}
+  {r : ℝ} (hd : ∀ (u : V), {v | G.Adj u v}.card ≤ d) (hr : 0 ≤ r) (hr1 : r < 1)
+  (hp : ∀ (i : V), p i ≤ r * (1 - r) ^ d) : Shearer.Interior G p Finset.univ
+Shearer.degree_first.{u_1} {V : Type u_1} [DecidableEq V] [Fintype V] {G : SimpleGraph V} {b : ℝ} (hc : G.Connected)
+  (hb : Shearer.First G b) {d : ℕ} (hd : ∀ (u : V), {v | G.Adj u v}.card ≤ d) : 1 ≤ 4 * (↑d + 1) * b
+Shearer.level_at.{u_1} {V : Type u_1} {G : SimpleGraph V} (hc : G.Connected) (i j : V) (k : ℕ) (hk : k ≤ G.dist i j) :
+  ∃ v, G.dist i v = k
+Shearer.longest.{u_1} {V : Type u_1} {G : SimpleGraph V} [Fintype V] (hc : G.Connected) :
+  ∃ i j, ∀ (x y : V), G.dist x y ≤ G.dist i j
+Shearer.closed_corridor.{u_1} {V : Type u_1} {G : SimpleGraph V} [Fintype V] (hc : G.Connected) (i j u : V) :
+  {v | G.Adj u v}.card + G.dist i j ≤ Fintype.card V + 1
+def Shearer.RealGap : ℕ → ℝ → Prop :=
+fun n g => ∃ W x H a y, Fintype.card W = n ∧ H.Connected ∧ Shearer.First H a ∧ a < y ∧ Shearer.I H ↑y = 0 ∧ g = y - a
+def Shearer.envelope : ℕ → ℝ :=
+fun n => (Finset.range (n + 1)).sup' ⋯ fun s => ↑s ^ (n - s)
+Shearer.envelope_at {n s : ℕ} (hs : s ≤ n) : ↑s ^ (n - s) ≤ Shearer.envelope n
+Shearer.envelope_pos (n : ℕ) : 1 ≤ Shearer.envelope n
+Shearer.plane_separation.{u_1} {V : Type u_1} [Fintype V] {G : SimpleGraph V} {b : ℝ} {D : ℕ} {z : ℂ} (hc : G.Connected)
+  (hd : ∀ (i j : V), G.dist i j ≤ D) (hb : Shearer.First G b) (hz : Shearer.I G z = 0) (hne : z ≠ ↑b) :
+  b ^ (D + 3) ≤ 4 * ↑(Fintype.card V) ^ 2 * ‖z - ↑b‖ ^ 2
+Shearer.real_separation.{u_1} {V : Type u_1} [Fintype V] {G : SimpleGraph V} {b x : ℝ} {D : ℕ} (hc : G.Connected)
+  (hd : ∀ (i j : V), G.dist i j ≤ D) (hb : Shearer.First G b) (hx : Shearer.I G ↑x = 0) (hbx : b < x) :
+  b ^ (D + 3) ≤ 4 * ↑(Fintype.card V) ^ 2 * (x - b) ^ 2
+Shearer.real_order.{u_1} {V : Type u_1} [Fintype V] {G : SimpleGraph V} {b x : ℝ} (hc : G.Connected)
+  (hb : Shearer.First G b) (hx : Shearer.I G ↑x = 0) (hbx : b < x) :
+  1 ≤ 4 * ↑(Fintype.card V) ^ (Fintype.card V + 4) * (x - b) ^ 2
+Shearer.width_cost.{u_1} {V : Type u_1} [Fintype V] {G : SimpleGraph V} {b : ℝ} (hc : G.Connected)
+  (hb : Shearer.First G b) (i j : V) : 1 ≤ 12 * ↑(Fintype.card V - G.dist i j) * b
+Shearer.charge_width {n D : ℕ} (hd : D ≤ n) : (12 * ↑(n - D)) ^ (D + 3) ≤ 12 ^ n * Shearer.envelope n * (12 * ↑n) ^ 3
+Shearer.plane_envelope.{u_1} {V : Type u_1} [Fintype V] {G : SimpleGraph V} {b : ℝ} {z : ℂ} (hc : G.Connected)
+  (hb : Shearer.First G b) (hz : Shearer.I G z = 0) (hne : z ≠ ↑b) :
+  have m := Fintype.card V;
+  1 ≤ 4 * ↑m ^ 2 * (12 * ↑m) ^ 3 * 12 ^ m * Shearer.envelope m * ‖z - ↑b‖ ^ 2
+Shearer.envelope_lower {n : ℕ} {g : ℝ} (hg : Shearer.RealGap n g) :
+  1 ≤ 4 * ↑n ^ 2 * (12 * ↑n) ^ 3 * 12 ^ n * Shearer.envelope n * g ^ 2
+Shearer.bar_gap {L k j : ℕ} (hl : 10 ≤ L) (hk : 3 ≤ k) (hj : j ≤ 1) :
+  ∃ g, Shearer.RealGap (2 * L + 2 * k + 1 + j) g ∧ 0 < g ∧ g ≤ 4 * (1 / ↑L) ^ (k - 1)
+Shearer.fit_parameters {n s : ℕ} (hn : 32 ≤ n) (hs : s ≤ n) :
+  ∃ L k j,
+    10 ≤ L ∧
+      3 ≤ k ∧ j ≤ 1 ∧ 2 * L + 2 * k + 1 + j = n ∧ s ≤ 3 * L ∧ (n - s ≤ (k - 1) * 2 ∨ L = 10 ∧ n - s ≤ (k - 1) * 2 + 24)
+Shearer.fit_cost {n s L k : ℕ} (hl : 10 ≤ L) (hs : s ≤ 3 * L)
+  (he : n - s ≤ (k - 1) * 2 ∨ L = 10 ∧ n - s ≤ (k - 1) * 2 + 24) : ↑s ^ (n - s) ≤ 3 ^ n * ↑L ^ ((k - 1) * 2) * 10 ^ 24
+Shearer.envelope_upper {n : ℕ} (hn : 32 ≤ n) :
+  ∃ g, Shearer.RealGap n g ∧ Shearer.envelope n * g ^ 2 ≤ 16 * 3 ^ n * 10 ^ 24
+def Shearer.centre : ℕ → ℝ :=
+fun n => ↑n * (Real.log ↑n - Real.log (Real.log ↑n))
+Shearer.log_envelope {n : ℕ} (hn : 32 ≤ n) :
+  Shearer.centre n - 2 * ↑n ≤ Real.log (Shearer.envelope n) ∧ Real.log (Shearer.envelope n) ≤ Shearer.centre n
+Shearer.modulus_envelope.{u_1} {V : Type u_1} [Fintype V] {G : SimpleGraph V} {b : ℝ} {z : ℂ} (hc : G.Connected)
+  (hb : Shearer.First G b) (hz : Shearer.I G z = 0) (hne : z ≠ ↑b) :
+  have m := Fintype.card V;
+  1 ≤ 36 * ↑m ^ 3 * (12 * ↑m) ^ 3 * 12 ^ m * Shearer.envelope m * (‖z‖ - b)
+Shearer.log_cost {g : ℝ} {n : ℕ} (hn : 32 ≤ n) (hg : 0 < g)
+  (h : 1 ≤ 36 * ↑n ^ 3 * (12 * ↑n) ^ 3 * 12 ^ n * Shearer.envelope n * g) : -Real.log g ≤ Shearer.centre n + 12 * ↑n
+Shearer.modulus_rate.{u_1} {V : Type u_1} [Fintype V] {G : SimpleGraph V} {b : ℝ} {z : ℂ} (hc : G.Connected)
+  (hb : Shearer.First G b) (hz : Shearer.I G z = 0) (hne : z ≠ ↑b) (hn : 32 ≤ Fintype.card V) :
+  -Real.log (‖z‖ - b) ≤ Shearer.centre (Fintype.card V) + 12 * ↑(Fintype.card V)
+Shearer.gap_pos {g : ℝ} {n : ℕ} (hg : Shearer.RealGap n g) : 0 < g
+Shearer.squared_cost {g : ℝ} {n : ℕ} (hn : 32 ≤ n) (hg : 0 < g)
+  (hl : 1 ≤ 4 * ↑n ^ 2 * (12 * ↑n) ^ 3 * 12 ^ n * Shearer.envelope n * g ^ 2) :
+  -(2 * Real.log g) ≤ Shearer.centre n + 12 * ↑n
+Shearer.real_rate_lower {g : ℝ} {n : ℕ} (hn : 32 ≤ n) (hg : Shearer.RealGap n g) :
+  -(2 * Real.log g) ≤ Shearer.centre n + 12 * ↑n
+Shearer.plane_rate.{u_1} {V : Type u_1} [Fintype V] {G : SimpleGraph V} {b : ℝ} {z : ℂ} (hc : G.Connected)
+  (hb : Shearer.First G b) (hz : Shearer.I G z = 0) (hne : z ≠ ↑b) (hn : 32 ≤ Fintype.card V) :
+  -(2 * Real.log ‖z - ↑b‖) ≤ Shearer.centre (Fintype.card V) + 12 * ↑(Fintype.card V)
+Shearer.real_rate_upper {n : ℕ} (hn : 32 ≤ n) :
+  ∃ g, Shearer.RealGap n g ∧ Shearer.centre n - 12 * ↑n ≤ -(2 * Real.log g)
+def Shearer.familyPoly : {n : ℕ} → Finset (Finset (Fin n)) → Polynomial ℂ :=
+fun {n} A => ∑ S ∈ A, (-Polynomial.X) ^ S.card
+def Shearer.candidateRoots : ℕ → Set ℂ :=
+fun n => ⋃ A, {x | x ∈ (Shearer.familyPoly A).roots}
+Shearer.candidate_finite (n : ℕ) : (Shearer.candidateRoots n).Finite
+Shearer.family_representation.{u_1} {n : ℕ} {V : Type u_1} [Fintype V] (G : SimpleGraph V) (hn : Fintype.card V = n) :
+  ∃ A, ∀ (x : ℂ), Polynomial.eval x (Shearer.familyPoly A) = Shearer.I G x
+Shearer.candidate_mem.{u_1} {n : ℕ} {V : Type u_1} [Fintype V] {G : SimpleGraph V} {x : ℂ} (hn : Fintype.card V = n)
+  (hx : Shearer.I G x = 0) : x ∈ Shearer.candidateRoots n
+def Shearer.PlaneGap : ℕ → ℝ → Prop :=
+fun n g => ∃ W x H a z, Fintype.card W = n ∧ H.Connected ∧ Shearer.First H a ∧ z ≠ ↑a ∧ Shearer.I H z = 0 ∧ g = ‖z - ↑a‖
+def Shearer.ModulusGap : ℕ → ℝ → Prop :=
+fun n g => ∃ W x H a z, Fintype.card W = n ∧ H.Connected ∧ Shearer.First H a ∧ z ≠ ↑a ∧ Shearer.I H z = 0 ∧ g = ‖z‖ - a
+Shearer.real_plane {n : ℕ} {g : ℝ} (hg : Shearer.RealGap n g) : Shearer.PlaneGap n g
+Shearer.real_modulus {n : ℕ} {g : ℝ} (hg : Shearer.RealGap n g) : Shearer.ModulusGap n g
+Shearer.plane_finite (n : ℕ) : {g | Shearer.PlaneGap n g}.Finite
+Shearer.modulus_finite (n : ℕ) : {g | Shearer.ModulusGap n g}.Finite
+Shearer.gap_finite (n : ℕ) : {g | Shearer.RealGap n g}.Finite
+Shearer.attained_of_finite {n : ℕ} {P : ℝ → Prop} (hn : 32 ≤ n) (hf : {g | P g}.Finite)
+  (hi : ∀ {x : ℝ}, Shearer.RealGap n x → P x) : ∃ g, P g ∧ ∀ (h : ℝ), P h → g ≤ h
+Shearer.gap_min {n : ℕ} (hn : 32 ≤ n) : ∃ g, Shearer.RealGap n g ∧ ∀ (h : ℝ), Shearer.RealGap n h → g ≤ h
+Shearer.plane_min {n : ℕ} (hn : 32 ≤ n) : ∃ g, Shearer.PlaneGap n g ∧ ∀ (h : ℝ), Shearer.PlaneGap n h → g ≤ h
+Shearer.modulus_min {n : ℕ} (hn : 32 ≤ n) : ∃ g, Shearer.ModulusGap n g ∧ ∀ (h : ℝ), Shearer.ModulusGap n h → g ≤ h
+Shearer.plane_to_modulus {n : ℕ} {d : ℝ} (hd : Shearer.PlaneGap n d) : ∃ m, Shearer.ModulusGap n m ∧ m ≤ d
+Shearer.plane_estimate {n : ℕ} {d : ℝ} (hn : 32 ≤ n) (hd : Shearer.PlaneGap n d) :
+  -(2 * Real.log d) ≤ Shearer.centre n + 12 * ↑n
+Shearer.modulus_estimate {n : ℕ} {m : ℝ} (hn : 32 ≤ n) (hm : Shearer.ModulusGap n m) :
+  0 < m ∧ -Real.log m ≤ Shearer.centre n + 12 * ↑n
+Shearer.extremal_gaps {n : ℕ} (hn : 32 ≤ n) :
+  ∃ r d m,
+    IsLeast {x | Shearer.RealGap n x} r ∧
+      IsLeast {x | Shearer.PlaneGap n x} d ∧
+        IsLeast {x | Shearer.ModulusGap n x} m ∧
+          0 < m ∧
+            m ≤ d ∧
+              d ≤ r ∧
+                |2 * Real.log r + Shearer.centre n| ≤ 12 * ↑n ∧
+                  |2 * Real.log d + Shearer.centre n| ≤ 12 * ↑n ∧
+                    (Shearer.centre n - 12 * ↑n) / 2 ≤ -Real.log m ∧ -Real.log m ≤ Shearer.centre n + 12 * ↑n
+'Shearer.away_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.free_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.Z_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.Z_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.Z_anti' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.angular_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.relative_deletion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.interior_norm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.phase_norm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.ray_continuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.ray_at_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.singleton_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.boundary_crossing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.proper_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.boundary_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.boundary_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.boundary_interior' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.boundary_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.boundary_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.edge_univ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.edge_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.edge_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.edge_arc_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.exponent_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.no_linear_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.constant_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.cross_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.cross_nonedge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.cross_quot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.extend_anti' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.cross_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.cross_edge_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.cross_route' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.pair_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.route_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.prefix_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.nearest_route' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.mass_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.mass_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.mass_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.mass_incidence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.mass_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.thinning_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.thinning_layers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.thinning' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.layer_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.local_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.radial_remainder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.radial_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.radial_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.reciprocal_derivative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.boundary_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.ray_derivative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.ray_simple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.boundary_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.pair_sdiff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.return_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.return_vertex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.pair_return' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.diameter_returns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.full_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.peak_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.peak_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.peak_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.reciprocal_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.annulus_scalar' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.peak_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.ray_outside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.pair_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.pair_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.weighted_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.union_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.real_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.normalized_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.constant_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.first_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.first_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.first_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.first_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.complex_separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.reciprocal_separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.order_distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.order_separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.blow_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.blow_connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.blow_dist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.blow_dist_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.blow_card_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.blow_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.Z_on_set' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.blow_restrict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.blow_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.blow_Z' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.Z_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.arm_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.both_arms' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.path_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.path_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.path_diameter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.half_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.half_continuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.half_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.half_below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.half_extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.half_above' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.half_sandwich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.half_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.half_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.half_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.tunnel_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.tunnel_continuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.tunnel_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.tunnel_bulk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.tunnel_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.tunnel_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.tunnel_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.path_tunnelling_scaled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.path_tunnelling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.sizes_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.bar_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.bar_connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.bar_diameter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.scaled_weights' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.bar_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.real_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.first_before' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.bar_roots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.degree_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.degree_criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.degree_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.level_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.longest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.closed_corridor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.envelope_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.envelope_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.plane_separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.real_separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.real_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.width_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.charge_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.plane_envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.envelope_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.bar_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.fit_parameters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.fit_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.envelope_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.log_envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.modulus_envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.log_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.modulus_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.gap_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.squared_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.real_rate_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.plane_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.real_rate_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.candidate_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.family_representation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.candidate_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.real_plane' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.real_modulus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.plane_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.modulus_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.gap_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.attained_of_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.gap_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.plane_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.modulus_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.plane_to_modulus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.plane_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.modulus_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shearer.extremal_gaps' depends on axioms: [propext, Classical.choice, Quot.sound]
