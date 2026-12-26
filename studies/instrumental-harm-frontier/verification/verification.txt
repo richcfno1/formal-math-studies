@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Ordinal compiled  cf24031436907e05c889aabf583fc3d7ca830254fb0b01349468705832c0588a
+Transport compiled  12a0c9b87b95e58f96ad84e098b17bca2e6a17268d53d346be3b5d9cc2383b22
+Fill compiled  13f6ba0a69532c263899048782e7fe8049c70b58f5ad87905305b95d44bda83f
+Model compiled  0b3f55e6f42cb7ed2bba2402dc5251aee50031ade6ace024f9f0ff8cd3233668
+Cuts compiled  1550dfc5482881326645f114ac64c46eb4ca0518dff5941c39ea3ec1ff306fd4
+Reduction compiled  e56811d8ef19272f1b058b9d170d67d3812a682885f47b78a05a3f7cd4658565
+Eliminate compiled  3189964dd994d7587ead21654eb63ed025133b3336cb9e9a9afe1b694caa210a
+Formula compiled  189ae51593321a1c902b50dc54d8e749bfb87439919c62d7eea09dc65744c4f1
+Interpolation compiled  27c653c0cebe33fc2c55d0ef76e789f4fb9ebd9f636f71fefcde09d673225f67
+Identification compiled  c35e8b1204c2efd8025880705769c78f0f6af2fc68b7c09b8ab299fcbc27c239
+Sensitivity compiled  b0a163130908a53ff9f0fd374f20e06275fde8f6bd9a7678450aa2c26b15adb4
+Main compiled  fed67279b6ce51dcd02577496a44b9db5d5e19304125ecbb1e5731689355ed70
+Audit compiled  590b1b912c8e8d8c4cc950ff0fc5a2aa473bf5f833ba323ebf1ba6fcffd5935a
+222 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Sensitivity
+replaying Identification
+replaying Interpolation
+replaying Formula
+replaying Eliminate
+replaying Reduction
+replaying Cuts
+replaying Model
+replaying Fill
+replaying Transport
+replaying Ordinal
+PASS: replay exit code 0.

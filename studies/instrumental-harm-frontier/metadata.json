@@ -1,0 +1,116 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "instrumental-harm-frontier",
+  "title": "Sharp ordinal harm frontiers under noncompliance",
+  "summary": "A fixed system of 27 inequalities yields pointwise sharp population bounds for every monotone ordinal threshold under a binary instrument and a defier-share interval, with a constructive lift and a sharp sensitivity constant.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "E. E. Gabriel, M. C. Sachs and A. K. Jensen, Sharp symbolic nonparametric bounds for measures of benefit in observational and imperfect randomized studies with ordinal outcomes, Biometrika 111 (2024), 1429–1436.",
+      "url": "https://doi.org/10.1093/biomet/asae020",
+      "note": "Figure 1(c) and Section 3, Results 1–4 give population benefit bounds for small alphabets. The paragraph preceding Result 1 raises the prospect of general symbolic bounds."
+    },
+    {
+      "citation": "J. Lu, P. Ding and T. Dasgupta, Treatment Effects on Ordinal Outcomes: Causal Estimands and Sharp Bounds, J. Educ. Behav. Stat. 43 (2018), 540–567.",
+      "url": "https://doi.org/10.3102/1076998618776435",
+      "note": "Sharp strict and weak ordinal comparisons given both potential outcome margins, including an application to compliers. These coupling principles are prior art."
+    },
+    {
+      "citation": "V. Kamat, On the Identifying Content of Instrument Monotonicity, arXiv:1807.01661.",
+      "url": "https://arxiv.org/abs/1807.01661",
+      "note": "Joint response bounds and the role of monotonicity for binary outcomes."
+    },
+    {
+      "citation": "C. Noack, Sensitivity of LATE Estimates to Violations of the Monotonicity Assumption, 2026 version, Section 5 and Proposition 1.",
+      "url": "https://claudianoack.github.io/LATE_2026.pdf#page=15",
+      "note": "The interval of compatible defier shares is prior work. Its lower endpoint reduces to the larger of two overlap deficits on a finite alphabet."
+    },
+    {
+      "citation": "CausalSmith, Sharp ordinal benefit bounds for survivor compliers under selection and noncompliance, CSWP-2026-019, version 2.",
+      "url": "https://causalsmith.org/papers/pid_slate_benefit_partialtransport_v1/",
+      "note": "Threshold methods for a selected complier population. Different assumptions and target from the four-stratum population problem."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Erin E Gabriel",
+      "Michael C Sachs",
+      "Andreas Kryger Jensen"
+    ],
+    "venue": "Biometrika 111 (2024), 1429–1436",
+    "reference": "Figure 1(c), Section 3, discussion before Result 1 and Results 1–4. This study formulates the arbitrary-level question and its monotone-threshold extension.",
+    "url": "https://academic.oup.com/biomet/article/111/4/1429/7644298"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Checked the article, related preprints, references and citing work, including searches for ordinal benefit under noncompliance, distributions of individual effects under IV, monotone threshold couplings and defier sensitivity. Searched repository metadata and local worktrees, arXiv and web results targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures. Several indexes had limited access or coverage. No matching arbitrary-rule two-mass reduction was located. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT derived and tested the shared-margin reduction, extended it to all monotone threshold rules, implemented the Lean proofs and exact rational cross-checks, and prepared the exposition. No human novelty or semantic review is claimed."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Ordinal",
+      "Transport",
+      "Fill",
+      "Model",
+      "Cuts",
+      "Reduction",
+      "Eliminate",
+      "Formula",
+      "Interpolation",
+      "Identification",
+      "Sensitivity",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "IV.transport_iff",
+      "IV.Cell.lift",
+      "IV.frontier_iff",
+      "IV.projection_iff",
+      "IV.threshold",
+      "IV.share_iff",
+      "IV.compatibility_iff",
+      "IV.identified",
+      "IV.fixed_iff",
+      "IV.gain_event",
+      "IV.fixed_convex",
+      "IV.fixed_lipschitz",
+      "IV.phase",
+      "IV.binary_example"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 222,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "causal-inference",
+    "partial-identification",
+    "instrumental-variables",
+    "probability",
+    "optimal-transport",
+    "linear-programming"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
