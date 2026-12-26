@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Circuit compiled  d16dfaf4cc5bbea54d736d64ab9c973af93d81d845bea7d4ed6586833f3a63c0
+Green compiled  1fab02bf4c4120511731e7fd86756aa74e309b802dab4ce84e261b3054557a80
+Binary compiled  1cbc50f58f8db26ae82720aff21f66d19ba091fe63aedd328190497b5bb20d65
+Continuity compiled  70388536ab556259c085ee104daf968f13bbae14792b7978640fcd35d9575951
+Masks compiled  fa0e7166d2f4f7a9822cbbb106692e2da496baccc676019e12de23561f1e16e5
+Twins compiled  de93116b988c4832b7a21f7907442620ba5e4381348368eb19c222dfdc58ff8d
+Distance compiled  8237204da2dc540f9d5a75a0dd1a64632d0fb5996dc2fb3e0312de371f42a783
+Errors compiled  6bfc24b178708305c8ae166bf2d2b6e4ecf92dd0d7f0b545c9a4a3cc28d40e9d
+Complete compiled  5ae201a27756b56025965fe77d43955a9a5a4da6d9d5f9dfef1f1673e3c9dfc1
+Main compiled  d1326813b69abf84d2d0c94af54e94f8ab8dd0da28232182d4a0f48cc884b82e
+Audit compiled  d8d835ca766048431419927472b5bf1f88f035c03772a31657feac8332806296
+129 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Complete
+replaying Errors
+replaying Distance
+replaying Twins
+replaying Masks
+replaying Continuity
+replaying Binary
+replaying Green
+replaying Circuit
+PASS: replay exit code 0.

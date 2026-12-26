@@ -1,0 +1,437 @@
+structure Shunt.Net (V : Type) : Type
+number of parameters: 1
+fields:
+  Shunt.Net.feed : V → ℝ
+  Shunt.Net.leak : V → ℝ
+  Shunt.Net.edge : V → V → ℝ
+  Shunt.Net.bypass : ℝ
+  Shunt.Net.feed_pos : ∀ (i : V), 0 < self.feed i
+  Shunt.Net.leak_nn : ∀ (i : V), 0 ≤ self.leak i
+  Shunt.Net.edge_nn : ∀ (i j : V), 0 ≤ self.edge i j
+  Shunt.Net.symm : ∀ (i j : V), self.edge i j = self.edge j i
+  Shunt.Net.diag : ∀ (i : V), self.edge i i = 0
+  Shunt.Net.bypass_nn : 0 ≤ self.bypass
+constructor:
+  Shunt.Net.mk {V : Type} (feed leak : V → ℝ) (edge : V → V → ℝ) (bypass : ℝ) (feed_pos : ∀ (i : V), 0 < feed i)
+    (leak_nn : ∀ (i : V), 0 ≤ leak i) (edge_nn : ∀ (i j : V), 0 ≤ edge i j) (symm : ∀ (i j : V), edge i j = edge j i)
+    (diag : ∀ (i : V), edge i i = 0) (bypass_nn : 0 ≤ bypass) : Shunt.Net V
+def Shunt.nodal : {V : Type} → [Fintype V] → Shunt.Net V → (V → ℝ) → (V → ℝ) →ₗ[ℝ] V → ℝ :=
+fun {V} [Fintype V] A g =>
+  { toFun := fun x i => (A.feed i + A.leak i + g i) * x i + ∑ j, A.edge i j * (x i - x j), map_add' := ⋯,
+    map_smul' := ⋯ }
+def Shunt.solve : {V : Type} → [Fintype V] → Shunt.Net V → (V → ℝ) → (V → ℝ) → V → ℝ :=
+fun {V} [Fintype V] A g x => if hg : ∀ (i : V), 0 ≤ g i then ⋯.choose else 0
+def Shunt.voltage : {V : Type} → [Fintype V] → Shunt.Net V → (V → ℝ) → V → ℝ :=
+fun {V} [Fintype V] A g => Shunt.solve A g A.feed
+def Shunt.response : {V : Type} → [Fintype V] → Shunt.Net V → (V → ℝ) → ℝ :=
+fun {V} [Fintype V] A g => A.bypass + ∑ i, A.feed i * (1 - Shunt.voltage A g i)
+def Shunt.pulse : {V : Type} → [DecidableEq V] → V → V → ℝ :=
+fun {V} [DecidableEq V] i j => if j = i then 1 else 0
+def Shunt.green : {V : Type} → [Fintype V] → [DecidableEq V] → Shunt.Net V → V → V → ℝ :=
+fun {V} [Fintype V] [DecidableEq V] A i => Shunt.solve A 0 (Shunt.pulse i)
+def Shunt.base : {V : Type} → [Fintype V] → Shunt.Net V → V → ℝ :=
+fun {V} [Fintype V] A => Shunt.voltage A 0
+def Shunt.kernel : {V : Type} → [Fintype V] → [DecidableEq V] → Shunt.Net V → V → V → ℝ :=
+fun {V} [Fintype V] [DecidableEq V] A i j => (Shunt.green A i j + Shunt.pulse i j) / (Shunt.base A i * Shunt.base A j)
+def Shunt.flow : {V : Type} → [Fintype V] → Shunt.Net V → (V → ℝ) → V → ℝ :=
+fun {V} [Fintype V] A g i => Shunt.base A i * (g i * Shunt.voltage A g i)
+def Shunt.contrast : {V : Type} → [Fintype V] → [DecidableEq V] → Shunt.Net V → Shunt.Net V → (V → ℝ) → ℝ :=
+fun {V} [Fintype V] [DecidableEq V] A B g =>
+  ∑ i, ∑ j, (Shunt.kernel B i j - Shunt.kernel A i j) * Shunt.flow A g i * Shunt.flow B g j
+def Shunt.ratioGap : {V : Type} → [Fintype V] → Shunt.Net V → Shunt.Net V → V → ℝ :=
+fun {V} [Fintype V] A B i => Shunt.base A i / Shunt.base B i - Shunt.base B i / Shunt.base A i
+def Shunt.shift : {V : Type} → [Fintype V] → Shunt.Net V → Shunt.Net V → (V → ℝ) → V → ℝ :=
+fun {V} [Fintype V] A B g i => g i * (1 - g i) * (Shunt.voltage A g i * Shunt.voltage B g i) * Shunt.ratioGap A B i
+def Shunt.Binary : {V : Type} → (V → ℝ) → Prop :=
+fun {V} g => ∀ (i : V), g i = 0 ∨ g i = 1
+def Shunt.pair : {V : Type} → [DecidableEq V] → V → V → V → ℝ :=
+fun {V} [DecidableEq V] a b i => if i = a ∨ i = b then 1 else 0
+def Shunt.SparseMatch : {V : Type} → [Fintype V] → [DecidableEq V] → Shunt.Net V → Shunt.Net V → Prop :=
+fun {V} [Fintype V] [DecidableEq V] A B =>
+  Shunt.response A 0 = Shunt.response B 0 ∧
+    ∀ (i j : V), Shunt.response A (Shunt.pair i j) = Shunt.response B (Shunt.pair i j)
+def Shunt.Match : {V : Type} → [Fintype V] → [DecidableEq V] → Shunt.Net V → Shunt.Net V → Prop :=
+fun {V} [Fintype V] [DecidableEq V] A B => Shunt.response A 0 = Shunt.response B 0 ∧ Shunt.kernel A = Shunt.kernel B
+def Shunt.blend : {V : Type} → (V → ℝ) → (V → ℝ) → ℝ → V → ℝ :=
+fun {V} x y t i => (1 - t) * x i + t * y i
+def Shunt.Patch : {V : Type} → Finset V → (V → ℝ) → (V → ℝ) → Prop :=
+fun {V} S z g => (∀ i ∈ S, 0 < g i ∧ g i < 1) ∧ ∀ i ∉ S, g i = z i
+def Shunt.Hit : {V : Type} → (V → ℝ) → (V → ℝ) → Finset V → Prop :=
+fun {V} x y S => ∃ i ∈ S, y i < x i
+def Shunt.Forced : {V : Type} → (V → ℝ) → (V → ℝ) → Finset V → Prop :=
+fun {V} x y S => ¬(Shunt.Hit x y S ↔ Shunt.Hit y x S)
+def Shunt.middle : {V : Type} → [DecidableEq V] → Finset V → (V → ℝ) → V → ℝ :=
+fun {V} [DecidableEq V] S z i => if i ∈ S then 1 / 2 else z i
+def Shunt.arm : Bool → ℝ :=
+fun b => if b = true then 1 / 7 else 1 / 2
+def Shunt.loss : Bool → ℝ :=
+fun b => if b = true then 0 else 1 / 2
+def Shunt.direct : Bool → ℝ :=
+fun b => if b = true then 1 / 4 else 0
+def Shunt.star : {V : Type} → [Fintype V] → (V → Bool) → Shunt.Net V :=
+fun {V} [Fintype V] q =>
+  { feed := fun i => Shunt.arm (q i), leak := fun i => Shunt.loss (q i), edge := fun x x_1 => 0,
+    bypass := ∑ i, Shunt.direct (q i), feed_pos := ⋯, leak_nn := ⋯, edge_nn := ⋯, symm := ⋯, diag := ⋯, bypass_nn := ⋯ }
+def Shunt.level : Bool → ℝ :=
+fun b => if b = true then 1 else 1 / 2
+def Shunt.armCurrent : Bool → ℝ → ℝ :=
+fun b r => Shunt.direct b + Shunt.arm b * (1 - Shunt.arm b / (Shunt.arm b + Shunt.loss b + r))
+def Shunt.plus : {V : Type} → (V → ℝ) → (V → ℝ) → V → Bool :=
+fun {V} x y i => decide (y i < x i)
+def Shunt.duo : {V : Type} → [DecidableEq V] → V → V → ℝ → (V → ℝ) → V → ℝ :=
+fun {V} [DecidableEq V] i j r z k => if k ∈ {i, j} then r else z k
+def Shunt.forcedRows : {V R : Type} → [Fintype R] → (R → Finset V) → (V → ℝ) → (V → ℝ) → Finset R :=
+fun {V R} [Fintype R] S x y => {j | Shunt.Forced x y (S j)}
+def Shunt.mismatches : {R : Type} → [Fintype R] → (R → ℝ) → (R → ℝ) → Finset R :=
+fun {R} [Fintype R] a b => {j | a j ≠ b j}
+def Shunt.word : {V R : Type} → [Fintype V] → Shunt.Net V → (R → V → ℝ) → R → ℝ :=
+fun {V R} [Fintype V] A G j => Shunt.response A (G j)
+def Shunt.Meets : {V R : Type} → (R → Finset V) → (R → V → ℝ) → (R → V → ℝ) → Prop :=
+fun {V R} S z G => ∀ (j : R), Shunt.Patch (S j) (z j) (G j)
+def Shunt.Coverage : {V R : Type} → [Fintype R] → (R → Finset V) → ℕ → Prop :=
+fun {V R} [Fintype R] S d => ∀ (x y : V → ℝ), x ≠ y → d ≤ (Shunt.forcedRows S x y).card
+def Shunt.Separated : {V R : Type} → [Fintype R] → [Fintype V] → [DecidableEq V] → (R → V → ℝ) → ℕ → Prop :=
+fun {V R} [Fintype R] [Fintype V] [DecidableEq V] G d =>
+  ∀ (A B : Shunt.Net V), Shunt.SparseMatch A B → A ≠ B → d ≤ (Shunt.mismatches (Shunt.word A G) (Shunt.word B G)).card
+def Shunt.Confusable : {R : Type} → [Fintype R] → [DecidableEq R] → (R → ℝ) → (R → ℝ) → ℕ → ℕ → Prop :=
+fun {R} [Fintype R] [DecidableEq R] a b e f =>
+  ∃ E y, E.card ≤ e ∧ (Shunt.mismatches a y \ E).card ≤ f ∧ (Shunt.mismatches b y \ E).card ≤ f
+def Shunt.Corrects : {R : Type} →
+  [Fintype R] → [DecidableEq R] → {V : Type} → [Fintype V] → [DecidableEq V] → (R → V → ℝ) → ℕ → ℕ → Prop :=
+fun {R} [Fintype R] [DecidableEq R] {V} [Fintype V] [DecidableEq V] G e f =>
+  ∀ (A B : Shunt.Net V), Shunt.SparseMatch A B → Shunt.Confusable (Shunt.word A G) (Shunt.word B G) e f → A = B
+@[reducible] def Shunt.Pairs : (V : Type) → [LinearOrder V] → Type :=
+fun V [LinearOrder V] => { p // p.1 < p.2 }
+def Shunt.allPairs : {V : Type} → [inst : LinearOrder V] → Shunt.Pairs V → Finset V :=
+fun {V} [LinearOrder V] p => {(↑p).1, (↑p).2}
+def Shunt.mark : {V : Type} → (V → ℝ) → (V → ℝ) → V → ℤ :=
+fun {V} x y i => if y i < x i then 1 else 0
+def Shunt.total : {V : Type} → [Fintype V] → (V → ℝ) → (V → ℝ) → ℤ :=
+fun {V} [Fintype V] x y => ∑ i, Shunt.mark x y i
+def Shunt.two : {V : Type} → [LinearOrder V] → (V → ℝ) → (V → ℝ) → V → V → ℤ :=
+fun {V} [LinearOrder V] x y i j => if Shunt.Forced x y {i, j} then 1 else 0
+Shunt.nodal_apply {V : Type} [Fintype V] (A : Shunt.Net V) (g x : V → ℝ) (i : V) :
+  (Shunt.nodal A g) x i = (A.feed i + A.leak i + g i) * x i + ∑ j, A.edge i j * (x i - x j)
+Shunt.maximum_principle {V : Type} [Fintype V] (A : Shunt.Net V) {g : V → ℝ} (hg : ∀ (i : V), 0 ≤ g i) (x : V → ℝ)
+  (hx : ∀ (i : V), 0 ≤ (Shunt.nodal A g) x i) (i : V) : 0 ≤ x i
+Shunt.nodal_injective {V : Type} [Fintype V] (A : Shunt.Net V) {g : V → ℝ} (hg : ∀ (i : V), 0 ≤ g i) :
+  Function.Injective ⇑(Shunt.nodal A g)
+Shunt.nodal_surjective {V : Type} [Fintype V] (A : Shunt.Net V) {g : V → ℝ} (hg : ∀ (i : V), 0 ≤ g i) :
+  Function.Surjective ⇑(Shunt.nodal A g)
+Shunt.solve_spec {V : Type} [Fintype V] (A : Shunt.Net V) {g : V → ℝ} (hg : ∀ (i : V), 0 ≤ g i) (x : V → ℝ) :
+  (Shunt.nodal A g) (Shunt.solve A g x) = x
+Shunt.volt_eq {V : Type} [Fintype V] (A : Shunt.Net V) {g : V → ℝ} (hg : ∀ (i : V), 0 ≤ g i) :
+  (Shunt.nodal A g) (Shunt.voltage A g) = A.feed
+Shunt.volt_bounds {V : Type} [Fintype V] (A : Shunt.Net V) {g : V → ℝ} (hg : ∀ (i : V), 0 ≤ g i) (i : V) :
+  0 < Shunt.voltage A g i ∧ Shunt.voltage A g i ≤ 1
+Shunt.reciprocity {V : Type} [Fintype V] (A : Shunt.Net V) (g x y : V → ℝ) :
+  ∑ i, x i * (Shunt.nodal A g) y i = ∑ i, y i * (Shunt.nodal A g) x i
+Shunt.response_diff {V : Type} [Fintype V] (A : Shunt.Net V) {g h : V → ℝ} (hg : ∀ (i : V), 0 ≤ g i)
+  (hh : ∀ (i : V), 0 ≤ h i) :
+  Shunt.response A g - Shunt.response A h = ∑ i, (g i - h i) * Shunt.voltage A g i * Shunt.voltage A h i
+Shunt.base_pos {V : Type} [Fintype V] (A : Shunt.Net V) (i : V) : 0 < Shunt.base A i
+Shunt.flow_pos {V : Type} [Fintype V] (A : Shunt.Net V) {g : V → ℝ} (hg : ∀ (i : V), 0 ≤ g i) {i : V} (hi : 0 < g i) :
+  0 < Shunt.flow A g i
+Shunt.flow_sum {V : Type} [Fintype V] (A : Shunt.Net V) {g : V → ℝ} (hg : ∀ (i : V), 0 ≤ g i) :
+  ∑ i, Shunt.flow A g i = Shunt.response A g - Shunt.response A 0
+Shunt.green_eq {V : Type} [Fintype V] [DecidableEq V] (A : Shunt.Net V) (i : V) :
+  (Shunt.nodal A 0) (Shunt.green A i) = Shunt.pulse i
+Shunt.green_action {V : Type} [Fintype V] [DecidableEq V] (A : Shunt.Net V) (i : V) (x : V → ℝ) :
+  ∑ j, Shunt.green A i j * (Shunt.nodal A 0) x j = x i
+Shunt.green_symm {V : Type} [Fintype V] [DecidableEq V] (A : Shunt.Net V) (i j : V) :
+  Shunt.green A i j = Shunt.green A j i
+Shunt.kernel_symm {V : Type} [Fintype V] [DecidableEq V] (A : Shunt.Net V) (i j : V) :
+  Shunt.kernel A i j = Shunt.kernel A j i
+Shunt.green_voltage {V : Type} [Fintype V] [DecidableEq V] (A : Shunt.Net V) {g : V → ℝ} (hg : ∀ (j : V), 0 ≤ g j)
+  (i : V) : ∑ j, Shunt.green A i j * (g j * Shunt.voltage A g j) = Shunt.base A i - Shunt.voltage A g i
+Shunt.kernel_flow {V : Type} [Fintype V] [DecidableEq V] (A : Shunt.Net V) {g : V → ℝ} (hg : ∀ (j : V), 0 ≤ g j)
+  (i : V) : ∑ j, Shunt.kernel A i j * Shunt.flow A g j = 1 - (1 - g i) * Shunt.voltage A g i / Shunt.base A i
+Shunt.contrast_eq {V : Type} [Fintype V] [DecidableEq V] (A B : Shunt.Net V) {g : V → ℝ} (hg : ∀ (j : V), 0 ≤ g j) :
+  Shunt.contrast A B g =
+    Shunt.response A g - Shunt.response A 0 - (Shunt.response B g - Shunt.response B 0) - ∑ i, Shunt.shift A B g i
+Shunt.binary_nn {V : Type} {g : V → ℝ} (hg : Shunt.Binary g) (i : V) : 0 ≤ g i
+Shunt.pair_binary {V : Type} [DecidableEq V] (i j : V) : Shunt.Binary (Shunt.pair i j)
+Shunt.binary_contrast {V : Type} [Fintype V] [DecidableEq V] (A B : Shunt.Net V) {g : V → ℝ} (hg : Shunt.Binary g) :
+  Shunt.contrast A B g = Shunt.response A g - Shunt.response A 0 - (Shunt.response B g - Shunt.response B 0)
+Shunt.contrast_pos {V : Type} [Fintype V] [DecidableEq V] (A B : Shunt.Net V) {g : V → ℝ} (hg : Shunt.Binary g)
+  (hle : ∀ (i j : V), g i = 1 → g j = 1 → Shunt.kernel A i j ≤ Shunt.kernel B i j) {a b : V} (ha : g a = 1)
+  (hb : g b = 1) (hlt : Shunt.kernel A a b < Shunt.kernel B a b) : 0 < Shunt.contrast A B g
+Shunt.pair_rule {V : Type} [Fintype V] [DecidableEq V] (A B : Shunt.Net V) (h : Shunt.SparseMatch A B) (a b : V)
+  (hle : ∀ (i j : V), i = a ∨ i = b → j = a ∨ j = b → Shunt.kernel A i j ≤ Shunt.kernel B i j) :
+  Shunt.kernel B a b ≤ Shunt.kernel A a b
+Shunt.sparse_symm {V : Type} [Fintype V] [DecidableEq V] (A B : Shunt.Net V) (h : Shunt.SparseMatch A B) :
+  Shunt.SparseMatch B A
+Shunt.diag_rule {V : Type} [Fintype V] [DecidableEq V] (A B : Shunt.Net V) (h : Shunt.SparseMatch A B) (a : V) :
+  Shunt.kernel B a a ≤ Shunt.kernel A a a
+Shunt.entry_rule {V : Type} [Fintype V] [DecidableEq V] (A B : Shunt.Net V) (h : Shunt.SparseMatch A B) (a b : V) :
+  Shunt.kernel B a b ≤ Shunt.kernel A a b
+Shunt.match_of_sparse {V : Type} [Fintype V] [DecidableEq V] (A B : Shunt.Net V) (h : Shunt.SparseMatch A B) :
+  Shunt.Match A B
+Shunt.match_diff {V : Type} [Fintype V] [DecidableEq V] (A B : Shunt.Net V) {g : V → ℝ} (h : Shunt.Match A B)
+  (hg : ∀ (i : V), 0 ≤ g i) : Shunt.response A g - Shunt.response B g = ∑ i, Shunt.shift A B g i
+Shunt.binary_iff {V : Type} [Fintype V] [DecidableEq V] (A B : Shunt.Net V) :
+  Shunt.SparseMatch A B ↔ ∀ (g : V → ℝ), Shunt.Binary g → Shunt.response A g = Shunt.response B g
+Shunt.match_iff {V : Type} [Fintype V] [DecidableEq V] (A B : Shunt.Net V) : Shunt.Match A B ↔ Shunt.SparseMatch A B
+Shunt.recover_green {V : Type} [Fintype V] [DecidableEq V] (A B : Shunt.Net V) (h : Shunt.Match A B)
+  (hb : Shunt.base A = Shunt.base B) : Shunt.green A = Shunt.green B
+Shunt.recover_nodal {V : Type} [Fintype V] [DecidableEq V] (A B : Shunt.Net V) (h : Shunt.green A = Shunt.green B) :
+  Shunt.nodal A 0 = Shunt.nodal B 0
+Shunt.recover_edge {V : Type} [Fintype V] [DecidableEq V] (A B : Shunt.Net V) (h : Shunt.nodal A 0 = Shunt.nodal B 0) :
+  A.edge = B.edge
+Shunt.recover {V : Type} [Fintype V] [DecidableEq V] (A B : Shunt.Net V) (h : Shunt.Match A B)
+  (hb : Shunt.base A = Shunt.base B) : A = B
+Shunt.lipschitz {V : Type} [Fintype V] (A : Shunt.Net V) {g h : V → ℝ} (hg : ∀ (i : V), 0 ≤ g i)
+  (hh : ∀ (i : V), 0 ≤ h i) : |Shunt.response A g - Shunt.response A h| ≤ ∑ i, |g i - h i|
+Shunt.blend_nn {V : Type} {g h : V → ℝ} (hg : ∀ (i : V), 0 ≤ g i) (hh : ∀ (i : V), 0 ≤ h i) {t : ℝ}
+  (ht : t ∈ Set.Icc 0 1) (i : V) : 0 ≤ Shunt.blend g h t i
+Shunt.continuous_blend {V : Type} [Fintype V] (A : Shunt.Net V) {g h : V → ℝ} (hg : ∀ (i : V), 0 ≤ g i)
+  (hh : ∀ (i : V), 0 ≤ h i) : ContinuousOn (fun t => Shunt.response A (Shunt.blend g h t)) (Set.Icc 0 1)
+Shunt.patch_middle {V : Type} [DecidableEq V] (S : Finset V) (z : V → ℝ) : Shunt.Patch S z (Shunt.middle S z)
+Shunt.patch_nn {V : Type} {g z : V → ℝ} {S : Finset V} (hz : Shunt.Binary z) (hg : Shunt.Patch S z g) (i : V) : 0 ≤ g i
+Shunt.patch_mono {V : Type} {S : Finset V} {x y : V → ℝ} (h : ¬Shunt.Hit x y S) (i : V) (hi : i ∈ S) : x i ≤ y i
+Shunt.shift_eq {V : Type} [Fintype V] {A B : Shunt.Net V} {g : V → ℝ} (i : V) (hg : g i = 0 ∨ g i = 1) :
+  Shunt.shift A B g i = 0
+Shunt.ratio_pos {V : Type} [Fintype V] {A B : Shunt.Net V} {i : V} (hi : Shunt.base B i < Shunt.base A i) :
+  0 < Shunt.ratioGap A B i
+Shunt.shift_pos {V : Type} [Fintype V] {A B : Shunt.Net V} {g z : V → ℝ} {S : Finset V} (hz : Shunt.Binary z)
+  (hg : Shunt.Patch S z g) {i : V} (hi : i ∈ S) (hb : Shunt.base B i < Shunt.base A i) : 0 < Shunt.shift A B g i
+Shunt.shift_zero {V : Type} [Fintype V] {A B : Shunt.Net V} {g z : V → ℝ} {S : Finset V} (hz : Shunt.Binary z)
+  (hg : Shunt.Patch S z g) {i : V} (he : i ∈ S → Shunt.base A i = Shunt.base B i) : Shunt.shift A B g i = 0
+Shunt.patch_lt {V : Type} [Fintype V] [DecidableEq V] {A B : Shunt.Net V} {g z : V → ℝ} {S : Finset V}
+  (h : Shunt.Match A B) (hz : Shunt.Binary z) (hg : Shunt.Patch S z g) (hp : Shunt.Hit (Shunt.base A) (Shunt.base B) S)
+  (hn : ¬Shunt.Hit (Shunt.base B) (Shunt.base A) S) : Shunt.response B g < Shunt.response A g
+Shunt.patch_eq {V : Type} [Fintype V] [DecidableEq V] {A B : Shunt.Net V} {g z : V → ℝ} {S : Finset V}
+  (h : Shunt.Match A B) (hz : Shunt.Binary z) (hg : Shunt.Patch S z g) (hp : ¬Shunt.Hit (Shunt.base A) (Shunt.base B) S)
+  (hn : ¬Shunt.Hit (Shunt.base B) (Shunt.base A) S) : Shunt.response A g = Shunt.response B g
+Shunt.match_symm {V : Type} [Fintype V] [DecidableEq V] {A B : Shunt.Net V} (h : Shunt.Match A B) : Shunt.Match B A
+Shunt.forced_ne {V : Type} [Fintype V] [DecidableEq V] {A B : Shunt.Net V} {g z : V → ℝ} {S : Finset V}
+  (h : Shunt.Match A B) (hz : Shunt.Binary z) (hg : Shunt.Patch S z g)
+  (hf : Shunt.Forced (Shunt.base A) (Shunt.base B) S) : Shunt.response A g ≠ Shunt.response B g
+Shunt.blend_patch {V : Type} [DecidableEq V] {z : V → ℝ} {S P N : Finset V} (hu : P ∪ N = S) (hz : Shunt.Binary z)
+  {t : ℝ} (ht : t ∈ Set.Ioo 0 1) : Shunt.Patch S z (Shunt.blend (Shunt.middle P z) (Shunt.middle N z) t)
+Shunt.mixed_interval {V : Type} [Fintype V] [DecidableEq V] {A B : Shunt.Net V} {z : V → ℝ} {S : Finset V}
+  (h : Shunt.Match A B) (hz : Shunt.Binary z) (hp : Shunt.Hit (Shunt.base A) (Shunt.base B) S)
+  (hn : Shunt.Hit (Shunt.base B) (Shunt.base A) S) :
+  ∃ ε, 0 < ε ∧ ∀ (d : ℝ), |d| < ε → ∃ g, Shunt.Patch S z g ∧ Shunt.response A g - Shunt.response B g = d
+Shunt.forced_iff {V : Type} [Fintype V] [DecidableEq V] {A B : Shunt.Net V} {z : V → ℝ} {S : Finset V}
+  (h : Shunt.Match A B) (hz : Shunt.Binary z) :
+  Shunt.Forced (Shunt.base A) (Shunt.base B) S ↔
+    ∀ (g : V → ℝ), Shunt.Patch S z g → Shunt.response A g ≠ Shunt.response B g
+Shunt.attain_mask {V : Type} [Fintype V] [DecidableEq V] {A B : Shunt.Net V} {z : V → ℝ} (h : Shunt.Match A B)
+  (hz : Shunt.Binary z) (S : Finset V) :
+  ∃ g, Shunt.Patch S z g ∧ (Shunt.response A g ≠ Shunt.response B g ↔ Shunt.Forced (Shunt.base A) (Shunt.base B) S)
+Shunt.star_voltage {V : Type} [Fintype V] (q : V → Bool) {g : V → ℝ} (hg : ∀ (i : V), 0 ≤ g i) (i : V) :
+  Shunt.voltage (Shunt.star q) g i = Shunt.arm (q i) / (Shunt.arm (q i) + Shunt.loss (q i) + g i)
+Shunt.star_base {V : Type} [Fintype V] (q : V → Bool) (i : V) : Shunt.base (Shunt.star q) i = Shunt.level (q i)
+Shunt.star_response {V : Type} [Fintype V] (q : V → Bool) {g : V → ℝ} (hg : ∀ (i : V), 0 ≤ g i) :
+  Shunt.response (Shunt.star q) g = ∑ i, Shunt.armCurrent (q i) (g i)
+Shunt.star_match {V : Type} [Fintype V] [DecidableEq V] (p q : V → Bool) : Shunt.Match (Shunt.star p) (Shunt.star q)
+Shunt.star_sign {V : Type} [Fintype V] (x y : V → ℝ) (i : V) :
+  Shunt.base (Shunt.star (Shunt.plus y x)) i < Shunt.base (Shunt.star (Shunt.plus x y)) i ↔ y i < x i
+Shunt.star_distinct {V : Type} [Fintype V] {x y : V → ℝ} (hne : x ≠ y) :
+  Shunt.star (Shunt.plus x y) ≠ Shunt.star (Shunt.plus y x)
+Shunt.star_forced {V : Type} [Fintype V] (x y : V → ℝ) (S : Finset V) :
+  Shunt.Forced (Shunt.base (Shunt.star (Shunt.plus x y))) (Shunt.base (Shunt.star (Shunt.plus y x))) S ↔
+    Shunt.Forced x y S
+Shunt.duo_patch {V : Type} [DecidableEq V] (i j : V) {r : ℝ} (hr : 0 < r ∧ r < 1) (z : V → ℝ) :
+  Shunt.Patch {i, j} z (Shunt.duo i j r z)
+Shunt.duo_exact {V : Type} [Fintype V] [DecidableEq V] (x y : V → ℝ) (i j : V) {r : ℝ} (hr : 0 < r ∧ r < 1) {z : V → ℝ}
+  (hz : Shunt.Binary z) :
+  Shunt.response (Shunt.star (Shunt.plus x y)) (Shunt.duo i j r z) ≠
+      Shunt.response (Shunt.star (Shunt.plus y x)) (Shunt.duo i j r z) ↔
+    Shunt.Forced x y {i, j}
+Shunt.forced_mem {V R : Type} [Fintype R] (S : R → Finset V) (x y : V → ℝ) (j : R) :
+  j ∈ Shunt.forcedRows S x y ↔ Shunt.Forced x y (S j)
+Shunt.mismatch_mem {R : Type} [Fintype R] (x y : R → ℝ) (j : R) : j ∈ Shunt.mismatches x y ↔ x j ≠ y j
+Shunt.forced_subset {V R : Type} [Fintype R] [Fintype V] [DecidableEq V] {S : R → Finset V} {z G : R → V → ℝ}
+  {A B : Shunt.Net V} (h : Shunt.Match A B) (hz : ∀ (j : R), Shunt.Binary (z j)) (hg : Shunt.Meets S z G) :
+  Shunt.forcedRows S (Shunt.base A) (Shunt.base B) ⊆ Shunt.mismatches (Shunt.word A G) (Shunt.word B G)
+Shunt.attain_distance {V R : Type} [Fintype R] [Fintype V] [DecidableEq V] {z : R → V → ℝ} {A B : Shunt.Net V}
+  (h : Shunt.Match A B) (hz : ∀ (j : R), Shunt.Binary (z j)) (S : R → Finset V) :
+  ∃ G,
+    Shunt.Meets S z G ∧
+      Shunt.mismatches (Shunt.word A G) (Shunt.word B G) = Shunt.forcedRows S (Shunt.base A) (Shunt.base B)
+Shunt.separated_of_coverage {V R : Type} [Fintype R] [Fintype V] [DecidableEq V] {S : R → Finset V} {z G : R → V → ℝ}
+  {d : ℕ} (hz : ∀ (j : R), Shunt.Binary (z j)) (hg : Shunt.Meets S z G) (hc : Shunt.Coverage S d) : Shunt.Separated G d
+Shunt.universal_distance {V R : Type} [Fintype R] [Fintype V] [DecidableEq V] {z : R → V → ℝ} (S : R → Finset V)
+  (hz : ∀ (j : R), Shunt.Binary (z j)) (d : ℕ) :
+  (∀ (G : R → V → ℝ), Shunt.Meets S z G → Shunt.Separated G d) ↔ Shunt.Coverage S d
+Shunt.pair_distance {V R : Type} [Fintype R] [Fintype V] [DecidableEq V] {z : R → V → ℝ} (a b : R → V) {p : R → ℝ}
+  (hp : ∀ (j : R), 0 < p j ∧ p j < 1) (hz : ∀ (j : R), Shunt.Binary (z j)) (d : ℕ) :
+  Shunt.Separated (fun j => Shunt.duo (a j) (b j) (p j) (z j)) d ↔ Shunt.Coverage (fun j => {a j, b j}) d
+Shunt.confusable_iff {R : Type} [Fintype R] [DecidableEq R] (a b : R → ℝ) (e f : ℕ) :
+  Shunt.Confusable a b e f ↔ (Shunt.mismatches a b).card ≤ e + 2 * f
+Shunt.correction_distance {R : Type} [Fintype R] [DecidableEq R] {V : Type} [Fintype V] [DecidableEq V] (G : R → V → ℝ)
+  (e f : ℕ) : Shunt.Corrects G e f ↔ Shunt.Separated G (e + 2 * f + 1)
+Shunt.two_eq {V : Type} [LinearOrder V] (x y : V → ℝ) (i j : V) :
+  Shunt.two x y i j =
+    1 - (1 - Shunt.mark x y i - Shunt.mark y x i) * (1 - Shunt.mark x y j - Shunt.mark y x j) -
+        Shunt.mark x y i * Shunt.mark y x j -
+      Shunt.mark y x i * Shunt.mark x y j
+Shunt.two_self {V : Type} [LinearOrder V] (x y : V → ℝ) (i : V) :
+  Shunt.two x y i i = Shunt.mark x y i + Shunt.mark y x i
+Shunt.count_half {V : Type} [Fintype V] [LinearOrder V] (x y : V → ℝ) :
+  ↑(Shunt.forcedRows Shunt.allPairs x y).card = ∑ i, ∑ j, if i < j then Shunt.two x y i j else 0
+Shunt.count_all {V : Type} [Fintype V] [LinearOrder V] (x y : V → ℝ) :
+  ∑ i, ∑ j, Shunt.two x y i j = 2 * ↑(Shunt.forcedRows Shunt.allPairs x y).card + Shunt.total x y + Shunt.total y x
+Shunt.count_formula {V : Type} [Fintype V] [LinearOrder V] (x y : V → ℝ) :
+  2 * ↑(Shunt.forcedRows Shunt.allPairs x y).card =
+    have p := Shunt.total x y;
+    have q := Shunt.total y x;
+    have n := ↑(Fintype.card V);
+    n * n - (n - p - q) * (n - p - q) - 2 * p * q - (p + q)
+Shunt.total_bounds {V : Type} [Fintype V] {x y : V → ℝ} (hne : x ≠ y) :
+  0 ≤ Shunt.total x y ∧
+    0 ≤ Shunt.total y x ∧ 1 ≤ Shunt.total x y + Shunt.total y x ∧ Shunt.total x y + Shunt.total y x ≤ ↑(Fintype.card V)
+Shunt.count_arithmetic (n p q w : ℤ) (hn : 5 ≤ n) (hp : 0 ≤ p) (hq : 0 ≤ q) (h1 : 1 ≤ p + q) (h2 : p + q ≤ n)
+  (hw : 2 * w = n * n - (n - p - q) * (n - p - q) - 2 * p * q - (p + q)) : n - 1 ≤ w
+Shunt.all_pairs_coverage {V : Type} [Fintype V] [LinearOrder V] (hn : 5 ≤ Fintype.card V) (d : ℕ) :
+  Shunt.Coverage Shunt.allPairs d ↔ d ≤ Fintype.card V - 1
+Shunt.universal_correction {V R : Type} [Fintype V] [DecidableEq V] [Fintype R] [DecidableEq R] (S : R → Finset V)
+  {z : R → V → ℝ} (hz : ∀ (j : R), Shunt.Binary (z j)) (e f : ℕ) :
+  (∀ (G : R → V → ℝ), Shunt.Meets S z G → Shunt.Corrects G e f) ↔ Shunt.Coverage S (e + 2 * f + 1)
+Shunt.pair_correction {V R : Type} [Fintype V] [DecidableEq V] [Fintype R] [DecidableEq R] (a b : R → V) {p : R → ℝ}
+  (hp : ∀ (j : R), 0 < p j ∧ p j < 1) {z : R → V → ℝ} (hz : ∀ (j : R), Shunt.Binary (z j)) (e f : ℕ) :
+  Shunt.Corrects (fun j => Shunt.duo (a j) (b j) (p j) (z j)) e f ↔ Shunt.Coverage (fun j => {a j, b j}) (e + 2 * f + 1)
+Shunt.no_leak {V : Type} [Fintype V] [DecidableEq V] (A B : Shunt.Net V) (ha : ∀ (i : V), A.leak i = 0)
+  (hb : ∀ (i : V), B.leak i = 0) (h : Shunt.SparseMatch A B) : A = B
+Shunt.complete_radius {I : Type} [Fintype I] [LinearOrder I] (hn : 5 ≤ Fintype.card I) {p : Shunt.Pairs I → ℝ}
+  (hp : ∀ (j : Shunt.Pairs I), 0 < p j ∧ p j < 1) {z : Shunt.Pairs I → I → ℝ}
+  (hz : ∀ (j : Shunt.Pairs I), Shunt.Binary (z j)) (e f : ℕ) :
+  Shunt.Corrects (fun j => Shunt.duo (↑j).1 (↑j).2 (p j) (z j)) e f ↔ e + 2 * f < Fintype.card I - 1
+Shunt.five_taps :
+  Shunt.Corrects (fun j => Shunt.duo (↑j).1 (↑j).2 (1 / 2) 0) 1 1 ∧
+    ¬Shunt.Corrects (fun j => Shunt.duo (↑j).1 (↑j).2 (1 / 2) 0) 0 2
+Shunt.Net.ext {V : Type} {x y : Shunt.Net V} (feed : x.feed = y.feed) (leak : x.leak = y.leak) (edge : x.edge = y.edge)
+  (bypass : x.bypass = y.bypass) : x = y
+Shunt.Net.ext_iff {V : Type} {x y : Shunt.Net V} :
+  x = y ↔ x.feed = y.feed ∧ x.leak = y.leak ∧ x.edge = y.edge ∧ x.bypass = y.bypass
+'Shunt.Net' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.nodal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.solve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.voltage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.response' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.pulse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.green' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.flow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.contrast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.ratioGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.Binary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.SparseMatch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.Match' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.blend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.Patch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.Hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.Forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.middle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.arm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.direct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.star' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.level' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.armCurrent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.plus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.duo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.forcedRows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.mismatches' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.word' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.Meets' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.Coverage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.Separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.Confusable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.Corrects' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.Pairs' depends on axioms: [propext]
+'Shunt.allPairs' depends on axioms: [propext, Quot.sound]
+'Shunt.mark' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.nodal_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.maximum_principle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.nodal_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.nodal_surjective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.solve_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.volt_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.volt_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.reciprocity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.response_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.base_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.flow_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.flow_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.green_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.green_action' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.green_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.kernel_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.green_voltage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.kernel_flow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.contrast_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.binary_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.pair_binary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.binary_contrast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.contrast_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.pair_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.sparse_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.diag_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.entry_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.match_of_sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.match_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.binary_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.match_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.recover_green' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.recover_nodal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.recover_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.lipschitz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.blend_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.continuous_blend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.patch_middle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.patch_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.patch_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.shift_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.ratio_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.shift_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.shift_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.patch_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.patch_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.match_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.forced_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.blend_patch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.mixed_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.forced_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.attain_mask' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.star_voltage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.star_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.star_response' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.star_match' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.star_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.star_distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.star_forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.duo_patch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.duo_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.forced_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.mismatch_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.forced_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.attain_distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.separated_of_coverage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.universal_distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.pair_distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.confusable_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.correction_distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.two_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.two_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.count_half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.count_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.count_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.total_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.count_arithmetic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.all_pairs_coverage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.universal_correction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.pair_correction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.no_leak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.complete_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.five_taps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.Net.ext' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Shunt.Net.ext_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
