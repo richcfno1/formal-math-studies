@@ -1,0 +1,265 @@
+def Robust.Mesh : {n : ℕ} → [NeZero n] → (ZMod n → ℝ) → Prop :=
+fun {n} [NeZero n] g => (∀ (i : ZMod n), 0 ≤ g i) ∧ ∑ i, g i = 1
+def Robust.age : {n : ℕ} → [NeZero n] → Finset (ZMod n) → ZMod n → ℕ :=
+fun {n} [NeZero n] D i => if hD : D ≠ Finset.univ then Nat.find ⋯ else 0
+def Robust.past : {n : ℕ} → [NeZero n] → (ZMod n → ℝ) → Finset (ZMod n) → ZMod n → ℝ :=
+fun {n} [NeZero n] g D i => ∑ j ∈ Finset.range (Robust.age D i), g (i - ↑(j + 1))
+def Robust.reverseSet : {n : ℕ} → [NeZero n] → Finset (ZMod n) → Finset (ZMod n) :=
+fun {n} [NeZero n] D => {i | -i ∈ D}
+def Robust.reverseMesh : {n : ℕ} → (ZMod n → ℝ) → ZMod n → ℝ :=
+fun {n} g i => g (-i - 1)
+def Robust.future : {n : ℕ} → [NeZero n] → (ZMod n → ℝ) → Finset (ZMod n) → ZMod n → ℝ :=
+fun {n} [NeZero n] g D i => Robust.past (Robust.reverseMesh g) (Robust.reverseSet D) (-i)
+def Robust.loss : {n : ℕ} → [NeZero n] → (ZMod n → ℝ) → Finset (ZMod n) → ℝ :=
+fun {n} [NeZero n] g D => ∑ i, (g i ^ 2 + 2 * g i * Robust.past g D i)
+def Robust.tent : ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun a b h x => min (a + x) (b + h - x)
+def Robust.primitive : ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun a b h x => (a + x) ^ 2 / 2 - max (a + 2 * x - b - h) 0 ^ 2 / 4
+def Robust.potential : ℝ → ℝ → ℝ :=
+fun a b => a ^ 2 - max (a - b) 0 ^ 2
+@[reducible] def Robust.Signal : ℕ → Type :=
+fun n => ZMod n → ℝ → ℝ
+def Robust.Model : {n : ℕ} → (ZMod n → ℝ) → Robust.Signal n → Prop :=
+fun {n} g f =>
+  (∀ (i : ZMod n), Continuous (f i)) ∧
+    (∀ (i : ZMod n), f i (g i) = f (i + 1) 0) ∧
+      ∀ (i : ZMod n), ∀ x ∈ Set.Icc 0 (g i), ∀ y ∈ Set.Icc 0 (g i), f i x - f i y ≤ |x - y|
+def Robust.area : {n : ℕ} → [NeZero n] → (ZMod n → ℝ) → Robust.Signal n → ℝ :=
+fun {n} [NeZero n] g f => ∑ i, ∫ (x : ℝ) in 0..g i, f i x
+def Robust.roof : {n : ℕ} → [NeZero n] → (ZMod n → ℝ) → Finset (ZMod n) → ZMod n → ℝ → ℝ :=
+fun {n} [NeZero n] g D i => Robust.tent (Robust.past g D i) (Robust.future g D (i + 1)) (g i)
+def Robust.raise : {n : ℕ} → Robust.Signal n → ℝ → Robust.Signal n :=
+fun {n} f c i x => f i x + c
+@[reducible] def Robust.Data : ℕ → Type :=
+fun n => ZMod n → ℝ
+@[reducible] def Robust.Decoder : ℕ → Type :=
+fun n => Finset (ZMod n) → Robust.Data n → ℝ
+def Robust.Reads : {n : ℕ} → ℕ → ℝ → Finset (ZMod n) → Robust.Data n → Robust.Signal n → Prop :=
+fun {n} s η E y f => ∃ B, B.card ≤ s ∧ ∀ i ∉ E ∪ B, |f i 0 - y i| ≤ η
+def Robust.Guarantee : {n : ℕ} → [NeZero n] → Robust.Data n → ℕ → ℕ → ℝ → Robust.Decoder n → ℝ → Prop :=
+fun {n} [NeZero n] g s e η A R =>
+  ∀ (E : Finset (ZMod n)),
+    E.card ≤ e →
+      ∀ (y : Robust.Data n) (f : Robust.Signal n),
+        Robust.Model g f → Robust.Reads s η E y f → |Robust.area g f - A E y| ≤ R
+def Robust.masks : (n : ℕ) → [NeZero n] → ℕ → Finset (Finset (ZMod n)) :=
+fun n [NeZero n] d => {D | D.card ≤ d}
+def Robust.worst : {n : ℕ} → [NeZero n] → Robust.Data n → ℕ → ℝ :=
+fun {n} [NeZero n] g d => (Robust.masks n d).sup' ⋯ (Robust.loss g)
+def Robust.radius : {n : ℕ} → [NeZero n] → Robust.Data n → ℕ → ℕ → ℝ → ℝ :=
+fun {n} [NeZero n] g s e η => η + Robust.worst g (2 * s + e) / 4
+def Robust.below : {n : ℕ} → [NeZero n] → Robust.Data n → ℕ → ℝ → Finset (ZMod n) → Robust.Data n → Set ℝ :=
+fun {n} [NeZero n] g s η E y =>
+  {a | ∃ f B, Robust.Model g f ∧ B.card ≤ s ∧ (∀ i ∉ E ∪ B, f i 0 ≤ y i + η) ∧ a = Robust.area g f}
+def Robust.recover : {n : ℕ} → [NeZero n] → Robust.Data n → ℕ → ℕ → ℝ → Robust.Decoder n :=
+fun {n} [NeZero n] g s e η E y => sSup (Robust.below g s η E y) - Robust.radius g s e η
+def Robust.count : {n : ℕ} → [NeZero n] → Finset (ZMod n) → ℕ :=
+fun {n} [NeZero n] D => 2 * ∑ i, Robust.age D i
+def Robust.grid : (n : ℕ) → ZMod n → ℝ :=
+fun n _i => 1 / ↑n
+def Robust.best : ℕ → ℕ → ℝ :=
+fun n d => (↑n + ↑d * (↑d + 1)) / ↑n ^ 2
+def Robust.window : {n : ℕ} → Robust.Data n → ZMod n → ℕ → ℝ :=
+fun {n} g i l => ∑ j ∈ Finset.range l, g (i + ↑j)
+def Robust.block : {n : ℕ} → ZMod n → ℕ → Finset (ZMod n) :=
+fun {n} i d => Finset.image (fun j => i + ↑j + 1) (Finset.range d)
+def Robust.burst : {n : ℕ} → [NeZero n] → Robust.Data n → ZMod n → ℕ → ℝ :=
+fun {n} [NeZero n] g i d => ∑ j, g j ^ 2 - Robust.window (fun j => g j ^ 2) i (d + 1) + Robust.window g i (d + 1) ^ 2
+def Robust.energy : {n : ℕ} → [NeZero n] → Robust.Data n → ℝ :=
+fun {n} [NeZero n] x => ∑ i, x i ^ 2
+def Robust.dev : {n : ℕ} → Robust.Data n → ZMod n → ℝ :=
+fun {n} g i => g i - 1 / ↑n
+def Robust.residual : {n : ℕ} → [NeZero n] → Robust.Data n → ZMod n → ℕ → ℝ :=
+fun {n} [NeZero n] x i d => Robust.energy x - Robust.window (fun j => x j ^ 2) i (d + 1) + Robust.window x i (d + 1) ^ 2
+def Robust.trial : {n : ℕ} → Robust.Data n → ℝ → ZMod n → ℝ :=
+fun {n} x t i => 1 / ↑n + t * x i
+def Robust.slope : {n : ℕ} → Robust.Data n → ℕ → ZMod n → ℝ :=
+fun {n} x d i => 2 * ↑d * (1 / ↑n) * Robust.window x i (d + 1)
+def Robust.Leads : {n : ℕ} → [NeZero n] → Robust.Data n → ℕ → ZMod n → Prop :=
+fun {n} [NeZero n] x d i =>
+  (∀ (j : ZMod n), Robust.slope x d j ≤ Robust.slope x d i) ∧
+    ∀ (j : ZMod n), Robust.slope x d j = Robust.slope x d i → Robust.residual x j d ≤ Robust.residual x i d
+def Robust.Resonant : {n : ℕ} → Robust.Data n → ℕ → Prop :=
+fun {n} x l => ∀ (i : ZMod n), x (i + ↑l) = x i
+def Robust.Undo : ℕ → ℕ → ℕ → Prop :=
+fun n l u => u < n ∧ ↑u * ↑l = 1
+def Robust.stride : {n : ℕ} → Robust.Data n → ℕ → ℕ → ZMod n → ℝ :=
+fun {n} x l u i => ∑ j ∈ Finset.range u, x (i + ↑j * ↑l)
+Robust.roof_area {n : ℕ} [NeZero n] {D : Finset (ZMod n)} {g : ZMod n → ℝ} (hg : Robust.Mesh g) (hD : D ≠ Finset.univ) :
+  4 * Robust.area g (Robust.roof g D) = Robust.loss g D
+Robust.directed {n : ℕ} [NeZero n] {g : Robust.Data n} {E : Finset (ZMod n)} {s e : ℕ} (hg : Robust.Mesh g)
+  (hd : 2 * s + e < n) (hE : E.card ≤ e) (η : ℝ) (y z : Robust.Data n) (c : ℝ) (h : ∀ i ∉ E, y i ≤ z i + c) :
+  Robust.recover g s e η E y ≤ Robust.recover g s e η E z + c
+Robust.fixed_minimax {n : ℕ} [NeZero n] {g : Robust.Data n} {s e : ℕ} {η : ℝ} (hg : Robust.Mesh g) (hη : 0 ≤ η)
+  (hd : 2 * s + e < n) : IsLeast {r | ∃ A, Robust.Guarantee g s e η A r} (Robust.radius g s e η)
+Robust.no_affine {n : ℕ} [NeZero n] {g : Robust.Data n} {s e : ℕ} {η R : ℝ} {A : Robust.Decoder n} (hg : Robust.Mesh g)
+  (hη : 0 ≤ η) (hs : 0 < s) (w : Robust.Data n) (b : ℝ) (hAff : ∀ (y : Robust.Data n), A ∅ y = b + ∑ i, w i * y i) :
+  ¬Robust.Guarantee g s e η A R
+Robust.finite_iff {n : ℕ} [NeZero n] {s e : ℕ} {η : ℝ} {g : Robust.Data n} (hg : Robust.Mesh g) (hη : 0 ≤ η) :
+  (∃ A R, Robust.Guarantee g s e η A R) ↔ 2 * s + e < n
+Robust.optimal_design {n : ℕ} [NeZero n] {s e : ℕ} {η : ℝ} (hη : 0 ≤ η) (hd : 2 * s + e < n) :
+  IsLeast {R | ∃ g, Robust.Mesh g ∧ ∃ A, Robust.Guarantee g s e η A R} (η + Robust.best n (2 * s + e) / 4)
+Robust.optimal_layout {n : ℕ} [NeZero n] {s e : ℕ} {η : ℝ} {g : Robust.Data n} (hg : Robust.Mesh g) (hη : 0 ≤ η)
+  (hd : 2 * s + e < n) :
+  (∃ A, Robust.Guarantee g s e η A (η + Robust.best n (2 * s + e) / 4)) ↔ g = Robust.grid n ∨ 2 * s + e + 1 = n
+Robust.stability {n : ℕ} [NeZero n] {g : Robust.Data n} {d : ℕ} (hg : Robust.Mesh g) (hd : d < n) :
+  (↑n - ↑d - 1) * Robust.energy (Robust.dev g) + ∑ i, Robust.window (Robust.dev g) i (d + 1) ^ 2 ≤
+    ↑n * (Robust.worst g d - Robust.best n d)
+Robust.ray_law {n : ℕ} [NeZero n] {d : ℕ} {x : Robust.Data n} (hx : ∑ i, x i = 0) (hp : 0 < d) (hd : d < n) {i : ZMod n}
+  (hi : Robust.Leads x d i) :
+  ∀ᶠ (t : ℝ) in nhds 0,
+    0 ≤ t →
+      Robust.Mesh (Robust.trial x t) ∧
+        Robust.worst (Robust.trial x t) d = Robust.best n d + t * (Robust.slope x d i + t * Robust.residual x i d)
+Robust.slope_kernel {n : ℕ} [NeZero n] {x : Robust.Data n} {d : ℕ} {i : ZMod n} (hx : ∑ i, x i = 0) (hp : 0 < d)
+  (hi : Robust.Leads x d i) : Robust.slope x d i = 0 ↔ Robust.Resonant x (d + 1)
+Robust.quadratic_law {n : ℕ} [NeZero n] {x : Robust.Data n} {d : ℕ} (hx : ∑ i, x i = 0) (hp : 0 < d) (hd : d < n)
+  (hr : Robust.Resonant x (d + 1)) :
+  ∀ᶠ (t : ℝ) in nhds 0,
+    0 ≤ t →
+      Robust.Mesh (Robust.trial x t) ∧
+        ↑n * (Robust.worst (Robust.trial x t) d - Robust.best n d) =
+          (↑n - ↑d - 1) * Robust.energy (Robust.dev (Robust.trial x t))
+Robust.optimal_coefficients {n : ℕ} [NeZero n] {d u : ℕ} (hp : 0 < d) (hd : d < n) (hu : Robust.Undo n (d + 1) u)
+  (A B : ℝ) :
+  (∀ (g : Robust.Data n),
+      Robust.Mesh g →
+        ∀ (i : ZMod n),
+          -B * (Robust.worst g d - Robust.best n d) ≤ 2 * ↑d * (1 / ↑n) * Robust.dev g i ∧
+            2 * ↑d * (1 / ↑n) * Robust.dev g i ≤ A * (Robust.worst g d - Robust.best n d)) ↔
+    ↑u ≤ A ∧ ↑n - ↑u ≤ B
+Robust.failure_of_linear {n : ℕ} [NeZero n] {d : ℕ} (hp : 0 < d) (hd : d < n) (h : ¬(d + 1).Coprime n) (K : ℝ) :
+  ∃ g, Robust.Mesh g ∧ K * (Robust.worst g d - Robust.best n d) < Robust.dev g 0
+Robust.arithmetic_transition {n : ℕ} [NeZero n] {d : ℕ} (hp : 0 < d) (hd : d < n) :
+  (∃ A B,
+      ∀ (g : Robust.Data n),
+        Robust.Mesh g →
+          ∀ (i : ZMod n),
+            -B * (Robust.worst g d - Robust.best n d) ≤ 2 * ↑d * (1 / ↑n) * Robust.dev g i ∧
+              2 * ↑d * (1 / ↑n) * Robust.dev g i ≤ A * (Robust.worst g d - Robust.best n d)) ↔
+    (d + 1).Coprime n
+Robust.sharp_energy {n : ℕ} [NeZero n] {d : ℕ} (hp : 0 < d) (hd : d < n) (hr : ¬(d + 1).Coprime n) :
+  ∃ g,
+    Robust.Mesh g ∧
+      0 < Robust.energy (Robust.dev g) ∧
+        ↑n * (Robust.worst g d - Robust.best n d) = (↑n - ↑d - 1) * Robust.energy (Robust.dev g)
+Robust.five_sites : IsLeast {R | ∃ g, Robust.Mesh g ∧ ∃ A, Robust.Guarantee g 1 0 0 A R} (11 / 100) ∧ Robust.Undo 5 3 2
+Robust.six_sites :
+  ∃ g,
+    Robust.Mesh g ∧
+      0 < Robust.energy (Robust.dev g) ∧ 6 * (Robust.worst g 2 - Robust.best 6 2) = 3 * Robust.energy (Robust.dev g)
+'Robust.sum_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.proper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.back_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.age_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.age_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.past_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.past_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.past_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.reverse_proper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.future_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.future_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.future_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.tent_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.tent_lip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.integral_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.integral_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.tent_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.roof_start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.roof_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.roof_model' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.roof_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.edge_area' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.roof_area' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.model_raise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.area_raise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.model_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.area_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.march' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.retreat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.increment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.dominate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.compare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.masks_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.loss_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.worst_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.worst_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.model_constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.area_constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.below_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.below_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.directed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.recover_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.split_mask' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.twins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.risk_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.no_finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.fixed_minimax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.no_affine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.age_back' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.run_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.count_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.npos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.grid_mesh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.grid_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.grid_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.wstep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.block_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.before_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.back_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.past_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.burst_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.total_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.dev_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.window_dev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.energy_dev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.window_sq_dev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.burst_center' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.window_sq_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.linear_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.best_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.grid_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.unique_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.loss_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.full_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.saturated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.pick_leader' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.trial_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.loss_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.trial_mesh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.inactive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.window_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.residual_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.burst_trial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.leading' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.ray_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.shift_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.window_slide' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.periodic_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.periodic_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.slope_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.periodic_residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.quadratic_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.resonant_direction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.inverse_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.stride_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.stride_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.window_stride' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.stride_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.stride_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.stride_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.sharp_sided' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.undo_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.spike' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.slope_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.optimal_coefficients' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.failure_of_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.finite_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.optimal_design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.optimal_layout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.arithmetic_transition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.sharp_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.five_sites' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Robust.six_sites' depends on axioms: [propext, Classical.choice, Quot.sound]
