@@ -1,0 +1,424 @@
+structure Kinetic.Setup.{u_2} (I : Type u_2) : Type u_2
+number of parameters: 1
+fields:
+  Kinetic.Setup.lo : ℝ
+  Kinetic.Setup.hi : ℝ
+  Kinetic.Setup.cap : ℝ
+  Kinetic.Setup.f : I → ℝ
+  Kinetic.Setup.low : 0 < self.lo
+  Kinetic.Setup.gap : self.lo < self.hi
+  Kinetic.Setup.pos : 0 < self.cap
+  Kinetic.Setup.inner : ∀ (i : I), 0 < self.f i ∧ self.f i < 1
+constructor:
+  Kinetic.Setup.mk.{u_2} {I : Type u_2} (lo hi cap : ℝ) (f : I → ℝ) (low : 0 < lo) (gap : lo < hi) (pos : 0 < cap)
+    (inner : ∀ (i : I), 0 < f i ∧ f i < 1) : Kinetic.Setup I
+structure Kinetic.Channel : Type
+number of parameters: 0
+fields:
+  Kinetic.Channel.A : ℝ
+  Kinetic.Channel.B : ℝ
+  Kinetic.Channel.C : ℝ
+  Kinetic.Channel.D : ℝ
+constructor:
+  Kinetic.Channel.mk (A B C D : ℝ) : Kinetic.Channel
+def Kinetic.Positive.{u_1} : {I : Type u_1} → (I → Kinetic.Channel) → Prop :=
+fun {I} W => ∀ (i : I), 0 < (W i).A ∧ 0 < (W i).B ∧ 0 < (W i).C ∧ 0 < (W i).D
+def Kinetic.prob.{u_1} : {I : Type u_1} → [Fintype I] → (I → ℝ) → Prop :=
+fun {I} [Fintype I] P => (∀ (i : I), 0 < P i) ∧ ∑ i, P i = 1
+def Kinetic.low.{u_1} : {I : Type u_1} → Kinetic.Setup I → ℝ → ℝ :=
+fun {I} s t => 1 + t * s.lo
+def Kinetic.high.{u_1} : {I : Type u_1} → Kinetic.Setup I → ℝ → ℝ :=
+fun {I} s t => 1 + t * s.hi
+def Kinetic.mid.{u_1} : {I : Type u_1} → Kinetic.Setup I → ℝ → I → ℝ :=
+fun {I} s t i => (1 - s.f i) * Kinetic.low s t + s.f i * Kinetic.high s t
+def Kinetic.drive.{u_1} : {I : Type u_1} → Kinetic.Setup I → ℝ → ℝ :=
+fun {I} s t => t * s.cap * (Kinetic.low s t * s.hi - Kinetic.high s t * s.lo)
+def Kinetic.inward.{u_1} : {I : Type u_1} → Kinetic.Setup I → (I → Kinetic.Channel) → ℝ → I → ℝ :=
+fun {I} s W t i => Kinetic.mid s t i * (W i).C - Kinetic.low s t * (W i).A
+def Kinetic.outward.{u_1} : {I : Type u_1} → Kinetic.Setup I → (I → Kinetic.Channel) → ℝ → I → ℝ :=
+fun {I} s W t i => Kinetic.high s t * (W i).B - Kinetic.mid s t i * (W i).D
+def Kinetic.Balanced.{u_1} : {I : Type u_1} → [Fintype I] → Kinetic.Setup I → (I → Kinetic.Channel) → ℝ → Prop :=
+fun {I} [Fintype I] s W t =>
+  (∀ (i : I), Kinetic.inward s W t i = Kinetic.outward s W t i) ∧ ∑ i, Kinetic.inward s W t i = Kinetic.drive s t
+def Kinetic.Fits.{u_1} : {I : Type u_1} → [Fintype I] → Kinetic.Setup I → (I → Kinetic.Channel) → Prop :=
+fun {I} [Fintype I] s W => Kinetic.Positive W ∧ ∀ (t : ℝ), 0 ≤ t → Kinetic.Balanced s W t
+def Kinetic.branch : ℝ → ℝ → ℝ → Kinetic.Channel :=
+fun f u v =>
+  have C := u / f;
+  have D := v / (1 - f);
+  { A := (1 - f) * (C + D), B := f * (C + D), C := C, D := D }
+def Kinetic.build.{u_1} : {I : Type u_1} → Kinetic.Setup I → (I → ℝ) → (I → ℝ) → I → Kinetic.Channel :=
+fun {I} s P Q i => Kinetic.branch (s.f i) (s.cap * P i) (s.cap * Q i)
+def Kinetic.left.{u_1} : {I : Type u_1} → Kinetic.Setup I → (I → Kinetic.Channel) → I → ℝ :=
+fun {I} s W i => s.f i * (W i).C / s.cap
+def Kinetic.right.{u_1} : {I : Type u_1} → Kinetic.Setup I → (I → Kinetic.Channel) → I → ℝ :=
+fun {I} s W i => (1 - s.f i) * (W i).D / s.cap
+Kinetic.lo_pos.{u_1} {I : Type u_1} {t : ℝ} (s : Kinetic.Setup I) (ht : 0 ≤ t) : 0 < Kinetic.low s t
+Kinetic.hi_pos.{u_1} {I : Type u_1} {t : ℝ} (s : Kinetic.Setup I) (ht : 0 ≤ t) : 0 < Kinetic.high s t
+Kinetic.mid_pos.{u_1} {I : Type u_1} {t : ℝ} (s : Kinetic.Setup I) (ht : 0 ≤ t) (i : I) : 0 < Kinetic.mid s t i
+Kinetic.drive_eq.{u_1} {I : Type u_1} (s : Kinetic.Setup I) (t : ℝ) :
+  Kinetic.drive s t = s.cap * (Kinetic.high s t - Kinetic.low s t)
+Kinetic.recover_left.{u_1} {I : Type u_1} (s : Kinetic.Setup I) (P Q : I → ℝ) : Kinetic.left s (Kinetic.build s P Q) = P
+Kinetic.recover_right.{u_1} {I : Type u_1} (s : Kinetic.Setup I) (P Q : I → ℝ) :
+  Kinetic.right s (Kinetic.build s P Q) = Q
+Kinetic.branch_current {f : ℝ} (hf : 0 < f) (hg : f < 1) (a b u v : ℝ) :
+  have ch := Kinetic.branch f u v;
+  have m := (1 - f) * a + f * b;
+  m * ch.C - a * ch.A = b * u - a * v ∧ b * ch.B - m * ch.D = b * u - a * v
+Kinetic.build_current.{u_1} {I : Type u_1} (s : Kinetic.Setup I) (P Q : I → ℝ) (t : ℝ) (i : I) :
+  Kinetic.inward s (Kinetic.build s P Q) t i = Kinetic.high s t * (s.cap * P i) - Kinetic.low s t * (s.cap * Q i) ∧
+    Kinetic.outward s (Kinetic.build s P Q) t i = Kinetic.high s t * (s.cap * P i) - Kinetic.low s t * (s.cap * Q i)
+Kinetic.solve_channel {a b f : ℝ} {w : Kinetic.Channel} (hab : a ≠ b) (h0 : w.C - w.A = w.B - w.D)
+  (h1 : ((1 - f) * a + f * b) * w.C - a * w.A = b * w.B - ((1 - f) * a + f * b) * w.D) :
+  w.A = (1 - f) * (w.C + w.D) ∧ w.B = f * (w.C + w.D)
+Kinetic.build_positive.{u_1} {I : Type u_1} [Fintype I] {P Q : I → ℝ} (s : Kinetic.Setup I) (hp : Kinetic.prob P)
+  (hq : Kinetic.prob Q) : Kinetic.Positive (Kinetic.build s P Q)
+Kinetic.total_current.{u_1} {I : Type u_1} [Fintype I] (s : Kinetic.Setup I) (P Q : I → ℝ) (t : ℝ) :
+  ∑ i, Kinetic.inward s (Kinetic.build s P Q) t i =
+    Kinetic.high s t * (s.cap * ∑ i, P i) - Kinetic.low s t * (s.cap * ∑ i, Q i)
+Kinetic.build_fits.{u_1} {I : Type u_1} [Fintype I] {P Q : I → ℝ} (s : Kinetic.Setup I) (hp : Kinetic.prob P)
+  (hq : Kinetic.prob Q) : Kinetic.Fits s (Kinetic.build s P Q)
+Kinetic.rebuild.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} {W : I → Kinetic.Channel}
+  (h0 : Kinetic.Balanced s W 0) (h1 : Kinetic.Balanced s W 1) :
+  Kinetic.build s (Kinetic.left s W) (Kinetic.right s W) = W
+Kinetic.allocation_sums.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} {W : I → Kinetic.Channel}
+  (h0 : Kinetic.Balanced s W 0) (h1 : Kinetic.Balanced s W 1) :
+  ∑ i, Kinetic.left s W i = 1 ∧ ∑ i, Kinetic.right s W i = 1
+Kinetic.allocated.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} {W : I → Kinetic.Channel}
+  (hw : Kinetic.Positive W) (h0 : Kinetic.Balanced s W 0) (h1 : Kinetic.Balanced s W 1) :
+  Kinetic.prob (Kinetic.left s W) ∧ Kinetic.prob (Kinetic.right s W)
+Kinetic.two_tests.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} {W : I → Kinetic.Channel} :
+  Kinetic.Fits s W ↔ Kinetic.Positive W ∧ Kinetic.Balanced s W 0 ∧ Kinetic.Balanced s W 1
+Kinetic.parametrization.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} {W : I → Kinetic.Channel} :
+  Kinetic.Fits s W ↔ ∃ P Q, Kinetic.prob P ∧ Kinetic.prob Q ∧ W = Kinetic.build s P Q
+Kinetic.build_injective.{u_1} {I : Type u_1} {P Q : I → ℝ} (s : Kinetic.Setup I) {R T : I → ℝ}
+  (h : Kinetic.build s P Q = Kinetic.build s R T) : P = R ∧ Q = T
+structure Kinetic.Levels.{u_2} (I : Type u_2) : Type u_2
+number of parameters: 1
+fields:
+  Kinetic.Levels.a : ℝ
+  Kinetic.Levels.b : ℝ
+  Kinetic.Levels.m : I → ℝ
+constructor:
+  Kinetic.Levels.mk.{u_2} {I : Type u_2} (a b : ℝ) (m : I → ℝ) : Kinetic.Levels I
+def Kinetic.ScaleBy.{u_1} : {I : Type u_1} → ℝ → Kinetic.Levels I → Kinetic.Levels I :=
+fun {I} d z => { a := d * z.a, b := d * z.b, m := fun i => d * z.m i }
+def Kinetic.profile.{u_1} : {I : Type u_1} → Kinetic.Setup I → ℝ → Kinetic.Levels I :=
+fun {I} s t => { a := Kinetic.low s t, b := Kinetic.high s t, m := Kinetic.mid s t }
+def Kinetic.baseline.{u_1} : {I : Type u_1} → Kinetic.Levels I → Prop :=
+fun {I} p => 0 < p.a ∧ 0 < p.b ∧ ∀ (i : I), 0 < p.m i
+def Kinetic.mass.{u_1} : {I : Type u_1} → [Fintype I] → Kinetic.Levels I → Kinetic.Levels I → ℝ :=
+fun {I} [Fintype I] p z => p.a * z.a + p.b * z.b + ∑ i, p.m i * z.m i
+def Kinetic.normZ.{u_1} : {I : Type u_1} → [Fintype I] → Kinetic.Levels I → Kinetic.Setup I → ℝ → ℝ :=
+fun {I} [Fintype I] p s t => Kinetic.mass p (Kinetic.profile s t)
+def Kinetic.density.{u_1} : {I : Type u_1} → [Fintype I] → Kinetic.Levels I → Kinetic.Setup I → ℝ → Kinetic.Levels I :=
+fun {I} [Fintype I] p s t => Kinetic.ScaleBy (Kinetic.normZ p s t)⁻¹ (Kinetic.profile s t)
+def Kinetic.Conserved.{u_1} : {I : Type u_1} →
+  [Fintype I] → Kinetic.Setup I → (I → Kinetic.Channel) → ℝ → Kinetic.Levels I → Prop :=
+fun {I} [Fintype I] s W t z =>
+  (∀ (i : I), z.m i * (W i).C - z.a * (W i).A = z.b * (W i).B - z.m i * (W i).D) ∧
+    ∑ i, (z.m i * (W i).C - z.a * (W i).A) = t * s.cap * (z.a * s.hi - z.b * s.lo)
+Kinetic.mass_scale.{u_1} {I : Type u_1} [Fintype I] (p z : Kinetic.Levels I) (d : ℝ) :
+  Kinetic.mass p (Kinetic.ScaleBy d z) = d * Kinetic.mass p z
+Kinetic.norm_pos.{u_1} {I : Type u_1} [Fintype I] {t : ℝ} {p : Kinetic.Levels I} (s : Kinetic.Setup I)
+  (hp : Kinetic.baseline p) (ht : 0 ≤ t) : 0 < Kinetic.normZ p s t
+Kinetic.mass_one.{u_1} {I : Type u_1} [Fintype I] {t : ℝ} {p : Kinetic.Levels I} (s : Kinetic.Setup I)
+  (hp : Kinetic.baseline p) (ht : 0 ≤ t) : Kinetic.mass p (Kinetic.density p s t) = 1
+Kinetic.conserved_scale.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} {W : I → Kinetic.Channel} {t : ℝ}
+  {z : Kinetic.Levels I} (h : Kinetic.Conserved s W t z) (d : ℝ) : Kinetic.Conserved s W t (Kinetic.ScaleBy d z)
+Kinetic.fit_stationary.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} {W : I → Kinetic.Channel} {t : ℝ}
+  (h : Kinetic.Fits s W) (p : Kinetic.Levels I) (ht : 0 ≤ t) : Kinetic.Conserved s W t (Kinetic.density p s t)
+Kinetic.test_from_density.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} {W : I → Kinetic.Channel} {t : ℝ}
+  {p : Kinetic.Levels I} (hp : Kinetic.baseline p) (ht : 0 ≤ t) (h : Kinetic.Conserved s W t (Kinetic.density p s t)) :
+  Kinetic.Balanced s W t
+Kinetic.elimination.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} {P Q : I → ℝ} {t : ℝ} {z : Kinetic.Levels I}
+  (hp : Kinetic.prob P) (hq : Kinetic.prob Q) (h : Kinetic.Conserved s (Kinetic.build s P Q) t z) :
+  (∀ (i : I), z.m i = (1 - s.f i) * z.a + s.f i * z.b) ∧ z.b * Kinetic.low s t = z.a * Kinetic.high s t
+Kinetic.stationary_unique.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} {W : I → Kinetic.Channel} {t : ℝ}
+  {p z : Kinetic.Levels I} (h : Kinetic.Fits s W) (hp : Kinetic.baseline p) (ht : 0 ≤ t)
+  (hc : Kinetic.Conserved s W t z) (hm : Kinetic.mass p z = 1) : z = Kinetic.density p s t
+def Kinetic.binaryShift : ℝ → ℝ → ℝ :=
+fun T x => T / (Real.exp x - 1)
+Kinetic.binaryShift_pos {T x : ℝ} (hT : 0 < T) (hx : 0 < x) : 0 < Kinetic.binaryShift T x
+Kinetic.binaryShift_anti {T x y : ℝ} (hT : 0 < T) (hx : 0 < x) (h : x ≤ y) :
+  Kinetic.binaryShift T y ≤ Kinetic.binaryShift T x
+Kinetic.binaryShift_continuous {s : Set ℝ} {f : ℝ → ℝ} (T : ℝ) (hf : ContinuousOn f s) (hp : ∀ u ∈ s, 0 < f u) :
+  ContinuousOn (fun u => Kinetic.binaryShift T (f u)) s
+Kinetic.binaryShift_pair {A B T : ℝ} (ha : 0 < A) (hb : 0 < B) (hT : 0 < T) :
+  ∃ x y, B < x ∧ A < y ∧ y - A = Kinetic.binaryShift T x ∧ x - B = Kinetic.binaryShift T y
+def Kinetic.binary : ℝ → ℝ → ℝ :=
+fun p q => p * Real.log (p / q) + (1 - p) * Real.log ((1 - p) / (1 - q))
+Kinetic.binaryShift_log {T x a b : ℝ} (hT : 0 < T) (hx : 0 < x) (ha : a = Kinetic.binaryShift T x) (hb : b = a + T) :
+  Real.log (b / a) = x
+Kinetic.binary_realization {A B : ℝ} (ha : 0 < A) (hb : 0 < B) :
+  ∃ p q, 0 < p ∧ p < q ∧ q < 1 ∧ Kinetic.binary p q = A ∧ Kinetic.binary q p = B
+def Kinetic.cell : ℝ → ℝ → ℝ :=
+fun x y => x * Real.log (x / y) - x + y
+def Kinetic.kl.{u_1} : {I : Type u_1} → [Fintype I] → (I → ℝ) → (I → ℝ) → ℝ :=
+fun {I} [Fintype I] P Q => ∑ i, P i * Real.log (P i / Q i)
+Kinetic.cell_nonneg {x y : ℝ} (hx : 0 < x) (hy : 0 < y) : 0 ≤ Kinetic.cell x y
+Kinetic.cell_zero {x y : ℝ} (hx : 0 < x) (hy : 0 < y) : Kinetic.cell x y = 0 ↔ x = y
+Kinetic.kl_cells.{u_1} {I : Type u_1} [Fintype I] {P Q : I → ℝ} (hp : Kinetic.prob P) (hq : Kinetic.prob Q) :
+  Kinetic.kl P Q = ∑ i, Kinetic.cell (P i) (Q i)
+Kinetic.kl_nonneg.{u_1} {I : Type u_1} [Fintype I] {P Q : I → ℝ} (hp : Kinetic.prob P) (hq : Kinetic.prob Q) :
+  0 ≤ Kinetic.kl P Q
+Kinetic.kl_zero.{u_1} {I : Type u_1} [Fintype I] {P Q : I → ℝ} (hp : Kinetic.prob P) (hq : Kinetic.prob Q) :
+  Kinetic.kl P Q = 0 ↔ P = Q
+Kinetic.kl_self.{u_1} {I : Type u_1} [Fintype I] (P : I → ℝ) : Kinetic.kl P P = 0
+Kinetic.kl_range_forward.{u_1} {I : Type u_1} [Fintype I] {P Q : I → ℝ} (hp : Kinetic.prob P) (hq : Kinetic.prob Q) :
+  Kinetic.kl P Q = 0 ∧ Kinetic.kl Q P = 0 ∨ 0 < Kinetic.kl P Q ∧ 0 < Kinetic.kl Q P
+def Kinetic.pair : ℝ → Bool → ℝ :=
+fun p i => if i = true then p else 1 - p
+Kinetic.pair_prob {p : ℝ} (h : 0 < p) (hp : p < 1) : Kinetic.prob (Kinetic.pair p)
+Kinetic.pair_kl (p q : ℝ) : Kinetic.kl (Kinetic.pair p) (Kinetic.pair q) = Kinetic.binary p q
+Kinetic.kl_range {A B : ℝ} :
+  (∃ P Q, Kinetic.prob P ∧ Kinetic.prob Q ∧ Kinetic.kl P Q = A ∧ Kinetic.kl Q P = B) ↔ A = 0 ∧ B = 0 ∨ 0 < A ∧ 0 < B
+def Kinetic.ep : ℝ → ℝ → ℝ :=
+fun x y => (x - y) * Real.log (x / y)
+def Kinetic.channelCost : ℝ → ℝ → ℝ → Kinetic.Channel → ℝ :=
+fun a b m w => Kinetic.ep (m * w.C) (a * w.A) + Kinetic.ep (b * w.B) (m * w.D)
+def Kinetic.cost.{u_1} : {I : Type u_1} → [Fintype I] → Kinetic.Setup I → (I → Kinetic.Channel) → ℝ → ℝ :=
+fun {I} [Fintype I] s W t =>
+  Kinetic.ep (t * s.cap * Kinetic.low s t * s.hi) (t * s.cap * Kinetic.high s t * s.lo) +
+    ∑ i, Kinetic.channelCost (Kinetic.low s t) (Kinetic.high s t) (Kinetic.mid s t i) (W i)
+def Kinetic.production.{u_1} : {I : Type u_1} →
+  [Fintype I] → Kinetic.Levels I → Kinetic.Setup I → (I → Kinetic.Channel) → ℝ → ℝ :=
+fun {I} [Fintype I] p s W t => Kinetic.cost s W t / Kinetic.normZ p s t
+def Kinetic.floorCost.{u_1} : {I : Type u_1} → Kinetic.Setup I → ℝ → ℝ :=
+fun {I} s t => Kinetic.drive s t * Real.log (s.hi / s.lo)
+def Kinetic.curve.{u_1} : {I : Type u_1} → Kinetic.Setup I → ℝ → ℝ → ℝ → ℝ :=
+fun {I} s A B t => Kinetic.floorCost s t + s.cap * (Kinetic.high s t * A + Kinetic.low s t * B)
+Kinetic.ep_scale (x y : ℝ) {d : ℝ} (hd : 0 < d) : Kinetic.ep (x / d) (y / d) = Kinetic.ep x y / d
+Kinetic.log_path {a b m A B C D : ℝ} (ha : 0 < a) (hb : 0 < b) (hm : 0 < m) (hA : 0 < A) (hB : 0 < B) (hC : 0 < C)
+  (hD : 0 < D) : Real.log (m * C / (a * A)) + Real.log (b * B / (m * D)) = Real.log (b / a) + Real.log (B * C / (A * D))
+Kinetic.affinity.{u_1} {I : Type u_1} {P Q : I → ℝ} (s : Kinetic.Setup I) (i : I) (hP : 0 < P i) (hQ : 0 < Q i) :
+  have w := Kinetic.build s P Q i;
+  w.B * w.C / (w.A * w.D) = P i / Q i
+Kinetic.channel_account.{u_1} {I : Type u_1} [Fintype I] {P Q : I → ℝ} {t : ℝ} (s : Kinetic.Setup I)
+  (hp : Kinetic.prob P) (hq : Kinetic.prob Q) (ht : 0 ≤ t) (i : I) :
+  Kinetic.channelCost (Kinetic.low s t) (Kinetic.high s t) (Kinetic.mid s t i) (Kinetic.build s P Q i) =
+    Kinetic.inward s (Kinetic.build s P Q) t i * Real.log (Kinetic.high s t / Kinetic.low s t) +
+      s.cap * (Kinetic.high s t * (P i * Real.log (P i / Q i)) + Kinetic.low s t * (Q i * Real.log (Q i / P i)))
+Kinetic.drive_account.{u_1} {I : Type u_1} {t : ℝ} (s : Kinetic.Setup I) (ht : 0 ≤ t) :
+  Kinetic.ep (t * s.cap * Kinetic.low s t * s.hi) (t * s.cap * Kinetic.high s t * s.lo) =
+    Kinetic.drive s t * (Real.log (s.hi / s.lo) - Real.log (Kinetic.high s t / Kinetic.low s t))
+Kinetic.production_identity.{u_1} {I : Type u_1} [Fintype I] {P Q : I → ℝ} {t : ℝ} (s : Kinetic.Setup I)
+  (hp : Kinetic.prob P) (hq : Kinetic.prob Q) (ht : 0 ≤ t) :
+  Kinetic.cost s (Kinetic.build s P Q) t = Kinetic.curve s (Kinetic.kl P Q) (Kinetic.kl Q P) t
+Kinetic.cost_formula.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} {W : I → Kinetic.Channel} {t : ℝ}
+  (h : Kinetic.Fits s W) (ht : 0 ≤ t) :
+  Kinetic.cost s W t =
+    Kinetic.curve s (Kinetic.kl (Kinetic.left s W) (Kinetic.right s W))
+      (Kinetic.kl (Kinetic.right s W) (Kinetic.left s W)) t
+Kinetic.curve_floor.{u_1} {I : Type u_1} [Fintype I] {P Q : I → ℝ} {t : ℝ} (s : Kinetic.Setup I) (hp : Kinetic.prob P)
+  (hq : Kinetic.prob Q) (ht : 0 ≤ t) :
+  Kinetic.floorCost s t ≤ Kinetic.cost s (Kinetic.build s P Q) t ∧
+    (Kinetic.cost s (Kinetic.build s P Q) t = Kinetic.floorCost s t ↔ P = Q)
+Kinetic.sharp_floor.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} {W : I → Kinetic.Channel} {t : ℝ}
+  (h : Kinetic.Fits s W) {p : Kinetic.Levels I} (hp : Kinetic.baseline p) (ht : 0 ≤ t) :
+  Kinetic.floorCost s t / Kinetic.normZ p s t ≤ Kinetic.production p s W t ∧
+    (Kinetic.production p s W t = Kinetic.floorCost s t / Kinetic.normZ p s t ↔ Kinetic.left s W = Kinetic.right s W)
+def Kinetic.spread.{u_1} : {I : Type u_1} → [Fintype I] → I → ℝ → I → ℝ :=
+fun {I} [Fintype I] i x j => if j = i then x else (1 - x) / (↑(Fintype.card I) - 1)
+Kinetic.count_aux.{u_1} {I : Type u_1} [Fintype I] (i : I) (hn : 2 ≤ Fintype.card I) :
+  0 < ↑(Fintype.card I) - 1 ∧ ↑(Finset.univ.erase i).card = ↑(Fintype.card I) - 1
+Kinetic.spread_prob.{u_1} {I : Type u_1} [Fintype I] (i : I) (hn : 2 ≤ Fintype.card I) {x : ℝ} (hx : 0 < x)
+  (hx' : x < 1) : Kinetic.prob (Kinetic.spread i x)
+Kinetic.spread_kl.{u_1} {I : Type u_1} [Fintype I] (i : I) (hn : 2 ≤ Fintype.card I) (x y : ℝ) :
+  Kinetic.kl (Kinetic.spread i x) (Kinetic.spread i y) = Kinetic.binary x y
+Kinetic.realize_kl.{u_1} {I : Type u_1} [Fintype I] (hn : 2 ≤ Fintype.card I) {A B : ℝ}
+  (h : A = 0 ∧ B = 0 ∨ 0 < A ∧ 0 < B) : ∃ P Q, Kinetic.prob P ∧ Kinetic.prob Q ∧ Kinetic.kl P Q = A ∧ Kinetic.kl Q P = B
+def Kinetic.excessLine.{u_1} : {I : Type u_1} → Kinetic.Setup I → ℝ → ℝ → ℝ → ℝ :=
+fun {I} s U V t => Kinetic.floorCost s t + U + t * V
+def Kinetic.feasible.{u_1} : {I : Type u_1} → Kinetic.Setup I → ℝ → ℝ → Prop :=
+fun {I} s U V => U = 0 ∧ V = 0 ∨ 0 < U ∧ s.lo * U < V ∧ V < s.hi * U
+Kinetic.curve_line.{u_1} {I : Type u_1} (s : Kinetic.Setup I) (A B t : ℝ) :
+  Kinetic.curve s A B t = Kinetic.excessLine s (s.cap * (A + B)) (s.cap * (s.hi * A + s.lo * B)) t
+Kinetic.line_region.{u_1} {I : Type u_1} (s : Kinetic.Setup I) {U V : ℝ} :
+  Kinetic.feasible s U V ↔
+    ∃ A B, (A = 0 ∧ B = 0 ∨ 0 < A ∧ 0 < B) ∧ U = s.cap * (A + B) ∧ V = s.cap * (s.hi * A + s.lo * B)
+Kinetic.cost_necessary.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} {W : I → Kinetic.Channel}
+  (h : Kinetic.Fits s W) :
+  ∃ U V, Kinetic.feasible s U V ∧ ∀ (t : ℝ), 0 ≤ t → Kinetic.cost s W t = Kinetic.excessLine s U V t
+Kinetic.cost_sufficient.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} (hn : 2 ≤ Fintype.card I) {U V : ℝ}
+  (h : Kinetic.feasible s U V) :
+  ∃ W, Kinetic.Fits s W ∧ ∀ (t : ℝ), 0 ≤ t → Kinetic.cost s W t = Kinetic.excessLine s U V t
+Kinetic.full_range.{u_1} {I : Type u_1} [Fintype I] (p : Kinetic.Levels I) (s : Kinetic.Setup I)
+  (hn : 2 ≤ Fintype.card I) (R : ℝ → ℝ) :
+  (∃ W, Kinetic.Fits s W ∧ ∀ (t : ℝ), 0 ≤ t → Kinetic.production p s W t = R t) ↔
+    ∃ U V, Kinetic.feasible s U V ∧ ∀ (t : ℝ), 0 ≤ t → Kinetic.excessLine s U V t / Kinetic.normZ p s t = R t
+def Kinetic.Ceiling : ℝ → ℝ :=
+fun R => (R - 1) / (R + 1) * Real.log R
+def Kinetic.Limited.{u_1} : {I : Type u_1} → ℝ → (I → ℝ) → (I → ℝ) → Prop :=
+fun {I} R P Q => ∀ (i : I), P i ≤ R * Q i ∧ Q i ≤ R * P i
+def Kinetic.chord : ℝ → ℝ → ℝ → ℝ :=
+fun R x y => ((R ^ 2 + 1) * x - 2 * R * y) / (R ^ 2 - 1) * Real.log R
+Kinetic.chord_gap {R x y : ℝ} (hr : 1 < R) (hx : 0 < x) (hy : 0 < y) :
+  Kinetic.chord R x y - x * Real.log (x / y) =
+    ((R * x - y) * Kinetic.cell (R * y) x + (R * y - x) * R * Kinetic.cell (y / R) x) / (y * (R ^ 2 - 1))
+Kinetic.chord_bound {R x y : ℝ} (hr : 1 < R) (hx : 0 < x) (hy : 0 < y) (hl : x ≤ R * y) (hu : y ≤ R * x) :
+  0 ≤ Kinetic.chord R x y - x * Real.log (x / y) ∧
+    (Kinetic.chord R x y - x * Real.log (x / y) = 0 ↔ x = R * y ∨ y = R * x)
+Kinetic.sum_chord.{u_1} {I : Type u_1} [Fintype I] {P Q : I → ℝ} {R : ℝ} (hr : 1 < R) (hp : Kinetic.prob P)
+  (hq : Kinetic.prob Q) : ∑ i, Kinetic.chord R (P i) (Q i) = Kinetic.Ceiling R
+Kinetic.kl_ceiling.{u_1} {I : Type u_1} [Fintype I] {P Q : I → ℝ} {R : ℝ} (hr : 1 < R) (hp : Kinetic.prob P)
+  (hq : Kinetic.prob Q) (hl : Kinetic.Limited R P Q) :
+  Kinetic.kl P Q ≤ Kinetic.Ceiling R ∧ (Kinetic.kl P Q = Kinetic.Ceiling R ↔ ∀ (i : I), P i = R * Q i ∨ Q i = R * P i)
+def Kinetic.topCost.{u_1} : {I : Type u_1} → Kinetic.Setup I → ℝ → ℝ → ℝ :=
+fun {I} s R t => Kinetic.curve s (Kinetic.Ceiling R) (Kinetic.Ceiling R) t
+def Kinetic.Contrast.{u_1} : {I : Type u_1} → ℝ → (I → Kinetic.Channel) → Prop :=
+fun {I} R W => ∀ (i : I), 1 / R ≤ (W i).B * (W i).C / ((W i).A * (W i).D) ∧ (W i).B * (W i).C / ((W i).A * (W i).D) ≤ R
+Kinetic.contrast_iff.{u_1} {I : Type u_1} [Fintype I] {P Q : I → ℝ} {R : ℝ} (s : Kinetic.Setup I) (hr : 1 < R)
+  (hp : Kinetic.prob P) (hq : Kinetic.prob Q) : Kinetic.Contrast R (Kinetic.build s P Q) ↔ Kinetic.Limited R P Q
+Kinetic.production_upper.{u_1} {I : Type u_1} [Fintype I] {P Q : I → ℝ} {t R : ℝ} (s : Kinetic.Setup I) (hr : 1 < R)
+  (hp : Kinetic.prob P) (hq : Kinetic.prob Q) (hl : Kinetic.Limited R P Q) (ht : 0 ≤ t) :
+  Kinetic.cost s (Kinetic.build s P Q) t ≤ Kinetic.topCost s R t ∧
+    (Kinetic.cost s (Kinetic.build s P Q) t = Kinetic.topCost s R t ↔ ∀ (i : I), P i = R * Q i ∨ Q i = R * P i)
+Kinetic.extremizers.{u_1} {I : Type u_1} [Fintype I] {R : ℝ} (hn : 2 ≤ Fintype.card I) (hr : 1 < R) :
+  ∃ P Q, Kinetic.prob P ∧ Kinetic.prob Q ∧ Kinetic.Limited R P Q ∧ ∀ (i : I), P i = R * Q i ∨ Q i = R * P i
+def Kinetic.hell.{u_1} : {I : Type u_1} → [Fintype I] → (I → ℝ) → (I → ℝ) → ℝ :=
+fun {I} [Fintype I] P Q => ∑ i, (√(P i) - √(Q i)) ^ 2
+Kinetic.root_remainder {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
+  Kinetic.cell x y = (√x - √y) ^ 2 + 2 * √x * Kinetic.cell √x √y
+Kinetic.hell_le.{u_1} {I : Type u_1} [Fintype I] {P Q : I → ℝ} (hp : Kinetic.prob P) (hq : Kinetic.prob Q) :
+  Kinetic.hell P Q ≤ Kinetic.kl P Q
+Kinetic.hell_comm.{u_1} {I : Type u_1} [Fintype I] (P Q : I → ℝ) : Kinetic.hell P Q = Kinetic.hell Q P
+Kinetic.reversible_stability.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} {W : I → Kinetic.Channel} {t : ℝ}
+  (h : Kinetic.Fits s W) (ht : 0 ≤ t) :
+  s.cap * (Kinetic.low s t + Kinetic.high s t) * Kinetic.hell (Kinetic.left s W) (Kinetic.right s W) ≤
+    Kinetic.cost s W t - Kinetic.floorCost s t
+Kinetic.balanced_base.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} {W : I → Kinetic.Channel}
+  (h : Kinetic.Fits s W) : Kinetic.left s W = Kinetic.right s W ↔ ∀ (i : I), (W i).A = (W i).C ∧ (W i).B = (W i).D
+Kinetic.one_path.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} {W : I → Kinetic.Channel} {t : ℝ}
+  [Subsingleton I] (h : Kinetic.Fits s W) (ht : 0 ≤ t) : Kinetic.cost s W t = Kinetic.floorCost s t
+Kinetic.capped_envelope.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} {W : I → Kinetic.Channel} {t : ℝ}
+  {p : Kinetic.Levels I} {R : ℝ} (h : Kinetic.Fits s W) (hr : 1 < R) (hc : Kinetic.Contrast R W)
+  (hp : Kinetic.baseline p) (ht : 0 ≤ t) :
+  Kinetic.production p s W t ≤ Kinetic.topCost s R t / Kinetic.normZ p s t ∧
+    (Kinetic.production p s W t = Kinetic.topCost s R t / Kinetic.normZ p s t ↔
+      ∀ (i : I), Kinetic.left s W i = R * Kinetic.right s W i ∨ Kinetic.right s W i = R * Kinetic.left s W i)
+Kinetic.simultaneous_extrema.{u_1} {I : Type u_1} [Fintype I] {R : ℝ} (s : Kinetic.Setup I) (hn : 2 ≤ Fintype.card I)
+  (hr : 1 < R) (p : Kinetic.Levels I) :
+  ∃ W Z,
+    Kinetic.Fits s W ∧
+      Kinetic.Fits s Z ∧
+        Kinetic.Contrast R W ∧
+          Kinetic.Contrast R Z ∧
+            ∀ (t : ℝ),
+              0 ≤ t →
+                Kinetic.production p s W t = Kinetic.floorCost s t / Kinetic.normZ p s t ∧
+                  Kinetic.production p s Z t = Kinetic.topCost s R t / Kinetic.normZ p s t
+Kinetic.two_readings.{u_1} {I : Type u_1} [Fintype I] {p : Kinetic.Levels I} (s : Kinetic.Setup I)
+  (hn : 2 ≤ Fintype.card I) (hp : Kinetic.baseline p) (r₀ r₁ : ℝ) :
+  (∃ W, Kinetic.Fits s W ∧ Kinetic.production p s W 0 = r₀ ∧ Kinetic.production p s W 1 = r₁) ↔
+    Kinetic.feasible s (r₀ * Kinetic.normZ p s 0)
+      (r₁ * Kinetic.normZ p s 1 - Kinetic.floorCost s 1 - r₀ * Kinetic.normZ p s 0)
+Kinetic.observational_equivalence.{u_1} {I : Type u_1} [Fintype I] {s : Kinetic.Setup I} {W : I → Kinetic.Channel}
+  {t : ℝ} {p : Kinetic.Levels I} {Z : I → Kinetic.Channel} (hp : Kinetic.baseline p) (hw : Kinetic.Fits s W)
+  (hz : Kinetic.Fits s Z) (h0 : Kinetic.production p s W 0 = Kinetic.production p s Z 0)
+  (h1 : Kinetic.production p s W 1 = Kinetic.production p s Z 1) (ht : 0 ≤ t) :
+  Kinetic.production p s W t = Kinetic.production p s Z t
+Kinetic.all_drives.{u_1} {I : Type u_1} [Fintype I] {p : Kinetic.Levels I} (s : Kinetic.Setup I)
+  (hn : 2 ≤ Fintype.card I) (hp : Kinetic.baseline p) (R : ℝ → ℝ) :
+  (∃ W,
+      Kinetic.Positive W ∧
+        Kinetic.Conserved s W 0 (Kinetic.density p s 0) ∧
+          Kinetic.Conserved s W 1 (Kinetic.density p s 1) ∧ ∀ (t : ℝ), 0 ≤ t → Kinetic.production p s W t = R t) ↔
+    ∃ U V, Kinetic.feasible s U V ∧ ∀ (t : ℝ), 0 ≤ t → Kinetic.excessLine s U V t / Kinetic.normZ p s t = R t
+def Kinetic.exampleNet : Kinetic.Setup Bool :=
+{ lo := 1 / 2, hi := 3 / 2, cap := 1, f := fun x => 1 / 2, low := Kinetic.exampleNet._proof_3,
+  gap := Kinetic.exampleNet._proof_4, pos := Kinetic.exampleNet._proof_5, inner := Kinetic.exampleNet._proof_6 }
+def Kinetic.exampleMass : Kinetic.Levels Bool :=
+{ a := 1 / 4, b := 1 / 4, m := fun x => 1 / 4 }
+Kinetic.four_states :
+  Kinetic.baseline Kinetic.exampleMass ∧
+    (∀ (t : ℝ), Kinetic.normZ Kinetic.exampleMass Kinetic.exampleNet t = 1 + t) ∧
+      ∀ (U V : ℝ),
+        0 < U →
+          U / 2 < V →
+            V < 3 * U / 2 →
+              ∃ W,
+                Kinetic.Fits Kinetic.exampleNet W ∧
+                  ∀ (t : ℝ),
+                    0 ≤ t →
+                      Kinetic.production Kinetic.exampleMass Kinetic.exampleNet W t =
+                        (t * Real.log 3 + U + t * V) / (1 + t)
+'Kinetic.lo_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.hi_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.mid_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.drive_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.recover_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.recover_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.branch_current' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.build_current' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.solve_channel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.build_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.total_current' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.build_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.rebuild' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.allocation_sums' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.allocated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.two_tests' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.parametrization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.build_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.mass_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.norm_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.mass_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.conserved_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.fit_stationary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.test_from_density' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.elimination' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.stationary_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.binaryShift_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.binaryShift_anti' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.binaryShift_continuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.binaryShift_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.binaryShift_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.binary_realization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.cell_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.cell_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.kl_cells' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.kl_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.kl_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.kl_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.kl_range_forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.pair_prob' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.pair_kl' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.kl_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.ep_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.log_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.affinity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.channel_account' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.drive_account' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.production_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.cost_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.curve_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.sharp_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.count_aux' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.spread_prob' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.spread_kl' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.realize_kl' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.curve_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.line_region' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.cost_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.cost_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.full_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.chord_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.chord_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.sum_chord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.kl_ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.contrast_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.production_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.extremizers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.root_remainder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.hell_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.hell_comm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.reversible_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.balanced_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.one_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.capped_envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.simultaneous_extrema' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.two_readings' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.observational_equivalence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.all_drives' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kinetic.four_states' depends on axioms: [propext, Classical.choice, Quot.sound]

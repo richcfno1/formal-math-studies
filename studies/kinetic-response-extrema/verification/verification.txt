@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Channels compiled  126f88f682ee12db0eedc20c8a68f78580f0ebcaac34320ec336579c8f12a585
+Stationary compiled  99e352095ba09b0334fa5eb55e71e9e2be7785dc241f7fc8b2b854772c6d7f51
+BinaryShift compiled  cbe8536160eea519af67f16414bc09d795a19e42f8e2213676182a9880cfbfa0
+Binary compiled  1a8d8c153cc946e0e4d3497de7be6b9a0edd2f7a7c814f831bacbd5732016def
+Divergence compiled  ceac9ad6339f92b5b268f465bd986987a4a44c061fbd695109dfd4bb98952452
+Production compiled  817407559def8ca0db86c04c01a8ee86f127b5d0566e2c903969a2b7d27e388a
+Realization compiled  708acb3d4c5c48b10e08d2e85085e00b616defca5a883bf0ec9a5f9486393660
+Bounded compiled  fe66f4c7e4781f5f4c8d50d72e52963f11b9a490eb2f13ab7b292c1b939f9ff3
+Stability compiled  19fe267c2b31c618ca2ce363d047b75864973a644590052edb58d0c5dbc0b8d2
+Main compiled  960a299214895f6f5c2c0b29003ed63a721a1067d52172151e5ff64f3b182ad6
+Audit compiled  26bb5a3acf909c72f1269b29ae345b34a08d7edc4128084f8eab0e2da03c0ab5
+79 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Stability
+replaying Bounded
+replaying Realization
+replaying Production
+replaying Divergence
+replaying Binary
+replaying BinaryShift
+replaying Stationary
+replaying Channels
+PASS: replay exit code 0.
