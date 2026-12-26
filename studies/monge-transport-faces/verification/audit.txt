@@ -1,0 +1,536 @@
+@[reducible] def Monge.Axis : ℕ → Type :=
+fun n => Fin (n + 1)
+@[reducible] def Monge.Grid : ℕ → ℕ → Type :=
+fun n m => Monge.Axis n → Monge.Axis m → ℝ
+@[reducible] def Monge.Cut : ℕ → ℕ → Type :=
+fun n m => Fin n × Fin m
+def Monge.front : {n : ℕ} → (Monge.Axis n → ℝ) → ℕ → ℝ :=
+fun {n} a k => ∑ i, if ↑i < k then a i else 0
+def Monge.rows : {n m : ℕ} → Monge.Grid n m → Monge.Axis n → ℝ :=
+fun {n m} P i => ∑ j, P i j
+def Monge.cols : {n m : ℕ} → Monge.Grid n m → Monge.Axis m → ℝ :=
+fun {n m} P j => ∑ i, P i j
+def Monge.cdf : {n m : ℕ} → Monge.Grid n m → ℕ → ℕ → ℝ :=
+fun {n m} P k l => Monge.front (fun i => Monge.front (P i) l) k
+def Monge.Plan : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → Monge.Grid n m → Prop :=
+fun {n m} a b P => (∀ (i : Monge.Axis n) (j : Monge.Axis m), 0 ≤ P i j) ∧ Monge.rows P = a ∧ Monge.cols P = b
+def Monge.Balanced : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → Prop :=
+fun {n m} a b => (∀ (i : Monge.Axis n), 0 ≤ a i) ∧ (∀ (j : Monge.Axis m), 0 ≤ b j) ∧ ∑ i, a i = ∑ j, b j
+def Monge.Quota : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → Monge.Grid n m → Prop :=
+fun {n m} a b L =>
+  (∀ (i : Monge.Axis n) (j : Monge.Axis m), 0 ≤ L i j) ∧
+    (∀ (i : Monge.Axis n), Monge.rows L i ≤ a i) ∧ ∀ (j : Monge.Axis m), Monge.cols L j ≤ b j
+def Monge.upper : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → ℕ → ℕ → ℝ :=
+fun {n m} a b k l => min (Monge.front a k) (Monge.front b l)
+def Monge.north : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → Monge.Grid n m :=
+fun {n m} a b i j =>
+  Monge.upper a b (↑i + 1) (↑j + 1) - Monge.upper a b (↑i) (↑j + 1) -
+    (Monge.upper a b (↑i + 1) ↑j - Monge.upper a b ↑i ↑j)
+def Monge.fill : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → Monge.Grid n m → Monge.Grid n m :=
+fun {n m} a b L => L + Monge.north (a - Monge.rows L) (b - Monge.cols L)
+def Monge.bend : {n m : ℕ} → Monge.Grid n m → Monge.Cut n m → ℝ :=
+fun {n m} C x => C x.1.castSucc x.2.succ + C x.1.succ x.2.castSucc - C x.1.castSucc x.2.castSucc - C x.1.succ x.2.succ
+def Monge.IsMonge : {n m : ℕ} → Monge.Grid n m → Prop :=
+fun {n m} C => ∀ (x : Monge.Cut n m), 0 ≤ Monge.bend C x
+def Monge.SameCost : {n m : ℕ} → Monge.Grid n m → Monge.Grid n m → Prop :=
+fun {n m} C D => ∃ u v, ∀ (i : Monge.Axis n) (j : Monge.Axis m), C i j - D i j = u i + v j
+def Monge.box : {n m : ℕ} → Monge.Cut n m → Monge.Grid n m :=
+fun {n m} y i j => if ↑i < ↑y.1 + 1 ∧ ↑j < ↑y.2 + 1 then 1 else 0
+def Monge.encode : {n m : ℕ} → (Monge.Cut n m → ℝ) → Monge.Grid n m :=
+fun {n m} w i j => ∑ x, -w x * Monge.box x i j
+def Monge.cost : {n m : ℕ} → Monge.Grid n m → Monge.Grid n m → ℝ :=
+fun {n m} C P => ∑ i, ∑ j, C i j * P i j
+def Monge.rect : {n m : ℕ} → Monge.Grid n m → Monge.Cut n m → ℝ :=
+fun {n m} P x => Monge.cdf P (↑x.1 + 1) (↑x.2 + 1)
+def Monge.levels : {n : ℕ} → (Monge.Axis n → ℝ) → Fin n → ℝ :=
+fun {n} a i => Monge.front a (↑i + 1)
+def Monge.skew : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → Monge.Cut n m → ℝ :=
+fun {n m} a b x => Monge.levels a x.1 - Monge.levels b x.2
+def Monge.fee : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → Monge.Grid n m → Monge.Cut n m → ℝ :=
+fun {n m} a b L x =>
+  min (Monge.levels a x.1) (Monge.levels b x.2) - Monge.rect L x -
+    min (Monge.levels a x.1 - Monge.levels (Monge.rows L) x.1) (Monge.levels b x.2 - Monge.levels (Monge.cols L) x.2)
+def Monge.penalty : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → (Monge.Cut n m → ℝ) → Monge.Grid n m → ℝ :=
+fun {n m} a b w L => ∑ x, w x * Monge.fee a b L x
+def Monge.Optimal : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → Monge.Grid n m → Monge.Grid n m → Prop :=
+fun {n m} a b C P => Monge.Plan a b P ∧ ∀ (Q : Monge.Grid n m), Monge.Plan a b Q → Monge.cost C P ≤ Monge.cost C Q
+def Monge.pin : {n m : ℕ} → ℝ → Monge.Axis n → Monge.Axis m → Monge.Grid n m :=
+fun {n m} h u v i j => if i = u ∧ j = v then h else 0
+def Monge.Admissible : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → ℝ → Prop :=
+fun {n m} a b h => 0 < h ∧ (∀ (i : Monge.Axis n), h ≤ a i) ∧ ∀ (j : Monge.Axis m), h ≤ b j
+def Monge.ramp : ℝ → ℝ → ℝ :=
+fun h d => max 0 (h - max 0 d)
+def Monge.ray : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → ℝ → Monge.Cut n m → Monge.Grid n m :=
+fun {n m} a b h x i j =>
+  if ↑i ≤ ↑x.1 ∧ ↑x.2 < ↑j then Monge.ramp h (Monge.skew a b x)
+  else if ↑x.1 < ↑i ∧ ↑j ≤ ↑x.2 then Monge.ramp h (-Monge.skew a b x) else 0
+def Monge.signal : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → ℝ → (Monge.Cut n m → ℝ) → Monge.Grid n m :=
+fun {n m} a b h w i j => ∑ x, w x * Monge.ray a b h x i j
+def Monge.factor : ℝ → ℝ → ℝ :=
+fun h d => h + max 0 (h - |d|)
+def Monge.checker : {n m : ℕ} → ℝ → Monge.Cut n m → Monge.Grid n m :=
+fun {n m} e x i j => if ↑i ≤ ↑x.1 ↔ ↑j ≤ ↑x.2 then -e else e
+def Monge.Separated : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → ℝ → Prop :=
+fun {n m} a b h => ∀ (x : Monge.Cut n m), Monge.skew a b x = 0 ∨ h ≤ |Monge.skew a b x|
+def Monge.demoA : Monge.Axis 1 → ℝ :=
+fun i => if ↑i = 0 then 2 else 3
+def Monge.demoB : Monge.Axis 1 → ℝ :=
+fun j => if ↑j = 0 then 3 else 2
+def Monge.demoCost : Monge.Grid 1 1 :=
+Monge.encode fun x => 1
+def Monge.target : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → Monge.Cut n m → Monge.Axis n × Monge.Axis m :=
+fun {n m} a b x => if Monge.skew a b x ≤ 0 then (x.1.castSucc, x.2.succ) else (x.1.succ, x.2.castSucc)
+def Monge.entry : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → ℝ → Monge.Cut n m → Monge.Cut n m → ℝ :=
+fun {n m} a b h x y => Monge.ray a b h y (Monge.target a b x).1 (Monge.target a b x).2
+def Monge.forward : {n m : ℕ} → Monge.Cut n m → Monge.Cut n m → Prop :=
+fun {n m} x y => ↑x.1 ≤ ↑y.1 ∧ ↑y.2 ≤ ↑x.2
+def Monge.step : {n m : ℕ} → Monge.Cut n m → Monge.Cut n m → Prop :=
+fun {n m} x y => ↑x.1 + 1 = ↑y.1 ∧ ↑x.2 = ↑y.2 ∨ ↑x.1 = ↑y.1 ∧ ↑y.2 + 1 = ↑x.2
+def Monge.orderKey : {n m : ℕ} → Monge.Cut n m → ℕ :=
+fun {n m} x => ↑x.1 + ↑x.2
+def Monge.arc : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → Monge.Cut n m → Monge.Cut n m → Prop :=
+fun {n m} a b x y => if Monge.skew a b x ≤ 0 then Monge.step x y else Monge.step y x
+def Monge.weight : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → ℝ → Monge.Cut n m → ℝ :=
+fun {n m} a b h x => max 0 (h - |Monge.skew a b x|)
+def Monge.energy : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → ℝ → (Monge.Cut n m → ℝ) → Monge.Cut n m → ℝ :=
+fun {n m} a b h v x => Monge.weight a b h x * v x ^ 2
+def Monge.before : {n m : ℕ} → Bool → Monge.Cut n m → Monge.Cut n m → Prop :=
+fun {n m} left x y => if left = true then Monge.orderKey y < Monge.orderKey x else Monge.orderKey x < Monge.orderKey y
+def Monge.flank : {n m : ℕ} →
+  (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → ℝ → (Monge.Cut n m → ℝ) → Monge.Cut n m → Bool → ℝ :=
+fun {n m} a b h v x left =>
+  ∑ y,
+    if if left = true then Monge.orderKey y < Monge.orderKey x else Monge.orderKey x < Monge.orderKey y then
+      v y * Monge.entry a b h x y
+    else 0
+def Monge.samples : {n m : ℕ} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → ℝ → (Monge.Cut n m → ℝ) → Monge.Cut n m → ℝ :=
+fun {n m} a b h v x => Monge.signal a b h v (Monge.target a b x).1 (Monge.target a b x).2
+def Monge.sampleMap : {n m : ℕ} →
+  (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → ℝ → (Monge.Cut n m → ℝ) →ₗ[ℝ] Monge.Cut n m → ℝ :=
+fun {n m} a b h => { toFun := Monge.samples a b h, map_add' := ⋯, map_smul' := ⋯ }
+def Monge.quotaMap : {n m : ℕ} →
+  {ι : Type} → (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → (ι → Monge.Grid n m) → (Monge.Cut n m → ℝ) →ₗ[ℝ] ι → ℝ :=
+fun {n m} {ι} a b L => { toFun := fun w i => Monge.penalty a b w (L i), map_add' := ⋯, map_smul' := ⋯ }
+def Monge.Transcript : {n m : ℕ} →
+  {ι : Type} →
+    (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → ((ι → ℝ) → ι → Monge.Grid n m) → Monge.Grid n m → (ι → ℝ) → Prop :=
+fun {n m} {ι} a b ask C z =>
+  ∀ (i : ι),
+    Monge.Quota a b (ask z i) ∧
+      IsLeast {u | ∃ P, Monge.Plan a b P ∧ ask z i ≤ P ∧ Monge.cost C P - Monge.cost C (Monge.north a b) = u} (z i)
+def Monge.Observed : {n m : ℕ} →
+  (Monge.Axis n → ℝ) → (Monge.Axis m → ℝ) → ℝ → Monge.Grid n m → (Monge.Cut n m → ℝ) → Prop :=
+fun {n m} a b h C z =>
+  ∀ (x : Monge.Cut n m),
+    IsLeast
+      {u |
+        ∃ P,
+          Monge.Plan a b P ∧
+            h ≤ P (Monge.target a b x).1 (Monge.target a b x).2 ∧ Monge.cost C P - Monge.cost C (Monge.north a b) = u}
+      (z x)
+Monge.front_zero {n : ℕ} (a : Monge.Axis n → ℝ) : Monge.front a 0 = 0
+Monge.front_full {n : ℕ} (a : Monge.Axis n → ℝ) : Monge.front a (n + 1) = ∑ i, a i
+Monge.front_sub {n : ℕ} (a b : Monge.Axis n → ℝ) (k : ℕ) : Monge.front (a - b) k = Monge.front a k - Monge.front b k
+Monge.front_step {n : ℕ} (a : Monge.Axis n → ℝ) (i : Monge.Axis n) : Monge.front a (↑i + 1) = Monge.front a ↑i + a i
+Monge.front_ext {n : ℕ} {a b : Monge.Axis n → ℝ} (h : ∀ k ≤ n + 1, Monge.front a k = Monge.front b k) : a = b
+Monge.front_diff {n : ℕ} (f : ℕ → ℝ) {k : ℕ} (hk : k ≤ n + 1) : Monge.front (fun i => f (↑i + 1) - f ↑i) k = f k - f 0
+Monge.front_le {n : ℕ} (a b : Monge.Axis n → ℝ) {k l : ℕ} (h : k ≤ l) (hab : ∀ (i : Monge.Axis n), a i ≤ b i)
+  (hb : ∀ (i : Monge.Axis n), 0 ≤ b i) : Monge.front a k ≤ Monge.front b l
+Monge.front_gap {n : ℕ} (a : Monge.Axis n → ℝ) {h : ℝ} (hh : 0 < h) (ha : ∀ (i : Monge.Axis n), h ≤ a i) {i j : Fin n}
+  (hij : i < j) : Monge.front a (↑i + 1) + h ≤ Monge.front a (↑j + 1)
+Monge.cdf_add {n m : ℕ} (P Q : Monge.Grid n m) (k l : ℕ) : Monge.cdf (P + Q) k l = Monge.cdf P k l + Monge.cdf Q k l
+Monge.cdf_sub {n m : ℕ} (P Q : Monge.Grid n m) (k l : ℕ) : Monge.cdf (P - Q) k l = Monge.cdf P k l - Monge.cdf Q k l
+Monge.cdf_rows {n m : ℕ} (P : Monge.Grid n m) (k : ℕ) : Monge.cdf P k (m + 1) = Monge.front (Monge.rows P) k
+Monge.cdf_cols {n m : ℕ} (P : Monge.Grid n m) (l : ℕ) : Monge.cdf P (n + 1) l = Monge.front (Monge.cols P) l
+Monge.cdf_le {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {P : Monge.Grid n m} (hp : Monge.Plan a b P)
+  {k l : ℕ} (hk : k ≤ n + 1) (hl : l ≤ m + 1) : Monge.cdf P k l ≤ min (Monge.front a k) (Monge.front b l)
+Monge.front_nonneg {n : ℕ} {a : Monge.Axis n → ℝ} (ha : ∀ (i : Monge.Axis n), 0 ≤ a i) (k : ℕ) : 0 ≤ Monge.front a k
+Monge.north_nonneg {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} (h : Monge.Balanced a b) (i : Monge.Axis n)
+  (j : Monge.Axis m) : 0 ≤ Monge.north a b i j
+Monge.cdf_north {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} (h : Monge.Balanced a b) {k l : ℕ}
+  (hk : k ≤ n + 1) (hl : l ≤ m + 1) : Monge.cdf (Monge.north a b) k l = Monge.upper a b k l
+Monge.north_plan {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} (h : Monge.Balanced a b) :
+  Monge.Plan a b (Monge.north a b)
+Monge.residual_balance {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {L : Monge.Grid n m}
+  (h : Monge.Balanced a b) (hl : Monge.Quota a b L) : Monge.Balanced (a - Monge.rows L) (b - Monge.cols L)
+Monge.fill_plan {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {L : Monge.Grid n m} (h : Monge.Balanced a b)
+  (hl : Monge.Quota a b L) : Monge.Plan a b (Monge.fill a b L) ∧ L ≤ Monge.fill a b L
+Monge.residual_plan {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {P L : Monge.Grid n m}
+  (hp : Monge.Plan a b P) (hl : L ≤ P) : Monge.Plan (a - Monge.rows L) (b - Monge.cols L) (P - L)
+Monge.fill_dominates {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {P L : Monge.Grid n m}
+  (h : Monge.Balanced a b) (hl : Monge.Quota a b L) (hp : Monge.Plan a b P) (hle : L ≤ P) {k l : ℕ} (hk : k ≤ n + 1)
+  (hl' : l ≤ m + 1) : Monge.cdf P k l ≤ Monge.cdf (Monge.fill a b L) k l
+Monge.zero_bend_additive {n m : ℕ} {C : Monge.Grid n m} (h : ∀ (x : Monge.Cut n m), Monge.bend C x = 0)
+  (i : Monge.Axis n) (j : Monge.Axis m) : C i j = C i 0 + (C 0 j - C 0 0)
+Monge.sameCost_iff {n m : ℕ} {C D : Monge.Grid n m} : Monge.SameCost C D ↔ Monge.bend C = Monge.bend D
+Monge.bend_box {n m : ℕ} (x y : Monge.Cut n m) : Monge.bend (Monge.box y) x = if x = y then -1 else 0
+Monge.bend_sum {n m : ℕ} (F : Monge.Cut n m → Monge.Grid n m) (w : Monge.Cut n m → ℝ) (x : Monge.Cut n m) :
+  Monge.bend (fun i j => ∑ y, w y * F y i j) x = ∑ y, w y * Monge.bend (F y) x
+Monge.bend_encode {n m : ℕ} (w : Monge.Cut n m → ℝ) : Monge.bend (Monge.encode w) = w
+Monge.gauge_cost {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {P Q C D : Monge.Grid n m}
+  (he : Monge.SameCost C D) (hp : Monge.Plan a b P) (hq : Monge.Plan a b Q) :
+  Monge.cost C P - Monge.cost C Q = Monge.cost D P - Monge.cost D Q
+Monge.cost_box {n m : ℕ} (x : Monge.Cut n m) (P : Monge.Grid n m) : Monge.cost (Monge.box x) P = Monge.rect P x
+Monge.cost_encode {n m : ℕ} (w : Monge.Cut n m → ℝ) (P : Monge.Grid n m) :
+  Monge.cost (Monge.encode w) P = ∑ x, -w x * Monge.rect P x
+Monge.cost_gap {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {P Q : Monge.Grid n m} (C : Monge.Grid n m)
+  (hp : Monge.Plan a b P) (hq : Monge.Plan a b Q) :
+  Monge.cost C P - Monge.cost C Q = ∑ x, Monge.bend C x * (Monge.rect Q x - Monge.rect P x)
+Monge.monge_iff_global {n m : ℕ} {C : Monge.Grid n m} :
+  Monge.IsMonge C ↔ ∀ (i k : Monge.Axis n) (j l : Monge.Axis m), i < k → j < l → C i j + C k l ≤ C i l + C k j
+Monge.north_optimal {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {C : Monge.Grid n m}
+  (h : Monge.Balanced a b) (hc : Monge.IsMonge C) : Monge.Optimal a b C (Monge.north a b)
+Monge.optimal_iff {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {P C : Monge.Grid n m}
+  (h : Monge.Balanced a b) (hc : Monge.IsMonge C) (hp : Monge.Plan a b P) :
+  Monge.Optimal a b C P ↔ Monge.cost C P = Monge.cost C (Monge.north a b)
+Monge.fee_eq {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {L : Monge.Grid n m} (h : Monge.Balanced a b)
+  (hl : Monge.Quota a b L) (x : Monge.Cut n m) :
+  Monge.fee a b L x = Monge.rect (Monge.north a b) x - Monge.rect (Monge.fill a b L) x
+Monge.fee_nonneg {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {L : Monge.Grid n m} (h : Monge.Balanced a b)
+  (hl : Monge.Quota a b L) (x : Monge.Cut n m) : 0 ≤ Monge.fee a b L x
+Monge.fill_loss {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {L : Monge.Grid n m} (h : Monge.Balanced a b)
+  (hl : Monge.Quota a b L) (C : Monge.Grid n m) :
+  Monge.cost C (Monge.fill a b L) - Monge.cost C (Monge.north a b) = Monge.penalty a b (Monge.bend C) L
+Monge.fill_min {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {L P C : Monge.Grid n m} (h : Monge.Balanced a b)
+  (hl : Monge.Quota a b L) (hc : Monge.IsMonge C) (hp : Monge.Plan a b P) (hle : L ≤ P) :
+  Monge.cost C (Monge.fill a b L) ≤ Monge.cost C P
+Monge.penalty_exact {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {L C : Monge.Grid n m}
+  (h : Monge.Balanced a b) (hl : Monge.Quota a b L) (hc : Monge.IsMonge C) :
+  IsLeast {z | ∃ P, Monge.Plan a b P ∧ L ≤ P ∧ Monge.cost C P - Monge.cost C (Monge.north a b) = z}
+    (Monge.penalty a b (Monge.bend C) L)
+Monge.free_quotas {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {L C : Monge.Grid n m}
+  (h : Monge.Balanced a b) (hl : Monge.Quota a b L) (hc : Monge.IsMonge C) :
+  (∃ P, Monge.Optimal a b C P ∧ L ≤ P) ↔ ∀ (x : Monge.Cut n m), 0 < Monge.bend C x → Monge.fee a b L x = 0
+Monge.rows_pin {n m : ℕ} (h : ℝ) (u : Monge.Axis n) (v : Monge.Axis m) :
+  Monge.rows (Monge.pin h u v) = fun i => if i = u then h else 0
+Monge.cols_pin {n m : ℕ} (h : ℝ) (u : Monge.Axis n) (v : Monge.Axis m) :
+  Monge.cols (Monge.pin h u v) = fun j => if j = v then h else 0
+Monge.pin_quota {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} (ha : Monge.Admissible a b h)
+  (u : Monge.Axis n) (v : Monge.Axis m) : Monge.Quota a b (Monge.pin h u v)
+Monge.pin_le {n m : ℕ} {h : ℝ} {P : Monge.Grid n m} (hp : ∀ (i : Monge.Axis n) (j : Monge.Axis m), 0 ≤ P i j)
+  (u : Monge.Axis n) (v : Monge.Axis m) : Monge.pin h u v ≤ P ↔ h ≤ P u v
+Monge.front_atom {n : ℕ} (h : ℝ) (u : Monge.Axis n) (k : ℕ) :
+  Monge.front (fun i => if i = u then h else 0) k = if ↑u < k then h else 0
+Monge.rect_pin {n m : ℕ} (h : ℝ) (u : Monge.Axis n) (v : Monge.Axis m) (x : Monge.Cut n m) :
+  Monge.rect (Monge.pin h u v) x = if ↑u ≤ ↑x.1 ∧ ↑v ≤ ↑x.2 then h else 0
+Monge.min_ramp {h : ℝ} (hh : 0 ≤ h) (s t : ℝ) : min s t - min (s - h) t = Monge.ramp h (s - t)
+Monge.fee_pin {n m : ℕ} {h : ℝ} (hh : 0 ≤ h) (a : Monge.Axis n → ℝ) (b : Monge.Axis m → ℝ) (i : Monge.Axis n)
+  (j : Monge.Axis m) (x : Monge.Cut n m) : Monge.fee a b (Monge.pin h i j) x = Monge.ray a b h x i j
+Monge.signal_exact {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {C : Monge.Grid n m}
+  (hb : Monge.Balanced a b) (ha : Monge.Admissible a b h) (hc : Monge.IsMonge C) (i : Monge.Axis n) (j : Monge.Axis m) :
+  IsLeast {z | ∃ P, Monge.Plan a b P ∧ h ≤ P i j ∧ Monge.cost C P - Monge.cost C (Monge.north a b) = z}
+    (Monge.signal a b h (Monge.bend C) i j)
+Monge.ramp_pair {h : ℝ} (hh : 0 ≤ h) (d : ℝ) : Monge.ramp h d + Monge.ramp h (-d) = Monge.factor h d
+Monge.factor_bounds {h : ℝ} (hh : 0 ≤ h) (d : ℝ) : h ≤ Monge.factor h d ∧ Monge.factor h d ≤ 2 * h
+Monge.bend_ray {n m : ℕ} {h : ℝ} (hh : 0 ≤ h) (a : Monge.Axis n → ℝ) (b : Monge.Axis m → ℝ) (x y : Monge.Cut n m) :
+  Monge.bend (Monge.ray a b h y) x = if x = y then Monge.factor h (Monge.skew a b y) else 0
+Monge.diagonalizes {n m : ℕ} {h : ℝ} (hh : 0 ≤ h) (a : Monge.Axis n → ℝ) (b : Monge.Axis m → ℝ) (w : Monge.Cut n m → ℝ)
+  (x : Monge.Cut n m) : Monge.bend (Monge.signal a b h w) x = w x * Monge.factor h (Monge.skew a b x)
+Monge.recover {n m : ℕ} {h : ℝ} (hh : 0 < h) (a : Monge.Axis n → ℝ) (b : Monge.Axis m → ℝ) (w : Monge.Cut n m → ℝ)
+  (x : Monge.Cut n m) : Monge.bend (Monge.signal a b h w) x / Monge.factor h (Monge.skew a b x) = w x
+Monge.bend_noise {n m : ℕ} {e : ℝ} {U V : Monge.Grid n m}
+  (he : ∀ (i : Monge.Axis n) (j : Monge.Axis m), |U i j - V i j| ≤ e) (x : Monge.Cut n m) :
+  |Monge.bend U x - Monge.bend V x| ≤ 4 * e
+Monge.noisy_recovery {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h e : ℝ} {U : Monge.Grid n m}
+  {w : Monge.Cut n m → ℝ} (hh : 0 < h)
+  (he : ∀ (i : Monge.Axis n) (j : Monge.Axis m), |U i j - Monge.signal a b h w i j| ≤ e) (x : Monge.Cut n m) :
+  |Monge.bend U x / Monge.factor h (Monge.skew a b x) - w x| ≤ 4 * e / Monge.factor h (Monge.skew a b x)
+Monge.noise_sharp {n m : ℕ} {h e : ℝ} (a : Monge.Axis n → ℝ) (b : Monge.Axis m → ℝ) (w : Monge.Cut n m → ℝ) (hh : 0 < h)
+  (he : 0 ≤ e) (x : Monge.Cut n m) :
+  ∃ U,
+    (∀ (i : Monge.Axis n) (j : Monge.Axis m), |U i j - Monge.signal a b h w i j| ≤ e) ∧
+      |Monge.bend U x / Monge.factor h (Monge.skew a b x) - w x| = 4 * e / Monge.factor h (Monge.skew a b x)
+Monge.separation_exists {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} (ha : ∀ (i : Monge.Axis n), 0 < a i)
+  (hb : ∀ (j : Monge.Axis m), 0 < b j) : ∃ h, Monge.Admissible a b h ∧ Monge.Separated a b h
+Monge.cost_ray {n m : ℕ} (a : Monge.Axis n → ℝ) (b : Monge.Axis m → ℝ) (h : ℝ) (P : Monge.Grid n m)
+  (x : Monge.Cut n m) :
+  Monge.cost (Monge.ray a b h x) P =
+    Monge.ramp h (Monge.skew a b x) * (Monge.levels (Monge.rows P) x.1 - Monge.rect P x) +
+      Monge.ramp h (-Monge.skew a b x) * (Monge.levels (Monge.cols P) x.2 - Monge.rect P x)
+Monge.ray_identity {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {P : Monge.Grid n m} (hh : 0 ≤ h)
+  (hp : Monge.Plan a b P) (x : Monge.Cut n m) :
+  Monge.cost (Monge.ray a b h x) P =
+    Monge.factor h (Monge.skew a b x) * (min (Monge.levels a x.1) (Monge.levels b x.2) - Monge.rect P x) +
+      max 0 (h - |Monge.skew a b x|) * |Monge.skew a b x|
+Monge.signal_cost {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {P : Monge.Grid n m} (hh : 0 ≤ h)
+  (hp : Monge.Plan a b P) (w : Monge.Cut n m → ℝ) :
+  Monge.cost (Monge.signal a b h w) P =
+    ∑ x,
+      w x *
+        (Monge.factor h (Monge.skew a b x) * (min (Monge.levels a x.1) (Monge.levels b x.2) - Monge.rect P x) +
+          max 0 (h - |Monge.skew a b x|) * |Monge.skew a b x|)
+Monge.signal_bounds {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {P C : Monge.Grid n m}
+  (hb : Monge.Balanced a b) (ha : Monge.Admissible a b h) (hs : Monge.Separated a b h) (hc : Monge.IsMonge C)
+  (hp : Monge.Plan a b P) :
+  h * (Monge.cost C P - Monge.cost C (Monge.north a b)) ≤ Monge.cost (Monge.signal a b h (Monge.bend C)) P ∧
+    Monge.cost (Monge.signal a b h (Monge.bend C)) P ≤ 2 * h * (Monge.cost C P - Monge.cost C (Monge.north a b))
+Monge.signal_nonneg {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {C : Monge.Grid n m}
+  (hb : Monge.Balanced a b) (ha : Monge.Admissible a b h) (hc : Monge.IsMonge C) (i : Monge.Axis n) (j : Monge.Axis m) :
+  0 ≤ Monge.signal a b h (Monge.bend C) i j
+Monge.face_iff {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {P C : Monge.Grid n m}
+  (hb : Monge.Balanced a b) (ha : Monge.Admissible a b h) (hs : Monge.Separated a b h) (hc : Monge.IsMonge C)
+  (hp : Monge.Plan a b P) :
+  Monge.Optimal a b C P ↔ ∀ (i : Monge.Axis n) (j : Monge.Axis m), 0 < P i j → Monge.signal a b h (Monge.bend C) i j = 0
+Monge.active_atom {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {C : Monge.Grid n m}
+  (hb : Monge.Balanced a b) (ha : Monge.Admissible a b h) (hs : Monge.Separated a b h) (hc : Monge.IsMonge C)
+  (i : Monge.Axis n) (j : Monge.Axis m) :
+  (∃ P, Monge.Optimal a b C P ∧ 0 < P i j) ↔ Monge.signal a b h (Monge.bend C) i j = 0
+Monge.face_order {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {C D : Monge.Grid n m}
+  (hb : Monge.Balanced a b) (ha : Monge.Admissible a b h) (hs : Monge.Separated a b h) (hc : Monge.IsMonge C)
+  (hd : Monge.IsMonge D) :
+  (∀ (P : Monge.Grid n m), Monge.Optimal a b C P → Monge.Optimal a b D P) ↔
+    ∀ (i : Monge.Axis n) (j : Monge.Axis m),
+      Monge.signal a b h (Monge.bend C) i j = 0 → Monge.signal a b h (Monge.bend D) i j = 0
+Monge.demo_balanced : Monge.Balanced Monge.demoA Monge.demoB
+Monge.demo_large : Monge.Admissible Monge.demoA Monge.demoB 2
+Monge.demo_optimal : Monge.Optimal Monge.demoA Monge.demoB Monge.demoCost (Monge.north Monge.demoA Monge.demoB)
+Monge.large_pin_misses :
+  Monge.north Monge.demoA Monge.demoB 1 0 = 1 ∧
+    Monge.signal Monge.demoA Monge.demoB 2 (Monge.bend Monge.demoCost) 1 0 = 1 ∧
+      Monge.signal Monge.demoA Monge.demoB 1 (Monge.bend Monge.demoCost) 1 0 = 0
+Monge.gap_one {n : ℕ} {a : Monge.Axis n → ℝ} {h : ℝ} (hh : 0 < h) (ha : ∀ (i : Monge.Axis n), h ≤ a i) {i j : Fin n}
+  (hij : ↑i < ↑j) : Monge.levels a i + h ≤ Monge.levels a j
+Monge.gap_two {n : ℕ} {a : Monge.Axis n → ℝ} {h : ℝ} (hh : 0 < h) (ha : ∀ (i : Monge.Axis n), h ≤ a i) {i j : Fin n}
+  (hij : ↑i + 1 < ↑j) : Monge.levels a i + 2 * h ≤ Monge.levels a j
+Monge.forward_gap {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {x y : Monge.Cut n m}
+  (ha : Monge.Admissible a b h) (hne : y ≠ x) (hf : Monge.forward x y) :
+  Monge.skew a b x + h ≤ Monge.skew a b y ∧ (Monge.skew a b y < Monge.skew a b x + 2 * h → Monge.step x y)
+Monge.ramp_zero {h d : ℝ} (hd : h ≤ d) : Monge.ramp h d = 0
+Monge.ramp_positive {h d : ℝ} (hd : 0 ≤ d) (hl : d < h) : Monge.ramp h d = h - d
+Monge.entry_diag {n m : ℕ} {h : ℝ} (hh : 0 < h) (a : Monge.Axis n → ℝ) (b : Monge.Axis m → ℝ) (x : Monge.Cut n m) :
+  Monge.entry a b h x x = h
+Monge.entry_cases {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {x y : Monge.Cut n m}
+  (ha : Monge.Admissible a b h) (he : Monge.entry a b h x y ≠ 0) :
+  Monge.skew a b x ≤ 0 ∧
+      Monge.forward x y ∧ Monge.entry a b h x y = Monge.ramp h (Monge.skew a b y) ∧ Monge.skew a b y < h ∨
+    0 < Monge.skew a b x ∧
+      Monge.forward y x ∧ Monge.entry a b h x y = Monge.ramp h (-Monge.skew a b y) ∧ -Monge.skew a b y < h
+Monge.weight_pos {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {x : Monge.Cut n m} :
+  0 < Monge.weight a b h x ↔ |Monge.skew a b x| < h
+Monge.weight_nonneg {n m : ℕ} (a : Monge.Axis n → ℝ) (b : Monge.Axis m → ℝ) (h : ℝ) (x : Monge.Cut n m) :
+  0 ≤ Monge.weight a b h x
+Monge.far_decreases {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {x y : Monge.Cut n m}
+  (ha : Monge.Admissible a b h) (hx : h ≤ |Monge.skew a b x|) (hne : y ≠ x) (he : Monge.entry a b h x y ≠ 0) :
+  |Monge.skew a b y| < |Monge.skew a b x|
+Monge.near_structure {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {x y : Monge.Cut n m}
+  (ha : Monge.Admissible a b h) (hx : 0 < Monge.weight a b h x) (hne : y ≠ x) (he : Monge.entry a b h x y ≠ 0) :
+  Monge.arc a b x y ∧
+    Monge.entry a b h x y = Monge.weight a b h y ∧
+      0 < Monge.weight a b h y ∧ Monge.weight a b h x + Monge.weight a b h y ≤ h
+Monge.arc_order {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {x y : Monge.Cut n m}
+  (har : Monge.arc a b x y) : Monge.orderKey y < Monge.orderKey x ∨ Monge.orderKey x < Monge.orderKey y
+Monge.arc_unique {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {x y z : Monge.Cut n m}
+  (hy : Monge.arc a b x y) (hz : Monge.arc a b x z)
+  (hs :
+    Monge.orderKey y < Monge.orderKey x ∧ Monge.orderKey z < Monge.orderKey x ∨
+      Monge.orderKey x < Monge.orderKey y ∧ Monge.orderKey x < Monge.orderKey z) :
+  y = z
+Monge.half_weight {h A B u v : ℝ} (ha : 0 ≤ A) (hb : 0 < B) (hs : A + B ≤ h) (he : B * v ^ 2 ≤ A * u ^ 2) :
+  2 * |v * B| ≤ |u * h| ∧ (B * v ^ 2 < A * u ^ 2 → 2 * |v * B| < |u * h|)
+Monge.split_row {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {x : Monge.Cut n m}
+  (ha : Monge.Admissible a b h) (v : Monge.Cut n m → ℝ) (hx : 0 < Monge.weight a b h x) :
+  ∑ y, v y * Monge.entry a b h x y = v x * h + Monge.flank a b h v x true + Monge.flank a b h v x false
+Monge.isolate_flank {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {x : Monge.Cut n m}
+  (ha : Monge.Admissible a b h) (v : Monge.Cut n m → ℝ) (hx : 0 < Monge.weight a b h x) (left : Bool) :
+  Monge.flank a b h v x left = 0 ∨
+    ∃ y,
+      Monge.before left x y ∧
+        0 < Monge.weight a b h y ∧
+          Monge.weight a b h x + Monge.weight a b h y ≤ h ∧ Monge.flank a b h v x left = v y * Monge.weight a b h y
+Monge.samples_eq {n m : ℕ} (a : Monge.Axis n → ℝ) (b : Monge.Axis m → ℝ) (h : ℝ) (v : Monge.Cut n m → ℝ)
+  (x : Monge.Cut n m) : Monge.samples a b h v x = ∑ y, v y * Monge.entry a b h x y
+Monge.no_peak {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {v : Monge.Cut n m → ℝ}
+  (ha : Monge.Admissible a b h) (hz : ∀ (x : Monge.Cut n m), Monge.samples a b h v x = 0) {x : Monge.Cut n m}
+  (hx : 0 < Monge.weight a b h x) (hv : v x ≠ 0)
+  (hmax : ∀ (y : Monge.Cut n m), Monge.energy a b h v y ≤ Monge.energy a b h v x)
+  (hearly :
+    ∀ (y : Monge.Cut n m), Monge.orderKey y < Monge.orderKey x → Monge.energy a b h v y < Monge.energy a b h v x) :
+  False
+Monge.near_zero {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {v : Monge.Cut n m → ℝ}
+  (ha : Monge.Admissible a b h) (hz : ∀ (x : Monge.Cut n m), Monge.samples a b h v x = 0) (u : Monge.Cut n m)
+  (hu : 0 < Monge.weight a b h u) : v u = 0
+Monge.samples_kernel {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {v : Monge.Cut n m → ℝ}
+  (ha : Monge.Admissible a b h) (hz : ∀ (x : Monge.Cut n m), Monge.samples a b h v x = 0) (x : Monge.Cut n m) : v x = 0
+Monge.samples_injective {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} (ha : Monge.Admissible a b h) :
+  Function.Injective (Monge.samples a b h)
+Monge.compressed_inverse {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {C D : Monge.Grid n m}
+  (ha : Monge.Admissible a b h) :
+  Monge.samples a b h (Monge.bend C) = Monge.samples a b h (Monge.bend D) ↔ Monge.SameCost C D
+Monge.signed_solution {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} (ha : Monge.Admissible a b h)
+  (z : Monge.Cut n m → ℝ) : ∃! w, Monge.samples a b h w = z
+Monge.nonzero_kernel {n m : ℕ} {ι : Type} [Fintype ι] (hsize : Fintype.card ι < n * m)
+  (F : (Monge.Cut n m → ℝ) →ₗ[ℝ] ι → ℝ) : ∃ v, v ≠ 0 ∧ F v = 0
+Monge.perturb {n m : ℕ} {w v : Monge.Cut n m → ℝ} (hw : ∀ (x : Monge.Cut n m), 0 < w x) (hv : v ≠ 0) :
+  ∃ t, 0 < t ∧ ∀ (x : Monge.Cut n m), 0 < (w + t • v) x
+Monge.transcript_iff {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {C : Monge.Grid n m} {ι : Type}
+  (hb : Monge.Balanced a b) (hc : Monge.IsMonge C) {ask : (ι → ℝ) → ι → Monge.Grid n m} {z : ι → ℝ} :
+  Monge.Transcript a b ask C z ↔
+    (∀ (i : ι), Monge.Quota a b (ask z i)) ∧ (Monge.quotaMap a b (ask z)) (Monge.bend C) = z
+Monge.query_lower {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {C : Monge.Grid n m} {ι : Type} [Fintype ι]
+  (hb : Monge.Balanced a b) (hc : ∀ (x : Monge.Cut n m), 0 < Monge.bend C x) {ask : (ι → ℝ) → ι → Monge.Grid n m}
+  {z : ι → ℝ} (ht : Monge.Transcript a b ask C z) (hsize : Fintype.card ι < n * m) :
+  ∃ D, (∀ (x : Monge.Cut n m), 0 < Monge.bend D x) ∧ ¬Monge.SameCost C D ∧ Monge.Transcript a b ask D z
+Monge.observed_iff {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {C : Monge.Grid n m}
+  {z : Monge.Cut n m → ℝ} (hb : Monge.Balanced a b) (ha : Monge.Admissible a b h) (hc : Monge.IsMonge C) :
+  Monge.Observed a b h C z ↔ Monge.samples a b h (Monge.bend C) = z
+Monge.inverse_iff {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {C D : Monge.Grid n m}
+  (hb : Monge.Balanced a b) (ha : Monge.Admissible a b h) (hc : Monge.IsMonge C) (hd : Monge.IsMonge D) :
+  (∃ z, Monge.Observed a b h C z ∧ Monge.Observed a b h D z) ↔ Monge.SameCost C D
+Monge.target_injective {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} (ha : Monge.Admissible a b h) :
+  Function.Injective (Monge.target a b)
+Monge.consistency {n m : ℕ} {a : Monge.Axis n → ℝ} {b : Monge.Axis m → ℝ} {h : ℝ} {z : Monge.Cut n m → ℝ}
+  (hb : Monge.Balanced a b) (ha : Monge.Admissible a b h) {w : Monge.Cut n m → ℝ} (hw : Monge.samples a b h w = z) :
+  (∃ C, Monge.IsMonge C ∧ Monge.Observed a b h C z) ↔ ∀ (x : Monge.Cut n m), 0 ≤ w x
+Monge.design_size (n m : ℕ) : Fintype.card (Monge.Cut n m) = n * m
+'Monge.Axis' does not depend on any axioms
+'Monge.Grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.Cut' does not depend on any axioms
+'Monge.front' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.front_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.front_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.front_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.front_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.front_ext' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.front_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.front_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.front_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.cols' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.cdf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.Plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.cdf_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.cdf_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.cdf_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.cdf_cols' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.cdf_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.Balanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.Quota' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.north' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.front_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.north_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.cdf_north' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.north_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.fill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.residual_balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.fill_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.residual_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.fill_dominates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.bend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.IsMonge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.SameCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.zero_bend_additive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.sameCost_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.bend_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.encode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.bend_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.bend_encode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.gauge_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.rect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.cost_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.cost_encode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.cost_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.monge_iff_global' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.levels' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.skew' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.fee' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.penalty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.Optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.north_optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.optimal_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.fee_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.fee_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.fill_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.fill_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.penalty_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.free_quotas' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.pin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.Admissible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.rows_pin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.cols_pin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.pin_quota' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.pin_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.front_atom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.rect_pin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.ramp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.min_ramp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.ray' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.fee_pin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.signal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.signal_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.ramp_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.factor_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.bend_ray' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.diagonalizes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.bend_noise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.noisy_recovery' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.checker' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.noise_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.Separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.separation_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.cost_ray' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.ray_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.signal_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.signal_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.signal_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.face_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.active_atom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.face_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.demoA' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.demoB' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.demoCost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.demo_balanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.demo_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.demo_optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.large_pin_misses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.target' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.entry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.forward' does not depend on any axioms
+'Monge.step' does not depend on any axioms
+'Monge.orderKey' does not depend on any axioms
+'Monge.arc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.gap_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.gap_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.forward_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.ramp_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.ramp_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.entry_diag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.entry_cases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.weight_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.weight_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.far_decreases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.near_structure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.arc_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.arc_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.half_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.before' does not depend on any axioms
+'Monge.flank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.split_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.isolate_flank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.samples' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.samples_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.no_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.near_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.samples_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.samples_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.compressed_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.sampleMap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.signed_solution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.quotaMap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.nonzero_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.perturb' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.Transcript' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.transcript_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.query_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.Observed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.observed_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.inverse_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.target_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.consistency' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Monge.design_size' depends on axioms: [propext, Classical.choice, Quot.sound]
