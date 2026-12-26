@@ -1,0 +1,383 @@
+@[reducible] def DiskMetric.Peg : Type :=
+Fin 3
+def DiskMetric.third : DiskMetric.Peg → DiskMetric.Peg → DiskMetric.Peg :=
+fun p q => if p = q then p else if p ≠ 0 ∧ q ≠ 0 then 0 else if p ≠ 1 ∧ q ≠ 1 then 1 else 2
+def DiskMetric.State : List ℕ → Type :=
+fun x => List.brecOn x DiskMetric.State._f
+@[instance_reducible] def DiskMetric.stateFintype : (l : List ℕ) → Fintype (DiskMetric.State l) :=
+fun x => List.brecOn x DiskMetric.stateFintype._f
+def DiskMetric.tower : (l : List ℕ) → DiskMetric.Peg → DiskMetric.State l :=
+fun x x_1 => List.brecOn (motive := fun x => DiskMetric.Peg → DiskMetric.State x) x DiskMetric.tower._f x_1
+def DiskMetric.Positive : List ℕ → Prop :=
+fun l => ∀ w ∈ l, 0 < w
+def DiskMetric.cap : List ℕ → ℕ :=
+fun x => List.brecOn x DiskMetric.cap._f
+def DiskMetric.digit : ℕ → List ℕ → ℕ :=
+fun w l => w + DiskMetric.cap l
+def DiskMetric.corner : (l : List ℕ) → DiskMetric.State l → DiskMetric.Peg → ℕ :=
+fun x x_1 x_2 => List.brecOn (motive := fun x => DiskMetric.State x → DiskMetric.Peg → ℕ) x DiskMetric.corner._f x_1 x_2
+def DiskMetric.direct : ℕ → (l : List ℕ) → DiskMetric.State l → DiskMetric.State l → ℕ :=
+fun w l x y => DiskMetric.corner l x 2 + w + DiskMetric.corner l y 2
+def DiskMetric.via : ℕ → (l : List ℕ) → DiskMetric.State l → DiskMetric.State l → ℕ :=
+fun w l x y => DiskMetric.corner l x 1 + 2 * w + DiskMetric.cap l + DiskMetric.corner l y 0
+def DiskMetric.Move : (l : List ℕ) → DiskMetric.State l → DiskMetric.State l → ℕ → ℕ → Prop :=
+fun x x_1 x_2 x_3 x_4 =>
+  List.brecOn (motive := fun x => DiskMetric.State x → DiskMetric.State x → ℕ → ℕ → Prop) x DiskMetric.Move._f x_1 x_2
+    x_3 x_4
+inductive DiskMetric.Walk : (l : List ℕ) → DiskMetric.State l → DiskMetric.State l → ℕ → ℕ → Prop
+number of parameters: 1
+constructors:
+DiskMetric.Walk.nil : ∀ {l : List ℕ} (x : DiskMetric.State l), DiskMetric.Walk l x x 0 0
+DiskMetric.Walk.cons : ∀ {l : List ℕ} {x y z : DiskMetric.State l} {a b i j : ℕ},
+  DiskMetric.Move l x y a i → DiskMetric.Walk l y z b j → DiskMetric.Walk l x z (a + b) (i + j)
+def DiskMetric.Optimal : (l : List ℕ) → DiskMetric.State l → DiskMetric.State l → ℕ → ℕ → Prop :=
+fun l x y c k => DiskMetric.Walk l x y c k ∧ ∀ (d j : ℕ), DiskMetric.Walk l x y d j → c ≤ d
+@[reducible] def DiskMetric.Series : Type :=
+ℤ → ℕ
+def DiskMetric.atom : ℤ → ℕ :=
+fun d => if d = 0 then 1 else 0
+def DiskMetric.layer : ℕ → DiskMetric.Series → ℤ → ℕ :=
+fun a f d => f d + f (d - ↑a) + f (d - 2 * ↑a)
+def DiskMetric.stack : List ℕ → DiskMetric.Series → DiskMetric.Series :=
+fun x x_1 => List.brecOn (motive := fun x => DiskMetric.Series → DiskMetric.Series) x DiskMetric.stack._f x_1
+def DiskMetric.digits : List ℕ → List ℕ :=
+fun x => List.brecOn x DiskMetric.digits._f
+def DiskMetric.score : (l : List ℕ) → DiskMetric.Peg → DiskMetric.Peg → DiskMetric.State l → ℤ :=
+fun l p q x => ↑(DiskMetric.cap l) + ↑(DiskMetric.corner l x p) - ↑(DiskMetric.corner l x q)
+def DiskMetric.average : List ℕ → DiskMetric.Peg → DiskMetric.Peg → DiskMetric.Series → ℤ → ℕ :=
+fun l p q f d => ∑ x, f (d - DiskMetric.score l p q x)
+def DiskMetric.mass : List ℕ → DiskMetric.Series :=
+fun l => DiskMetric.stack l (DiskMetric.stack l DiskMetric.atom)
+def DiskMetric.ties : List ℕ → ℕ → ℕ :=
+fun l w => ∑ x, ∑ y, if DiskMetric.direct w l x y = DiskMetric.via w l x y then 1 else 0
+def DiskMetric.visible : ℕ → List ℕ → List ℕ :=
+fun B l => List.filter (fun x => decide (x < B)) l
+def DiskMetric.Rising : List ℕ → Prop :=
+fun l => List.Pairwise (fun x1 x2 => x1 < x2) l
+def DiskMetric.SplitAt : DiskMetric.Series → DiskMetric.Series → ℤ → Prop :=
+fun f g d => (∀ e < d, f e = g e) ∧ (f d + 2 = g d ∨ g d + 2 = f d)
+def DiskMetric.restore : ℕ → List ℕ → List ℕ :=
+fun C v => if v.sum = C then v.reverse else (C - v.sum) :: v.reverse
+def DiskMetric.sameTests : ℕ → List ℕ → List ℕ → Prop :=
+fun B l k =>
+  ∀ (d : ℕ), 0 < d → d < B → DiskMetric.ties l (DiskMetric.cap l - d) % 3 = DiskMetric.ties k (DiskMetric.cap k - d) % 3
+def DiskMetric.scan : (ℕ → ℕ) → ℕ → List ℕ :=
+fun sample x => Nat.brecOn x (DiskMetric.scan._f sample)
+def DiskMetric.samples : List ℕ → ℕ → ℕ :=
+fun l d => DiskMetric.ties l (DiskMetric.cap l - d) % 3
+def DiskMetric.prices : List ℕ → List ℕ :=
+fun x => List.brecOn x DiskMetric.prices._f
+def DiskMetric.decode : ℕ → ℕ → (ℕ → ℕ) → List ℕ :=
+fun C B sample => DiskMetric.prices (DiskMetric.restore C (DiskMetric.scan sample B).reverse)
+def DiskMetric.doubleOptimal : ℕ → (l : List ℕ) → DiskMetric.State l → DiskMetric.State l → Prop :=
+fun w l x y => ∃ c, DiskMetric.Optimal (w :: l) (0, x) (1, y) c 1 ∧ DiskMetric.Optimal (w :: l) (0, x) (1, y) c 2
+def DiskMetric.observations : List ℕ → ℕ → ℕ :=
+fun l w => ∑ x, ∑ y, if DiskMetric.doubleOptimal w l x y then 1 else 0
+DiskMetric.third_swap (p q : DiskMetric.Peg) : DiskMetric.third p q = DiskMetric.third q p
+DiskMetric.third_left {p q : DiskMetric.Peg} (h : p ≠ q) : p ≠ DiskMetric.third p q
+DiskMetric.third_right {p q : DiskMetric.Peg} (h : p ≠ q) : DiskMetric.third p q ≠ q
+DiskMetric.move_symm {l : List ℕ} {x y : DiskMetric.State l} {a i : ℕ} (h : DiskMetric.Move l x y a i) :
+  DiskMetric.Move l y x a i
+DiskMetric.single {l : List ℕ} {x y : DiskMetric.State l} {a i : ℕ} (h : DiskMetric.Move l x y a i) :
+  DiskMetric.Walk l x y a i
+DiskMetric.concat {l : List ℕ} {x y z : DiskMetric.State l} {a b i j : ℕ} (h : DiskMetric.Walk l x y a i)
+  (k : DiskMetric.Walk l y z b j) : DiskMetric.Walk l x z (a + b) (i + j)
+DiskMetric.reverse_walk {l : List ℕ} {x y : DiskMetric.State l} {a i : ℕ} (h : DiskMetric.Walk l x y a i) :
+  DiskMetric.Walk l y x a i
+DiskMetric.lift_walk {l : List ℕ} {x y : DiskMetric.State l} {a i : ℕ} (w : ℕ) (p : DiskMetric.Peg)
+  (h : DiskMetric.Walk l x y a i) : DiskMetric.Walk (w :: l) (p, x) (p, y) a 0
+DiskMetric.switch {p q : DiskMetric.Peg} (w : ℕ) (l : List ℕ) (h : p ≠ q) :
+  DiskMetric.Walk (w :: l) (p, DiskMetric.tower l (DiskMetric.third p q)) (q, DiskMetric.tower l (DiskMetric.third p q))
+    w 1
+DiskMetric.project_walk {l : List ℕ} {a i w : ℕ} {X Y : DiskMetric.State (w :: l)}
+  (h : DiskMetric.Walk (w :: l) X Y a i) : ∃ b j, DiskMetric.Walk l X.2 Y.2 b j ∧ a = b + i * w
+DiskMetric.first_exit {l : List ℕ} {a i w : ℕ} {X Y : DiskMetric.State (w :: l)} (h : DiskMetric.Walk (w :: l) X Y a i)
+  (hn : X.1 ≠ Y.1) :
+  ∃ q,
+    X.1 ≠ q ∧
+      ∃ b c j k,
+        DiskMetric.Walk l X.2 (DiskMetric.tower l (DiskMetric.third X.1 q)) b j ∧
+          DiskMetric.Walk (w :: l) (q, DiskMetric.tower l (DiskMetric.third X.1 q)) Y c k ∧ a = b + w + c ∧ i = 1 + k
+DiskMetric.tower_corner (l : List ℕ) (p q : DiskMetric.Peg) :
+  DiskMetric.corner l (DiskMetric.tower l p) q = if p = q then 0 else DiskMetric.cap l
+DiskMetric.top_lipschitz {p q : DiskMetric.Peg} (w : ℕ) (l : List ℕ) (h : p ≠ q) (r : DiskMetric.Peg) :
+  DiskMetric.corner (w :: l) (p, DiskMetric.tower l (DiskMetric.third p q)) r ≤
+    w + DiskMetric.corner (w :: l) (q, DiskMetric.tower l (DiskMetric.third p q)) r
+DiskMetric.move_bound {l : List ℕ} {x y : DiskMetric.State l} {a i : ℕ} (h : DiskMetric.Move l x y a i)
+  (r : DiskMetric.Peg) : DiskMetric.corner l x r ≤ a + DiskMetric.corner l y r
+DiskMetric.corner_lower {l : List ℕ} {x y : DiskMetric.State l} {a i : ℕ} (h : DiskMetric.Walk l x y a i)
+  (r : DiskMetric.Peg) : DiskMetric.corner l x r ≤ a + DiskMetric.corner l y r
+DiskMetric.to_corner_lower {l : List ℕ} {x : DiskMetric.State l} {a i : ℕ} {p : DiskMetric.Peg}
+  (h : DiskMetric.Walk l x (DiskMetric.tower l p) a i) : DiskMetric.corner l x p ≤ a
+DiskMetric.from_corner_lower {l : List ℕ} {y : DiskMetric.State l} {a i : ℕ} {p : DiskMetric.Peg}
+  (h : DiskMetric.Walk l (DiskMetric.tower l p) y a i) : DiskMetric.corner l y p ≤ a
+DiskMetric.to_corner (l : List ℕ) (x : DiskMetric.State l) (p : DiskMetric.Peg) :
+  ∃ i, DiskMetric.Walk l x (DiskMetric.tower l p) (DiskMetric.corner l x p) i
+DiskMetric.corner_optimal (l : List ℕ) (x : DiskMetric.State l) (p : DiskMetric.Peg) :
+  ∃ i, DiskMetric.Optimal l x (DiskMetric.tower l p) (DiskMetric.corner l x p) i
+DiskMetric.direct_walk (w : ℕ) (l : List ℕ) (x y : DiskMetric.State l) :
+  DiskMetric.Walk (w :: l) (0, x) (1, y) (DiskMetric.direct w l x y) 1
+DiskMetric.via_walk (w : ℕ) (l : List ℕ) (x y : DiskMetric.State l) :
+  DiskMetric.Walk (w :: l) (0, x) (1, y) (DiskMetric.via w l x y) 2
+DiskMetric.early_direct {l : List ℕ} {x y : DiskMetric.State l} {a b i j w : ℕ}
+  (h : DiskMetric.Walk l x (DiskMetric.tower l 2) a i)
+  (hs : DiskMetric.Walk (w :: l) (1, DiskMetric.tower l 2) (1, y) b j) : DiskMetric.direct w l x y + j * w ≤ a + w + b
+DiskMetric.late_direct {l : List ℕ} {x y : DiskMetric.State l} {a b c i j k w : ℕ}
+  (h : DiskMetric.Walk l x (DiskMetric.tower l 1) a i)
+  (hs : DiskMetric.Walk (w :: l) (0, DiskMetric.tower l 2) (2, DiskMetric.tower l 1) b j)
+  (ht : DiskMetric.Walk l y (DiskMetric.tower l 2) c k) : DiskMetric.direct w l x y + (1 + j) * w ≤ a + w + (c + w + b)
+DiskMetric.middle_via {l : List ℕ} {x y : DiskMetric.State l} {a b c i j k w : ℕ}
+  (h : DiskMetric.Walk l x (DiskMetric.tower l 1) a i)
+  (hs : DiskMetric.Walk (w :: l) (2, DiskMetric.tower l 0) (2, DiskMetric.tower l 1) b j)
+  (ht : DiskMetric.Walk l y (DiskMetric.tower l 0) c k) : DiskMetric.via w l x y + j * w ≤ a + w + (c + w + b)
+DiskMetric.path_bound {l : List ℕ} {x y : DiskMetric.State l} {c k w : ℕ}
+  (h : DiskMetric.Walk (w :: l) (0, x) (1, y) c k) :
+  (∃ j, k = 1 + j ∧ DiskMetric.direct w l x y + j * w ≤ c) ∨ ∃ j, k = 2 + j ∧ DiskMetric.via w l x y + j * w ≤ c
+DiskMetric.distance_bound {l : List ℕ} {x y : DiskMetric.State l} {c k w : ℕ}
+  (h : DiskMetric.Walk (w :: l) (0, x) (1, y) c k) : min (DiskMetric.direct w l x y) (DiskMetric.via w l x y) ≤ c
+DiskMetric.shortest_cost {l : List ℕ} {x y : DiskMetric.State l} {c w : ℕ} :
+  (∃ k, DiskMetric.Optimal (w :: l) (0, x) (1, y) c k) ↔ c = min (DiskMetric.direct w l x y) (DiskMetric.via w l x y)
+DiskMetric.optimal_iff {l : List ℕ} {x y : DiskMetric.State l} {c k w : ℕ} (hw : 0 < w) :
+  DiskMetric.Optimal (w :: l) (0, x) (1, y) c k ↔
+    k = 1 ∧ c = DiskMetric.direct w l x y ∧ DiskMetric.direct w l x y ≤ DiskMetric.via w l x y ∨
+      k = 2 ∧ c = DiskMetric.via w l x y ∧ DiskMetric.via w l x y ≤ DiskMetric.direct w l x y
+DiskMetric.tie_iff {l : List ℕ} {w : ℕ} (hw : 0 < w) (x y : DiskMetric.State l) :
+  DiskMetric.direct w l x y = DiskMetric.via w l x y ↔
+    ∃ c, DiskMetric.Optimal (w :: l) (0, x) (1, y) c 1 ∧ DiskMetric.Optimal (w :: l) (0, x) (1, y) c 2
+DiskMetric.common_peg {l : List ℕ} {x y : DiskMetric.State l} {c k w : ℕ} (hw : 0 < w) (p : DiskMetric.Peg) :
+  DiskMetric.Optimal (w :: l) (p, x) (p, y) c k ↔ k = 0 ∧ ∃ j, DiskMetric.Optimal l x y c j
+DiskMetric.two_disc_tie :
+  DiskMetric.Optimal [1, 1] (0, 1, ()) (1, 0, ()) 3 1 ∧ DiskMetric.Optimal [1, 1] (0, 1, ()) (1, 0, ()) 3 2
+DiskMetric.zero_cost_exception : DiskMetric.Optimal [0] (0, ()) (1, ()) 0 3
+DiskMetric.sum_three (p q : DiskMetric.Peg) (h : p ≠ q) (f : DiskMetric.Peg → ℕ) :
+  ∑ i, f i = f p + f (DiskMetric.third p q) + f q
+DiskMetric.score_left (w : ℕ) (l : List ℕ) (p q : DiskMetric.Peg) (h : p ≠ q) (x : DiskMetric.State l) :
+  DiskMetric.score (w :: l) p q (p, x) = DiskMetric.score l p (DiskMetric.third p q) x
+DiskMetric.score_right (w : ℕ) (l : List ℕ) (p q : DiskMetric.Peg) (h : p ≠ q) (x : DiskMetric.State l) :
+  DiskMetric.score (w :: l) p q (q, x) = 2 * ↑(DiskMetric.digit w l) + DiskMetric.score l (DiskMetric.third q p) q x
+DiskMetric.score_mid (w : ℕ) (l : List ℕ) (p q : DiskMetric.Peg) (h : p ≠ q) (x : DiskMetric.State l) :
+  DiskMetric.score (w :: l) p q (DiskMetric.third p q, x) = ↑(DiskMetric.digit w l) + DiskMetric.score l q p x
+DiskMetric.average_eq (l : List ℕ) (p q : DiskMetric.Peg) (h : p ≠ q) (f : DiskMetric.Series) :
+  DiskMetric.average l p q f = DiskMetric.stack (DiskMetric.digits l) f
+DiskMetric.commute (a b : ℕ) (f : DiskMetric.Series) :
+  DiskMetric.layer a (DiskMetric.layer b f) = DiskMetric.layer b (DiskMetric.layer a f)
+DiskMetric.stack_layer (l : List ℕ) (a : ℕ) (f : DiskMetric.Series) :
+  DiskMetric.stack l (DiskMetric.layer a f) = DiskMetric.layer a (DiskMetric.stack l f)
+DiskMetric.mass_step (a : ℕ) (l : List ℕ) :
+  DiskMetric.mass (a :: l) = DiskMetric.layer a (DiskMetric.layer a (DiskMetric.mass l))
+DiskMetric.mass_append (l : List ℕ) (a : ℕ) :
+  DiskMetric.mass (l ++ [a]) = DiskMetric.layer a (DiskMetric.layer a (DiskMetric.mass l))
+DiskMetric.spectrum (l : List ℕ) (w : ℕ) :
+  DiskMetric.ties l w = DiskMetric.mass (DiskMetric.digits l) (↑(DiskMetric.cap l) - ↑w)
+DiskMetric.reversed (l : List ℕ) : DiskMetric.mass l.reverse = DiskMetric.mass l
+DiskMetric.negative {d : ℤ} (l : List ℕ) (hd : d < 0) : DiskMetric.mass l d = 0
+DiskMetric.before_head {a : ℕ} {d : ℤ} (l : List ℕ) (h : d < ↑a) : DiskMetric.mass (a :: l) d = DiskMetric.mass l d
+DiskMetric.before_all {l : List ℕ} {d : ℤ} (h : ∀ a ∈ l, d < ↑a) : DiskMetric.mass l d = DiskMetric.atom d
+DiskMetric.initial {l : List ℕ} (h : DiskMetric.Positive l) : DiskMetric.mass l 0 = 1
+DiskMetric.onset {a : ℕ} {l : List ℕ} (ha : 0 < a) (hl : ∀ x ∈ l, a < x) : DiskMetric.mass (a :: l) ↑a = 2
+DiskMetric.cutoff {B : ℕ} {d : ℤ} (l : List ℕ) (hd : d < ↑B) :
+  DiskMetric.mass l d = DiskMetric.mass (DiskMetric.visible B l) d
+DiskMetric.layer_split {a : ℕ} {d : ℤ} {f g : DiskMetric.Series} (ha : 0 < a) (h : DiskMetric.SplitAt f g d) :
+  DiskMetric.SplitAt (DiskMetric.layer a f) (DiskMetric.layer a g) d
+DiskMetric.early {a : ℕ} {l k : List ℕ} (ha : 0 < a) (hl : ∀ x ∈ l, a < x) (hk : ∀ x ∈ k, a < x) :
+  DiskMetric.SplitAt (DiskMetric.mass (a :: l)) (DiskMetric.mass k) ↑a
+DiskMetric.swap_split {l k : List ℕ} {d : ℤ} (h : DiskMetric.SplitAt (DiskMetric.mass l) (DiskMetric.mass k) d) :
+  DiskMetric.SplitAt (DiskMetric.mass k) (DiskMetric.mass l) d
+DiskMetric.separate {B : ℕ} {l k : List ℕ} (hl : DiskMetric.Rising l) (hk : DiskMetric.Rising k)
+  (pl : DiskMetric.Positive l) (pk : DiskMetric.Positive k) (bl : ∀ x ∈ l, x < B) (bk : ∀ x ∈ k, x < B) (hne : l ≠ k) :
+  ∃ a, 0 < a ∧ a < B ∧ DiskMetric.SplitAt (DiskMetric.mass l) (DiskMetric.mass k) ↑a
+DiskMetric.first_disagreement {B : ℕ} {l k : List ℕ} (hl : DiskMetric.Rising l) (hk : DiskMetric.Rising k)
+  (pl : DiskMetric.Positive l) (pk : DiskMetric.Positive k) (hne : DiskMetric.visible B l ≠ DiskMetric.visible B k) :
+  ∃ a, 0 < a ∧ a < B ∧ DiskMetric.SplitAt (DiskMetric.mass l) (DiskMetric.mass k) ↑a
+DiskMetric.visible_iff {B : ℕ} {l k : List ℕ} (hl : DiskMetric.Rising l) (hk : DiskMetric.Rising k)
+  (pl : DiskMetric.Positive l) (pk : DiskMetric.Positive k) :
+  (∀ (a : ℕ), 0 < a → a < B → DiskMetric.mass l ↑a % 3 = DiskMetric.mass k ↑a % 3) ↔
+    DiskMetric.visible B l = DiskMetric.visible B k
+DiskMetric.weights {w : ℕ} {l : List ℕ} (h : DiskMetric.Positive (w :: l)) : 0 < w ∧ DiskMetric.Positive l
+DiskMetric.capacity_sum (l : List ℕ) : (DiskMetric.digits l).sum = DiskMetric.cap l
+DiskMetric.capacity_bound (l : List ℕ) (x : ℕ) (hx : x ∈ DiskMetric.digits l) : x ≤ DiskMetric.cap l
+DiskMetric.ordered {l : List ℕ} (hl : DiskMetric.Positive l) :
+  DiskMetric.Rising (DiskMetric.digits l).reverse ∧ DiskMetric.Positive (DiskMetric.digits l).reverse
+DiskMetric.digits_injective {l k : List ℕ} (he : DiskMetric.digits l = DiskMetric.digits k) : l = k
+DiskMetric.restore_exact {B : ℕ} {l : List ℕ} (hl : DiskMetric.Positive l) (hc : DiskMetric.cap l ≤ 2 * B) :
+  DiskMetric.restore (DiskMetric.cap l) (DiskMetric.visible B (DiskMetric.digits l).reverse) = DiskMetric.digits l
+DiskMetric.distinguish {B : ℕ} {l k : List ℕ} (hl : DiskMetric.Positive l) (hk : DiskMetric.Positive k)
+  (hlb : B ≤ DiskMetric.cap l) (hkb : B ≤ DiskMetric.cap k) :
+  DiskMetric.sameTests B l k ↔
+    DiskMetric.visible B (DiskMetric.digits l).reverse = DiskMetric.visible B (DiskMetric.digits k).reverse
+DiskMetric.recovery {B : ℕ} {l k : List ℕ} (hl : DiskMetric.Positive l) (hk : DiskMetric.Positive k)
+  (hc : DiskMetric.cap l = DiskMetric.cap k) (hb : B ≤ DiskMetric.cap l) (hp : DiskMetric.cap l ≤ 2 * B)
+  (ht : DiskMetric.sameTests B l k) : l = k
+DiskMetric.jump {l : List ℕ} {a : ℕ} (ha : 0 < a) (hl : DiskMetric.Positive l) :
+  DiskMetric.mass (a :: l) ↑a = DiskMetric.mass l ↑a + 2
+DiskMetric.increment {l : List ℕ} (hl : DiskMetric.Positive l) (d : ℕ) :
+  DiskMetric.visible (d + 1) (DiskMetric.digits l) = DiskMetric.visible d (DiskMetric.digits l) ∨
+    0 < d ∧ DiskMetric.visible (d + 1) (DiskMetric.digits l) = d :: DiskMetric.visible d (DiskMetric.digits l)
+DiskMetric.scan_exact {l : List ℕ} {B : ℕ} (hl : DiskMetric.Positive l) (hb : B ≤ DiskMetric.cap l) :
+  DiskMetric.scan (DiskMetric.samples l) B = DiskMetric.visible B (DiskMetric.digits l)
+DiskMetric.prices_digits (l : List ℕ) : DiskMetric.prices (DiskMetric.digits l) = l
+DiskMetric.decoder_exact {l : List ℕ} {B : ℕ} (hl : DiskMetric.Positive l) (hb : B ≤ DiskMetric.cap l)
+  (hh : DiskMetric.cap l ≤ 2 * B) : DiskMetric.decode (DiskMetric.cap l) B (DiskMetric.samples l) = l
+DiskMetric.capacity_probe {l : List ℕ} (hl : DiskMetric.Positive l) : DiskMetric.ties l (DiskMetric.cap l) = 1
+DiskMetric.past_capacity {w : ℕ} {l : List ℕ} (hw : DiskMetric.cap l < w) : DiskMetric.ties l w = 0
+DiskMetric.highest {l k : List ℕ} (hl : DiskMetric.Positive l) (hk : DiskMetric.Positive k)
+  (he : ∀ (w : ℕ), 0 < w → DiskMetric.ties l w % 3 = DiskMetric.ties k w % 3) : DiskMetric.cap l = DiskMetric.cap k
+DiskMetric.full_inverse {l k : List ℕ} (hl : DiskMetric.Positive l) (hk : DiskMetric.Positive k)
+  (he : ∀ (w : ℕ), 0 < w → DiskMetric.ties l w % 3 = DiskMetric.ties k w % 3) : l = k
+DiskMetric.collision {B C : ℕ} (hb : 0 < B) (hc : 2 * B < C) :
+  ∃ l k,
+    DiskMetric.Positive l ∧
+      DiskMetric.Positive k ∧
+        DiskMetric.cap l = C ∧
+          DiskMetric.cap k = C ∧
+            l ≠ k ∧
+              (∀ d < B, DiskMetric.ties l (C - d) = DiskMetric.ties k (C - d)) ∧
+                DiskMetric.ties l (C - B) + 2 = DiskMetric.ties k (C - B)
+DiskMetric.threshold {B C : ℕ} (hb : 0 < B) (hbc : B ≤ C) :
+  (∀ (l k : List ℕ),
+      DiskMetric.Positive l →
+        DiskMetric.Positive k → DiskMetric.cap l = C → DiskMetric.cap k = C → DiskMetric.sameTests B l k → l = k) ↔
+    C ≤ 2 * B
+DiskMetric.observed_count {w : ℕ} (l : List ℕ) (hw : 0 < w) : DiskMetric.observations l w = DiskMetric.ties l w
+DiskMetric.inverse_observations {l k : List ℕ} (hl : DiskMetric.Positive l) (hk : DiskMetric.Positive k)
+  (he : ∀ (w : ℕ), 0 < w → DiskMetric.observations l w % 3 = DiskMetric.observations k w % 3) : l = k
+DiskMetric.all_seen {B : ℕ} {l : List ℕ} (h : ∀ x ∈ DiskMetric.digits l, x < B) :
+  DiskMetric.visible B (DiskMetric.digits l).reverse = (DiskMetric.digits l).reverse
+DiskMetric.tail_equal {B : ℕ} {l k : List ℕ} (hl : DiskMetric.Positive l) (hk : DiskMetric.Positive k)
+  (ha : DiskMetric.cap l ≤ B) (hb : DiskMetric.cap k ≤ B) (hn : l.length = k.length)
+  (he : DiskMetric.visible B (DiskMetric.digits l).reverse = DiskMetric.visible B (DiskMetric.digits k).reverse) : l = k
+DiskMetric.known_length {B : ℕ} {l k : List ℕ} (hl : DiskMetric.Positive l) (hk : DiskMetric.Positive k)
+  (hc : DiskMetric.cap l = DiskMetric.cap k) (hn : l.length = k.length) (hb : B ≤ DiskMetric.cap l)
+  (hp : DiskMetric.cap l ≤ 2 * B + 2) (ht : DiskMetric.sameTests B l k) : l = k
+DiskMetric.fixed_collision {B C : ℕ} (hb : 0 < B) (hc : 2 * B + 2 < C) :
+  ∃ l k,
+    DiskMetric.Positive l ∧
+      DiskMetric.Positive k ∧
+        DiskMetric.cap l = C ∧
+          DiskMetric.cap k = C ∧
+            l.length = 2 ∧
+              k.length = 2 ∧
+                l ≠ k ∧
+                  (∀ d < B, DiskMetric.ties l (C - d) = DiskMetric.ties k (C - d)) ∧
+                    DiskMetric.ties l (C - B) = DiskMetric.ties k (C - B) + 2
+DiskMetric.fixed_threshold {B C : ℕ} (hb : 0 < B) (hbc : B ≤ C) :
+  (∀ (l k : List ℕ),
+      DiskMetric.Positive l →
+        DiskMetric.Positive k →
+          DiskMetric.cap l = C → DiskMetric.cap k = C → l.length = k.length → DiskMetric.sameTests B l k → l = k) ↔
+    C ≤ 2 * B + 2
+'DiskMetric.Peg' does not depend on any axioms
+'DiskMetric.third' depends on axioms: [propext]
+'DiskMetric.State' does not depend on any axioms
+'DiskMetric.stateFintype' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.tower' does not depend on any axioms
+'DiskMetric.Positive' does not depend on any axioms
+'DiskMetric.cap' does not depend on any axioms
+'DiskMetric.digit' does not depend on any axioms
+'DiskMetric.corner' depends on axioms: [propext]
+'DiskMetric.direct' depends on axioms: [propext]
+'DiskMetric.via' depends on axioms: [propext]
+'DiskMetric.Move' depends on axioms: [propext]
+'DiskMetric.Walk' depends on axioms: [propext]
+'DiskMetric.Optimal' depends on axioms: [propext]
+'DiskMetric.third_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.third_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.third_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.move_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.single' depends on axioms: [propext]
+'DiskMetric.concat' depends on axioms: [propext]
+'DiskMetric.reverse_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.lift_walk' depends on axioms: [propext]
+'DiskMetric.switch' depends on axioms: [propext]
+'DiskMetric.project_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.first_exit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.tower_corner' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.top_lipschitz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.move_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.corner_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.to_corner_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.from_corner_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.to_corner' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.corner_optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.direct_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.via_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.early_direct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.late_direct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.middle_via' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.path_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.distance_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.shortest_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.optimal_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.tie_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.common_peg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.two_disc_tie' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.zero_cost_exception' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.Series' does not depend on any axioms
+'DiskMetric.atom' does not depend on any axioms
+'DiskMetric.layer' does not depend on any axioms
+'DiskMetric.stack' does not depend on any axioms
+'DiskMetric.digits' does not depend on any axioms
+'DiskMetric.score' depends on axioms: [propext]
+'DiskMetric.average' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.sum_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.score_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.score_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.score_mid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.average_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.mass' does not depend on any axioms
+'DiskMetric.ties' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.commute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.stack_layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.mass_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.mass_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.visible' does not depend on any axioms
+'DiskMetric.Rising' does not depend on any axioms
+'DiskMetric.SplitAt' does not depend on any axioms
+'DiskMetric.reversed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.negative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.before_head' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.before_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.onset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.cutoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.layer_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.early' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.swap_split' does not depend on any axioms
+'DiskMetric.separate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.first_disagreement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.visible_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.weights' does not depend on any axioms
+'DiskMetric.capacity_sum' depends on axioms: [propext]
+'DiskMetric.capacity_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.digits_injective' depends on axioms: [propext]
+'DiskMetric.restore' depends on axioms: [propext]
+'DiskMetric.restore_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.sameTests' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.distinguish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.recovery' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.scan' does not depend on any axioms
+'DiskMetric.samples' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.prices' depends on axioms: [propext]
+'DiskMetric.decode' depends on axioms: [propext]
+'DiskMetric.jump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.increment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.scan_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.prices_digits' depends on axioms: [propext]
+'DiskMetric.decoder_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.capacity_probe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.past_capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.highest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.full_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.collision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.doubleOptimal' depends on axioms: [propext]
+'DiskMetric.observations' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.observed_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.inverse_observations' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.all_seen' depends on axioms: [propext, Quot.sound]
+'DiskMetric.tail_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.known_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.fixed_collision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'DiskMetric.fixed_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]

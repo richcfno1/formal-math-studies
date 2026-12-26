@@ -1,0 +1,123 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "hanoi-geodesic-spectrum",
+  "title": "Recovering disc costs from shortest-path ties in the weighted Hanoi graph",
+  "summary": "The spectrum counting pairs of configurations with two optimal largest-disc move counts determines all positive integer disc costs. A product formula leads to a decoder using only residues modulo three. The sharp observation width changes when the number of discs is known.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "D. Romik, Shortest Paths in the Tower of Hanoi Graph and Finite Automata, §2, preprint p. 5.",
+      "url": "https://arxiv.org/pdf/math/0310109#page=5",
+      "note": "Two competing shortest path costs for arbitrary configurations with unit move costs."
+    },
+    {
+      "citation": "A. M. Hinz et al., Metric properties of the Tower of Hanoi graphs and Stern’s diatomic sequence, European Journal of Combinatorics 26 (2005), 693–708, Theorem 3.5.",
+      "url": "https://doi.org/10.1016/j.ejc.2004.04.009",
+      "note": "Counts partners of a fixed vertex with two shortest paths involving the largest disc in the unweighted problem."
+    },
+    {
+      "citation": "A. M. Hinz and E.-M. Mehiri, The Weighted Tower of Hanoi: Algebraic Structure, Phase Transitions, and Integer Sequences, Theorem 1.",
+      "url": "https://arxiv.org/pdf/2605.16956#page=3",
+      "note": "Forward recurrence for perfect towers, with costs allowed to depend on the disc and the unused peg."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Dan Romik"
+    ],
+    "venue": "Shortest Paths in the Tower of Hanoi Graph and Finite Automata, SIAM Journal on Discrete Mathematics",
+    "reference": "Section 2, preprint p. 5, two alternatives for distances between arbitrary states. The weighted inverse question with a variable probe and the observation thresholds are posed here.",
+    "doi": "10.1137/050628660",
+    "url": "https://arxiv.org/pdf/math/0310109#page=5"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Compared metadata, worktrees, branches and open pull requests. Searched arXiv, SIAM, journal pages and open indexes for Hanoi graph distances, tie counts, Stern’s sequence, weighted shortest paths, inverse disc costs and Sierpiński graphs. Targeted scholarly index, OEIS and formalization searches were incomplete. Unit-cost ties and perfect-tower recurrences have precedents. No match for the inverse spectrum with these observation thresholds was located. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT agents developed the questions and Lean proofs, checked prior work and compared the formulas with direct shortest paths and enumerated corner differences. The Python tests are independent of the formal proof."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Pegs",
+      "Moves",
+      "Corners",
+      "Geodesics",
+      "Histogram",
+      "Coefficients",
+      "Separation",
+      "Recovery",
+      "Decoder",
+      "Probes",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "DiskMetric.project_walk",
+      "DiskMetric.first_exit",
+      "DiskMetric.tower_corner",
+      "DiskMetric.corner_optimal",
+      "DiskMetric.direct_walk",
+      "DiskMetric.via_walk",
+      "DiskMetric.path_bound",
+      "DiskMetric.shortest_cost",
+      "DiskMetric.optimal_iff",
+      "DiskMetric.tie_iff",
+      "DiskMetric.common_peg",
+      "DiskMetric.two_disc_tie",
+      "DiskMetric.zero_cost_exception",
+      "DiskMetric.average_eq",
+      "DiskMetric.mass_step",
+      "DiskMetric.spectrum",
+      "DiskMetric.first_disagreement",
+      "DiskMetric.visible_iff",
+      "DiskMetric.restore_exact",
+      "DiskMetric.distinguish",
+      "DiskMetric.recovery",
+      "DiskMetric.scan_exact",
+      "DiskMetric.decoder_exact",
+      "DiskMetric.capacity_probe",
+      "DiskMetric.highest",
+      "DiskMetric.full_inverse",
+      "DiskMetric.collision",
+      "DiskMetric.threshold",
+      "DiskMetric.observed_count",
+      "DiskMetric.inverse_observations",
+      "DiskMetric.known_length",
+      "DiskMetric.fixed_collision",
+      "DiskMetric.fixed_threshold"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 115,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "graph-theory",
+    "shortest-paths",
+    "inverse-problems",
+    "tower-of-hanoi",
+    "generating-functions",
+    "combinatorics"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
