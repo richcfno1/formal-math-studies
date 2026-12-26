@@ -1,0 +1,128 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "envy-free-rent-frontier",
+  "title": "Integer rent division under uncertainty, sharp rounding losses and price recovery",
+  "summary": "For a supported assignment, the largest attainable-total gap over all nonnegative price boxes equals the largest class of rooms whose differences are forced. A strict welfare test detects exact rounding, and two adjustable floors recover every implied price difference from aggregate responses.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "R. R. Gangam, S. Taherijam and V. V. Vazirani, Fair Rent Division: New Budget and Rent Constraints, FSTTCS 2025, LIPIcs 360, article 32, §3 and §4, Theorems 2 and 7.",
+      "url": "https://doi.org/10.4230/LIPIcs.FSTTCS.2025.32",
+      "note": "Envy-free allocation with real-valued rent bounds and fixed total. This is the setting extended to integer prices."
+    },
+    {
+      "citation": "D. Peters, A. D. Procaccia and D. Zhu, Robust Rent Division, NeurIPS 2022, §3, Proposition 3.1.",
+      "url": "https://papers.nips.cc/paper/2022/file/5a1a10c2c2c9b9af1514687bc24b8f3d-Paper-Conference.pdf#page=4",
+      "note": "Rowwise L1 uncertainty and the maxislack objective. This study uses arbitrary integral reports and an integer reserve."
+    },
+    {
+      "citation": "S. Felsner and K. Knauer, Distributive Lattices, Polyhedra, and Generalized Flow, arXiv:0811.1541, Theorems 3 and 8.",
+      "url": "https://arxiv.org/abs/0811.1541",
+      "note": "Distributive lattices of integral bonds and potential polyhedra. The exact price-total spectrum here uses an explicit unit-threshold representation."
+    },
+    {
+      "citation": "R. W. Floyd, Algorithm 97: Shortest Path, Communications of the ACM 5 (1962), 345.",
+      "url": "https://doi.org/10.1145/367766.368168",
+      "note": "The classical all-pairs elimination recurrence used for the implied comparison matrix."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Rohith Reddy Gangam",
+      "Shayan Taherijam",
+      "Vijay V. Vazirani"
+    ],
+    "venue": "Fair Rent Division: New Budget and Rent Constraints, FSTTCS 2025, LIPIcs 360, 32:1–32:21",
+    "reference": "Section 3, rent model and room bounds, and Section 4, Theorem 7, p. 32:5. The integer total-gap, robustness and inverse questions are posed in this study.",
+    "url": "https://drops.dagstuhl.de/storage/00lipics/lipics-vol360-fsttcs2025/LIPIcs.FSTTCS.2025.32/LIPIcs.FSTTCS.2025.32.pdf#page=5",
+    "doi": "10.4230/LIPIcs.FSTTCS.2025.32"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Checked local study metadata and parallel topics, the FSTTCS article and arXiv version, the robust division paper, related and citing literature on bounded rents, integral Walrasian prices, distributive polyhedra and aggregate inverse queries. Web searches targeting Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had incomplete or blocked coverage. No exact match was located for the combined sharp discrepancy, reserve and two-floor identification results. The underlying assignment and potential methods have prior art. Global priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the integer and inverse questions, developed the arguments, formalized the results, checked references and ran independent exhaustive tests. No external computation supplies a proof premise."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Margins",
+      "Closure",
+      "Box",
+      "Moves",
+      "Gaps",
+      "Separation",
+      "Grid",
+      "Frontier",
+      "Probes",
+      "Identification",
+      "Matching",
+      "Spectra",
+      "Replication",
+      "Extremes",
+      "Assignments",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Rent.robust_iff",
+      "Rent.close_valid",
+      "Rent.feasible_iff",
+      "Rent.tied_iff",
+      "Rent.bracket",
+      "Rent.isolate",
+      "Rent.gaps_iff",
+      "Rent.grid_iff",
+      "Rent.rational_test",
+      "Rent.integer_test",
+      "Rent.spectrum",
+      "Rent.realization",
+      "Rent.worst_gap",
+      "Rent.tolerance_iff",
+      "Rent.no_loss_iff",
+      "Rent.robust_discount",
+      "Rent.discount_sharp",
+      "Rent.alternative",
+      "Rent.fixed_assignment",
+      "Rent.reserve_criterion",
+      "Rent.sole_optimum",
+      "Rent.response_spec",
+      "Rent.free_probe",
+      "Rent.recover",
+      "Rent.unary_iff",
+      "Rent.one_blind",
+      "Rent.two_see"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 164,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "fair-division",
+    "assignment",
+    "discrete-optimization",
+    "inverse-problems",
+    "order-theory"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
