@@ -1,0 +1,416 @@
+def Projective.Interior : ℝ → Prop :=
+fun a => 0 < a ∧ a < 1
+def Projective.Positive : {I J : Type} → Matrix I J ℝ → Prop :=
+fun {I J} A => ∀ (i : I) (j : J), 0 < A i j
+def Projective.gap : {I J : Type} → Matrix I J ℝ → ℝ → I → I → J → J → ℝ :=
+fun {I J} A a i j k l => (1 + a) ^ 2 * (A i l * A j k) - (1 - a) ^ 2 * (A i k * A j l)
+def Projective.Cap : {I J : Type} → Matrix I J ℝ → ℝ → Prop :=
+fun {I J} A a => Projective.Positive A ∧ 0 ≤ a ∧ a < 1 ∧ ∀ (i j : I) (k l : J), 0 ≤ Projective.gap A a i j k l
+def Projective.Exact : {I J : Type} → Matrix I J ℝ → ℝ → Prop :=
+fun {I J} A a => Projective.Cap A a ∧ ∃ i j k l, Projective.gap A a i j k l = 0
+def Projective.tau : {I J : Type} → [Fintype I] → [Nonempty I] → [Fintype J] → [Nonempty J] → Matrix I J ℝ → ℝ :=
+fun {I J} [Fintype I] [Nonempty I] [Fintype J] [Nonempty J] A =>
+  if h : Projective.Positive A then Classical.choose ⋯ else 0
+def Projective.UnitBox : ℝ → Prop :=
+fun x => -1 ≤ x ∧ x ≤ 1
+def Projective.Bonds : ℝ → ℝ → ℝ → ℝ → Prop :=
+fun T U V W => 0 < T ∧ -T ≤ U ∧ U ≤ T ∧ -T ≤ V ∧ V ≤ T ∧ -T ≤ W ∧ W ≤ T ∧ U - V ≤ T - W ∧ V - U ≤ T - W
+def Projective.loss : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun a b T U V W =>
+  (1 + a * b) ^ 2 * ((T + a * U - b * V - a * b * W) * (T - a * U + b * V - a * b * W)) -
+    (1 - a * b) ^ 2 * ((T + a * U + b * V + a * b * W) * (T - a * U - b * V + a * b * W))
+def Projective.factor : ℝ → ℝ → ℝ :=
+fun a b => a * b * (1 - a ^ 2) * (1 - b ^ 2)
+def Projective.Frame : {J : Type} → (J → ℝ) → (J → ℝ) → ℝ → ℝ → (J → ℝ) → (J → ℝ) → Prop :=
+fun {J} u v a p w x =>
+  0 < p ∧
+    (∀ (t : J), 0 < w t) ∧
+      (∀ (t : J), Projective.UnitBox (x t)) ∧
+        (∀ (t : J), u t = p * w t * (1 + a * x t)) ∧ ∀ (t : J), v t = w t * (1 - a * x t)
+def Projective.Signs : {J : Type} → (J → ℝ) → Prop :=
+fun {J} x => ∀ (t : J), x t = 1 ∨ x t = -1
+def Projective.Split : {J : Type} → (J → ℝ) → Prop :=
+fun {J} x => Projective.Signs x ∧ (∃ t, x t = 1) ∧ ∃ t, x t = -1
+def Projective.mass : {J : Type} → [Fintype J] → (J → ℝ) → ℝ :=
+fun {J} [Fintype J] z => ∑ i, z i
+def Projective.moment : {J : Type} → [Fintype J] → (J → ℝ) → (J → ℝ) → ℝ :=
+fun {J} [Fintype J] z x => ∑ i, z i * x i
+def Projective.corr : {J : Type} → [Fintype J] → (J → ℝ) → (J → ℝ) → (J → ℝ) → ℝ :=
+fun {J} [Fintype J] z x y => ∑ i, z i * x i * y i
+def Projective.link : {J : Type} → (J → ℝ) → (J → ℝ) → J → ℝ :=
+fun {J} u v i => u i * v i
+def Projective.rounded : {J : Type} → (J → ℝ) → (J → ℝ) → J → ℝ :=
+fun {J} x y i => if 0 ≤ x i + y i then 1 else -1
+def Projective.Coherent : {H I J K : Type} →
+  [Fintype I] → [Fintype J] → Matrix H I ℝ → Matrix I J ℝ → Matrix J K ℝ → ℝ → ℝ → ℝ → Prop :=
+fun {H I J K} [Fintype I] [Fintype J] A B C a b c =>
+  ∃ i j r s p q u v w z x y,
+    Projective.Frame (A i) (A j) a p u x ∧
+      Projective.Frame (fun t => C t r) (fun t => C t s) c q v y ∧
+        Projective.Split x ∧
+          Projective.Split y ∧
+            (∀ (t : I), 0 < w t) ∧
+              (∀ (t : J), 0 < z t) ∧
+                (∀ (i : I) (j : J), B i j = w i * z j * (1 + b * x i * y j)) ∧
+                  Projective.moment (Projective.link u w) x = 0 ∧ Projective.moment (Projective.link z v) y = 0
+def Projective.Balanced : {I : Type} → [Fintype I] → Matrix I I ℝ → ℝ → Prop :=
+fun {I} [Fintype I] D a =>
+  ∃ r s x ε,
+    (∀ (i : I), 0 < r i) ∧
+      (∀ (j : I), 0 < s j) ∧
+        Projective.Split x ∧
+          (ε = 1 ∨ ε = -1) ∧
+            Projective.moment (Projective.link s r) x = 0 ∧ ∀ (i j : I), D i j = r i * s j * (1 + ε * a * x i * x j)
+def Projective.energy : {J : Type} → [Fintype J] → (J → ℝ) → (J → ℝ) → (J → ℝ) → ℝ :=
+fun {J} [Fintype J] z x y =>
+  (2 * Projective.mass z * (Projective.mass z - Projective.corr z x y) +
+      (Projective.moment z x + Projective.moment z y) ^ 2) /
+    Projective.mass z ^ 2
+def Projective.scores : {I J K : Type} → [Fintype J] → Matrix I J ℝ → Matrix J K ℝ → ℝ → ℝ → Set ℝ :=
+fun {I J K} [Fintype J] A B a b =>
+  {e |
+    ∃ i j k l p q u v x y,
+      Projective.Frame (A i) (A j) a p u x ∧
+        Projective.Frame (fun t => B t k) (fun t => B t l) b q v y ∧ e = Projective.energy (Projective.link u v) x y}
+structure Projective.Layer (I J : Type) : Type
+number of parameters: 2
+fields:
+  Projective.Layer.data : Matrix I J ℝ
+  Projective.Layer.rate : ℝ
+  Projective.Layer.inside : Projective.Interior self.rate
+  Projective.Layer.bound : Projective.Cap self.data self.rate
+constructor:
+  Projective.Layer.mk {I J : Type} (data : Matrix I J ℝ) (rate : ℝ) (inside : Projective.Interior rate)
+    (bound : Projective.Cap data rate) : Projective.Layer I J
+inductive Projective.Cascade : Type → Type → Type 1
+number of parameters: 1
+constructors:
+Projective.Cascade.last : {K I : Type} → Projective.Layer I K → Projective.Cascade K I
+Projective.Cascade.next : {K I J : Type} →
+  [Fintype J] → [Nonempty J] → Projective.Layer I J → Projective.Cascade K J → Projective.Cascade K I
+def Projective.composite : {K I : Type} → Projective.Cascade K I → Matrix I K ℝ :=
+fun {K} x x_1 => Projective.Cascade.brecOn x_1 Projective.composite._f
+def Projective.budget : {K I : Type} → Projective.Cascade K I → ℝ :=
+fun {K} x x_1 => Projective.Cascade.brecOn x_1 Projective.budget._f
+def Projective.carries : {K : Type} → K → K → {I : Type} → Projective.Cascade K I → (I → ℝ) → (I → ℝ) → Prop :=
+fun {K} k l x x_1 x_2 x_3 =>
+  Projective.Cascade.brecOn (motive := fun x x_4 => (x → ℝ) → (x → ℝ) → Prop) x_1 (Projective.carries._f k l) x_2 x_3
+def Projective.localTests : {K H I : Type} → [Fintype I] → Projective.Layer H I → Projective.Cascade K I → Prop :=
+fun {K} x x_1 x_2 x_3 x_4 =>
+  Projective.Cascade.brecOn (motive := fun x x_5 => (x_6 : Type) → Fintype x → Projective.Layer x_6 x → Prop) x_4
+    Projective.localTests._f x x_2 x_3
+def Projective.exampleMatrix : Matrix (Fin 3) (Fin 3) ℝ :=
+!![27, 15, 36; 15, 75, 20; 36, 20, 16]
+def Projective.Gate : {J : Type} → (J → ℝ) → Prop :=
+fun {J} d => (∀ (i : J), 0 ≤ d i) ∧ ∃ i, 0 < d i
+def Projective.stretch : {I J : Type} → Matrix I J ℝ → (J → ℝ) → Matrix I J ℝ :=
+fun {I J} A d => Matrix.of fun i j => A i j * d j
+def Projective.mix : {I J K : Type} → [Fintype J] → Matrix I J ℝ → Matrix J K ℝ → (J → ℝ) → Matrix I K ℝ :=
+fun {I J K} [Fintype J] A B d => Projective.stretch A d * B
+def Projective.slice : {I J : Type} → Matrix I J ℝ → (Fin 2 → I) → (Fin 2 → J) → Matrix (Fin 2) (Fin 2) ℝ :=
+fun {I J} A r s => A.submatrix r s
+def Projective.polarity : Fin 2 → ℝ :=
+![1, -1]
+def Projective.weight : {I J : Type} → Matrix I J ℝ → (Fin 2 → I) → (Fin 2 → J) → ℝ :=
+fun {I J} A r s => Projective.tau (Projective.slice A r s)
+def Projective.Sparse : {J : Type} → (J → ℝ) → Prop :=
+fun {J} d => Projective.Gate d ∧ ∃ s, ∀ (j : J), (∀ (t : Fin 2), j ≠ s t) → d j = 0
+def Projective.peak : {J : Type} → [Fintype J] → [Nonempty J] → (J → ℝ) → ℝ :=
+fun {J} [Fintype J] [Nonempty J] f => f (Classical.choose ⋯)
+def Projective.optimum : {K : Type} → (Fin 2 → K) → {I : Type} → Projective.Cascade K I → (Fin 2 → I) → ℝ :=
+fun {K} t x x_1 x_2 =>
+  Projective.Cascade.brecOn (motive := fun x x_3 => (Fin 2 → x) → ℝ) x_1 (Projective.optimum._f t) x_2
+def Projective.gated : {K I : Type} → Projective.Cascade K I → Matrix I K ℝ → Prop :=
+fun {K} x x_1 x_2 => Projective.Cascade.brecOn (motive := fun x x_3 => Matrix x K ℝ → Prop) x_1 Projective.gated._f x_2
+def Projective.thin : {K I : Type} → Projective.Cascade K I → Matrix I K ℝ → Prop :=
+fun {K} x x_1 x_2 => Projective.Cascade.brecOn (motive := fun x x_3 => Matrix x K ℝ → Prop) x_1 Projective.thin._f x_2
+def Projective.pathValue : {I K : Type} →
+  [Fintype I] → [Nonempty I] → [Fintype K] → [Nonempty K] → Projective.Cascade K I → ℝ :=
+fun {I K} [Fintype I] [Nonempty I] [Fintype K] [Nonempty K] C =>
+  Projective.peak fun r => Projective.peak fun t => Projective.optimum t C r
+def Projective.full : {K I : Type} → Projective.Cascade K I → Matrix I K ℝ → Prop :=
+fun {K} x x_1 x_2 => Projective.Cascade.brecOn (motive := fun x x_3 => Matrix x K ℝ → Prop) x_1 Projective.full._f x_2
+def Projective.commonCut : {I J K : Type} → Matrix I J ℝ → Matrix J K ℝ → ℝ → ℝ → Prop :=
+fun {I J K} A B a b =>
+  ∃ i j k l p q u v x,
+    Projective.Frame (A i) (A j) a p u x ∧
+      Projective.Frame (fun t => B t k) (fun t => B t l) b q v x ∧ Projective.Split x
+def Projective.tunable : {K H I : Type} → Projective.Layer H I → Projective.Cascade K I → Prop :=
+fun {K} x x_1 x_2 x_3 =>
+  Projective.Cascade.brecOn (motive := fun x x_4 => (x_5 : Type) → Projective.Layer x_5 x → Prop) x_3
+    Projective.tunable._f x x_2
+def Projective.exampleLayer : Projective.Layer (Fin 3) (Fin 3) :=
+{ data := Projective.exampleMatrix, rate := 1 / 2, inside := Projective.exampleLayer._proof_2,
+  bound := Projective.example_cap }
+def Projective.exampleChain : Projective.Cascade (Fin 3) (Fin 3) :=
+Projective.Cascade.next Projective.exampleLayer
+  (Projective.Cascade.next Projective.exampleLayer (Projective.Cascade.last Projective.exampleLayer))
+Projective.triple_criterion {H I J K : Type} [Fintype H] [Nonempty H] [Fintype I] [Nonempty I] [Fintype J] [Nonempty J]
+  [Fintype K] [Nonempty K] {A : Matrix H I ℝ} {B : Matrix I J ℝ} {C : Matrix J K ℝ} (hA : Projective.Positive A)
+  (hB : Projective.Positive B) (hC : Projective.Positive C) (ha : 0 < Projective.tau A) (hb : 0 < Projective.tau B)
+  (hc : 0 < Projective.tau C) :
+  Projective.tau (A * (B * C)) = Projective.tau A * (Projective.tau B * Projective.tau C) ↔
+    Projective.tau (A * B) = Projective.tau A * Projective.tau B ∧
+      B.rank ≤ 2 ∧ Projective.tau (B * C) = Projective.tau B * Projective.tau C
+Projective.chain_criterion {H I K : Type} [Fintype H] [Nonempty H] [Fintype I] [Nonempty I] [Fintype K] [Nonempty K]
+  (A : Projective.Layer H I) (C : Projective.Cascade K I) :
+  Projective.tau (A.data * Projective.composite C) = A.rate * Projective.budget C ↔ Projective.localTests A C
+Projective.constructive_local {H I K : Type} [Fintype I] [Nonempty I] (A : Projective.Layer H I)
+  (C : Projective.Cascade K I) :
+  Projective.localTests A C ↔
+    ∃ i j k l p u v x,
+      Projective.Frame (A.data i) (A.data j) A.rate p u x ∧
+        Projective.moment (Projective.link u v) x = 0 ∧ Projective.carries k l C v x
+Projective.exact_triple_iff {H I J K : Type} [Fintype I] [Nonempty I] [Fintype J] [Nonempty J] {A : Matrix H I ℝ}
+  {B : Matrix I J ℝ} {C : Matrix J K ℝ} {a b c : ℝ} (ha : Projective.Interior a) (hb : Projective.Interior b)
+  (hc : Projective.Interior c) (hA : Projective.Cap A a) (hB : Projective.Cap B b) (hC : Projective.Cap C c) :
+  Projective.Exact (A * (B * C)) (a * (b * c)) ↔ Projective.Coherent A B C a b c
+Projective.product_equality {I J K : Type} {A : Matrix I J ℝ} {B : Matrix J K ℝ} [Fintype J] [Nonempty J] [Fintype I]
+  [Nonempty I] [Fintype K] [Nonempty K] (ha : Projective.Positive A) (hb : Projective.Positive B)
+  (hp : 0 < Projective.tau A) (hq : 0 < Projective.tau B) :
+  Projective.tau (A * B) = Projective.tau A * Projective.tau B ↔
+    ∃ i j k l p q u v x,
+      Projective.Frame (A i) (A j) (Projective.tau A) p u x ∧
+        Projective.Frame (fun t => B t k) (fun t => B t l) (Projective.tau B) q v x ∧
+          Projective.Split x ∧ Projective.moment (Projective.link u v) x = 0
+Projective.submultiplicative {I J K : Type} {A : Matrix I J ℝ} {B : Matrix J K ℝ} [Fintype J] [Nonempty J] [Fintype I]
+  [Nonempty I] [Fintype K] [Nonempty K] (ha : Projective.Positive A) (hb : Projective.Positive B) :
+  Projective.tau (A * B) ≤ Projective.tau A * Projective.tau B
+Projective.quantitative_product {H I J : Type} [Fintype H] [Nonempty H] [Fintype I] [Nonempty I] [Fintype J]
+  [Nonempty J] {A : Matrix H I ℝ} {B : Matrix I J ℝ} (hA : Projective.Positive A) (hB : Projective.Positive B)
+  (ha : 0 < Projective.tau A) (hb : 0 < Projective.tau B) :
+  have a := Projective.tau A;
+  have b := Projective.tau B;
+  have t := Projective.tau (A * B);
+  have E := sInf (Projective.scores A B a b);
+  (a * b - t) * ((1 - a) * (1 - b)) ^ 2 ≤ a * b * E ∧
+    Projective.factor a b * E ≤ 4 * (a * b - t) * ((1 + a) * (1 + b)) ^ 2
+Projective.loss_identity (a b T U V W : ℝ) :
+  Projective.loss a b T U V W =
+    Projective.factor a b * (2 * T * (T - W) + (U + V) ^ 2) + Projective.factor a b * (2 * T * (T - W) - (U - V) ^ 2) +
+          4 * a * b * a ^ 2 * (1 - b ^ 2) * (T * (T - W) - U * (U - V)) +
+        4 * a * b * (1 - a ^ 2) * b ^ 2 * (T * (T - W) + V * (U - V)) +
+      4 * a * b * a ^ 2 * b ^ 2 * ((T - W - (U - V)) * (T - W + (U - V)))
+Projective.loss_bound {a b T U V W : ℝ} (ha : Projective.Interior a) (hb : Projective.Interior b)
+  (h : Projective.Bonds T U V W) : Projective.factor a b * (2 * T * (T - W) + (U + V) ^ 2) ≤ Projective.loss a b T U V W
+Projective.dispersion_sharp (a b : ℝ) :
+  Projective.loss a b 1 1 (-1) (-1) = Projective.factor a b * (2 * 1 * (1 - -1) + (1 + -1) ^ 2)
+Projective.imbalance_sharp (a b T U : ℝ) : Projective.loss a b T U U T = Projective.factor a b * (U + U) ^ 2
+Projective.inverse_estimate {I J K : Type} [Fintype J] [Nonempty J] {a b p q t : ℝ} {u v x y : J → ℝ} {A : Matrix I J ℝ}
+  {B : Matrix J K ℝ} {i j : I} {k l : K} (ha : Projective.Interior a) (hb : Projective.Interior b)
+  (h : Projective.Frame (A i) (A j) a p u x) (g : Projective.Frame (fun t => B t k) (fun t => B t l) b q v y)
+  (ht : 0 ≤ t) (he : t ≤ a * b) (hm : Projective.gap (A * B) t i j k l = 0) :
+  Projective.factor a b * Projective.energy (Projective.link u v) x y ≤ 4 * (a * b - t) * ((1 + a) * (1 + b)) ^ 2
+Projective.energy_rounding {J : Type} [Fintype J] [Nonempty J] {x y z : J → ℝ} (hz : ∀ (t : J), 0 < z t)
+  (hx : ∀ (t : J), Projective.UnitBox (x t)) (hy : ∀ (t : J), Projective.UnitBox (y t)) :
+  ∑ t, z t * (|x t - Projective.rounded x y t| + |y t - Projective.rounded x y t|) ≤
+    Projective.mass z * Projective.energy z x y
+Projective.sign_imbalance {J : Type} [Fintype J] [Nonempty J] {x y z : J → ℝ} (hz : ∀ (t : J), 0 < z t)
+  (hx : ∀ (t : J), Projective.UnitBox (x t)) (hy : ∀ (t : J), Projective.UnitBox (y t)) :
+  |2 * Projective.moment z (Projective.rounded x y)| ≤
+    Projective.mass z * Projective.energy z x y + |Projective.moment z x + Projective.moment z y|
+Projective.power_criterion {I : Type} [Fintype I] [Nonempty I] [DecidableEq I] {D : Matrix I I ℝ}
+  (hd : Projective.Positive D) (ht : 0 < Projective.tau D) (n : ℕ) :
+  (Projective.tau (D ^ (n + 3)) = Projective.tau D ^ (n + 3) ↔
+      Projective.tau (D ^ 2) = Projective.tau D ^ 2 ∧ D.rank ≤ 2) ∧
+    (Projective.tau (D ^ (n + 3)) = Projective.tau D ^ (n + 3) ↔ Projective.Balanced D (Projective.tau D)) ∧
+      (Projective.tau (D ^ (n + 3)) = Projective.tau D ^ (n + 3) ↔
+        ∀ (m : ℕ), Projective.tau (D ^ (m + 1)) = Projective.tau D ^ (m + 1))
+Projective.power_entries {I : Type} {r s x : I → ℝ} {a ε : ℝ} [Fintype I] [DecidableEq I] {D : Matrix I I ℝ}
+  (hx : Projective.Signs x) (hm : Projective.moment (Projective.link s r) x = 0)
+  (e : ∀ (i j : I), D i j = r i * s j * (1 + ε * a * x i * x j)) (n : ℕ) (i j : I) :
+  (D ^ (n + 1)) i j = Projective.mass (Projective.link s r) ^ n * r i * s j * (1 + (ε * a) ^ (n + 1) * x i * x j)
+Projective.small_dimension {I : Type} [Fintype I] [Nonempty I] [DecidableEq I] {D : Matrix I I ℝ}
+  (hc : Fintype.card I ≤ 2) (h : Projective.Positive D) (hp : 0 < Projective.tau D)
+  (hs : Projective.tau (D ^ 2) = Projective.tau D ^ 2) (n : ℕ) :
+  Projective.tau (D ^ (n + 1)) = Projective.tau D ^ (n + 1)
+Projective.square_only :
+  Projective.tau Projective.exampleMatrix = 1 / 2 ∧
+    Projective.tau (Projective.exampleMatrix ^ 2) = 1 / 4 ∧
+      ∀ (n : ℕ), Projective.tau (Projective.exampleMatrix ^ (n + 3)) < (1 / 2) ^ (n + 3)
+Projective.diagonal_optimization {I K : Type} [Fintype I] [Nonempty I] [Fintype K] [Nonempty K]
+  (C : Projective.Cascade K I) :
+  IsLUB {a | ∃ M, Projective.full C M ∧ Projective.tau M = a} (Projective.pathValue C) ∧
+    (∀ (M : Matrix I K ℝ), Projective.gated C M → Projective.tau M ≤ Projective.pathValue C) ∧
+      ∃ M, Projective.thin C M ∧ Projective.tau M = Projective.pathValue C
+Projective.pair_reduction {I J K : Type} {A : Matrix I J ℝ} {B : Matrix J K ℝ} {d : J → ℝ} [Fintype J]
+  (hA : Projective.Positive A) (hB : Projective.Positive B) (hd : Projective.Gate d) {i j : I} {k l : K} {a : ℝ}
+  (he : Projective.gap (Projective.mix A B d) a i j k l = 0) :
+  ∃ s t,
+    (∀ (u : Fin 2), 0 < t u) ∧ Projective.gap (Projective.mix (A.submatrix id s) (B.submatrix s id) t) a i j k l ≤ 0
+Projective.window_attained {I J K : Type} {A : Matrix I J ℝ} {B : Matrix J K ℝ} [Fintype J] (hA : Projective.Positive A)
+  (hB : Projective.Positive B) (r : Fin 2 → I) (s : Fin 2 → J) (t : Fin 2 → K) :
+  ∃ d,
+    Projective.Sparse d ∧
+      Projective.weight (Projective.mix A B d) r t = Projective.weight A r s * Projective.weight B s t
+Projective.positive_approximation {I K : Type} [Fintype I] [Nonempty I] [Fintype K] [Nonempty K]
+  {C : Projective.Cascade K I} {M : Matrix I K ℝ} (h : Projective.gated C M) {a : ℝ} (ha : 0 ≤ a)
+  (ht : a < Projective.tau M) : ∃ N, Projective.full C N ∧ a < Projective.tau N
+Projective.path_le_budget {I K : Type} [Fintype I] [Nonempty I] [Fintype K] [Nonempty K] (C : Projective.Cascade K I) :
+  Projective.pathValue C ≤ Projective.budget C
+Projective.tuning_test {H I K : Type} [Fintype H] [Nonempty H] [Fintype I] [Nonempty I] [Fintype K] [Nonempty K]
+  (A : Projective.Layer H I) (C : Projective.Cascade K I) :
+  (∃ M, Projective.full (Projective.Cascade.next A C) M ∧ Projective.tau M = A.rate * Projective.budget C) ↔
+    Projective.tunable A C
+Projective.tune_iff {I J K : Type} {A : Matrix I J ℝ} {B : Matrix J K ℝ} {a b : ℝ} [Fintype J] [Nonempty J]
+  (ha : Projective.Interior a) (hb : Projective.Interior b) (hA : Projective.Cap A a) (hB : Projective.Cap B b) :
+  (∃ d, (∀ (j : J), 0 < d j) ∧ Projective.Exact (Projective.mix A B d) (a * b)) ↔ Projective.commonCut A B a b
+Projective.unattained :
+  IsLUB {a | ∃ M, Projective.full Projective.exampleChain M ∧ Projective.tau M = a} (1 / 8) ∧
+    (∀ (M : Matrix (Fin 3) (Fin 3) ℝ), Projective.full Projective.exampleChain M → Projective.tau M < 1 / 8) ∧
+      ∃ M, Projective.thin Projective.exampleChain M ∧ Projective.tau M = 1 / 8
+'Projective.interior_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.pos_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.gap_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.exact_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.exact_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.exists_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.tau_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.tau_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.factor_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.loss_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.loss_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.loss_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.dispersion_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.imbalance_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.sign_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.sign_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.box_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.frame_of_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.frame_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.frame_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.frame_cols' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.link_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.mass_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.unit_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.moment_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.difference_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.bonds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.corr_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.balanced_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.rounded_signs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.rounding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.cell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.entries' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.product_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.product_deficit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.product_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.product_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.exact_product_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.corner_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.corner_cols' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.matrix_cap_of_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.aligned_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.opposite_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.middle_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.sign_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.pass_frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.exact_triple_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.scales_forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.coherent_balanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.interior_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.sign_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.split_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.orient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.power_entries' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.balanced_powers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.power_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.power_predecessor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.cube_forces_balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.test_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.all_or_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.zero_rect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.zero_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.transpose_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.cap_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.submultiplicative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.product_equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.loss_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.gap_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.gap_steps_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.frame_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.bound_cell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.product_cells' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.direct_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.inverse_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.energy_rounding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.sign_imbalance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.cascade_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.carries_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.cascade_equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.shape_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.small_minor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.same_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.opposite_labels' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.compatible_scales' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.flip_frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.flip_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.flip_balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.aligned_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.glue_oriented' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.glue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.factors_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.local_triple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.cascade_induction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.local_to_global' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.constructive_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.square_rank_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.example_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.example_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.example_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.square_only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.small_dimension' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.two_atoms' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.pos_stretch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.gap_stretch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.tau_stretch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.mix_entry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.pos_mix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.pos_slice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.pair_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.polarity_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.orient_corner' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.corner_endpoints' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.binary_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.binary_cols' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.binary_optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.weight_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.slice_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.max_rectangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.window_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.lift_gate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.window_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.le_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.peak_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.thin_gated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.gated_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.optimum_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.optimum_thin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.path_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.path_optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.full_gated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.perturb' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.positive_approximation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.positive_supremum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.stretch_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.undo_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.stretch_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.pull_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.stretch_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.balance_any' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.stretch_frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.tune_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.full_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.tuning_induction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.tuning_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.path_le_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.example_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.positive_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.unattained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.exact_at_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.triple_criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.chain_criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.quantitative_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.power_criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Projective.diagonal_optimization' depends on axioms: [propext, Classical.choice, Quot.sound]

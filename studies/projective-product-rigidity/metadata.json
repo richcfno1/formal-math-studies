@@ -1,0 +1,134 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "projective-product-rigidity",
+  "title": "When Birkhoff contraction is multiplicative",
+  "summary": "A product of strictly positive rectangular matrices with nonzero coefficients attains its Birkhoff bound exactly when every adjacent pair does and the interior ranks are at most two. A quantitative two-factor estimate, a classification of power equality and a dynamic program for optimal diagonal reweighting accompany the test.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Samuel N. Cohen and Eliana Fausti, Hyperbolic contractivity and the Hilbert metric on probability measures, arXiv:2309.02413v2 (2024), Theorem 2.6, Proposition 4.1 and equation (25).",
+      "url": "https://arxiv.org/abs/2309.02413v2",
+      "note": "The finite cross-ratio formula supplies the coefficient convention. Their hyperbolic contraction result contains the underlying forward inequality."
+    },
+    {
+      "citation": "O. D. Jones, On the convergence of multitype branching processes with varying environments, Annals of Applied Probability 7 (1997), p. 774.",
+      "url": "https://doi.org/10.1214/aoap/1034801253",
+      "note": "Records the submultiplicative inequality and finite formula in the context of matrix products."
+    },
+    {
+      "citation": "Lorenzo O. Hilliard, The Case of Equality in Hopf’s Inequality, SIAM Journal on Algebraic and Discrete Methods 8 (1987), 691–709.",
+      "url": "https://doi.org/10.1137/0608058",
+      "note": "Related equality problem for a subdominant eigenvalue with a bound using the smallest and largest matrix entries."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Samuel N. Cohen",
+      "Eliana Fausti"
+    ],
+    "venue": "Hyperbolic contractivity and the Hilbert metric on probability measures, arXiv:2309.02413v2, 12 November 2024",
+    "reference": "Theorem 2.6, p. 6, and Proposition 4.1, p. 16, equation (25). The inverse and optimization problems are formulated in this study, Section 1.",
+    "doi": "10.48550/arXiv.2309.02413",
+    "url": "https://arxiv.org/pdf/2309.02413v2#page=16"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Checked 148 study records, local worktree subjects and public branches. Searched for equality, stability, rank-two factors, powers, diagonal scalings, hidden Markov filtering and projective contraction, including arXiv, citation trails and searches targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems, GitHub and formal-conjectures. Access to some indexes was limited, including robots exclusions at MathSciNet and Erdős Problems. No equivalent local criterion or pair-path optimization theorem was identified. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT derived the centered moment estimates, rank and sign classification, pair reduction and dynamic program. Finite rational examples and Lean checks were run separately. The optional Nanoda driver follows the repository's Kemeny study."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Coefficient",
+      "Deficit",
+      "Frames",
+      "Weights",
+      "Composition",
+      "Corners",
+      "Sandwich",
+      "Balance",
+      "Powers",
+      "Contraction",
+      "Reverse",
+      "Cells",
+      "Stability",
+      "Cascade",
+      "RankTwo",
+      "Gluing",
+      "Local",
+      "Examples",
+      "PairReduction",
+      "Mixtures",
+      "Binary",
+      "Window",
+      "Optimization",
+      "Supremum",
+      "Scales",
+      "Tuning",
+      "Nonattainment",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Projective.triple_criterion",
+      "Projective.chain_criterion",
+      "Projective.constructive_local",
+      "Projective.exact_triple_iff",
+      "Projective.product_equality",
+      "Projective.submultiplicative",
+      "Projective.quantitative_product",
+      "Projective.loss_identity",
+      "Projective.loss_bound",
+      "Projective.dispersion_sharp",
+      "Projective.imbalance_sharp",
+      "Projective.inverse_estimate",
+      "Projective.energy_rounding",
+      "Projective.sign_imbalance",
+      "Projective.power_criterion",
+      "Projective.power_entries",
+      "Projective.small_dimension",
+      "Projective.square_only",
+      "Projective.diagonal_optimization",
+      "Projective.pair_reduction",
+      "Projective.window_attained",
+      "Projective.positive_approximation",
+      "Projective.path_le_budget",
+      "Projective.tuning_test",
+      "Projective.tune_iff",
+      "Projective.unattained"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 155,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "positive-matrices",
+    "birkhoff-contraction",
+    "projective-metric",
+    "matrix-rank",
+    "stability",
+    "dynamic-programming"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
