@@ -1,0 +1,234 @@
+structure Prox.Request : Type
+number of parameters: 0
+fields:
+  Prox.Request.a : ℝ
+  Prox.Request.radius : ℝ
+  Prox.Request.pos : 0 < self.a
+  Prox.Request.nn : 0 ≤ self.radius
+constructor:
+  Prox.Request.mk (a radius : ℝ) (pos : 0 < a) (nn : 0 ≤ radius) : Prox.Request
+def Prox.duration : List Prox.Request → ℝ :=
+fun L => (List.map Prox.Request.a L).sum
+def Prox.half : List Prox.Request → ℝ :=
+fun L => (List.map Prox.Request.radius L).sum / 2
+structure Prox.Step : Type
+number of parameters: 0
+fields:
+  Prox.Step.a : ℝ
+  Prox.Step.h : ℝ
+  Prox.Step.t : ℝ
+  Prox.Step.pos : 0 < self.a
+  Prox.Step.hn : 0 ≤ self.h
+  Prox.Step.tn : 0 ≤ self.t
+constructor:
+  Prox.Step.mk (a h t : ℝ) (pos : 0 < a) (hn : 0 ≤ h) (tn : 0 ≤ t) : Prox.Step
+def Prox.request : Prox.Step → Prox.Request :=
+fun u => { a := u.a, radius := 2 * u.h * u.t, pos := ⋯, nn := ⋯ }
+def Prox.Fits : ℝ → ℝ → List Prox.Step → Prop :=
+fun r b x => List.brecOn (motive := fun x => ℝ → ℝ → Prop) x Prox.Fits._f r b
+def Prox.cost : List Prox.Step → ℝ :=
+fun S => (List.map (fun u => u.a * u.t ^ 2) S).sum
+def Prox.Eligible : ℝ → List Prox.Request → Prop :=
+fun b L => ∀ (U V : List Prox.Request), L = U ++ V → b * Prox.duration U ≤ Prox.half U
+def Prox.score : List Prox.Request → List ℝ → ℝ :=
+fun x x_1 => List.brecOn (motive := fun x => List ℝ → ℝ) x Prox.score._f x_1
+def Prox.distance : List Prox.Step → List ℝ → ℝ :=
+fun x x_1 => List.brecOn (motive := fun x => List ℝ → ℝ) x Prox.distance._f x_1
+def Prox.Ordered : ℝ → List ℝ → Prop :=
+fun b x => List.brecOn (motive := fun x => ℝ → Prop) x Prox.Ordered._f b
+def Prox.dot : {ι : Type} → [Fintype ι] → (ι → ℝ) → (ι → ℝ) → ℝ :=
+fun {ι} [Fintype ι] u v => ∑ i, u i * v i
+def Prox.sq : {ι : Type} → [Fintype ι] → (ι → ℝ) → ℝ :=
+fun {ι} [Fintype ι] u => ∑ i, u i ^ 2
+def Prox.Plane : {ι : Type} → [Fintype ι] → ((ι → ℝ) → ℝ) → (ι → ℝ) → (ι → ℝ) → ℝ → Prop :=
+fun {ι} [Fintype ι] F x g k => ∀ (y : ι → ℝ), k + Prox.dot g (y - x) ≤ F y
+def Prox.Supports : {ι : Type} → [Fintype ι] → ((ι → ℝ) → ℝ) → (ι → ℝ) → (ι → ℝ) → Prop :=
+fun {ι} [Fintype ι] F x g => Prox.Plane F x g (F x)
+def Prox.ConvexObjective : {ι : Type} → ((ι → ℝ) → ℝ) → Prop :=
+fun {ι} F => ∀ (x y : ι → ℝ) (t : ℝ), 0 ≤ t → t ≤ 1 → (F fun i => (1 - t) * x i + t * y i) ≤ (1 - t) * F x + t * F y
+def Prox.Minimum : {ι : Type} → ((ι → ℝ) → ℝ) → (ι → ℝ) → Prop :=
+fun {ι} F x => ∀ (y : ι → ℝ), F x ≤ F y
+def Prox.shock : {ι : Type} → ℝ → (ι → ℝ) → (ι → ℝ) → (ι → ℝ) → ι → ℝ :=
+fun {ι} a x y g i => y i - x i + a * g i
+def Prox.Proximal : {ι : Type} → [Fintype ι] → ((ι → ℝ) → ℝ) → ℝ → (ι → ℝ) → (ι → ℝ) → Prop :=
+fun {ι} [Fintype ι] F a v y => ∀ (z : ι → ℝ), 2 * a * F y + Prox.sq (y - v) ≤ 2 * a * F z + Prox.sq (z - v)
+structure Prox.Move (ι : Type) : Type
+number of parameters: 1
+fields:
+  Prox.Move.y : ι → ℝ
+  Prox.Move.g : ι → ℝ
+constructor:
+  Prox.Move.mk {ι : Type} (y g : ι → ℝ) : Prox.Move ι
+def Prox.Run : {ι : Type} → [Fintype ι] → ((ι → ℝ) → ℝ) → (ι → ℝ) → List Prox.Request → List (Prox.Move ι) → Prop :=
+fun {ι} [Fintype ι] F x x_1 x_2 =>
+  List.brecOn (motive := fun x => (ι → ℝ) → List (Prox.Move ι) → Prop) x_1 (Prox.Run._f F) x x_2
+def Prox.finish : {ι : Type} → (ι → ℝ) → List (Prox.Move ι) → ι → ℝ :=
+fun {ι} x x_1 => List.brecOn (motive := fun x => (ι → ℝ) → ι → ℝ) x_1 Prox.finish._f x
+def Prox.blend : {ι : Type} → ℝ → ℝ → (ι → ℝ) → (ι → ℝ) → ι → ℝ :=
+fun {ι} r a g v i => (a * g i + 2 * r * v i) / (a + 2 * r)
+def Prox.slack : {ι : Type} → [Fintype ι] → Prox.Step → (ι → ℝ) → (ι → ℝ) → ℝ :=
+fun {ι} [Fintype ι] d u e => d.h * (Prox.sq u + d.t ^ 2) - Prox.dot u e
+def Prox.sweep : {ι : Type} → [Fintype ι] → (ι → ℝ) → (ι → ℝ) → ℝ → List Prox.Step → List (Prox.Move ι) → (ι → ℝ) × ℝ :=
+fun {ι} [Fintype ι] x g₀ r x_1 x_2 =>
+  List.brecOn (motive := fun x => (ι → ℝ) → (ι → ℝ) → ℝ → List (Prox.Move ι) → (ι → ℝ) × ℝ) x_1 Prox.sweep._f x g₀ r x_2
+def Prox.Aligned : {ι : Type} → [Fintype ι] → (ι → ℝ) → ℝ → List Prox.Step → List (Prox.Move ι) → Prop :=
+fun {ι} [Fintype ι] x r x_1 x_2 =>
+  List.brecOn (motive := fun x => (ι → ℝ) → ℝ → List (Prox.Move ι) → Prop) x_1 Prox.Aligned._f x r x_2
+def Prox.liftVec : {ι : Type} → ℝ → (ι → ℝ) → Option ι → ℝ :=
+fun {ι} z x x_1 =>
+  match x_1 with
+  | none => z
+  | some i => x i
+def Prox.hinge : {ι : Type} → ((ι → ℝ) → ℝ) → ℝ → (Option ι → ℝ) → ℝ :=
+fun {ι} F d y => (F fun i => y (some i)) + d * max (y none) 0
+def Prox.Nice : {ι : Type} → [Fintype ι] → ((ι → ℝ) → ℝ) → Prop :=
+fun {ι} [Fintype ι] F => (∀ (x : ι → ℝ), ∃ g, Prox.Supports F x g) ∧ Prox.Minimum F 0 ∧ F 0 = 0
+def Prox.time : List Prox.Step → ℝ :=
+fun S => (List.map Prox.Step.a S).sum
+def Prox.Scaled : {ι : Type} → [Fintype ι] → ℝ → ((ι → ℝ) → ℝ) → (ι → ℝ) → List Prox.Step → List (Prox.Move ι) → Prop :=
+fun {ι} [Fintype ι] b F x x_1 x_2 =>
+  List.brecOn (motive := fun x => (ι → ℝ) → List (Prox.Move ι) → Prop) x_1 (Prox.Scaled._f b F) x x_2
+def Prox.Attains : List Prox.Request → ℝ → Prop :=
+fun L G =>
+  ∃ ι x F x_1 M, Prox.ConvexObjective F ∧ Prox.Minimum F x_1 ∧ Prox.Run F x_1 L M ∧ F (Prox.finish x_1 M) - F x_1 = G
+def Prox.Uniform : List Prox.Request → ℝ → Prop :=
+fun L C => ∀ (G : ℝ), Prox.Attains L G → G ≤ C
+def Prox.Feasible : List Prox.Request → List ℝ → Prop :=
+fun L Z => Z.length = L.length ∧ Prox.Ordered 0 Z
+def Prox.separated : (R : ℝ) → 0 ≤ R → List Prox.Request :=
+fun R h =>
+  [{ a := 1, radius := R, pos := Prox.separated._proof_1, nn := h },
+    { a := 1, radius := 0, pos := Prox.separated._proof_1, nn := Prox.separated._proof_2 },
+    { a := 1, radius := R, pos := Prox.separated._proof_1, nn := h }]
+def Prox.ramp : ℝ → (Unit → ℝ) → ℝ :=
+fun R x => R / 3 * max (x ()) 0
+def Prox.scale : Prox.Request → ℝ → Prox.Request :=
+fun u q => { a := u.a, radius := u.radius * |q|, pos := ⋯, nn := ⋯ }
+def Prox.allocate : List Prox.Request → List ℝ → List Prox.Request :=
+fun x x_1 => List.brecOn (motive := fun x => List ℝ → List Prox.Request) x Prox.allocate._f x_1
+def Prox.spend : List Prox.Request → List ℝ → ℝ :=
+fun x x_1 => List.brecOn (motive := fun x => List ℝ → ℝ) x Prox.spend._f x_1
+def Prox.mass : List Prox.Request → ℝ :=
+fun A => (List.map Prox.Request.radius A).sum
+def Prox.Suffixes : List Prox.Request → ℝ → Prop :=
+fun A C => ∀ (U V : List Prox.Request), A = U ++ V → Prox.mass V ≤ C * Prox.duration V
+def Prox.Gain : List Prox.Request → ℝ → Prop :=
+fun A C => ∀ (Q : List ℝ), Q.length = A.length → Prox.Uniform (Prox.allocate A Q) (C * Prox.spend A Q / 4)
+Prox.calibrate (L : List Prox.Request) : ∃ S, List.map Prox.request S = L ∧ Prox.Fits 0 0 S
+Prox.score_stability {r b d : ℝ} {S : List Prox.Step} {Z : List ℝ} (hs : Prox.Fits r b S) (hr : 0 ≤ r) (hb : 0 ≤ b)
+  (hz : Prox.Ordered d Z) (hl : Z.length = S.length) :
+  Prox.score (List.map Prox.request S) Z + Prox.distance S Z + 2 * r * b * d ≤ Prox.cost S
+Prox.step_iff {ι : Type} [Fintype ι] (F : (ι → ℝ) → ℝ) (hf : Prox.ConvexObjective F) (u : Prox.Request) (x y : ι → ℝ) :
+  (∃ g, Prox.Supports F y g ∧ Prox.sq (Prox.shock u.a x y g) ≤ u.radius ^ 2) ↔
+    ∃ e, Prox.sq e ≤ u.radius ^ 2 ∧ Prox.Proximal F u.a (x + e) y
+Prox.slack_identity {ι : Type} [Fintype ι] (d : Prox.Step) (u e : ι → ℝ) :
+  4 * d.h * Prox.slack d u e = (Prox.request d).radius ^ 2 - Prox.sq e + Prox.sq fun i => e i - 2 * d.h * u i
+Prox.gap_with_loss {ι : Type} [Fintype ι] {F : (ι → ℝ) → ℝ} {x : ι → ℝ} {S : List Prox.Step} {M : List (Prox.Move ι)}
+  (hx : Prox.Minimum F x) (hs : Prox.Fits 0 0 S) (hm : Prox.Run F x (List.map Prox.request S) M) :
+  0 ≤ (Prox.sweep x 0 0 S M).2 ∧ F (Prox.finish x M) - F x + (Prox.sweep x 0 0 S M).2 ≤ Prox.cost S
+Prox.build (S : List Prox.Step) {b r : ℝ} (hb : 0 ≤ b) (hr : 0 ≤ r) (hs : Prox.Fits r b S) :
+  ∃ ι x F M, Prox.Nice F ∧ Prox.Scaled b F 0 S M ∧ F (Prox.finish 0 M) = Prox.cost S - Prox.time S * b ^ 2
+Prox.calibrated_sharp {S : List Prox.Step} (hs : Prox.Fits 0 0 S) (C : ℝ) :
+  Prox.Uniform (List.map Prox.request S) C ↔ Prox.cost S ≤ C
+Prox.alignment {ι : Type} [Fintype ι] {F : (ι → ℝ) → ℝ} {x : ι → ℝ} {S : List Prox.Step} {M : List (Prox.Move ι)}
+  (hx : Prox.Minimum F x) (hs : Prox.Fits 0 0 S) (hm : Prox.Run F x (List.map Prox.request S) M)
+  (he : F (Prox.finish x M) - F x = Prox.cost S) : Prox.Aligned x 0 S M
+Prox.profile_unique {S : List Prox.Step} (hs : Prox.Fits 0 0 S) (Z : List ℝ)
+  (hz : Prox.Feasible (List.map Prox.request S) Z) :
+  Prox.score (List.map Prox.request S) Z = Prox.cost S ↔ Z = List.map Prox.Step.t S
+Prox.exact_profile (L : List Prox.Request) :
+  ∃ Z,
+    Prox.Feasible L Z ∧
+      Prox.Attains L (Prox.score L Z) ∧
+        Prox.Uniform L (Prox.score L Z) ∧
+          ∀ (Y : List ℝ),
+            Prox.Feasible L Y → Prox.score L Y ≤ Prox.score L Z ∧ (Prox.score L Y = Prox.score L Z ↔ Y = Z)
+Prox.dual_iff (L : List Prox.Request) (C : ℝ) :
+  Prox.Uniform L C ↔ ∀ (Z : List ℝ), Prox.Feasible L Z → Prox.score L Z ≤ C
+Prox.pooled_iff (L : List Prox.Request) (t : ℝ) (ht : 0 ≤ t) (he : Prox.Eligible t L)
+  (hb : t * Prox.duration L = Prox.half L) (C : ℝ) : Prox.Uniform L C ↔ Prox.duration L * t ^ 2 ≤ C
+Prox.initial_only (u : Prox.Request) (L : List Prox.Request) (hz : Prox.half L = 0) (C : ℝ) :
+  Prox.Uniform (u :: L) C ↔ u.radius ^ 2 / (4 * Prox.duration (u :: L)) ≤ C
+Prox.separated_value (R : ℝ) (h : 0 ≤ R) :
+  Prox.Uniform (Prox.separated R h) (3 * R ^ 2 / 8) ∧ Prox.Attains (Prox.separated R h) (3 * R ^ 2 / 8)
+Prox.scalar_bound (R : ℝ) (hr : 0 ≤ R) (F : (Unit → ℝ) → ℝ) (x : Unit → ℝ) (M : List (Prox.Move Unit))
+  (hx : Prox.Minimum F x) (hm : Prox.Run F x (Prox.separated R hr) M) : F (Prox.finish x M) - F x ≤ R ^ 2 / 3
+Prox.scalar_attained (R : ℝ) (hr : 0 ≤ R) :
+  Prox.ConvexObjective (Prox.ramp R) ∧
+    Prox.Minimum (Prox.ramp R) 0 ∧
+      ∃ M, Prox.Run (Prox.ramp R) 0 (Prox.separated R hr) M ∧ Prox.ramp R (Prox.finish 0 M) - Prox.ramp R 0 = R ^ 2 / 3
+Prox.gain_iff (A : List Prox.Request) (C : ℝ) (hc : 0 < C) : Prox.Gain A C ↔ Prox.Suffixes A C
+Prox.energy_frontier (A : List Prox.Request) (h : 0 < Prox.mass A) :
+  ∃ U V C,
+    A = U ++ V ∧
+      0 < C ∧
+        Prox.mass V = C * Prox.duration V ∧
+          Prox.Gain A C ∧
+            have Q := List.replicate U.length 0 ++ List.replicate V.length 2;
+            0 < Prox.spend A Q ∧ Prox.Attains (Prox.allocate A Q) (C * Prox.spend A Q / 4)
+Prox.order_effect (C : ℝ) :
+  (Prox.Uniform [{ a := 1, radius := 3, pos := ⋯, nn := ⋯ }, { a := 1, radius := 1, pos := ⋯, nn := ⋯ }] C ↔ 2 ≤ C) ∧
+    (Prox.Uniform [{ a := 1, radius := 1, pos := ⋯, nn := ⋯ }, { a := 1, radius := 3, pos := ⋯, nn := ⋯ }] C ↔
+      5 / 2 ≤ C)
+'Prox.duration_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.half_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.duration_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.half_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.smallest_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.fits_start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.piece' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.pool' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.calibrate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.fits_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.fits_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.score_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.distance_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.distance_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.sq_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.sq_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.supported_convex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.prox_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.proximal_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.plane_contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.minimum_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.blend_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.mix_plane' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.move_plane' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.slack_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.slack_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.backward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.gap_with_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.zero_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.hinge_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.hinge_nice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.scaled_run' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.lift_shock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.lift_run' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.build' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.calibrated_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.calibrated_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.calibrated_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.alignment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.score_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.profile_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.exact_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.dual_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.pooled_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.initial_only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.step_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.separated_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.scalar_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.scalar_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.ramp_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.ramp_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.scalar_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.allocate_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.weighted_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.suffix_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.switch_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.ordered_switch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.gain_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.heaviest_suffix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.energy_frontier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prox.order_effect' depends on axioms: [propext, Classical.choice, Quot.sound]
