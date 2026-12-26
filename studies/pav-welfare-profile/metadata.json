@@ -1,0 +1,131 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "pav-welfare-profile",
+  "title": "Exact welfare guarantees and extremal electorates for Thiele approval rules",
+  "summary": "At every committee size and overlap, a finite minimum gives the exact worst welfare ratio for any normalized nonincreasing real Thiele sequence. For PAV, the smallest tight elections have k+1 voters and a prescribed incidence pattern. A sharp gap in the represented population and a six-seat threshold for global optimality follow.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Martin Lackner and Piotr Skowron, Utilitarian welfare and representation guarantees of approval-based multiwinner rules, Artificial Intelligence 288 (2020), 103366. Definition 1 and Theorem 2.",
+      "url": "https://doi.org/10.1016/j.artint.2020.103366",
+      "note": "Welfare guarantee and bounds for PAV. The swap comparison and examples with a cohesive group and private support motivate this refinement."
+    },
+    {
+      "citation": "Piotr Skowron, Proportionality Degree of Multiwinner Rules, version hosted by COMSOC 2023, Theorem 4 and Proposition 4, pp. 28–30.",
+      "url": "https://comsoc-community.org/assets/proceedings/comsoc-2023/PiotrSkowron.pdf#page=28",
+      "note": "Bounds on utilitarian efficiency for convex Thiele marginals and related examples."
+    },
+    {
+      "citation": "Anton Baychkov, Beyond the Limits of Welfarism: An Affordable Proportional Approval Voting Rule, arXiv:2611.33521v1 (2026), Appendix A.3, Corollary 22, p. 21.",
+      "url": "https://arxiv.org/pdf/2611.33521#page=21",
+      "note": "The lower bound 2/√k − 2/k for committees admitting no improving PAV swap. The exact unrestricted value lies strictly above this bound."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Martin Lackner",
+      "Piotr Skowron"
+    ],
+    "venue": "Utilitarian welfare and representation guarantees of approval-based multiwinner rules, Artificial Intelligence 288 (2020), 103366",
+    "reference": "Definition 1 and Theorem 2, author PDF pp. 6–8. The refinement by overlap, real marginals and extremal electorates is formulated in Section 1 of this study.",
+    "doi": "10.1016/j.artint.2020.103366",
+    "url": "https://www.dbai.tuwien.ac.at/proj/sudema/papers/aij-guarantees.pdf#page=7"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Compared local study records and concurrent worktree topics. Searched welfare ratio, utilitarian efficiency, Thiele, PAV, local swaps, sharp constants, overlap and equality examples on the web and arXiv, including references, citing work and searches aimed at Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems, GitHub and formal-conjectures. Index coverage was limited, including blocked access to MathSciNet and Erdős Problems. No matching full profile or rigidity theorem was located. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT developed the ballot identity, finite realizations, arithmetic criterion and extremal classifications, formalized the proofs, and checked rational examples. The exploratory script supplies no proof inputs. No human peer review or independent priority assessment is claimed."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Ballot",
+      "Exchanges",
+      "Profile",
+      "Certificate",
+      "Accounting",
+      "Rigidity",
+      "Bloc",
+      "Realization",
+      "Approximation",
+      "Attainment",
+      "Harmonic",
+      "Minimizers",
+      "Envelope",
+      "Rounding",
+      "Electorate",
+      "Population",
+      "Columns",
+      "Minimal",
+      "Size",
+      "Gap",
+      "Partition",
+      "Global",
+      "Five",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Approval.thiele_profile",
+      "Approval.pav_profile",
+      "Approval.exact_profile",
+      "Approval.distance_exact",
+      "Approval.within_distance",
+      "Approval.stable_bound",
+      "Approval.accounting",
+      "Approval.equality_iff",
+      "Approval.approximate_bound",
+      "Approval.rounded_bound",
+      "Approval.pav_rounding",
+      "Approval.attainment_iff",
+      "Approval.two_seats",
+      "Approval.harmonic_exact",
+      "Approval.minimizer_iff",
+      "Approval.adjacent",
+      "Approval.pav_value",
+      "Approval.pav_remainder",
+      "Approval.five_seats",
+      "Approval.Extremal.population",
+      "Approval.minimal_iff",
+      "Approval.minimal_witness",
+      "Approval.sharp_size",
+      "Approval.Extremal.gap",
+      "Approval.Partition.attained",
+      "Approval.Extremal.global",
+      "Approval.Extremal.unanimous",
+      "Approval.Five.counterexample"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 129,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "voting-theory",
+    "approval-voting",
+    "social-choice",
+    "extremal-combinatorics",
+    "welfare"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
