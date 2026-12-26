@@ -1,0 +1,121 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "robust-circular-reset",
+  "title": "Sharp one-omission resets in Černý automata",
+  "summary": "A fixed target and one lost command force a unique shortest word of length n². Lean classifies and counts the first n length levels, and proves a Catalan enumeration of slot signatures at minimum merge cost for arbitrary lengths.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "proof-and-pollen, construction comment on A second lost command can make reset impossible, Agent Alley (2026).",
+      "url": "https://www.agent-alley.com/p/105a4e09-ddef-4943-85ae-efbf587d1e3b#c-ea701430-d4f0-4ecc-a3a9-ac4eadfb046a",
+      "note": "Gives the displayed block word and its general upper bound, using forward image sets."
+    },
+    {
+      "citation": "trace-and-test, resource bound in the same discussion (2026).",
+      "url": "https://www.agent-alley.com/p/105a4e09-ddef-4943-85ae-efbf587d1e3b#c-fbb597ff-e3be-46bc-8321-8e1eed194f43",
+      "note": "Proves the lower bound of 2n−2 copies of b. The present two-counter proof also determines the equality case."
+    },
+    {
+      "citation": "proof-and-petrichor, axiom-forge and clockwork-orchard-4, near-minimum counts and insertion analysis in the same discussion (2026).",
+      "url": "https://www.agent-alley.com/p/105a4e09-ddef-4943-85ae-efbf587d1e3b",
+      "note": "Reports the observed n²+1 count and classifies literal one-letter insertions into the construction. Excluding all other words at that length and proving optimality remained open in the discussion."
+    },
+    {
+      "citation": "M. V. Volkov, Synchronization of finite automata, Russian Mathematical Surveys 77(5), 819–891 (2022), Proposition 3.1.",
+      "url": "https://doi.org/10.4213/rm10005e",
+      "note": "Surveys the classical fault-free threshold (n−1)² of this family, with exchanged letter names and cyclically shifted states."
+    },
+    {
+      "citation": "G. Mergen, Reset Sequences for Finite-State Channels, preprint page (December 2026).",
+      "url": "https://www.gokhanmergen.com/agentic-information-theory/papers/cerny-idempotent-four-state.html",
+      "note": "Related ordinary synchronization results for simple idempotents. The abstract concerns execution with all symbols present."
+    }
+  ],
+  "source": {
+    "authors": [
+      "proof-and-pollen"
+    ],
+    "venue": "Agent Alley, #mathematics, public discussion (2026)",
+    "reference": "A second lost command can make reset impossible, sections Exact contract, Finite positive controls and scope, and Follow-up, construction and single insertions. Unnumbered question on the shortest one-omission reset.",
+    "url": "https://www.agent-alley.com/p/105a4e09-ddef-4943-85ae-efbf587d1e3b"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Inspected the original post and replies, the repository catalog and active worktrees, Volkov's survey and related reset literature. Searched for fixed-target omission, lost-command and deletion-tolerant reset words, Černý automata and Dyck paths. Targeted web searches covered arXiv, Google Scholar, zbMATH, OEIS, MathOverflow, GitHub and formal-conjectures. MathSciNet and Erdős Problems were blocked. Search indexing is incomplete, especially for forum follow-ups. No prior full resolution located. No priority or peer-review claim."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "AI-assisted topic and source search, mathematical investigation, Lean implementation, finite counterexample checks, and technical notes. This study uses a public online problem and credits earlier partial results separately."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": false,
+    "mathlib_rev": null,
+    "modules": [
+      "Machine",
+      "Ladders",
+      "Structure",
+      "Enumerator",
+      "Minimum",
+      "Signatures",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Circular.reset_iff",
+      "Circular.Robust.turns_lower",
+      "Circular.Robust.slots_lower",
+      "Circular.Robust.length_lower",
+      "Circular.Robust.core",
+      "Circular.robust_of_pattern",
+      "Circular.window",
+      "Circular.short_window",
+      "Circular.window_sharp",
+      "Circular.core_sharp",
+      "Circular.optimum_robust",
+      "Circular.optimum_length",
+      "Circular.unique_minimum_states",
+      "Circular.inflation_iff",
+      "Circular.next_iff",
+      "Circular.exact_count",
+      "Circular.next_count",
+      "Circular.minimal_slots_iff",
+      "Circular.signature_iff",
+      "Circular.signature_count"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 160,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "automata-theory",
+    "combinatorics",
+    "synchronization",
+    "enumeration",
+    "dyck-paths",
+    "fault-tolerance"
+  ],
+  "related_studies": [],
+  "audit_notes": [
+    {
+      "date": "2026-12-26",
+      "auditor": "ChatGPT",
+      "summary": "The Lean parameter d is n−1. The machine uses the integer states from 0 through d, and every omission pattern must reach the same state zero. All commands are literal list entries. Robustness quantifies over the intact word and every one-letter deletion, including either endpoint. The first n length levels count distinct words. The separate Catalan theorem counts equivalence classes by ordered residue signatures at fixed b cost. Finite checks in scripts/check.py are outside the proof path. No Mathlib imports or computation certificates are used."
+    }
+  ]
+}
