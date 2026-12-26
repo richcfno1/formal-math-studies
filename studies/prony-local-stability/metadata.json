@@ -1,0 +1,183 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "prony-local-stability",
+  "title": "When a prescribed node has no best positive Prony fit",
+  "summary": "For two moments per atom and geometrically weighted uniform error, an explicit rational function classifies exactly when a prescribed node admits a nearest positive interior rule. Every gap has a nondegenerate closed interval of feasible targets with no minimizer. Companion results give two-corner feasibility, exact node and tail ranges, and sharp directional sensitivity.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "B. Beckermann, G. H. Golub and G. Labahn, On the numerical condition of a generalized Hankel eigenvalue problem, Numer. Math. 106 (2007), Theorem 2.1 and proof.",
+      "url": "https://cs.uwaterloo.ca/~glabahn/Papers/numerische-mathematik.pdf#page=6",
+      "note": "Structured first derivatives and condition numbers."
+    },
+    {
+      "citation": "B. Fritzsche, B. Kirstein and C. Mädler, On the structure of Hausdorff moment sequences of complex matrices, arXiv:1701.04246v2, Definition 4.2 and Theorem 4.3.",
+      "url": "https://arxiv.org/pdf/1701.04246v2#page=9",
+      "note": "Localizing matrices for the closed interval moment problem. Here both forms must be strictly positive."
+    },
+    {
+      "citation": "G. Blekherman, M. Kummer, C. Riener, M. Schweighofer and C. Vinzant, Generalized eigenvalue methods for Gaussian quadrature rules, Ann. H. Lebesgue 3 (2020), p. 1329.",
+      "url": "https://doi.org/10.5802/ahl.62",
+      "note": "Classical odd-degree Gaussian pencil."
+    },
+    {
+      "citation": "A. Pinkus, Totally Positive Matrices, Cambridge University Press (2009), Chapter 3, Theorems 3.3 and 3.6.",
+      "url": "https://doi.org/10.1017/CBO9780511691713.004",
+      "note": "Variation diminution and intervals of matrices."
+    },
+    {
+      "citation": "P. N. Choudhury, M. R. Kannan and A. Khare, Sign non-reversal property for totally non-negative and totally positive matrices, and testing total positivity of their interval hull, arXiv:2007.09999v4, Theorem B.",
+      "url": "https://arxiv.org/pdf/2007.09999v4#page=3",
+      "note": "Checkerboard corners for total positivity. See also the Garloff result cited there."
+    },
+    {
+      "citation": "D. Hartman and M. Hladík, Regularity radius: Properties, approximation and a not a priori exponential algorithm, arXiv:1806.09988, Sections 2.2–2.4.",
+      "url": "https://arxiv.org/pdf/1806.09988#page=6",
+      "note": "Regularity of totally positive matrices in independent entry intervals."
+    },
+    {
+      "citation": "E. J. Huertas, F. Marcellán and F. R. Rafaeli, arXiv:1005.0336v3, Section 3, Theorem 3 and Corollary 1.",
+      "url": "https://arxiv.org/pdf/1005.0336v3#page=8",
+      "note": "Uvarov modification by an exterior positive mass."
+    },
+    {
+      "citation": "A. R. Conn and Y. Li, The computational structure and characterization of nonlinear discrete Chebyshev problems, Waterloo CS-88-39 (1988), Theorem 15.",
+      "url": "https://cs.uwaterloo.ca/research/tr/1988/CS-88-39.pdf#page=10",
+      "note": "Rice's alternation principle and the nonlinear approximation context."
+    },
+    {
+      "citation": "C. B. Dunham, Chebyshev approximation by exponential-polynomial sums, J. Comput. Appl. Math. 5 (1979), 53–57.",
+      "url": "https://doi.org/10.1016/0771-050X(79)90027-5",
+      "note": "Related exponential approximation class."
+    },
+    {
+      "citation": "C. B. Dunham, Discrete Chebyshev approximation with interpolation, Int. J. Comput. Math. 11 (1982), 243–245.",
+      "url": "https://doi.org/10.1080/00207168208803314",
+      "note": "Related exact interpolation constraints. Bibliographic search only."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Bernhard Beckermann",
+      "Gene H. Golub",
+      "George Labahn"
+    ],
+    "venue": "Numerische Mathematik 106 (2007), 41–68",
+    "reference": "On the numerical condition of a generalized Hankel eigenvalue problem, equation (1), p. 42 and Theorem 2.1, pp. 46–47. The global prescribed-node attainment question is posed in this study.",
+    "doi": "10.1007/s00211-006-0054-x",
+    "url": "https://doi.org/10.1007/s00211-006-0054-x"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Compared 148 catalog entries, branch and worktree topics and open PRs. Searched web and arXiv for Chebyshev approximation with a fixed exponent, nonattainment, moment boxes, structured eigenvalue perturbations, Uvarov changes, checkerboard matrices and quadrature. Followed references and related work. Searches targeting Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had uneven access and indexing. No matching signed response classification of the open feasible set was identified. Alternation, the pencil and sensitivity have classical antecedents. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT agents developed the question, mathematical arguments, Lean formalization, literature comparison, examples and independent rational tests. The technical note separates the specific classification from established ingredients."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "MomentDefs",
+      "SpectralPencil",
+      "Quadrature",
+      "CardinalBasis",
+      "Envelope",
+      "Box",
+      "Comparison",
+      "Suffix",
+      "RangeRigidity",
+      "RangeContinuity",
+      "Detector",
+      "Extrema",
+      "Radius",
+      "Secular",
+      "Target",
+      "Nearby",
+      "Contract",
+      "Optimal",
+      "Attainment",
+      "ResponseFacts",
+      "Crossing",
+      "Reach",
+      "Gaps",
+      "Sensitivity",
+      "Condition",
+      "Examples",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Prony.pencil_expansion",
+      "Prony.quadrature",
+      "Prony.rule_pd",
+      "Prony.pd_envelope",
+      "Prony.robust_test",
+      "Prony.two_corners",
+      "Prony.node_le",
+      "Prony.node_lt",
+      "Prony.node_gap",
+      "Prony.Suffix.cut",
+      "Prony.Suffix.sandwich",
+      "Prony.rule_unique",
+      "Prony.continuous_rule",
+      "Prony.interleaved",
+      "Prony.projection",
+      "Prony.node_interval",
+      "Prony.tail_interval",
+      "Prony.support_test",
+      "Prony.exact_radius",
+      "Prony.secular",
+      "Prony.target_test",
+      "Prony.nearest",
+      "Prony.open_box",
+      "Prony.best_iff_corner",
+      "Prony.attainment",
+      "Prony.resp_strict",
+      "Prony.crossing",
+      "Prony.reachable",
+      "Prony.gap_classification",
+      "Prony.node_displacement",
+      "Prony.node_derivative",
+      "Prony.condition_bound",
+      "Prony.condition_sharp",
+      "Prony.direction_path",
+      "Prony.Example.radius",
+      "Prony.Example.beyond_radius",
+      "Prony.Example.cancellation",
+      "Prony.Example.window",
+      "Prony.best_unique",
+      "Prony.best_observations"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 152,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "approximation-theory",
+    "moment-problem",
+    "gaussian-quadrature",
+    "inverse-problems",
+    "total-positivity",
+    "prony-method"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

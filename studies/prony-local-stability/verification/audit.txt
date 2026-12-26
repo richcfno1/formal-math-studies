@@ -1,0 +1,401 @@
+def Prony.form : {n : ℕ} → (ℕ → ℝ) → (Fin n → ℝ) → ℝ :=
+fun {n} m v => ∑ i, ∑ j, v i * v j * m (↑i + ↑j)
+def Prony.PD : ℕ → (ℕ → ℝ) → Prop :=
+fun n m => ∀ (v : Fin n → ℝ), v ≠ 0 → 0 < Prony.form m v
+def Prony.lower : ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun L m k => m (k + 1) - L * m k
+def Prony.upper : ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun U m k => U * m k - m (k + 1)
+def Prony.Alt : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → Prop :=
+fun n m p => ∀ k < 2 * n, (-1) ^ k * p k ≤ (-1) ^ k * m k
+structure Prony.Rule {n : ℕ} (L U : ℝ) (m : ℕ → ℝ) (x a : Fin n → ℝ) : Prop
+number of parameters: 6
+fields:
+  Prony.Rule.mono : StrictMono x
+  Prony.Rule.left : ∀ (i : Fin n), L < x i
+  Prony.Rule.right : ∀ (i : Fin n), x i < U
+  Prony.Rule.mass : ∀ (i : Fin n), 0 < a i
+  Prony.Rule.exactness : ∀ k < 2 * n, m k = ∑ i, a i * x i ^ k
+constructor:
+  Prony.Rule.mk {n : ℕ} {L U : ℝ} {m : ℕ → ℝ} {x a : Fin n → ℝ} (mono : StrictMono x) (left : ∀ (i : Fin n), L < x i)
+    (right : ∀ (i : Fin n), x i < U) (mass : ∀ (i : Fin n), 0 < a i)
+    (exactness : ∀ k < 2 * n, m k = ∑ i, a i * x i ^ k) : Prony.Rule L U m x a
+def Prony.momentMatrix : (n : ℕ) → (ℕ → ℝ) → Matrix (Fin n) (Fin n) ℝ :=
+fun n m => Matrix.of fun i j => m (↑i + ↑j)
+def Prony.value : {n : ℕ} → (Fin n → ℝ) → ℝ → ℝ :=
+fun {n} v t => ∑ j, v j * t ^ ↑j
+def Prony.cardPoly : {n : ℕ} → (Fin n → ℝ) → Fin n → Polynomial ℝ :=
+fun {n} x i => ∏ j ∈ Finset.univ.erase i, (Polynomial.X + Polynomial.C (x j))
+def Prony.synth : {n : ℕ} → (Fin n → ℝ) → (Fin n → ℝ) →ₗ[ℝ] Fin n → ℝ :=
+fun {n} x => { toFun := fun c j => ∑ i, c i * (Prony.cardPoly x i).coeff ↑j * (-1) ^ ↑j, map_add' := ⋯, map_smul' := ⋯ }
+def Prony.Gram : {n : ℕ} → (ℕ → ℝ) → (Fin n → ℝ) → (Fin n → ℝ) → Prop :=
+fun {n} m x a => ∀ (i j : Fin n), m (↑i + ↑j) = ∑ k, a k * x k ^ (↑i + ↑j)
+def Prony.Box : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → (ℕ → ℝ) → Prop :=
+fun n m d p => ∀ k < 2 * n, |m k - p k| ≤ d k
+def Prony.low : (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun m d k => m k + (-1) ^ k * d k
+def Prony.high : (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun m d k => m k - (-1) ^ k * d k
+def Prony.Robust : ℕ → ℝ → ℝ → (ℕ → ℝ) → (ℕ → ℝ) → Prop :=
+fun n L U m d => ∀ (p : ℕ → ℝ), Prony.Box n m d p → ∃ x a, Prony.Rule L U p x a
+def Prony.contrast : {n : ℕ} → (Fin n → ℝ) → (Fin n → ℝ) → (Fin n → ℝ) → (Fin n → ℝ) → (ℝ → ℝ) → ℕ → ℝ :=
+fun {n} x a y b f k => ∑ i, a i * f (x i) * (-x i) ^ k - ∑ i, b i * f (y i) * (-y i) ^ k
+def Prony.Covers : (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℕ → ℝ → Prop :=
+fun m p k d q => 0 ≤ q ∧ (q = 0 → ∀ (j : ℕ), k ≤ j → j ≤ k + d → m j = p j)
+def Prony.Suffix.test.{u_1} : {ι : Type u_1} → (ι → ℝ) → (ι → ℝ) → Finset ι → ℕ → ℝ :=
+fun {ι} z w s k => ∑ i ∈ s, w i * (-z i) ^ k
+def Prony.Suffix.tilt.{u_1} : {ι : Type u_1} → (ι → ℝ) → (ι → ℝ) → ℝ → ι → ℝ :=
+fun {ι} z w c i => (c - z i) * w i
+def Prony.Suffix.Signed.{u_1} : {ι : Type u_1} → (ι → ℝ) → (ι → ℝ) → Finset ι → Finset ι → Prop :=
+fun {ι} z w A B =>
+  (∀ k < A.card + B.card, 0 ≤ Prony.Suffix.test z w A k + Prony.Suffix.test z w B k) ∧
+    ∃ k < A.card + B.card, 0 < Prony.Suffix.test z w A k + Prony.Suffix.test z w B k
+def Prony.sample : {n : ℕ} → (Fin n → ℝ) → (Fin n → ℝ) →ₗ[ℝ] Fin n → ℝ :=
+fun {n} x => { toFun := fun v i => Prony.value v (x i), map_add' := ⋯, map_smul' := ⋯ }
+def Prony.tail : {n : ℕ} → (Fin n → ℝ) → Fin n → ℝ :=
+fun {n} a i => ∑ j ≥ i, a j
+def Prony.Hit : ℕ → ℝ → ℝ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ → Prop :=
+fun n L U m d z => ∃ p u c i, Prony.Box n m d p ∧ Prony.Rule L U p u c ∧ u i = z
+def Prony.outside : {n : ℕ} → (Fin n → ℝ) → Fin n → ℝ → ℝ :=
+fun {n} x i t => Polynomial.eval t (Prony.cardPoly x i) / Polynomial.eval (-x i) (Prony.cardPoly x i)
+def Prony.kernel : {n : ℕ} → (Fin n → ℝ) → (Fin n → ℝ) → ℝ → ℝ :=
+fun {n} x a t => ∑ i, Prony.outside x i t ^ 2 / a i
+def Prony.budget : ℝ → ℝ → ℕ → ℝ :=
+fun e t k => e * t ^ k
+def Prony.response : {n : ℕ} → (Fin n → ℝ) → (Fin n → ℝ) → ℝ → ℝ → ℝ :=
+fun {n} x a t z => (t + z) * Prony.kernel x (fun i => (x i - z) * a i) t
+def Prony.blend : ℝ → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun t p q k => (1 - t) * p k + t * q k
+def Prony.scaled : ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun e d k => e * d k
+def Prony.Best : ℕ → ℝ → ℝ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ → ℝ → Prop :=
+fun n L U m d z e =>
+  0 ≤ e ∧ Prony.Hit n L U m (Prony.scaled e d) z ∧ ∀ (r : ℝ), 0 ≤ r → Prony.Hit n L U m (Prony.scaled r d) z → e ≤ r
+def Prony.AtCorner : (ℕ → ℝ) → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → Prop :=
+fun m d p n => (∀ k < 2 * n, p k = Prony.low m d k) ∨ ∀ k < 2 * n, p k = Prony.high m d k
+def Prony.pivotVector : {n : ℕ} → (Fin n → ℝ) → Fin n → Fin n → ℝ :=
+fun {n} x i => (Prony.synth x) (Pi.single i 1)
+def Prony.mixed : {n : ℕ} → (ℕ → ℝ) → (Fin n → ℝ) → (Fin n → ℝ) → ℝ :=
+fun {n} m v w => ∑ i, ∑ j, v i * w j * m (↑i + ↑j)
+def Prony.crossMass : {n : ℕ} → (Fin n → ℝ) → (Fin n → ℝ) → (Fin n → ℝ) → Fin n → ℝ :=
+fun {n} x y b i => b i * (Prony.value (Prony.pivotVector x i) (y i) * Prony.value (Prony.pivotVector y i) (y i))
+def Prony.velocity : {n : ℕ} → (Fin n → ℝ) → (Fin n → ℝ) → (ℕ → ℝ) → Fin n → ℝ :=
+fun {n} x a D i => Prony.form (Prony.lower (x i) D) (Prony.pivotVector x i) / Prony.crossMass x x a i
+def Prony.conditionNumber : {n : ℕ} → (Fin n → ℝ) → (Fin n → ℝ) → Fin n → ℝ → ℝ :=
+fun {n} x a i t => (t + x i) * Prony.outside x i t ^ 2 / a i
+def Prony.Example.nodes : Fin 2 → ℝ :=
+![1, 3]
+def Prony.Example.data : ℕ → ℝ :=
+fun k => 1 + 3 ^ k
+Prony.pencil_expansion {n : ℕ} (H B : Matrix (Fin n) (Fin n) ℝ) (hH : H.PosDef) (hB : B.IsHermitian) :
+  ∃ x v,
+    Antitone x ∧
+      (∀ (i : Fin n), B.mulVec (v i) = x i • H.mulVec (v i)) ∧
+        (∀ (i j : Fin n), v i ⬝ᵥ H.mulVec (v j) = if i = j then 1 else 0) ∧
+          (∀ (r s : Fin n), H r s = ∑ i, H.mulVec (v i) r * H.mulVec (v i) s) ∧
+            ∀ (r s : Fin n), B r s = ∑ i, H.mulVec (v i) r * (x i * H.mulVec (v i) s)
+Prony.quadrature {n : ℕ} {L U : ℝ} {m : ℕ → ℝ} (hn : 0 < n) (hLU : L < U) (hl : Prony.PD n (Prony.lower L m))
+  (hu : Prony.PD n (Prony.upper U m)) : ∃ x a, Prony.Rule L U m x a
+Prony.rule_pd {n : ℕ} {x a : Fin n → ℝ} {m : ℕ → ℝ} {L U : ℝ} (h : Prony.Rule L U m x a) :
+  Prony.PD n (Prony.lower L m) ∧ Prony.PD n (Prony.upper U m)
+Prony.pd_envelope {n : ℕ} {x a : Fin n → ℝ} {m p q : ℕ → ℝ} (h : Prony.Gram m x a) (hx : Function.Injective x)
+  (hp : ∀ (i : Fin n), 0 ≤ x i) (hq : Prony.PD n q)
+  (he : ∀ (i j : Fin n), |m (↑i + ↑j) - p (↑i + ↑j)| ≤ (-1) ^ (↑i + ↑j) * (m (↑i + ↑j) - q (↑i + ↑j))) : Prony.PD n p
+Prony.robust_test {n : ℕ} {x a : Fin n → ℝ} {m : ℕ → ℝ} {L U : ℝ} {d : ℕ → ℝ} (hn : 0 < n) (hL : 0 ≤ L) (hLU : L < U)
+  (hx : Prony.Rule L U m x a) (hd : ∀ k < 2 * n, 0 ≤ d k) :
+  Prony.Robust n L U m d ↔ Prony.PD n (Prony.lower L (Prony.low m d)) ∧ Prony.PD n (Prony.upper U (Prony.high m d))
+Prony.two_corners {n : ℕ} {m : ℕ → ℝ} {L U : ℝ} {d : ℕ → ℝ} (hn : 0 < n) (hL : 0 ≤ L) (hLU : L < U)
+  (hd : ∀ k < 2 * n, 0 ≤ d k) :
+  Prony.Robust n L U m d ↔ (∃ x a, Prony.Rule L U (Prony.low m d) x a) ∧ ∃ y b, Prony.Rule L U (Prony.high m d) y b
+Prony.node_le {n : ℕ} {L U : ℝ} {m p : ℕ → ℝ} {x a y b : Fin n → ℝ} (hL : 0 ≤ L) (hx : Prony.Rule L U m x a)
+  (hy : Prony.Rule L U p y b) (h : Prony.Alt n m p) (i : Fin n) : x i ≤ y i
+Prony.node_lt {n : ℕ} {L U : ℝ} {m p : ℕ → ℝ} {x a y b : Fin n → ℝ} (hL : 0 ≤ L) (hx : Prony.Rule L U m x a)
+  (hy : Prony.Rule L U p y b) (h : Prony.Alt n m p) (hd : ∃ k < 2 * n, m k ≠ p k) (i : Fin n) : x i < y i
+Prony.node_gap {n : ℕ} {L U : ℝ} {m p : ℕ → ℝ} {x a y b : Fin n → ℝ} (hL : 0 ≤ L) (hx : Prony.Rule L U m x a)
+  (hy : Prony.Rule L U p y b) (h : Prony.Alt n m p) (hd : ∃ k < 2 * n, m k ≠ p k) (i j : Fin n) (hij : i < j) :
+  y i < x j
+Prony.Suffix.cut.{u_1} {ι : Type u_1} {z : ι → ℝ} (hz : ∀ (i : ι), 0 < z i) (w : ι → ℝ) (A B : Finset ι)
+  (hsep : ∀ i ∈ A, ∀ j ∈ B, z i < z j) (hs : Prony.Suffix.Signed z w A B) :
+  0 ≤ (-1) ^ A.card * ∑ i ∈ B, w i ∧ (0 < B.card → 0 < A.card ∨ B.card = 1 → 0 < (-1) ^ A.card * ∑ i ∈ B, w i)
+Prony.Suffix.sandwich {n : ℕ} {L U : ℝ} {m p : ℕ → ℝ} {x a y b : Fin n → ℝ} (hx : Prony.Rule L U m x a)
+  (hy : Prony.Rule L U p y b) (hL : 0 ≤ L) (h : Prony.Alt n m p) (hd : ∃ k < 2 * n, m k ≠ p k)
+  (hxy : ∀ (i : Fin n), x i < y i) (hyx : ∀ (i j : Fin n), i < j → y i < x j) (i : Fin n) :
+  ∑ j > i, a j < ∑ j ≥ i, b j ∧ (0 < ↑i → ∑ j ≥ i, b j < ∑ j ≥ i, a j)
+Prony.rule_unique {n : ℕ} {x a : Fin n → ℝ} {m p : ℕ → ℝ} {L U : ℝ} {y b : Fin n → ℝ} (hL : 0 ≤ L)
+  (hx : Prony.Rule L U m x a) (hy : Prony.Rule L U p y b) (he : ∀ k < 2 * n, m k = p k) : x = y ∧ a = b
+Prony.continuous_rule.{u_1} {n : ℕ} {L U : ℝ} {S : Type u_1} [TopologicalSpace S] {M : S → ℕ → ℝ} {X A : S → Fin n → ℝ}
+  (hn : 0 < n) (huniq : ∀ (m : ℕ → ℝ) (x a y b : Fin n → ℝ), Prony.Rule L U m x a → Prony.Rule L U m y b → x = y)
+  (hm : ∀ k < 2 * n, Continuous fun s => M s k) (h : ∀ (s : S), Prony.Rule L U (M s) (X s) (A s)) :
+  Continuous X ∧ Continuous A
+Prony.interleaved {n : ℕ} {x a : Fin n → ℝ} {m p : ℕ → ℝ} {L U : ℝ} {y b : Fin n → ℝ} (hL : 0 ≤ L)
+  (hx : Prony.Rule L U m x a) (hy : Prony.Rule L U p y b) (h : Prony.Alt n m p) (hd : ∃ k < 2 * n, m k ≠ p k) :
+  (∀ (i : Fin n), x i < y i) ∧
+    (∀ (i j : Fin n), i < j → y i < x j) ∧
+      ∀ (i : Fin n), ∑ j > i, a j < ∑ j ≥ i, b j ∧ (0 < ↑i → ∑ j ≥ i, b j < ∑ j ≥ i, a j)
+Prony.projection {n : ℕ} {x a : Fin n → ℝ} {m : ℕ → ℝ} {L U : ℝ} {y b : Fin n → ℝ} {d : ℕ → ℝ} (hn : 0 < n) (hL : 0 ≤ L)
+  (hd : ∀ k < 2 * n, 0 ≤ d k) (hr : Prony.Robust n L U m d) (hx : Prony.Rule L U (Prony.low m d) x a)
+  (hy : Prony.Rule L U (Prony.high m d) y b) (f : (Fin n → ℝ) → (Fin n → ℝ) → ℝ) (hf : Continuous (Function.uncurry f))
+  (hmono :
+    ∀ {r s : ℕ → ℝ} {u c v g : Fin n → ℝ},
+      Prony.Rule L U r u c → Prony.Rule L U s v g → Prony.Alt n r s → f u c ≤ f v g)
+  (z : ℝ) : (∃ p u c, Prony.Box n m d p ∧ Prony.Rule L U p u c ∧ f u c = z) ↔ f x a ≤ z ∧ z ≤ f y b
+Prony.node_interval {n : ℕ} {x a : Fin n → ℝ} {m : ℕ → ℝ} {L U : ℝ} {y b : Fin n → ℝ} {d : ℕ → ℝ} (hL : 0 ≤ L)
+  (hd : ∀ k < 2 * n, 0 ≤ d k) (hr : Prony.Robust n L U m d) (hx : Prony.Rule L U (Prony.low m d) x a)
+  (hy : Prony.Rule L U (Prony.high m d) y b) (i : Fin n) (z : ℝ) :
+  (∃ p u c, Prony.Box n m d p ∧ Prony.Rule L U p u c ∧ u i = z) ↔ x i ≤ z ∧ z ≤ y i
+Prony.tail_interval {n : ℕ} {x a : Fin n → ℝ} {m : ℕ → ℝ} {L U : ℝ} {y b : Fin n → ℝ} {d : ℕ → ℝ} (hL : 0 ≤ L)
+  (hd : ∀ k < 2 * n, 0 ≤ d k) (hr : Prony.Robust n L U m d) (hx : Prony.Rule L U (Prony.low m d) x a)
+  (hy : Prony.Rule L U (Prony.high m d) y b) (i : Fin n) (z : ℝ) :
+  (∃ p u c, Prony.Box n m d p ∧ Prony.Rule L U p u c ∧ Prony.tail c i = z) ↔ Prony.tail b i ≤ z ∧ z ≤ Prony.tail a i
+Prony.support_test {n : ℕ} {m : ℕ → ℝ} {L U : ℝ} {d : ℕ → ℝ} (hL : 0 ≤ L) (hd : ∀ k < 2 * n, 0 ≤ d k)
+  (hr : Prony.Robust n L U m d) (z : ℝ) :
+  Prony.Hit n L U m d z ↔
+    (Prony.momentMatrix n (Prony.lower z (Prony.low m d))).det *
+        (Prony.momentMatrix n (Prony.lower z (Prony.high m d))).det ≤
+      0
+Prony.exact_radius {n : ℕ} {x a : Fin n → ℝ} {m : ℕ → ℝ} {L U : ℝ} (hn : 0 < n) (hL : 0 ≤ L) (hLU : L < U)
+  (hx : Prony.Rule L U m x a) {e t : ℝ} (he : 0 ≤ e) (ht : 0 ≤ t) :
+  Prony.Robust n L U m (Prony.budget e t) ↔
+    e * (t + L) * Prony.kernel x (fun i => (x i - L) * a i) t < 1 ∧
+      e * (t + U) * Prony.kernel x (fun i => (U - x i) * a i) t < 1
+Prony.secular {n : ℕ} {L U : ℝ} {m : ℕ → ℝ} {x a : Fin n → ℝ} (hx : Prony.Rule L U m x a) {z : ℝ}
+  (hz : ∀ (i : Fin n), x i ≠ z) (e t : ℝ) :
+  (Prony.momentMatrix n (Prony.lower z (Prony.low m (Prony.budget e t)))).det =
+    (Prony.momentMatrix n (Prony.lower z m)).det * (1 - e * (t + z) * Prony.kernel x (fun i => (x i - z) * a i) t)
+Prony.target_test {n : ℕ} {x a : Fin n → ℝ} {m : ℕ → ℝ} {L U z e t : ℝ} (hL : 0 ≤ L) (hx : Prony.Rule L U m x a)
+  (hz : ∀ (i : Fin n), x i ≠ z) (he : 0 ≤ e) (ht : 0 ≤ t) (hr : Prony.Robust n L U m (Prony.budget e t)) :
+  Prony.Hit n L U m (Prony.budget e t) z ↔ 1 ≤ e * |Prony.response x a t z|
+Prony.nearest {n : ℕ} {x a : Fin n → ℝ} {m : ℕ → ℝ} {L U z e t : ℝ} (hL : 0 ≤ L) (hx : Prony.Rule L U m x a)
+  (hz : ∀ (i : Fin n), x i ≠ z) (he : 0 ≤ e) (ht : 0 ≤ t) (hr : Prony.Robust n L U m (Prony.budget e t))
+  (hh : Prony.Hit n L U m (Prony.budget e t) z) :
+  have s := (Prony.response x a t z)⁻¹;
+  Prony.response x a t z ≠ 0 ∧
+    |s| ≤ e ∧
+      (∀ (r : ℝ), 0 ≤ r → (Prony.Hit n L U m (Prony.budget r t) z ↔ |s| ≤ r)) ∧
+        ∃ u c,
+          Prony.Rule L U (Prony.low m (Prony.budget s t)) u c ∧
+            (∃ i, u i = z) ∧
+              ∀ (p : ℕ → ℝ) (v g : Fin n → ℝ),
+                Prony.Box n m (Prony.budget |s| t) p →
+                  Prony.Rule L U p v g → (∃ j, v j = z) → (∀ k < 2 * n, p k = m k + s * (-t) ^ k) ∧ v = u ∧ g = c
+Prony.open_box {n : ℕ} {L U : ℝ} {p : ℕ → ℝ} {x a : Fin n → ℝ} (hL : 0 ≤ L) (hx : Prony.Rule L U p x a) (hn : 0 < n) :
+  ∃ e, 0 < e ∧ Prony.Robust n L U p (Prony.budget e 1)
+Prony.best_iff_corner {n : ℕ} {x a : Fin n → ℝ} {m p : ℕ → ℝ} {L U : ℝ} {d : ℕ → ℝ} {e : ℝ} (hL : 0 ≤ L)
+  (hd : ∀ k < 2 * n, 0 ≤ d k) (hd' : ∃ k < 2 * n, 0 < d k) (he : 0 ≤ e) (hx : Prony.Rule L U p x a)
+  (hp : Prony.Box n m (Prony.scaled e d) p) (i : Fin n) :
+  Prony.Best n L U m d (x i) e ↔ Prony.AtCorner m (Prony.scaled e d) p n
+Prony.attainment {n : ℕ} {x a : Fin n → ℝ} {m : ℕ → ℝ} {L U z e t : ℝ} (hn : 0 < n) (hL : 0 ≤ L)
+  (hx : Prony.Rule L U m x a) (ht : 0 ≤ t) (hz : ∀ (i : Fin n), x i ≠ z) :
+  Prony.Best n L U m (fun k => t ^ k) z e ↔
+    (Prony.response x a t z < Prony.response x a t U ∨ Prony.response x a t L < Prony.response x a t z) ∧
+      e = |(Prony.response x a t z)⁻¹|
+Prony.resp_strict {n : ℕ} {x a : Fin n → ℝ} {m : ℕ → ℝ} {L U t : ℝ} {i j : Fin n} (hL : 0 ≤ L)
+  (hx : Prony.Rule L U m x a) (ht : 0 ≤ t) (hij : ↑i + 1 = ↑j) :
+  StrictMonoOn (Prony.response x a t) (Set.Ioo (x i) (x j))
+Prony.crossing {n : ℕ} {L U t : ℝ} {m : ℕ → ℝ} {x a : Fin n → ℝ} (hL : 0 ≤ L) (hx : Prony.Rule L U m x a) (ht : 0 ≤ t)
+  {i j : Fin n} (hij : ↑i + 1 = ↑j) (c : ℝ) : ∃ z ∈ Set.Ioo (x i) (x j), Prony.response x a t z = c
+Prony.reachable {n : ℕ} {L U t z : ℝ} {m : ℕ → ℝ} (hn : 0 < n) (hLU : z ∈ Set.Ioo L U) (ht : 0 < t) :
+  ∃ e, 0 ≤ e ∧ Prony.Hit n L U m (Prony.scaled e fun k => t ^ k) z
+Prony.gap_classification {n : ℕ} {x a : Fin n → ℝ} {m : ℕ → ℝ} {L U t : ℝ} {i j : Fin n} (hL : 0 ≤ L)
+  (hx : Prony.Rule L U m x a) (ht : 0 < t) (hij : ↑i + 1 = ↑j) :
+  ∃ l r,
+    x i < l ∧
+      l < r ∧
+        r < x j ∧
+          Prony.response x a t l = Prony.response x a t U ∧
+            Prony.response x a t r = Prony.response x a t L ∧
+              ∀ z ∈ Set.Ioo (x i) (x j),
+                (∃ e, 0 ≤ e ∧ Prony.Hit n L U m (Prony.scaled e fun k => t ^ k) z) ∧
+                  ((¬∃ e, Prony.Best n L U m (fun k => t ^ k) z e) ↔ z ∈ Set.Icc l r)
+Prony.node_displacement {n : ℕ} {L U : ℝ} {m p : ℕ → ℝ} {x a y b : Fin n → ℝ} (hx : Prony.Rule L U m x a)
+  (hy : Prony.Rule L U p y b) (i : Fin n) :
+  Prony.mixed (Prony.lower (x i) fun k => p k - m k) (Prony.pivotVector x i) (Prony.pivotVector y i) =
+    (y i - x i) * Prony.crossMass x y b i
+Prony.node_derivative {n : ℕ} {L U : ℝ} {S : Set ℝ} {M : ℝ → ℕ → ℝ} {D : ℕ → ℝ} {t : ℝ} {X A : ℝ → Fin n → ℝ}
+  (hL : 0 ≤ L) (ht : t ∈ S) (h : ∀ s ∈ S, Prony.Rule L U (M s) (X s) (A s))
+  (hc : ∀ k < 2 * n, ContinuousOn (fun s => M s k) S) (hd : ∀ k < 2 * n, HasDerivWithinAt (fun s => M s k) (D k) S t)
+  (i : Fin n) :
+  HasDerivWithinAt (fun s => X s i)
+    (Prony.form (Prony.lower (X t i) D) (Prony.pivotVector (X t) i) / Prony.crossMass (X t) (X t) (A t) i) S t
+Prony.condition_bound {n : ℕ} {L U t : ℝ} {m D : ℕ → ℝ} {x a : Fin n → ℝ} (hL : 0 ≤ L) (hx : Prony.Rule L U m x a)
+  (hd : ∀ k < 2 * n, |D k| ≤ t ^ k) (i : Fin n) : |Prony.velocity x a D i| ≤ Prony.conditionNumber x a i t
+Prony.condition_sharp {n : ℕ} {L U t : ℝ} {m : ℕ → ℝ} {x a : Fin n → ℝ} (hx : Prony.Rule L U m x a) (ht : 0 ≤ t) :
+  (∀ (k : ℕ), |(-t) ^ k| ≤ t ^ k ∧ |(-(-t) ^ k)| ≤ t ^ k) ∧
+    ∀ (i : Fin n),
+      Prony.velocity x a (fun k => (-t) ^ k) i = -Prony.conditionNumber x a i t ∧
+        Prony.velocity x a (fun k => -(-t) ^ k) i = Prony.conditionNumber x a i t
+Prony.direction_path {n : ℕ} {L U t : ℝ} {m D : ℕ → ℝ} {x a : Fin n → ℝ} (hn : 0 < n) (hL : 0 ≤ L)
+  (hx : Prony.Rule L U m x a) (ht : 0 ≤ t) (hd : ∀ k < 2 * n, |D k| ≤ t ^ k) :
+  ∃ X A,
+    X 0 = x ∧
+      A 0 = a ∧
+        (∀ᶠ (s : ℝ) in nhds 0, Prony.Rule L U (fun k => m k + s * D k) (X s) (A s)) ∧
+          ∀ (i : Fin n), HasDerivAt (fun s => X s i) (Prony.velocity x a D i) 0
+Prony.Example.radius {e : ℝ} (he : 0 ≤ e) : Prony.Robust 2 0 4 Prony.Example.data (Prony.budget e 1) ↔ e < 3 / 35
+Prony.Example.beyond_radius :
+  Prony.Best 2 0 4 Prony.Example.data (fun x => 1) (14 / 5) (9 / 95) ∧
+    ¬Prony.Robust 2 0 4 Prony.Example.data (Prony.budget (9 / 95) 1)
+Prony.Example.cancellation (e : ℝ) : ¬Prony.Best 2 0 4 Prony.Example.data (fun x => 1) (13 / 5) e
+Prony.Example.window {z : ℝ} (hz : z ∈ Set.Ioo 1 3) :
+  (∃ e, 0 ≤ e ∧ Prony.Hit 2 0 4 Prony.Example.data (Prony.budget e 1) z) ∧
+    ((¬∃ e, Prony.Best 2 0 4 Prony.Example.data (fun x => 1) z e) ↔ z ∈ Set.Icc (9 / 5) (19 / 7))
+Prony.best_unique {n : ℕ} {L U z e : ℝ} {m p q d : ℕ → ℝ} {x a y b : Fin n → ℝ} (hL : 0 ≤ L) (hd : ∀ k < 2 * n, 0 ≤ d k)
+  (hd' : ∃ k < 2 * n, 0 < d k) (h : Prony.Best n L U m d z e) (hx : Prony.Rule L U p x a) (hy : Prony.Rule L U q y b)
+  (hp : Prony.Box n m (Prony.scaled e d) p) (hq : Prony.Box n m (Prony.scaled e d) q) (hi : ∃ i, x i = z)
+  (hj : ∃ j, y j = z) : (∀ k < 2 * n, p k = q k) ∧ x = y ∧ a = b
+Prony.best_observations {n : ℕ} {L U t z e : ℝ} {m p : ℕ → ℝ} {x a y b : Fin n → ℝ} (hn : 0 < n) (hL : 0 ≤ L)
+  (hx : Prony.Rule L U m x a) (ht : 0 ≤ t) (hz : ∀ (i : Fin n), x i ≠ z) (h : Prony.Best n L U m (fun k => t ^ k) z e)
+  (hy : Prony.Rule L U p y b) (hp : Prony.Box n m (Prony.budget e t) p) (hj : ∃ j, y j = z) :
+  Prony.response x a t z ≠ 0 ∧ ∀ k < 2 * n, p k = m k + (Prony.response x a t z)⁻¹ * (-t) ^ k
+'Prony.pencil_expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.moment_symmetric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.form_matrix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.form_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.form_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.moment_posDef' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.geometric_dual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.geometric_simple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.expansion_moments' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.quadrature' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.cardPoly_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.plus_coeff_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.cardPoly_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.value_synth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.value_pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.synth_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.synth_surjective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.synth_majorant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.gram_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.gram_pd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.gram_reflect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.form_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.pd_envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.lower_gram_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.upper_gram_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.lower_gram' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.upper_gram' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.rule_pd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.signed_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.corner_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.box_alt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.local_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.low_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.high_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.robust_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.segment_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.two_corners' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.covers_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.contrast_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.covers_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.covers_prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.covers_squares' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.reversed_pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.node_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.node_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.nodal_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.pair_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.gap_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.node_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.Suffix.test_tilt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.Suffix.delete_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.Suffix.delete_signed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.Suffix.neville' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.Suffix.cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.Suffix.signed_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.Suffix.split_open' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.Suffix.split_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.Suffix.sandwich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.sample_surjective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.gram_delta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.gram_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.masses_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.rule_of_weak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.mass_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.continuous_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.statistic_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.det_gram' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.rule_gram' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.det_rule_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.det_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.det_lower_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.det_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.off_range_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.detect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.detect_open' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.rule_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.interleaved' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.tail_antitone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.projection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.node_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.tail_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.support_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.interpolate_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.kernel_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.kernel_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.rank_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.low_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.high_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.exact_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.outside_monomial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.rank_one_det' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.secular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.shared_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.secular_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.target_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.budget_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.signed_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.nearest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.pd_segment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.local_bracket' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.open_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.contract' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.blend_alt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.small_blend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.blend_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.improve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.corner_rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.corner_distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.best_iff_corner' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.response_endpoints' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.signed_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.scalar_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.signed_target' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.attainment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.outside_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.resp_term' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.gap_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.resp_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.cancel_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.gap_ivt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.crossing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.reachable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.no_best_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.gap_classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.pivot_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.pivot_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.mixed_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.node_displacement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.crossMass_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.continuous_card_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.continuous_pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.unique_nodes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.continuous_crossMass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.secant_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.tendsto_secant_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.node_derivative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.pivot_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.pivot_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.condition_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.geometric_velocity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.condition_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.direction_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.Example.rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.Example.cardinals' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.Example.formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.Example.radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.Example.beyond_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.Example.cancellation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.Example.window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.best_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Prony.best_observations' depends on axioms: [propext, Classical.choice, Quot.sound]
