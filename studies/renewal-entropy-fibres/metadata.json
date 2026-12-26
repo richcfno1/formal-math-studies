@@ -1,0 +1,178 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "renewal-entropy-fibres",
+  "title": "The two-moment threshold for S-gap masks at plastic entropy",
+  "summary": "At the inverse plastic number, the first two return moments determine any normalized binary mask with explicit prefix stability. The mean alone admits exponentially large finite fibres and a bi-Lipschitz Cantor set of variances.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Simon Baker and Andrei E. Ghenciu, Dynamical properties of S-gap shifts and other shift spaces (2015)",
+      "url": "https://arxiv.org/abs/1411.7167",
+      "note": "S-gap entropy and beta expansions of one. Their multiplicity theorem fixes entropy alone."
+    },
+    {
+      "citation": "Simon Baker, On universal and periodic beta-expansions, and the Hausdorff dimension of the set of all expansions",
+      "url": "https://arxiv.org/abs/1212.1349",
+      "note": "Finite remainder sets in Pisot bases."
+    },
+    {
+      "citation": "Pablo Shmerkin and Boris Solomyak, Zeros of {-1, 0, 1} power series and connectedness loci for self-affine sets",
+      "url": "https://arxiv.org/abs/math/0504545",
+      "note": "Preprint Section 6.1, Proposition 6.1 studies triple roots for restricted coefficient series without the two normalization constraints."
+    },
+    {
+      "citation": "Farhod Haydarov, Shirali Kadyrov, Mirmukhsin Makhmudov and Khudoyor Mamayusupov, Effective Intrinsic Ergodicity for renewal-type potentials on S-gap shifts",
+      "url": "https://arxiv.org/abs/2606.17031",
+      "note": "The induced return weights in the zero potential case motivate the statistics here."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Simon Baker",
+      "Andrei E. Ghenciu"
+    ],
+    "venue": "Journal of Mathematical Analysis and Applications 430 (2015), 633-647",
+    "reference": "Preprint Section 4, equations (4.1)-(4.2) and Proposition 4.1, pp. 13-14. The moment identification question is posed in this study.",
+    "url": "https://arxiv.org/pdf/1411.7167#page=13",
+    "doi": "10.1016/j.jmaa.2015.04.092"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Searched arXiv and web indexes for S-gap entropy fibres, Pisot expansions, inverse moment questions and multiple zeros of signed series. Checked related and citing papers, and targeted scholarly indexes, OEIS and formal conjecture repositories. Some searches were blocked or had limited coverage. No matching resolution found in the material checked. Priority unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the inverse question, searched the literature, explored algebraic collisions, derived the separation certificate and wrote the Lean proofs and exposition. No external peer review claimed."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Moments",
+      "Limits",
+      "Remainders",
+      "Dual",
+      "Certificate",
+      "Separation",
+      "Precision",
+      "Tiles",
+      "Coding",
+      "Fibres",
+      "Obstruction",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Renewal.plastic_exists",
+      "Renewal.cubic_increasing",
+      "Renewal.plastic_unique",
+      "Renewal.plastic_bracket",
+      "Renewal.plastic_lt",
+      "Renewal.bit_range",
+      "Renewal.rest_zero",
+      "Renewal.rest_add",
+      "Renewal.term_nonneg",
+      "Renewal.term_summable",
+      "Renewal.moment_nonneg",
+      "Renewal.moment_zero_step",
+      "Renewal.moment_one_step",
+      "Renewal.moment_two_step",
+      "Renewal.full_mass",
+      "Renewal.blank_moment",
+      "Renewal.moment_le_full",
+      "Renewal.full_caps",
+      "Renewal.delta_cap",
+      "Renewal.zero_tail",
+      "Renewal.maximal_tail",
+      "Renewal.digit_cases",
+      "Renewal.next_reachable",
+      "Renewal.reach_rest",
+      "Renewal.no_middle",
+      "Renewal.test_step",
+      "Renewal.test_cost",
+      "Renewal.test_split",
+      "Renewal.cut_bound",
+      "Renewal.cuts",
+      "Renewal.band_of",
+      "Renewal.forced_signs",
+      "Renewal.weight_pos",
+      "Renewal.weight_neg",
+      "Renewal.forced_prefix",
+      "Renewal.mass_seven",
+      "Renewal.locked_tails",
+      "Renewal.forbidden_prefix",
+      "Renewal.decode",
+      "Renewal.transport",
+      "Renewal.precision",
+      "Renewal.recover",
+      "Renewal.identify",
+      "Renewal.forward_bounds",
+      "Renewal.fixed_mean",
+      "Renewal.tile_mass",
+      "Renewal.tile_first",
+      "Renewal.join_bit",
+      "Renewal.join_mass",
+      "Renewal.join_normal",
+      "Renewal.join_mean",
+      "Renewal.encode_read",
+      "Renewal.encode_injective",
+      "Renewal.generate_read",
+      "Renewal.generate_injective",
+      "Renewal.encode_step",
+      "Renewal.sample_zero",
+      "Renewal.sample_step",
+      "Renewal.sample_last",
+      "Renewal.encode_unbounded",
+      "Renewal.sample_size",
+      "Renewal.contraction",
+      "Renewal.encode_normal",
+      "Renewal.encode_mean",
+      "Renewal.leaf_normal",
+      "Renewal.sample_normal",
+      "Renewal.sample_mean",
+      "Renewal.continuum_fibre",
+      "Renewal.finite_fibre",
+      "Renewal.moment_indicator",
+      "Renewal.unrestricted_0",
+      "Renewal.unrestricted_1",
+      "Renewal.unrestricted_2",
+      "Renewal.normalization_essential",
+      "Renewal.encode_index",
+      "Renewal.variance_metric",
+      "Renewal.variance_identifies",
+      "Renewal.no_one_moment"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 78,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "symbolic-dynamics",
+    "combinatorics-on-words",
+    "beta-expansions",
+    "inverse-problems"
+  ],
+  "related_studies": [],
+  "audit_notes": [
+    {
+      "date": "2026-12-26",
+      "summary": "Checked gap versus return-length indexing, summability and endpoint tails. A signed finite triple collision tests the need for normalization. Lean proves the assertions for masks. The translation to shift entropy uses the cited correspondence."
+    }
+  ]
+}
