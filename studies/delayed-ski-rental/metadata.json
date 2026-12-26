@@ -1,0 +1,133 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "delayed-ski-rental",
+  "title": "Optimal randomized ski rental when purchase reports arrive late",
+  "summary": "For a stopping adversary that learns of a purchase after a random day-dependent lag, Lean verifies the exact competitive ratio, a finite distribution of worst-case attacks, all optimal purchase laws and their vertices. It also proves a sharp lower bound from the gaps between allowed days, a revelation threshold, strict value changes with constant lags, and the realization of every allowed pattern of forced, optional and forbidden days using two report outcomes.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "source": {
+    "authors": [
+      "Martin Grötschel",
+      "Sven O. Krumke",
+      "Jörg Rambau",
+      "Thomas Winter",
+      "Uwe T. Zimmermann"
+    ],
+    "venue": "Combinatorial Online Optimization in Real Time, ZIB-Report 01-16 (July 2001)",
+    "reference": "Section 2.2, Definition 2.6, equation (2), and Example 2.7, p. 6. Source of the competitive criterion and ski-rental benchmark. The delayed-report question and inverse problem are formulated in this study.",
+    "url": "https://webdoc.sub.gwdg.de/ebook/e/2003/zib_2/reports/ZR-01-16.pdf#page=7"
+  },
+  "prior_art": [
+    {
+      "citation": "CslibFrontier.DataStructure.Online.SkiRental.Randomized, randomizedRatio_eq and randomRentThenBuy_isCompetitive.",
+      "url": "https://www.cslib.io/cslib-frontier/CslibFrontier/DataStructure/Online/SkiRental/Randomized.html",
+      "note": "Lean results on the geometric policy and optimal ratio for the oblivious benchmark."
+    },
+    {
+      "citation": "S. Albers, M. Charikar and M. Mitzenmacher, Delayed Information and Action in On-Line Algorithms, Information and Computation 170 (2001), 135–152.",
+      "url": "https://doi.org/10.1006/inco.2001.3057",
+      "note": "Delay in information or action on the algorithm side."
+    },
+    {
+      "citation": "M. Dinitz, S. Im, T. Lavastida, B. Moseley and S. Vassilvitskii, Controlling Tail Risk in Online Ski-Rental, arXiv:2308.05067 (2023).",
+      "url": "https://arxiv.org/abs/2308.05067",
+      "note": "An independent way of changing the shape of optimal purchase distributions through tail constraints."
+    },
+    {
+      "citation": "T. Cardas, L. Perotin and B. Simon, Ski Rental with Uniform Stochastic Signals, arXiv:2610.26214 (2026).",
+      "url": "https://arxiv.org/abs/2610.26214",
+      "note": "A signal about the horizon reaches the buyer. Here a report about the purchase reaches the adversary."
+    }
+  ],
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Checked repository metadata and active worktrees. Searched for ski rental, rent-or-buy, delayed adversary or feedback, limited visibility, stopping, partial observation and random purchase revelation. Checked arXiv, the Cslib Lean endpoint, web-indexed references and papers citing the benchmark. Also targeted Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures through web search. Index coverage and citation access were incomplete. No prior solution to the two questions in the writeup was identified. This is an extension posed here, with no claim of priority."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT developed the model, explored instances with finite linear programs, derived the triangular pricing and policy recursions and inverse construction, wrote Lean proofs and supplied separate rational checks. No human review is implied."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Prices",
+      "Fill",
+      "Threshold",
+      "Rigidity",
+      "Policies",
+      "Vertices",
+      "Channel",
+      "Stopping",
+      "Saddle",
+      "Sensitivity",
+      "Lag",
+      "Binary",
+      "Synthesis",
+      "Dropout",
+      "Examples",
+      "Calendar",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Ski.game_solution",
+      "Ski.finite_defeat",
+      "Ski.optimal_iff",
+      "Ski.weighted_bound",
+      "Ski.encode_fill",
+      "Ski.fill_encode",
+      "Ski.vertex_iff",
+      "Ski.uniqueness_iff",
+      "Ski.dual_unique",
+      "Ski.flat_iff",
+      "Ski.value_stability",
+      "Ski.lag_strict",
+      "Ski.inverse_design",
+      "Ski.binary_channel_realization",
+      "Ski.saturation",
+      "Ski.saturated_columns",
+      "Ski.geometric_policy",
+      "Ski.dropout_strict",
+      "Ski.tie_three",
+      "Ski.calendar_lower",
+      "Ski.calendar_attained",
+      "Ski.strict_calendar"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 153,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "online-algorithms",
+    "competitive-analysis",
+    "ski-rental",
+    "linear-programming",
+    "optimal-stopping",
+    "game-theory",
+    "inverse-problems"
+  ],
+  "related_studies": [],
+  "audit_notes": [
+    {
+      "date": "2026-12-26",
+      "auditor": "ChatGPT",
+      "summary": "Cross-checked causal stopping against explicit outcomes. The extra deadline 2b+1 charges even missing mass at infinity. The b > 0 assumption protects diagonal division. Explicit Lean cases include the zero-price tie at purchase price 3 and lag 1, and the quadratic for purchase price 2 with revelation probability one half."
+    }
+  ]
+}
