@@ -1,0 +1,28 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Dynamics compiled  d9c115704b3aa886cd54d534906d1a8fd037dfef075962b0bee8a2f3cd209fc3
+Energy compiled  9a0b684ad58b5e4b9b838aecbea18bfa3a42a457dc70883dd282d62ce1c9257d
+Dissipation compiled  173ffba7e571250e8d00545ebebe5b37ec5d83683c2021e4e8328e300a0187ca
+Modes compiled  6627244f60296d45d56cf558a0c034fcfa65865cd1da41b5cb70934bb0575eeb
+Projection compiled  0ca503557d91c81158e612df41ebc963fb77aa017bc6fc9715bc98084fe18bb5
+Convergence compiled  86d2140650fd83acca131ac668816a298a45414dafc3e325e4e1d6f84397db6c
+Bifurcation compiled  1cb504c7c2e0231a607961368d443ad8200ac62addbeec540eaae7b0fe933ea7
+Selection compiled  315c81dd2aadd422a20b76acdba6368ca7f23f45fc8cb949bb5a9ebfe2bb76af
+Basin compiled  b0bec11027097022af038d3bb072c0deab7e2b79533663caa5e83d076227a824
+Escape compiled  94bdc268e074924f7950357aba90d7cf3486b07d8d86220787c23650c4483db8
+Main compiled  c39b063a9ba4eb35a2d6b4565e0949e563657b960034189b596e393c23933a0e
+Audit compiled  d21e5459d8a7f19febe4cd5128fdfe94dbd242371e68182eacf0b3659cad8da4
+74 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Escape
+replaying Basin
+replaying Selection
+replaying Bifurcation
+replaying Convergence
+replaying Projection
+replaying Modes
+replaying Dissipation
+replaying Energy
+replaying Dynamics
+PASS: replay exit code 0.

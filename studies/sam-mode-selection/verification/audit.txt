@@ -1,0 +1,247 @@
+structure Bounce.Model.{u_2} (E : Type u_2) [NormedAddCommGroup E] [InnerProductSpace ℝ E] : Type u_2
+number of parameters: 3
+fields:
+  Bounce.Model.H : E →L[ℝ] E
+  Bounce.Model.m : ℝ
+  Bounce.Model.L : ℝ
+  Bounce.Model.h : ℝ
+  Bounce.Model.c : ℝ
+  Bounce.Model.μ : ℝ
+  Bounce.Model.sym : ∀ (x y : E), inner ℝ (self.H x) y = inner ℝ x (self.H y)
+  Bounce.Model.lower : ∀ (x : E), self.m * ‖x‖ ^ 2 ≤ inner ℝ (self.H x) x
+  Bounce.Model.upper : ∀ (x : E), ‖self.H x‖ ≤ self.L * ‖x‖
+  Bounce.Model.mpos : 0 < self.m
+  Bounce.Model.Lpos : 0 < self.L
+  Bounce.Model.hpos : 0 < self.h
+  Bounce.Model.cpos : 0 < self.c
+  Bounce.Model.smooth : 0 < self.μ
+constructor:
+  Bounce.Model.mk.{u_2} {E : Type u_2} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (H : E →L[ℝ] E) (m L h c μ : ℝ)
+    (sym : ∀ (x y : E), inner ℝ (H x) y = inner ℝ x (H y)) (lower : ∀ (x : E), m * ‖x‖ ^ 2 ≤ inner ℝ (H x) x)
+    (upper : ∀ (x : E), ‖H x‖ ≤ L * ‖x‖) (mpos : 0 < m) (Lpos : 0 < L) (hpos : 0 < h) (cpos : 0 < c) (smooth : 0 < μ) :
+    Bounce.Model E
+def Bounce.Model.scale.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → E → ℝ :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P x => √(P.μ ^ 2 + ‖P.H x‖ ^ 2)
+def Bounce.Model.loss.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → E → ℝ :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P x => P.h / 2 * inner ℝ (P.H x) x + P.c * P.scale x
+def Bounce.Model.force.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → E → E :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P x => P.h • P.H x + (P.c / P.scale x) • P.H (P.H x)
+def Bounce.Model.potential.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → E → ℝ :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P x => ‖x‖ ^ 2 - P.loss x
+def Bounce.Model.energy.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → ℝ → E → E → ℝ :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P r u v => P.potential v + r / 2 * ‖v - u‖ ^ 2
+def Bounce.Model.stationary.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → E → Prop :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P x => P.force x = 2 • x
+def Bounce.Model.step.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → ℝ → E → E → E :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P r u v => (1 + r)⁻¹ • (P.force v - v + r • u)
+def Bounce.Model.raw.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → ℝ → E → E → E :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P r u v => (1 + r)⁻¹ • (v - P.force v + r • u)
+def Bounce.Model.Path.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → (ℕ → ℝ) → (ℕ → E) → Prop :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P r y => ∀ (n : ℕ), y (n + 2) = P.step (r n) (y n) (y (n + 1))
+def Bounce.Model.Run.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → (ℕ → ℝ) → (ℕ → E) → Prop :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P r x => ∀ (n : ℕ), x (n + 2) = P.raw (r n) (x n) (x (n + 1))
+def Bounce.Model.phase.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → (ℕ → E) → ℕ → E :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] x n => (-1) ^ n • x n
+def Bounce.Model.gap.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → ℝ :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P => 2 - P.h * P.L
+def Bounce.Model.offset.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → ℝ :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P => P.c * P.μ + (P.c * P.L) ^ 2 / P.gap
+def Bounce.Model.ledger.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → (ℕ → ℝ) → (ℕ → E) → ℕ → ℝ :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P r y n => P.energy (r n) (y n) (y (n + 1))
+def Bounce.Model.gain.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → ℝ → ℝ → ℝ :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P s l => P.h * l + P.c / s * l ^ 2
+def Bounce.Model.ray.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → E → ℝ :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P x => inner ℝ (P.H x) x / ‖x‖ ^ 2
+def Bounce.Model.radius.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → ℝ → ℝ :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P l => P.c * l ^ 2 / (2 - P.h * l)
+def Bounce.Model.area.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → (ℕ → E) → E → E → ℕ → ℝ :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] y p q n =>
+  inner ℝ (y n) p * inner ℝ (y (n + 1)) q - inner ℝ (y n) q * inner ℝ (y (n + 1)) p
+def Bounce.Model.visible.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → (ℕ → E) → ℝ → Prop :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P y l =>
+  ∃ p N, P.H p = l • p ∧ 0 < inner ℝ (y N) p ∧ 0 < inner ℝ (y (N + 1)) p ∧ ∀ n ≥ N, 1 < P.gain (P.scale (y (n + 1))) l
+def Bounce.Model.orbit.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → (ℕ → ℝ) → E → E → ℕ → E :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P r u v x => Nat.brecOn x (Bounce.Model.orbit._f P r u v)
+def Bounce.Model.drift.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E → ℝ → ℝ :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] P R => P.c * P.L ^ 2 / (P.μ + P.L) / (1 + 2 * R)
+def Bounce.Model.unitModel.{u_2} : (E : Type u_2) →
+  [inst : NormedAddCommGroup E] → [inst_1 : InnerProductSpace ℝ E] → Bounce.Model E :=
+fun E [NormedAddCommGroup E] [InnerProductSpace ℝ E] =>
+  { H := ContinuousLinearMap.id ℝ E, m := 1, L := 1, h := 1, c := 2, μ := 1, sym := ⋯, lower := ⋯, upper := ⋯,
+    mpos := Bounce.Model.unitModel._proof_5, Lpos := Bounce.Model.unitModel._proof_5,
+    hpos := Bounce.Model.unitModel._proof_5, cpos := Bounce.Model.unitModel._proof_6,
+    smooth := Bounce.Model.unitModel._proof_5 }
+Bounce.Model.raw_formula.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  (t : ℝ) (u v : E) : P.raw t u v = (1 + t)⁻¹ • (v - P.h • P.H (v + (P.c / P.h / P.scale v) • P.H v) + t • u)
+Bounce.Model.identity.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  (u v w : E) {r : ℝ} (hr : 0 ≤ r) (hw : w = P.step r u v) :
+  P.energy r u v - P.energy r v w = P.loss w - P.loss v - inner ℝ (P.force v) (w - v) + r / 2 * ‖w - u‖ ^ 2
+Bounce.Model.descent.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  (u v w : E) {r s : ℝ} (hr : 0 ≤ r) (hs : s ≤ r) (hw : w = P.step r u v) :
+  P.h * P.m / 2 * ‖w - v‖ ^ 2 + r / 2 * ‖w - u‖ ^ 2 ≤ P.energy r u v - P.energy s v w
+Bounce.Model.finite_budget.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  {r : ℕ → ℝ} {y : ℕ → E} (hg : 0 < P.gap) (hr : ∀ (n : ℕ), 0 ≤ r n) (ha : Antitone r) (hy : P.Path r y) (N : ℕ) :
+  ∑ i ∈ Finset.range N, P.h * P.m / 2 * ‖y (i + 2) - y (i + 1)‖ ^ 2 ≤ P.ledger r y 0 + P.offset
+Bounce.Model.regularity.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  {r : ℕ → ℝ} {y : ℕ → E} (hg : 0 < P.gap) (hr : ∀ (n : ℕ), 0 ≤ r n) (ha : Antitone r) (hy : P.Path r y) :
+  Filter.Tendsto (fun n => y (n + 1) - y n) Filter.atTop (nhds 0)
+Bounce.Model.cluster.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  {r : ℕ → ℝ} {y : ℕ → E} (hg : 0 < P.gap) (hr : ∀ (n : ℕ), 0 ≤ r n) (ha : Antitone r) (hy : P.Path r y) {u : E}
+  {φ : ℕ → ℕ} (hφ : StrictMono φ) (hu : Filter.Tendsto (y ∘ φ) Filter.atTop (nhds u)) :
+  P.stationary u ∧ P.potential u = ⨅ n, P.ledger r y n
+Bounce.Model.stationary_eigen.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  {x : E} (hx : x ≠ 0) (hs : P.stationary x) : P.H x = P.ray x • x
+Bounce.Model.scale_rigid.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  {u v : E} (hu : P.stationary u) (hv : P.stationary v) (he : P.potential u = P.potential v) : P.scale u = P.scale v
+Bounce.Model.unique_limit.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  {r : ℕ → ℝ} {y : ℕ → E} [FiniteDimensional ℝ E] (hg : 0 < P.gap) (hr : ∀ (n : ℕ), 0 ≤ r n) (ha : Antitone r)
+  (hy : P.Path r y) {u v : E} {φ ψ : ℕ → ℕ} (hφ : StrictMono φ) (hu : Filter.Tendsto (y ∘ φ) Filter.atTop (nhds u))
+  (hψ : StrictMono ψ) (hv : Filter.Tendsto (y ∘ ψ) Filter.atTop (nhds v)) : u = v
+Bounce.Model.converge.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  {r : ℕ → ℝ} {y : ℕ → E} [FiniteDimensional ℝ E] (hg : 0 < P.gap) (hr : ∀ (n : ℕ), 0 ≤ r n) (ha : Antitone r)
+  (hy : P.Path r y) : ∃ u, Filter.Tendsto y Filter.atTop (nhds u) ∧ P.stationary u ∧ P.potential u = ⨅ n, P.ledger r y n
+Bounce.Model.asymptote.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  {r : ℕ → ℝ} [FiniteDimensional ℝ E] (hg : 0 < P.gap) (hr : ∀ (n : ℕ), 0 ≤ r n) (ha : Antitone r) {x : ℕ → E}
+  (hx : P.Run r x) : ∃ u, P.stationary u ∧ Filter.Tendsto (fun n => ‖x n - (-1) ^ n • u‖) Filter.atTop (nhds 0)
+Bounce.Model.mode.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E) {u : E}
+  (hn : u ≠ 0) (hs : P.stationary u) :
+  P.h * P.ray u < 2 ∧
+    2 < P.gain P.μ (P.ray u) ∧ P.scale u = P.radius (P.ray u) ∧ P.ray u ^ 2 * ‖u‖ ^ 2 = P.radius (P.ray u) ^ 2 - P.μ ^ 2
+Bounce.Model.make_mode.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E) {l : ℝ}
+  {p : E} (hl : 0 < l) (he : P.H p = l • p) (hp : ‖p‖ = 1) (hs : P.h * l < 2) (hg : 2 < P.gain P.μ l) :
+  ∃ a, 0 < a ∧ P.stationary (a • p) ∧ P.scale (a • p) = P.radius l
+Bounce.Model.exact_cycle.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  {r : ℕ → ℝ} {u : E} (hu : P.stationary u) (hr : ∀ (n : ℕ), 0 ≤ r n) : P.Run r fun n => (-1) ^ n • u
+Bounce.Model.zero_iff.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  {r : ℕ → ℝ} [FiniteDimensional ℝ E] (hg : 0 < P.gap) (hr : ∀ (n : ℕ), 0 ≤ r n) (ha : Antitone r) {p : E}
+  (he : P.H p = P.L • p) (hp : ‖p‖ = 1) :
+  (∀ (x : ℕ → E), P.Run r x → Filter.Tendsto (Bounce.Model.phase x) Filter.atTop (nhds 0)) ↔ P.gain P.μ P.L ≤ 2
+Bounce.Model.transport.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  {r : ℕ → ℝ} {y : ℕ → E} {p q : E} {l : ℝ} (hp : P.H p = l • p) (hq : P.H q = l • q) (hr : ∀ (n : ℕ), 0 ≤ r n)
+  (hy : P.Path r y) (n : ℕ) : (1 + r n) * Bounce.Model.area y p q (n + 1) = -r n * Bounce.Model.area y p q n
+Bounce.Model.rank_test.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  {r : ℕ → ℝ} {y : ℕ → E} {u p q : E} {l : ℝ} (hp : P.H p = l • p) (hq : P.H q = l • q) (hr : ∀ (n : ℕ), 0 < r n)
+  (hy : P.Path r y) (hu : Filter.Tendsto y Filter.atTop (nhds u)) (hs : P.stationary u)
+  (h : Bounce.Model.area y p q 0 ≠ 0) : P.gain (P.scale u) l ≤ 2
+Bounce.Model.top.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E) {r : ℕ → ℝ}
+  {y : ℕ → E} [FiniteDimensional ℝ E] (hg : 0 < P.gap) (hc : 2 < P.gain P.μ P.L) (hr : ∀ (n : ℕ), 0 < r n)
+  (ha : Antitone r) (hy : P.Path r y) {p q : E} (hp : P.H p = P.L • p) (hq : P.H q = P.L • q)
+  (h : Bounce.Model.area y p q 0 ≠ 0) :
+  ∃ u, Filter.Tendsto y Filter.atTop (nhds u) ∧ u ≠ 0 ∧ P.H u = P.L • u ∧ P.L ^ 2 * ‖u‖ ^ 2 = P.radius P.L ^ 2 - P.μ ^ 2
+Bounce.Model.visible_iff.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  {r : ℕ → ℝ} {y : ℕ → E} {u : E} (hr : ∀ (n : ℕ), 0 ≤ r n) (hy : P.Path r y)
+  (hu : Filter.Tendsto y Filter.atTop (nhds u)) (hs : P.stationary u) (hg : 2 < P.gain P.μ P.L) :
+  P.visible y P.L ↔ u ≠ 0 ∧ P.ray u = P.L
+Bounce.Model.suppressed.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  {r : ℕ → ℝ} {y : ℕ → E} {p : E} {l : ℝ} {n : ℕ} (he : P.H p = l • p) (hr : ∀ (n : ℕ), 0 ≤ r n) (hy : P.Path r y)
+  (hv : ¬P.visible y l) (hb : ∀ i ≥ n, 1 < P.gain (P.scale (y (i + 1))) l) :
+  |inner ℝ (y (n + 2)) p| ≤ r n / (1 + r n) * |inner ℝ (y n) p|
+Bounce.Model.certificate.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  {r : ℕ → ℝ} {y : ℕ → E} {u : E} (hr : ∀ (n : ℕ), 0 ≤ r n) (hy : P.Path r y)
+  (hu : Filter.Tendsto y Filter.atTop (nhds u)) (hs : P.stationary u) (hg : 2 < P.gain P.μ P.L) (hw : 1 ≤ P.h * P.L) :
+  (∃ p n, P.H p = P.L • p ∧ 0 < inner ℝ (y n) p ∧ 0 < inner ℝ (y (n + 1)) p) ↔ u ≠ 0 ∧ P.ray u = P.L
+Bounce.Model.escape.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E) {r : ℕ → ℝ}
+  {y : ℕ → E} {p : E} (he : P.H p = P.L • p) (hp : ‖p‖ = 1) (hg : 2 ≤ P.h * P.L) (hr : ∀ (n : ℕ), 0 ≤ r n)
+  (ha : Antitone r) (hy : P.Path r y) (hu : y 0 = p) (hv : y 1 = p) (n : ℕ) : 1 + ↑n * P.drift (r 0) ≤ ‖y (n + 1)‖
+Bounce.Model.bounded_iff.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (P : Bounce.Model E)
+  {r : ℕ → ℝ} (hr : ∀ (n : ℕ), 0 ≤ r n) (ha : Antitone r) {p : E} (he : P.H p = P.L • p) (hp : ‖p‖ = 1) :
+  (∀ (x : ℕ → E), P.Run r x → ∃ B, ∀ (n : ℕ), ‖x n‖ ≤ B) ↔ P.h * P.L < 2
+Bounce.Model.example_unit.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : ℕ → ℝ}
+  [FiniteDimensional ℝ E] (p : E) (hp : ‖p‖ = 1) (hr : ∀ (n : ℕ), 0 ≤ r n) (ha : Antitone r) :
+  ∃ u,
+    Filter.Tendsto (Bounce.Model.phase ((Bounce.Model.unitModel E).orbit r p (-p))) Filter.atTop (nhds u) ∧ ‖u‖ ^ 2 = 3
+'Bounce.Model.scale_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.scale_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.scale_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.scale_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.scale_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.force_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.continuous_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.continuous_force' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.continuous_potential' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.run_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.strong' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.descent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.coercive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.ledger_anti' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.ledger_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.ledger_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.regularity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.schedule_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.cluster' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.ray_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.eigen_force' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.projection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.stationary_eigen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.stationary_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.stationary_level' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.level_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.gain_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.scale_rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.ray_rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.scale_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.scalar' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.propagate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.gain_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.adjacent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.same_side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.subseq_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.scale_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.equal_norm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.unique_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.converge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.asymptote' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.gain_falls' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.mode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.stationary_of_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.make_mode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.exact_cycle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.zero_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.unseen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.barrier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.transport' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.transverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.rank_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.identify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.same_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.visible_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.visible_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.opposed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.suppressed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.orbit_run' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.drift_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.increment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.escape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.phase_norm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.bounded_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.raw_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.finite_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Model.example_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
