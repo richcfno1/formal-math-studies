@@ -1,0 +1,117 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "barcode-window-reconstruction",
+  "title": "Reconstructing discrete barcodes from a window of interval ranks",
+  "summary": "For every observation width, independent monotone contractions parametrize all consistent barcodes. A rank erosion preserves consistency and gives a least feasible centre at every admissible sup radius. Perturbations of the observed strip obey a sharp depth-dependent bound.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "H. Ashley, H. B. Bjerkevik, J. Curry, R. Decker and R. Green, Counting Barcodes with the same Betti Curve, Definitions 1.1–1.2 and Theorem A (2026).",
+      "url": "https://arxiv.org/pdf/2602.09011#page=2",
+      "note": "Counting the fibre of the diagonal alone by connections to the Kostant partition function."
+    },
+    {
+      "citation": "W. Kim and F. Mémoli, Generalized Persistence Diagrams for Persistence Modules over Posets.",
+      "url": "https://arxiv.org/abs/1810.11517",
+      "note": "Rank inversion on posets and generalized diagrams."
+    },
+    {
+      "citation": "M. B. Botnan, S. Oppermann and S. Oudot, Signed Barcodes for Multi-Parameter Persistence via Rank Decompositions and Rank-Exact Resolutions.",
+      "url": "https://arxiv.org/abs/2107.06800",
+      "note": "General rank decomposition and signed inversion."
+    },
+    {
+      "citation": "M. Nutz and R. Wang, The Directional Optimal Transport, Theorem 2.2 and Corollary 2.4.",
+      "url": "https://arxiv.org/pdf/2002.08717",
+      "note": "An extremal coupling under an order constraint. Applied to the surviving starts and ends, its lower CDF envelope corresponds to our upper rank table."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Henry Ashley",
+      "Håvard Bakke Bjerkevik",
+      "Justin Curry",
+      "Riley Decker",
+      "Robert Green"
+    ],
+    "venue": "Counting Barcodes with the same Betti Curve, arXiv:2602.09011v1 (2026)",
+    "reference": "Definitions 1.1–1.2 and Theorem A. We pose the separate window completion, path and minimax questions here.",
+    "url": "https://arxiv.org/pdf/2602.09011#page=2"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Compared study metadata, worktrees, branches and pull requests. Searched arXiv and the open web for barcode recovery from partial ranks, Betti fibres, rank inversion, diagonal constraints and extremal ordered couplings. Searches targeting Scholar, MathSciNet, zbMATH, OEIS, Erdős Problems and formal-conjectures had limited coverage. The two extremal tables have coupling precedents. No matching proof of the full window, erosion and minimax package was located. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the extension, developed the proofs, wrote Lean source and checked small fibres by direct enumeration. No enumeration result is assumed in Lean."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Intervals",
+      "Flows",
+      "Envelopes",
+      "Windows",
+      "Fibre",
+      "Stability",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "BarWindow.rank_sum",
+      "BarWindow.recover",
+      "BarWindow.reconstruct",
+      "BarWindow.rank_iff",
+      "BarWindow.propagated_shape",
+      "BarWindow.extend_reconstruct",
+      "BarWindow.sandwich",
+      "BarWindow.erode_fit",
+      "BarWindow.erode_add",
+      "BarWindow.representations",
+      "BarWindow.extremal",
+      "BarWindow.feasible",
+      "BarWindow.least_ball",
+      "BarWindow.attainable",
+      "BarWindow.covers_iff",
+      "BarWindow.minimax",
+      "BarWindow.least_centre",
+      "BarWindow.high_stable",
+      "BarWindow.stable",
+      "BarWindow.sharp",
+      "BarWindow.identifiable",
+      "BarWindow.geodesic",
+      "BarWindow.asymmetry"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 109,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "persistent-homology",
+    "barcodes",
+    "inverse-problems",
+    "intervals",
+    "minimax",
+    "stability"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

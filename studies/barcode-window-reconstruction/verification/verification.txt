@@ -1,0 +1,20 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Intervals compiled  0bf4b2a3e4f57d5554f3decd0139919d535d3ecf0dd5315336f1ae64302c2a18
+Flows compiled  707d6412e1bcd30bd7488a896f7188ebee67c010efd940ed8a32b7b41ec706fe
+Envelopes compiled  a2f28bcbe0b7da3a73931e7fe3ab0316f71d612670aa9cc72faf572d0b9773f7
+Windows compiled  dc088c6264497292ee2b44a955f97faacf5dff1cab1652b06973e46d944abf60
+Fibre compiled  e600a0d284d770578d08e0c7a64d5da094941521df49961a39b0a23cf9410b04
+Stability compiled  1080c5459721a52995601d30168664c8f04ab0f3769544d6128e2838a0dc7acb
+Main compiled  937d746451e3958f282a9d435203c1f442ec33aac4730ca62c6ac35c77438300
+Audit compiled  1a29905972309de64ee108a29758e48415c3f70a8fbc8297cd0661854ece59b6
+109 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Stability
+replaying Fibre
+replaying Windows
+replaying Envelopes
+replaying Flows
+replaying Intervals
+PASS: replay exit code 0.

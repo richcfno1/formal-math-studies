@@ -1,0 +1,361 @@
+@[reducible] def BarWindow.Table : Type :=
+ℕ → ℕ → ℤ
+def BarWindow.Cut : ℕ → BarWindow.Table → Prop :=
+fun n R => ∀ (i d : ℕ), n ≤ i + d → R i d = 0
+def BarWindow.Barcode : ℕ → BarWindow.Table → Prop :=
+fun n B => BarWindow.Cut n B ∧ ∀ (i d : ℕ), 0 ≤ B i d
+def BarWindow.row : ℕ → BarWindow.Table → ℕ → ℕ → ℤ :=
+fun n B i d => ∑ e ∈ Finset.range n, if d ≤ e then B i e else 0
+def BarWindow.ranks : ℕ → BarWindow.Table → BarWindow.Table :=
+fun n B x x_1 => Nat.brecOn (motive := fun x => ℕ → ℤ) x (BarWindow.ranks._f n B) x_1
+def BarWindow.starts : BarWindow.Table → BarWindow.Table :=
+fun R x x_1 =>
+  match x, x_1 with
+  | 0, d => R 0 d
+  | i.succ, d => R (i + 1) d - R i (d + 1)
+def BarWindow.decode : BarWindow.Table → ℕ → ℕ → ℤ :=
+fun R i d => BarWindow.starts R i d - BarWindow.starts R i (d + 1)
+def BarWindow.Shape : BarWindow.Table → Prop :=
+fun R =>
+  (∀ (i d : ℕ), 0 ≤ R i d) ∧
+    (∀ (i d : ℕ), R i (d + 1) ≤ R i d) ∧
+      (∀ (i d : ℕ), R i (d + 1) ≤ R (i + 1) d) ∧
+        ∀ (i d : ℕ), R i (d + 1) + R (i + 1) (d + 1) ≤ R (i + 1) d + R i (d + 2)
+@[reducible] def BarWindow.Line : Type :=
+ℕ → ℤ
+@[reducible] def BarWindow.Rules : Type :=
+ℕ → ℤ → ℤ
+def BarWindow.Boundary : BarWindow.Line → BarWindow.Line → Prop :=
+fun H E => ∀ (i : ℕ), 0 ≤ E i ∧ E i ≤ H i ∧ E i ≤ H (i + 1)
+def BarWindow.Contractions : BarWindow.Line → BarWindow.Line → BarWindow.Rules → Prop :=
+fun H E F => ∀ (i : ℕ), F i 0 = 0 ∧ F i (H (i + 1)) = E i ∧ ∀ (x y : ℤ), x ≤ y → F i x ≤ F i y ∧ F i y ≤ F i x + (y - x)
+def BarWindow.propagate : BarWindow.Line → BarWindow.Rules → BarWindow.Table :=
+fun H F x x_1 => Nat.brecOn (motive := fun x => ℕ → ℤ) x_1 (BarWindow.propagate._f H F) x
+def BarWindow.spine : BarWindow.Table → ℕ → ℤ :=
+fun R i => R i 0
+def BarWindow.joint : BarWindow.Table → ℕ → ℤ :=
+fun R i => R i 1
+def BarWindow.cone : BarWindow.Table → ℕ → ℤ → ℕ → ℤ :=
+fun R i x d => R i (d + 1) + max 0 (x - R (i + 1) d)
+def BarWindow.extend : ℕ → BarWindow.Table → ℕ → ℤ → ℤ :=
+fun n R i x => (Finset.image (BarWindow.cone R i x) (Finset.range (n + 1))).min' ⋯
+def BarWindow.Fits : BarWindow.Line → BarWindow.Line → BarWindow.Table → Prop :=
+fun H E R => BarWindow.Shape R ∧ BarWindow.spine R = H ∧ BarWindow.joint R = E
+def BarWindow.lo : BarWindow.Line → BarWindow.Line → ℕ → ℤ → ℤ :=
+fun H E i x => max 0 (x + E i - H (i + 1))
+def BarWindow.hi : BarWindow.Line → ℕ → ℤ → ℤ :=
+fun E i x => min x (E i)
+def BarWindow.bottom : BarWindow.Line → BarWindow.Line → BarWindow.Table :=
+fun H E => BarWindow.propagate H (BarWindow.lo H E)
+def BarWindow.top : BarWindow.Line → BarWindow.Line → BarWindow.Table :=
+fun H E => BarWindow.propagate H (BarWindow.hi E)
+def BarWindow.erode : BarWindow.Line → BarWindow.Line → BarWindow.Table → ℤ → ℕ → ℕ → ℤ :=
+fun H E R s i d => max (BarWindow.bottom H E i d) (R i d - s)
+def BarWindow.tail : ℕ → BarWindow.Table → ℕ → ℕ → ℤ :=
+fun w R i d => R i (w + d)
+def BarWindow.base : ℕ → BarWindow.Table → ℕ → ℤ :=
+fun w R => BarWindow.spine (BarWindow.tail w R)
+def BarWindow.edge : ℕ → BarWindow.Table → ℕ → ℤ :=
+fun w R => BarWindow.joint (BarWindow.tail w R)
+def BarWindow.patch : ℕ → BarWindow.Table → BarWindow.Table → ℕ → ℕ → ℤ :=
+fun w R X i d => if d < w then R i d else X i (d - w)
+def BarWindow.Matches : ℕ → BarWindow.Table → BarWindow.Table → Prop :=
+fun w R X => ∀ (i d : ℕ), d ≤ w + 1 → X i d = R i d
+def BarWindow.Completion : ℕ → ℕ → BarWindow.Table → BarWindow.Table → Prop :=
+fun n w R X => BarWindow.Cut n X ∧ BarWindow.Shape X ∧ BarWindow.Matches w R X
+def BarWindow.Fibre : ℕ → ℕ → BarWindow.Table → BarWindow.Table → Prop :=
+fun n w R B => BarWindow.Barcode n B ∧ BarWindow.Matches w R (BarWindow.ranks n B)
+def BarWindow.Local : ℕ → ℕ → BarWindow.Table → Prop :=
+fun n w R =>
+  (∀ (i d : ℕ), d ≤ w + 1 → n ≤ i + d → R i d = 0) ∧
+    (∀ (i d : ℕ), d ≤ w + 1 → 0 ≤ R i d) ∧
+      (∀ (i d : ℕ), d ≤ w → R i (d + 1) ≤ R i d ∧ R i (d + 1) ≤ R (i + 1) d) ∧
+        ∀ (i d : ℕ), d < w → R i (d + 1) + R (i + 1) (d + 1) ≤ R (i + 1) d + R i (d + 2)
+def BarWindow.lower : ℕ → BarWindow.Table → ℕ → ℕ → ℤ :=
+fun w R => BarWindow.patch w R (BarWindow.bottom (BarWindow.base w R) (BarWindow.edge w R))
+def BarWindow.upper : ℕ → BarWindow.Table → ℕ → ℕ → ℤ :=
+fun w R => BarWindow.patch w R (BarWindow.top (BarWindow.base w R) (BarWindow.edge w R))
+def BarWindow.toward : ℕ → BarWindow.Table → BarWindow.Table → ℤ → ℕ → ℕ → ℤ :=
+fun w R X s i d => max (BarWindow.lower w R i d) (X i d - s)
+def BarWindow.centre : ℕ → BarWindow.Table → ℤ → ℕ → ℕ → ℤ :=
+fun w R => BarWindow.toward w R (BarWindow.upper w R)
+def BarWindow.Near : ℤ → BarWindow.Table → BarWindow.Table → Prop :=
+fun s X Y => ∀ (i d : ℕ), X i d - s ≤ Y i d ∧ Y i d ≤ X i d + s
+def BarWindow.Covers : ℕ → ℕ → BarWindow.Table → BarWindow.Table → ℤ → Prop :=
+fun n w R B s =>
+  BarWindow.Fibre n w R B ∧
+    ∀ (A : BarWindow.Table), BarWindow.Fibre n w R A → BarWindow.Near s (BarWindow.ranks n A) (BarWindow.ranks n B)
+def BarWindow.CloseStrip : ℕ → BarWindow.Table → BarWindow.Table → ℤ → Prop :=
+fun w R S δ => ∀ (i d : ℕ), d ≤ w + 1 → R i d - δ ≤ S i d ∧ S i d ≤ R i d + δ
+def BarWindow.loss : ℤ → ℕ → ℤ :=
+fun δ k => (2 * ↑k + 1) * δ
+def BarWindow.flat : ℕ → ℤ → ℤ → ℕ → ℕ → ℤ :=
+fun n a b i d => if i + d < n then if d = 0 then a else b else 0
+def BarWindow.raiseFloor : ℕ → BarWindow.Table → ℤ → ℕ → ℕ → ℤ :=
+fun w R s i d => min (BarWindow.upper w R i d) (BarWindow.lower w R i d + s)
+BarWindow.rank_sum (n : ℕ) (B : BarWindow.Table) (i d : ℕ) :
+  BarWindow.ranks n B i d = ∑ b ∈ Finset.range (i + 1), ∑ e ∈ Finset.range n, if i + d ≤ b + e then B b e else 0
+BarWindow.row_step {n : ℕ} {B : BarWindow.Table} (hb : BarWindow.Cut n B) (i d : ℕ) :
+  BarWindow.row n B i d - BarWindow.row n B i (d + 1) = B i d
+BarWindow.starts_ranks (n : ℕ) (B : BarWindow.Table) (i d : ℕ) :
+  BarWindow.starts (BarWindow.ranks n B) i d = BarWindow.row n B i d
+BarWindow.recover {n : ℕ} {B : BarWindow.Table} (hb : BarWindow.Cut n B) : BarWindow.decode (BarWindow.ranks n B) = B
+BarWindow.ranks_cut {n : ℕ} {B : BarWindow.Table} (hb : BarWindow.Cut n B) : BarWindow.Cut n (BarWindow.ranks n B)
+BarWindow.starts_cut {n : ℕ} {R : BarWindow.Table} (hr : BarWindow.Cut n R) : BarWindow.Cut n (BarWindow.starts R)
+BarWindow.decode_cut {n : ℕ} {R : BarWindow.Table} (hr : BarWindow.Cut n R) : BarWindow.Cut n (BarWindow.decode R)
+BarWindow.row_decode {n : ℕ} {R : BarWindow.Table} (hr : BarWindow.Cut n R) (i d : ℕ) :
+  BarWindow.row n (BarWindow.decode R) i d = BarWindow.starts R i d
+BarWindow.reconstruct {n : ℕ} {R : BarWindow.Table} (hr : BarWindow.Cut n R) :
+  BarWindow.ranks n (BarWindow.decode R) = R
+BarWindow.shape_ranks {n : ℕ} {B : BarWindow.Table} (hb : BarWindow.Barcode n B) : BarWindow.Shape (BarWindow.ranks n B)
+BarWindow.decode_valid {n : ℕ} {R : BarWindow.Table} (hc : BarWindow.Cut n R) (hs : BarWindow.Shape R) :
+  BarWindow.Barcode n (BarWindow.decode R)
+BarWindow.rank_iff {n : ℕ} {R : BarWindow.Table} :
+  (∃ B, BarWindow.Barcode n B ∧ BarWindow.ranks n B = R) ↔ BarWindow.Cut n R ∧ BarWindow.Shape R
+BarWindow.boundary_shape {R : BarWindow.Table} (h : BarWindow.Shape R) :
+  BarWindow.Boundary (BarWindow.spine R) (BarWindow.joint R)
+BarWindow.propagated_joint {H E : BarWindow.Line} {F : BarWindow.Rules} (h : BarWindow.Contractions H E F) (i : ℕ) :
+  BarWindow.propagate H F i 1 = E i
+BarWindow.propagated_shape {H E : BarWindow.Line} {F : BarWindow.Rules} (hb : BarWindow.Boundary H E)
+  (hf : BarWindow.Contractions H E F) : BarWindow.Shape (BarWindow.propagate H F)
+BarWindow.propagated_cut {H E : BarWindow.Line} {F : BarWindow.Rules} {n : ℕ} (hc : ∀ (i : ℕ), n ≤ i → H i = 0)
+  (hf : BarWindow.Contractions H E F) : BarWindow.Cut n (BarWindow.propagate H F)
+BarWindow.row_drop {R : BarWindow.Table} (hs : BarWindow.Shape R) (i : ℕ) {d e : ℕ} (h : d ≤ e) :
+  R i e ≤ R i d ∧ R i (d + 1) - R i (e + 1) ≤ R (i + 1) d - R (i + 1) e
+BarWindow.extend_le (n : ℕ) (R : BarWindow.Table) (i : ℕ) (x : ℤ) {d : ℕ} (hd : d ≤ n) :
+  BarWindow.extend n R i x ≤ BarWindow.cone R i x d
+BarWindow.extend_witness (n : ℕ) (R : BarWindow.Table) (i : ℕ) (x : ℤ) :
+  ∃ d ≤ n, BarWindow.cone R i x d = BarWindow.extend n R i x
+BarWindow.extend_exact {n : ℕ} {R : BarWindow.Table} (hc : BarWindow.Cut n R) (hs : BarWindow.Shape R) (i d : ℕ) :
+  BarWindow.extend n R i (R (i + 1) d) = R i (d + 1)
+BarWindow.extend_rules {n : ℕ} {R : BarWindow.Table} (hc : BarWindow.Cut n R) (hs : BarWindow.Shape R) :
+  BarWindow.Contractions (BarWindow.spine R) (BarWindow.joint R) (BarWindow.extend n R)
+BarWindow.extend_reconstruct {n : ℕ} {R : BarWindow.Table} (hc : BarWindow.Cut n R) (hs : BarWindow.Shape R) :
+  BarWindow.propagate (BarWindow.spine R) (BarWindow.extend n R) = R
+BarWindow.low_rules {H E : BarWindow.Line} (h : BarWindow.Boundary H E) : BarWindow.Contractions H E (BarWindow.lo H E)
+BarWindow.high_rules {H E : BarWindow.Line} (h : BarWindow.Boundary H E) : BarWindow.Contractions H E (BarWindow.hi E)
+BarWindow.extremes {H E : BarWindow.Line} {F : BarWindow.Rules} (h : BarWindow.Boundary H E)
+  (hf : BarWindow.Contractions H E F) : BarWindow.Fits H E (BarWindow.propagate H F)
+BarWindow.least_fit {H E : BarWindow.Line} (h : BarWindow.Boundary H E) : BarWindow.Fits H E (BarWindow.bottom H E)
+BarWindow.greatest_fit {H E : BarWindow.Line} (h : BarWindow.Boundary H E) : BarWindow.Fits H E (BarWindow.top H E)
+BarWindow.fits_boundary {H E : BarWindow.Line} {R : BarWindow.Table} (h : BarWindow.Fits H E R) : BarWindow.Boundary H E
+BarWindow.low_step {H E : BarWindow.Line} (i d : ℕ) :
+  BarWindow.bottom H E i (d + 1) = max 0 (BarWindow.bottom H E (i + 1) d + E i - H (i + 1))
+BarWindow.high_step {H E : BarWindow.Line} (i d : ℕ) :
+  BarWindow.top H E i (d + 1) = min (BarWindow.top H E (i + 1) d) (E i)
+BarWindow.low_last {H E : BarWindow.Line} (h : BarWindow.Boundary H E) (i d : ℕ) :
+  BarWindow.bottom H E i (d + 1) = max 0 (BarWindow.bottom H E i d + E (i + d) - H (i + d))
+BarWindow.end_bounds {H E : BarWindow.Line} {R : BarWindow.Table} (h : BarWindow.Fits H E R) (i d : ℕ) :
+  R i d - R i (d + 1) ≤ H (i + d) - E (i + d)
+BarWindow.front_bounds {H E : BarWindow.Line} {R : BarWindow.Table} (h : BarWindow.Fits H E R) (i d : ℕ) :
+  R (i + 1) d - R i (d + 1) ≤ H (i + 1) - E i
+BarWindow.sandwich {H E : BarWindow.Line} {R : BarWindow.Table} (h : BarWindow.Fits H E R) (i d : ℕ) :
+  BarWindow.bottom H E i d ≤ R i d ∧ R i d ≤ BarWindow.top H E i d
+BarWindow.erode_fit {H E : BarWindow.Line} {R : BarWindow.Table} {s : ℤ} (h : BarWindow.Fits H E R) (hs : 0 ≤ s) :
+  BarWindow.Fits H E (BarWindow.erode H E R s)
+BarWindow.erode_add {H E : BarWindow.Line} {R : BarWindow.Table} (s t : ℤ) (ht : 0 ≤ t) :
+  BarWindow.erode H E (BarWindow.erode H E R s) t = BarWindow.erode H E R (s + t)
+BarWindow.fibre_iff {n w : ℕ} {R B : BarWindow.Table} :
+  BarWindow.Fibre n w R B ↔ BarWindow.Barcode n B ∧ BarWindow.Completion n w R (BarWindow.ranks n B)
+BarWindow.lift_completion {n w : ℕ} {R X : BarWindow.Table} (h : BarWindow.Completion n w R X) :
+  BarWindow.Fibre n w R (BarWindow.decode X) ∧ BarWindow.ranks n (BarWindow.decode X) = X
+BarWindow.necessary {n w : ℕ} {R X : BarWindow.Table} (h : BarWindow.Completion n w R X) : BarWindow.Local n w R
+BarWindow.local_boundary {n w : ℕ} {R : BarWindow.Table} (h : BarWindow.Local n w R) :
+  BarWindow.Boundary (BarWindow.base w R) (BarWindow.edge w R)
+BarWindow.tail_fits {n w : ℕ} {R X : BarWindow.Table} (h : BarWindow.Completion n w R X) :
+  BarWindow.Fits (BarWindow.base w R) (BarWindow.edge w R) (BarWindow.tail w X)
+BarWindow.tail_cut {n w : ℕ} {X : BarWindow.Table} (h : BarWindow.Cut n X) : BarWindow.Cut (n - w) (BarWindow.tail w X)
+BarWindow.fits_cut {n w : ℕ} {R X : BarWindow.Table} (h : BarWindow.Local n w R)
+  (hx : BarWindow.Fits (BarWindow.base w R) (BarWindow.edge w R) X) : BarWindow.Cut (n - w) X
+BarWindow.patch_eq (R X : BarWindow.Table) (i w d : ℕ) (hd : w ≤ d) : BarWindow.patch w R X i d = X i (d - w)
+BarWindow.patch_matches {w : ℕ} {R X : BarWindow.Table}
+  (hx : BarWindow.Fits (BarWindow.base w R) (BarWindow.edge w R) X) : BarWindow.Matches w R (BarWindow.patch w R X)
+BarWindow.patch_back {w : ℕ} {R X : BarWindow.Table} (h : BarWindow.Matches w R X) :
+  BarWindow.patch w R (BarWindow.tail w X) = X
+BarWindow.glue {n w : ℕ} {R X : BarWindow.Table} (h : BarWindow.Local n w R)
+  (hx : BarWindow.Fits (BarWindow.base w R) (BarWindow.edge w R) X) : BarWindow.Completion n w R (BarWindow.patch w R X)
+BarWindow.representations {n w : ℕ} {R X : BarWindow.Table} :
+  BarWindow.Completion n w R X ↔
+    BarWindow.Local n w R ∧
+      ∃ F,
+        BarWindow.Contractions (BarWindow.base w R) (BarWindow.edge w R) F ∧
+          BarWindow.patch w R (BarWindow.propagate (BarWindow.base w R) F) = X
+BarWindow.extremal {n w : ℕ} {R : BarWindow.Table} (h : BarWindow.Local n w R) :
+  BarWindow.Completion n w R (BarWindow.lower w R) ∧ BarWindow.Completion n w R (BarWindow.upper w R)
+BarWindow.feasible {n w : ℕ} {R : BarWindow.Table} : (∃ B, BarWindow.Fibre n w R B) ↔ BarWindow.Local n w R
+BarWindow.bounds {n w : ℕ} {R X : BarWindow.Table} (h : BarWindow.Completion n w R X) (i d : ℕ) :
+  BarWindow.lower w R i d ≤ X i d ∧ X i d ≤ BarWindow.upper w R i d
+BarWindow.descend {n w : ℕ} {R X : BarWindow.Table} {s : ℤ} (h : BarWindow.Completion n w R X) (hs : 0 ≤ s) :
+  BarWindow.Completion n w R (BarWindow.toward w R X s)
+BarWindow.least_ball {n w : ℕ} {R X : BarWindow.Table} {s : ℤ} (h : BarWindow.Completion n w R X) (hs : 0 ≤ s) :
+  BarWindow.Completion n w R (BarWindow.toward w R X s) ∧
+    BarWindow.Near s X (BarWindow.toward w R X s) ∧
+      ∀ (Y : BarWindow.Table),
+        BarWindow.Completion n w R Y → BarWindow.Near s X Y → ∀ (i d : ℕ), BarWindow.toward w R X s i d ≤ Y i d
+BarWindow.path_realized {n w : ℕ} {R : BarWindow.Table} {s : ℤ} (h : BarWindow.Local n w R) (hs : 0 ≤ s) :
+  BarWindow.Fibre n w R (BarWindow.decode (BarWindow.centre w R s)) ∧
+    BarWindow.ranks n (BarWindow.decode (BarWindow.centre w R s)) = BarWindow.centre w R s
+BarWindow.attainable {n w : ℕ} {R : BarWindow.Table} (h : BarWindow.Local n w R) (i d : ℕ) (z : ℤ) :
+  (∃ B, BarWindow.Fibre n w R B ∧ BarWindow.ranks n B i d = z) ↔
+    BarWindow.lower w R i d ≤ z ∧ z ≤ BarWindow.upper w R i d
+BarWindow.covers_iff {n w : ℕ} {R B : BarWindow.Table} {s : ℤ} (h : BarWindow.Local n w R) :
+  BarWindow.Covers n w R B s ↔
+    BarWindow.Fibre n w R B ∧
+      ∀ (i d : ℕ),
+        BarWindow.upper w R i d - s ≤ BarWindow.ranks n B i d ∧ BarWindow.ranks n B i d ≤ BarWindow.lower w R i d + s
+BarWindow.minimax {n w : ℕ} {R : BarWindow.Table} {s : ℤ} (h : BarWindow.Local n w R) (hs : 0 ≤ s) :
+  (∃ B, BarWindow.Covers n w R B s) ↔ ∀ (i d : ℕ), BarWindow.upper w R i d - BarWindow.lower w R i d ≤ 2 * s
+BarWindow.least_centre {n w : ℕ} {R B : BarWindow.Table} {s : ℤ} (h : BarWindow.Local n w R) (hs : 0 ≤ s)
+  (hB : BarWindow.Covers n w R B s) :
+  BarWindow.Covers n w R (BarWindow.decode (BarWindow.centre w R s)) s ∧
+    ∀ (i d : ℕ), BarWindow.centre w R s i d ≤ BarWindow.ranks n B i d
+BarWindow.loss_succ (δ : ℤ) (k : ℕ) : BarWindow.loss δ (k + 1) = BarWindow.loss δ k + 2 * δ
+BarWindow.high_stable {w : ℕ} {R S : BarWindow.Table} {δ : ℤ} (h : BarWindow.CloseStrip w R S δ) (i d : ℕ) :
+  BarWindow.top (BarWindow.base w R) (BarWindow.edge w R) i d - δ ≤
+      BarWindow.top (BarWindow.base w S) (BarWindow.edge w S) i d ∧
+    BarWindow.top (BarWindow.base w S) (BarWindow.edge w S) i d ≤
+      BarWindow.top (BarWindow.base w R) (BarWindow.edge w R) i d + δ
+BarWindow.low_stable {w n : ℕ} {R S : BarWindow.Table} {δ : ℤ} (hr : BarWindow.Local n w R) (hs : BarWindow.Local n w S)
+  (h : BarWindow.CloseStrip w R S δ) (i k : ℕ) :
+  BarWindow.bottom (BarWindow.base w R) (BarWindow.edge w R) i (k + 1) - BarWindow.loss δ k ≤
+      BarWindow.bottom (BarWindow.base w S) (BarWindow.edge w S) i (k + 1) ∧
+    BarWindow.bottom (BarWindow.base w S) (BarWindow.edge w S) i (k + 1) ≤
+      BarWindow.bottom (BarWindow.base w R) (BarWindow.edge w R) i (k + 1) + BarWindow.loss δ k
+BarWindow.stable {w n : ℕ} {R S : BarWindow.Table} {δ : ℤ} (hr : BarWindow.Local n w R) (hs : BarWindow.Local n w S)
+  (h : BarWindow.CloseStrip w R S δ) (i k : ℕ) (s t : ℤ) :
+  have d := w + (k + 1);
+  have a := max (BarWindow.loss δ k) (δ + |s - t|);
+  BarWindow.upper w R i d - δ ≤ BarWindow.upper w S i d ∧
+    BarWindow.upper w S i d ≤ BarWindow.upper w R i d + δ ∧
+      BarWindow.lower w R i d - BarWindow.loss δ k ≤ BarWindow.lower w S i d ∧
+        BarWindow.lower w S i d ≤ BarWindow.lower w R i d + BarWindow.loss δ k ∧
+          BarWindow.centre w R s i d - a ≤ BarWindow.centre w S t i d ∧
+            BarWindow.centre w S t i d ≤ BarWindow.centre w R s i d + a
+BarWindow.flat_local {a b : ℤ} (hb : 0 ≤ b) (ha : b ≤ a) (n : ℕ) : BarWindow.Local n 0 (BarWindow.flat n a b)
+BarWindow.flat_low {n : ℕ} {a b : ℤ} (ha : b ≤ a) (hz : 0 ≤ a) (i d : ℕ) (hi : i + d < n) :
+  BarWindow.bottom (BarWindow.base 0 (BarWindow.flat n a b)) (BarWindow.edge 0 (BarWindow.flat n a b)) i d =
+    max 0 (a - ↑d * (a - b))
+BarWindow.sharp {δ : ℤ} (k : ℕ) (hδ : 0 ≤ δ) :
+  ∃ R S,
+    BarWindow.Local (k + 2) 0 R ∧
+      BarWindow.Local (k + 2) 0 S ∧
+        BarWindow.CloseStrip 0 R S δ ∧
+          BarWindow.lower 0 R 0 (k + 1) - BarWindow.lower 0 S 0 (k + 1) = BarWindow.loss δ k
+BarWindow.identifiable {n w : ℕ} {R : BarWindow.Table} (h : BarWindow.Local n w R) :
+  (∃! B, BarWindow.Fibre n w R B) ↔ BarWindow.lower w R = BarWindow.upper w R
+BarWindow.geodesic {n w : ℕ} {R X : BarWindow.Table} (h : BarWindow.Completion n w R X) {s t : ℤ} (hs : 0 ≤ s)
+  (hst : s ≤ t) (i d : ℕ) (hw : t ≤ X i d - BarWindow.lower w R i d) :
+  BarWindow.Completion n w R (BarWindow.toward w R X s) ∧
+    BarWindow.Completion n w R (BarWindow.toward w R X t) ∧
+      BarWindow.Near (t - s) (BarWindow.toward w R X s) (BarWindow.toward w R X t) ∧
+        BarWindow.toward w R X s i d - BarWindow.toward w R X t i d = t - s
+BarWindow.asymmetry : ∃ R, BarWindow.Local 4 0 R ∧ ¬BarWindow.Shape (BarWindow.raiseFloor 0 R 1)
+'BarWindow.Table' does not depend on any axioms
+'BarWindow.Cut' does not depend on any axioms
+'BarWindow.Barcode' does not depend on any axioms
+'BarWindow.row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.ranks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.starts' does not depend on any axioms
+'BarWindow.decode' does not depend on any axioms
+'BarWindow.Shape' does not depend on any axioms
+'BarWindow.rank_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.row_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.starts_ranks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.ranks_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.starts_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.decode_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.row_decode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.reconstruct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.shape_ranks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.decode_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.rank_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.Line' does not depend on any axioms
+'BarWindow.Rules' does not depend on any axioms
+'BarWindow.Boundary' does not depend on any axioms
+'BarWindow.Contractions' does not depend on any axioms
+'BarWindow.propagate' does not depend on any axioms
+'BarWindow.spine' does not depend on any axioms
+'BarWindow.joint' does not depend on any axioms
+'BarWindow.boundary_shape' does not depend on any axioms
+'BarWindow.propagated_joint' does not depend on any axioms
+'BarWindow.propagated_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.propagated_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.row_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.cone' does not depend on any axioms
+'BarWindow.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.extend_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.extend_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.extend_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.extend_rules' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.extend_reconstruct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.Fits' does not depend on any axioms
+'BarWindow.lo' does not depend on any axioms
+'BarWindow.hi' does not depend on any axioms
+'BarWindow.bottom' does not depend on any axioms
+'BarWindow.top' does not depend on any axioms
+'BarWindow.erode' does not depend on any axioms
+'BarWindow.low_rules' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.high_rules' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.extremes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.least_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.greatest_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.fits_boundary' does not depend on any axioms
+'BarWindow.low_step' does not depend on any axioms
+'BarWindow.high_step' does not depend on any axioms
+'BarWindow.low_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.end_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.front_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.sandwich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.erode_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.erode_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.tail' does not depend on any axioms
+'BarWindow.base' does not depend on any axioms
+'BarWindow.edge' does not depend on any axioms
+'BarWindow.patch' does not depend on any axioms
+'BarWindow.Matches' does not depend on any axioms
+'BarWindow.Completion' does not depend on any axioms
+'BarWindow.Fibre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.Local' does not depend on any axioms
+'BarWindow.fibre_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.lift_completion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.local_boundary' does not depend on any axioms
+'BarWindow.tail_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.tail_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.fits_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.patch_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.patch_matches' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.patch_back' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.glue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.representations' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.lower' does not depend on any axioms
+'BarWindow.upper' does not depend on any axioms
+'BarWindow.toward' does not depend on any axioms
+'BarWindow.centre' does not depend on any axioms
+'BarWindow.Near' does not depend on any axioms
+'BarWindow.Covers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.extremal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.descend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.least_ball' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.path_realized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.attainable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.covers_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.minimax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.least_centre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.CloseStrip' does not depend on any axioms
+'BarWindow.loss' does not depend on any axioms
+'BarWindow.loss_succ' depends on axioms: [propext]
+'BarWindow.high_stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.low_stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.flat' does not depend on any axioms
+'BarWindow.flat_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.flat_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.identifiable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.geodesic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'BarWindow.raiseFloor' does not depend on any axioms
+'BarWindow.asymmetry' depends on axioms: [propext, Classical.choice, Quot.sound]
