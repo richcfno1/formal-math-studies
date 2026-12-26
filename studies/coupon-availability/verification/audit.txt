@@ -1,0 +1,462 @@
+structure Coupons.Law (α Ω : Type) [Fintype Ω] : Type
+number of parameters: 3
+fields:
+  Coupons.Law.menu : Ω → Finset α
+  Coupons.Law.available : ∀ (w : Ω), (self.menu w).Nonempty
+  Coupons.Law.prob : Ω → ℝ
+  Coupons.Law.nonneg : ∀ (w : Ω), 0 ≤ self.prob w
+  Coupons.Law.total : ∑ w, self.prob w = 1
+constructor:
+  Coupons.Law.mk {α Ω : Type} [Fintype Ω] (menu : Ω → Finset α) (available : ∀ (w : Ω), (menu w).Nonempty)
+    (prob : Ω → ℝ) (nonneg : ∀ (w : Ω), 0 ≤ prob w) (total : ∑ w, prob w = 1) : Coupons.Law α Ω
+def Coupons.mean : {α Ω : Type} → [inst : Fintype Ω] → Coupons.Law α Ω → (Ω → ℝ) → ℝ :=
+fun {α Ω} [Fintype Ω] L f => ∑ w, L.prob w * f w
+def Coupons.Linked : {α Ω : Type} → [inst : Fintype Ω] → Coupons.Law α Ω → α → α → Prop :=
+fun {α Ω} [Fintype Ω] L i j => ∃ w, 0 < L.prob w ∧ i ∈ L.menu w ∧ j ∈ L.menu w
+def Coupons.pickMax : {α Ω : Type} → [inst : Fintype Ω] → Coupons.Law α Ω → (α → ℝ) → Ω → α :=
+fun {α Ω} [Fintype Ω] L f w => Classical.choose ⋯
+def Coupons.peak : {α Ω : Type} → [inst : Fintype Ω] → Coupons.Law α Ω → (α → ℝ) → Ω → ℝ :=
+fun {α Ω} [Fintype Ω] L f w => f (Coupons.pickMax L f w)
+def Coupons.eval : {α Ω : Type} → [inst : Fintype Ω] → Coupons.Law α Ω → (α → ℝ) → ℝ :=
+fun {α Ω} [Fintype Ω] L f => Coupons.mean L (Coupons.peak L f)
+def Coupons.win : {α Ω : Type} → [inst : Fintype Ω] → Coupons.Law α Ω → [DecidableEq α] → Finset α → Ω → ℝ :=
+fun {α Ω} [Fintype Ω] L [DecidableEq α] A w => if (L.menu w ∩ A).Nonempty then 1 else 0
+def Coupons.hit : {α Ω : Type} → [inst : Fintype Ω] → Coupons.Law α Ω → [DecidableEq α] → Finset α → ℝ :=
+fun {α Ω} [Fintype Ω] L [DecidableEq α] A => Coupons.mean L (Coupons.win L A)
+def Coupons.flip : {α : Type} → [DecidableEq α] → [Fintype α] → α → α → Finset α → Finset α :=
+fun {α} [DecidableEq α] [Fintype α] i j A => {k | (Equiv.swap i j) k ∈ A}
+def Coupons.Tolerance : {α Ω : Type} →
+  [inst : Fintype Ω] → Coupons.Law α Ω → [DecidableEq α] → [Fintype α] → ℝ → Prop :=
+fun {α Ω} [Fintype Ω] L [DecidableEq α] [Fintype α] ε =>
+  ∀ (i j : α), Coupons.Linked L i j → ∀ (A : Finset α), Coupons.hit L A ≤ Coupons.hit L (Coupons.flip i j A) + ε
+def Coupons.posSet : {α : Type} → [Fintype α] → (α → ℝ) → Finset α :=
+fun {α} [Fintype α] f => {k | 0 < f k}
+def Coupons.peel : {α : Type} → ℝ → (α → ℝ) → α → ℝ :=
+fun {α} r f i => if 0 < f i then f i - r else 0
+Coupons.eval_flip_aux {α Ω : Type} [Fintype Ω] (L : Coupons.Law α Ω) [DecidableEq α] [Fintype α] (i j : α) (ε : ℝ)
+  (he : 0 ≤ ε) (hh : ∀ (A : Finset α), Coupons.hit L A ≤ Coupons.hit L (Coupons.flip i j A) + ε) (n : ℕ) (f : α → ℝ)
+  (hf : (Coupons.posSet f).card ≤ n) (R : ℝ) (hR : 0 ≤ R) (hb : ∀ (k : α), 0 ≤ f k ∧ f k ≤ R) :
+  Coupons.eval L f ≤ (Coupons.eval L fun k => f ((Equiv.swap i j) k)) + R * ε
+'Coupons.mean_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.mean_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.mean_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.mean_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.mean_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.peak_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.le_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.peak_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.eval_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.mem_flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.flip_twice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.mem_posSet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.peak_peel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.eval_peel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.eval_flip_aux' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.eval_flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+@[reducible] def Coupons.Stock : Type → Type :=
+fun α => α → ℕ
+@[reducible] def Coupons.Record : Type :=
+List (ℕ → ℕ)
+def Coupons.cap : {α : Type} → [Fintype α] → Coupons.Stock α → ℕ → ℕ :=
+fun {α} [Fintype α] x k => ∑ i, min (x i) k
+def Coupons.takeOne : {α : Type} → [DecidableEq α] → Coupons.Stock α → α → Coupons.Stock α :=
+fun {α} [DecidableEq α] x i a => x a + if a = i then 1 else 0
+structure Coupons.Plan {α Ω : Type} [Fintype Ω] (L : Coupons.Law α Ω) : Type
+number of parameters: 4
+fields:
+  Coupons.Plan.pick : List Ω → Coupons.Stock α → Ω → α
+  Coupons.Plan.legal : ∀ (w : List Ω) (x : Coupons.Stock α) (a : Ω), self.pick w x a ∈ L.menu a
+constructor:
+  Coupons.Plan.mk {α Ω : Type} [Fintype Ω] {L : Coupons.Law α Ω} (pick : List Ω → Coupons.Stock α → Ω → α)
+    (legal : ∀ (w : List Ω) (x : Coupons.Stock α) (a : Ω), pick w x a ∈ L.menu a) : Coupons.Plan L
+def Coupons.Greedy : {α Ω : Type} → [inst : Fintype Ω] → {L : Coupons.Law α Ω} → Coupons.Plan L → Prop :=
+fun {α Ω} [Fintype Ω] {L} P => ∀ (w : List Ω) (x : Coupons.Stock α) (a : Ω), ∀ i ∈ L.menu a, x (P.pick w x a) ≤ x i
+def Coupons.Least : {α Ω : Type} → [inst : Fintype Ω] → Coupons.Law α Ω → Coupons.Stock α → Ω → α → Prop :=
+fun {α Ω} [Fintype Ω] L x a i => i ∈ L.menu a ∧ ∀ j ∈ L.menu a, x i ≤ x j
+def Coupons.firstMin : {α Ω : Type} → [inst : Fintype Ω] → Coupons.Law α Ω → Coupons.Stock α → Ω → α :=
+fun {α Ω} [Fintype Ω] L x a => Classical.choose ⋯
+def Coupons.defaultPlan : {α Ω : Type} → [inst : Fintype Ω] → (L : Coupons.Law α Ω) → Coupons.Plan L :=
+fun {α Ω} [Fintype Ω] L => { pick := fun x x_1 a => Coupons.firstMin L x_1 a, legal := ⋯ }
+structure Coupons.Prize (α : Type) [Fintype α] : Type
+number of parameters: 2
+fields:
+  Coupons.Prize.reward : Coupons.Stock α → Coupons.Record → ℝ
+  Coupons.Prize.bounds : ∀ (x : Coupons.Stock α) (h : Coupons.Record), 0 ≤ self.reward x h ∧ self.reward x h ≤ 1
+  Coupons.Prize.mono : ∀ (x y : Coupons.Stock α) (h k : List (ℕ → ℕ)),
+      Coupons.cap x ≤ Coupons.cap y → List.Forall₂ (fun x1 x2 => x1 ≤ x2) h k → self.reward x h ≤ self.reward y k
+constructor:
+  Coupons.Prize.mk {α : Type} [Fintype α] (reward : Coupons.Stock α → Coupons.Record → ℝ)
+    (bounds : ∀ (x : Coupons.Stock α) (h : Coupons.Record), 0 ≤ reward x h ∧ reward x h ≤ 1)
+    (mono :
+      ∀ (x y : Coupons.Stock α) (h k : List (ℕ → ℕ)),
+        Coupons.cap x ≤ Coupons.cap y → List.Forall₂ (fun x1 x2 => x1 ≤ x2) h k → reward x h ≤ reward y k) :
+    Coupons.Prize α
+inductive Coupons.Move : {α Ω : Type} →
+  [inst : Fintype Ω] → [DecidableEq α] → Coupons.Law α Ω → Coupons.Stock α → Coupons.Stock α → Prop
+number of parameters: 5
+constructors:
+Coupons.Move.rename : ∀ {α Ω : Type} [inst : Fintype Ω] [inst_1 : DecidableEq α] {L : Coupons.Law α Ω}
+  (x : Coupons.Stock α) (i j : α), Coupons.Linked L i j → Coupons.Move L x fun k => x ((Equiv.swap i j) k)
+Coupons.Move.shift : ∀ {α Ω : Type} [inst : Fintype Ω] [inst_1 : DecidableEq α] {L : Coupons.Law α Ω}
+  (x : Coupons.Stock α) (i j : α),
+  Coupons.Linked L i j → x j < x i → Coupons.Move L (Coupons.takeOne x i) (Coupons.takeOne x j)
+def Coupons.play : {α Ω : Type} →
+  [inst : Fintype Ω] →
+    [inst_1 : Fintype α] →
+      [DecidableEq α] →
+        (L : Coupons.Law α Ω) → Coupons.Prize α → Coupons.Plan L → ℕ → Coupons.Stock α → Coupons.Record → List Ω → ℝ :=
+fun {α Ω} [Fintype Ω] [Fintype α] [DecidableEq α] L U P x x_1 x_2 x_3 =>
+  Nat.brecOn (motive := fun x => Coupons.Stock α → Coupons.Record → List Ω → ℝ) x (Coupons.play._f L U P) x_1 x_2 x_3
+def Coupons.opt : {α Ω : Type} →
+  [inst : Fintype Ω] →
+    [inst_1 : Fintype α] →
+      [DecidableEq α] → Coupons.Law α Ω → Coupons.Prize α → ℕ → Coupons.Stock α → Coupons.Record → ℝ :=
+fun {α Ω} [Fintype Ω] [Fintype α] [DecidableEq α] L U x x_1 x_2 =>
+  Nat.brecOn (motive := fun x => Coupons.Stock α → Coupons.Record → ℝ) x (Coupons.opt._f L U) x_1 x_2
+Coupons.opt_move {α Ω : Type} [Fintype Ω] [Fintype α] [DecidableEq α] (L : Coupons.Law α Ω) (U : Coupons.Prize α)
+  (ε : ℝ) (he : 0 ≤ ε) (ht : Coupons.Tolerance L ε) (n : ℕ) (x y : Coupons.Stock α) (h k : Coupons.Record)
+  (hm : Coupons.Move L x y) (hk : List.Forall₂ (fun x1 x2 => x1 ≤ x2) h k) :
+  Coupons.opt L U n x h ≤ Coupons.opt L U n y k + ↑n * ε
+Coupons.regret {α Ω : Type} [Fintype Ω] [Fintype α] [DecidableEq α] (L : Coupons.Law α Ω) (U : Coupons.Prize α) (ε : ℝ)
+  (he : 0 ≤ ε) (ht : Coupons.Tolerance L ε) (P G : Coupons.Plan L) (hg : Coupons.Greedy G) (n : ℕ)
+  (x : Coupons.Stock α) : Coupons.play L U P n x [] [] ≤ Coupons.play L U G n x [] [] + ↑(n.choose 2) * ε
+'Coupons.firstMin_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.default_greedy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.record_refl' does not depend on any axioms
+'Coupons.cap_take' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.take_comm' depends on axioms: [propext, Quot.sound]
+'Coupons.take_tie' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.move_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.move_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.move_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.opt_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.play_le_opt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.opt_move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.greedy_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.regret' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Coupons.target : (α : Type) → [inst : Fintype α] → ℕ → ℕ → Coupons.Prize α :=
+fun α [Fintype α] k r => { reward := fun x x_1 => if r ≤ Coupons.cap x k then 1 else 0, bounds := ⋯, mono := ⋯ }
+def Coupons.Meets : List (ℕ × ℕ) → Coupons.Record → Prop :=
+fun x x_1 => List.brecOn (motive := fun x => Coupons.Record → Prop) x Coupons.Meets._f x_1
+def Coupons.deadlines : (α : Type) → [inst : Fintype α] → List (ℕ × ℕ) → Coupons.Prize α :=
+fun α [Fintype α] D =>
+  { reward := fun x h => if Coupons.Meets D (Coupons.cap x :: h) then 1 else 0, bounds := ⋯, mono := ⋯ }
+def Coupons.Universal : {α Ω : Type} → [Fintype α] → [inst : Fintype Ω] → [DecidableEq α] → Coupons.Law α Ω → Prop :=
+fun {α Ω} [Fintype α] [Fintype Ω] [DecidableEq α] L =>
+  ∀ (n : ℕ) (U : Coupons.Prize α) (x : Coupons.Stock α) (P G : Coupons.Plan L),
+    Coupons.Greedy G → Coupons.play L U P n x [] [] ≤ Coupons.play L U G n x [] []
+def Coupons.missing : {α : Type} → [DecidableEq α] → Finset α → Coupons.Stock α :=
+fun {α} [DecidableEq α] M i => if i ∈ M then 0 else 1
+def Coupons.testPrize : {α : Type} → [inst : Fintype α] → [DecidableEq α] → Finset α → Coupons.Prize α :=
+fun {α} [Fintype α] [DecidableEq α] M => Coupons.target α 1 (Coupons.cap (Coupons.missing M) 1 + 2)
+def Coupons.priority : {α Ω : Type} → [inst : Fintype Ω] → (L : Coupons.Law α Ω) → Ω → α → Coupons.Plan L :=
+fun {α Ω} [Fintype Ω] L a i =>
+  { pick := fun x x_1 w => if w = a ∧ Coupons.Least L x_1 w i then i else Coupons.firstMin L x_1 w, legal := ⋯ }
+def Coupons.TwoRound : {α Ω : Type} → [Fintype α] → [inst : Fintype Ω] → [DecidableEq α] → Coupons.Law α Ω → ℝ → Prop :=
+fun {α Ω} [Fintype α] [Fintype Ω] [DecidableEq α] L ε =>
+  ∀ (a : Ω) (i j : α) (M : Finset α),
+    i ∈ L.menu a →
+      j ∈ L.menu a →
+        i ∈ M →
+          j ∈ M →
+            Coupons.play L (Coupons.testPrize M) (Coupons.priority L a i) 2 (Coupons.missing M) [] [] -
+                Coupons.play L (Coupons.testPrize M) (Coupons.priority L a j) 2 (Coupons.missing M) [] [] ≤
+              L.prob a * ε
+Coupons.cap_full {α : Type} [Fintype α] (x : Coupons.Stock α) (k : ℕ) :
+  Fintype.card α * k ≤ Coupons.cap x k ↔ ∀ (i : α), k ≤ x i
+Coupons.two_round_identity {α Ω : Type} [Fintype α] [Fintype Ω] [DecidableEq α] (L : Coupons.Law α Ω) (a : Ω) (i j : α)
+  (M : Finset α) (hi : i ∈ L.menu a) (hj : j ∈ L.menu a) (hmi : i ∈ M) (hmj : j ∈ M) :
+  Coupons.play L (Coupons.testPrize M) (Coupons.priority L a i) 2 (Coupons.missing M) [] [] -
+      Coupons.play L (Coupons.testPrize M) (Coupons.priority L a j) 2 (Coupons.missing M) [] [] =
+    L.prob a * (Coupons.hit L (M.erase i) - Coupons.hit L (M.erase j))
+Coupons.two_round_iff {α Ω : Type} [Fintype α] [Fintype Ω] [DecidableEq α] (L : Coupons.Law α Ω) (ε : ℝ) (he : 0 ≤ ε) :
+  Coupons.TwoRound L ε ↔ Coupons.Tolerance L ε
+Coupons.universal_iff_two {α Ω : Type} [Fintype α] [Fintype Ω] [DecidableEq α] (L : Coupons.Law α Ω) :
+  Coupons.Universal L ↔ Coupons.TwoRound L 0
+Coupons.tested_regret {α Ω : Type} [Fintype α] [Fintype Ω] [DecidableEq α] (L : Coupons.Law α Ω) (ε : ℝ) (he : 0 ≤ ε)
+  (ht : Coupons.TwoRound L ε) (U : Coupons.Prize α) (P G : Coupons.Plan L) (hg : Coupons.Greedy G) (n : ℕ)
+  (x : Coupons.Stock α) : Coupons.play L U P n x [] [] ≤ Coupons.play L U G n x [] [] + ↑(n.choose 2) * ε
+'Coupons.cap_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.meets_mono' depends on axioms: [propext]
+'Coupons.priority_greedy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.priority_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.last_round' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.two_round_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.flip_erase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.flip_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.two_round_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.universal_iff_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.tested_regret' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Coupons.mass : {α Ω : Type} → [inst : Fintype Ω] → [DecidableEq α] → Coupons.Law α Ω → Finset α → ℝ :=
+fun {α Ω} [Fintype Ω] [DecidableEq α] L A => Coupons.mean L fun w => if L.menu w = A then 1 else 0
+def Coupons.variation : {α Ω : Type} → [inst : Fintype Ω] → [DecidableEq α] → Coupons.Law α Ω → α → α → Finset α → ℝ :=
+fun {α Ω} [Fintype Ω] [DecidableEq α] L i j R =>
+  ∑ B ∈ R.powerset, |Coupons.mass L (insert i B) - Coupons.mass L (insert j B)|
+def Coupons.contrast : {α Ω : Type} → [inst : Fintype Ω] → [DecidableEq α] → Coupons.Law α Ω → α → α → Finset α → ℝ :=
+fun {α Ω} [Fintype Ω] [DecidableEq α] L i j A =>
+  ∑ B ∈ A.powerset, (Coupons.mass L (insert i B) - Coupons.mass L (insert j B))
+def Coupons.Controlled : {α Ω : Type} → [inst : Fintype Ω] → [DecidableEq α] → Coupons.Law α Ω → ℝ → Prop :=
+fun {α Ω} [Fintype Ω] [DecidableEq α] L ε =>
+  ∀ (i j : α), Coupons.Linked L i j → ∀ (A : Finset α), i ∉ A → j ∉ A → |Coupons.contrast L i j A| ≤ ε
+def Coupons.SymmetricLaw : {α Ω : Type} → [inst : Fintype Ω] → [DecidableEq α] → Coupons.Law α Ω → [Fintype α] → Prop :=
+fun {α Ω} [Fintype Ω] [DecidableEq α] L [Fintype α] =>
+  ∀ (i j : α), Coupons.Linked L i j → ∀ (A : Finset α), Coupons.mass L A = Coupons.mass L (Coupons.flip i j A)
+def Coupons.raw : {α : Type} → [DecidableEq α] → [Fintype α] → α → Finset α → ℝ :=
+fun {α} [DecidableEq α] [Fintype α] i A =>
+  if A.Nonempty then 2 ^ Fintype.card α + 1 + if i ∈ A then (-2) ^ (A.card - 1) else 0 else 0
+def Coupons.normalizer : {α : Type} → [DecidableEq α] → [Fintype α] → α → ℝ :=
+fun {α} [DecidableEq α] [Fintype α] i => ∑ A, Coupons.raw i A
+def Coupons.alternating : {α : Type} → [DecidableEq α] → [inst : Fintype α] → α → Coupons.Law α (Finset α) :=
+fun {α} [DecidableEq α] [Fintype α] i =>
+  { menu := fun A => if A.Nonempty then A else {i}, available := ⋯,
+    prob := fun A => Coupons.raw i A / Coupons.normalizer i, nonneg := ⋯, total := ⋯ }
+def Coupons.direction : {α : Type} → [DecidableEq α] → α → α → α → ℝ :=
+fun {α} [DecidableEq α] i u v => (if i = u then 1 else 0) - if i = v then 1 else 0
+def Coupons.BlockUniform : {α Ω : Type} → [inst : Fintype Ω] → [DecidableEq α] → Coupons.Law α Ω → Prop :=
+fun {α Ω} [Fintype Ω] [DecidableEq α] L =>
+  ∀ (A B : Finset α),
+    0 < Coupons.mass L A →
+      A.card = B.card → (∀ j ∈ B, ∃ i ∈ A, Coupons.Linked L i j) → Coupons.mass L A = Coupons.mass L B
+Coupons.atom_bound {α Ω : Type} [Fintype Ω] [DecidableEq α] (L : Coupons.Law α Ω) (ε : ℝ) (h : Coupons.Controlled L ε)
+  (i j : α) (hl : Coupons.Linked L i j) (S : Finset α) (hi : i ∉ S) (hj : j ∉ S) :
+  |Coupons.mass L (insert i S) - Coupons.mass L (insert j S)| ≤ 2 ^ S.card * ε
+Coupons.variation_bound {α Ω : Type} [Fintype Ω] [DecidableEq α] (L : Coupons.Law α Ω) (ε : ℝ)
+  (h : Coupons.Controlled L ε) (i j : α) (hl : Coupons.Linked L i j) (R : Finset α) (hi : i ∉ R) (hj : j ∉ R) :
+  Coupons.variation L i j R ≤ 3 ^ R.card * ε
+Coupons.controlled_iff {α Ω : Type} [Fintype Ω] [DecidableEq α] (L : Coupons.Law α Ω) [Fintype α] (ε : ℝ) (he : 0 ≤ ε) :
+  Coupons.Controlled L ε ↔ Coupons.Tolerance L ε
+Coupons.classification {α Ω : Type} [Fintype Ω] [DecidableEq α] (L : Coupons.Law α Ω) [Fintype α] :
+  Coupons.Universal L ↔ Coupons.SymmetricLaw L
+Coupons.variation_eq {α Ω : Type} [Fintype Ω] [DecidableEq α] (L : Coupons.Law α Ω) [Fintype α] (i j : α) (hij : i ≠ j)
+  (R : Finset α) (hi : i ∉ R) (hj : j ∉ R) (hu : insert i (insert j R) = Finset.univ) :
+  Coupons.variation L i j R = (∑ A, |Coupons.mass L A - Coupons.mass L (Coupons.flip i j A)|) / 2
+Coupons.alternating_test {α : Type} [DecidableEq α] [Fintype α] (i : α) :
+  Coupons.TwoRound (Coupons.alternating i) (1 / Coupons.normalizer i)
+Coupons.alternating_variation {α : Type} [DecidableEq α] [Fintype α] (i j : α) (hij : i ≠ j) (R : Finset α) (hi : i ∉ R)
+  (hj : j ∉ R) : Coupons.variation (Coupons.alternating i) i j R = 3 ^ R.card * (1 / Coupons.normalizer i)
+Coupons.linked_trans {α Ω : Type} [Fintype Ω] [DecidableEq α] (L : Coupons.Law α Ω) [Fintype α]
+  (hs : Coupons.SymmetricLaw L) {i j k : α} (hij : Coupons.Linked L i j) (hjk : Coupons.Linked L j k) :
+  Coupons.Linked L i k
+Coupons.block_classification {α Ω : Type} [Fintype Ω] [DecidableEq α] (L : Coupons.Law α Ω) [Fintype α] :
+  Coupons.Universal L ↔ Coupons.BlockUniform L
+'Coupons.cube_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.atom_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.weight_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.variation_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.avoidance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.contrast_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.flip_comp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.flip_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.linked_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.controlled_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.symmetric_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.variation_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.raw_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.raw_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.normalizer_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.alternating_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.alternating_linked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.alternating_atom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.alternating_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.alternating_variation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.mass_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.menu_nonnegative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.mass_link' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.linked_trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.flip_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.class_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.block_classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+structure Coupons.Rate (I : Type) [Fintype I] : Type
+number of parameters: 2
+fields:
+  Coupons.Rate.δ : ℝ
+  Coupons.Rate.lo : 0 ≤ self.δ
+  Coupons.Rate.hi : ↑(Fintype.card I) * self.δ ≤ 1
+constructor:
+  Coupons.Rate.mk {I : Type} [Fintype I] (δ : ℝ) (lo : 0 ≤ δ) (hi : ↑(Fintype.card I) * δ ≤ 1) : Coupons.Rate I
+def Coupons.shocks : {I : Type} →
+  [inst : Fintype I] → [Nonempty I] → Coupons.Rate I → Coupons.Law (Bool × I) (Option I) :=
+fun {I} [Fintype I] [Nonempty I] r =>
+  {
+    menu := fun w =>
+      match w with
+      | none => Finset.univ
+      | some i => {(true, i)},
+    available := ⋯,
+    prob := fun w =>
+      match w with
+      | none => 1 - ↑(Fintype.card I) * r.δ
+      | some val => r.δ,
+    nonneg := ⋯, total := ⋯ }
+def Coupons.count : {I : Type} → [Fintype I] → Bool → Coupons.Stock (Bool × I) → ℕ :=
+fun {I} [Fintype I] b x => ∑ i, min (x (b, i)) 1
+def Coupons.prefer : {I : Type} →
+  [inst : Fintype I] → [inst_1 : Nonempty I] → (r : Coupons.Rate I) → Bool → Coupons.Plan (Coupons.shocks r) :=
+fun {I} [Fintype I] [Nonempty I] r b =>
+  {
+    pick := fun x x_1 w =>
+      match w with
+      | some i => (true, i)
+      | none =>
+        if h : ∃ i, x_1 (b, i) = 0 then (b, Classical.choose h) else Coupons.firstMin (Coupons.shocks r) x_1 none,
+    legal := ⋯ }
+def Coupons.curve : {I : Type} → [inst : Fintype I] → Coupons.Rate I → Bool → ℕ → ℕ → ℝ :=
+fun {I} [Fintype I] r b x x_1 => Nat.brecOn (motive := fun x => ℕ → ℝ) x (Coupons.curve._f r b) x_1
+Coupons.shock_test {I : Type} [Fintype I] [Nonempty I] (r : Coupons.Rate I) [DecidableEq I] :
+  Coupons.TwoRound (Coupons.shocks r) r.δ
+Coupons.prefer_curve {I : Type} [Fintype I] [Nonempty I] (r : Coupons.Rate I) [DecidableEq I] (b : Bool) (T n : ℕ)
+  (hT : T ≤ Fintype.card I) (x : Coupons.Stock (Bool × I)) (h : Coupons.Record) (w : List (Option I))
+  (hx : Coupons.cap x 1 + n = T) :
+  Coupons.play (Coupons.shocks r) (Coupons.target (Bool × I) 1 T) (Coupons.prefer r b) n x h w =
+    Coupons.curve r b n (Coupons.count true x)
+Coupons.success_interval {I : Type} [Fintype I] [Nonempty I] (r : Coupons.Rate I) [DecidableEq I] (T n : ℕ)
+  (hT : T ≤ Fintype.card I) (x : Coupons.Stock (Bool × I)) (h : Coupons.Record) (w : List (Option I))
+  (hx : Coupons.cap x 1 + n = T) (P : Coupons.Plan (Coupons.shocks r)) :
+  (Coupons.Greedy P →
+      Coupons.curve r true n (Coupons.count true x) ≤
+        Coupons.play (Coupons.shocks r) (Coupons.target (Bool × I) 1 T) P n x h w) ∧
+    Coupons.play (Coupons.shocks r) (Coupons.target (Bool × I) 1 T) P n x h w ≤
+      Coupons.curve r false n (Coupons.count true x)
+'Coupons.shock_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.flip_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.shock_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.shock_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.cap_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.count_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.vacant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.count_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.prefer_greedy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.missed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.sum_fresh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.full_pick' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.prefer_curve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.curve_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.curve_antitone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.success_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Coupons.lossConstant : ℕ → ℕ → ℝ :=
+fun n N => ↑(n.choose 2) * ↑N + ↑(n.choose 2) ^ 2
+def Coupons.RegretFactor : ℕ → ℝ → Prop :=
+fun n C =>
+  ∀ {α Ω : Type} [inst : Fintype α] [inst_1 : Fintype Ω] [inst_2 : DecidableEq α] (L : Coupons.Law α Ω) (ε : ℝ),
+    0 ≤ ε →
+      Coupons.TwoRound L ε →
+        ∀ (U : Coupons.Prize α) (x : Coupons.Stock α) (P G : Coupons.Plan L),
+          Coupons.Greedy G → Coupons.play L U P n x [] [] ≤ Coupons.play L U G n x [] [] + C * ε
+def Coupons.NoveltyFactor : ℕ → ℝ → ℝ → Prop :=
+fun n C η =>
+  ∀ {α Ω : Type} [inst : Fintype α] [inst_1 : Fintype Ω] [inst_2 : DecidableEq α] (L : Coupons.Law α Ω) (ε : ℝ),
+    0 < ε →
+      ε < η →
+        Coupons.TwoRound L ε →
+          ∀ (P G : Coupons.Plan L),
+            Coupons.Greedy P →
+              Coupons.Greedy G →
+                Coupons.play L (Coupons.target α 1 n) P n (fun x => 0) [] [] ≤
+                  Coupons.play L (Coupons.target α 1 n) G n (fun x => 0) [] [] + C * ε
+def Coupons.RecoveryFactor : {α : Type} → [Fintype α] → [DecidableEq α] → α → α → Finset α → ℝ → Prop :=
+fun {α} [Fintype α] [DecidableEq α] i j R C =>
+  ∀ {Ω : Type} [inst_2 : Fintype Ω] (L : Coupons.Law α Ω) (ε : ℝ),
+    0 ≤ ε → Coupons.TwoRound L ε → Coupons.Linked L i j → Coupons.variation L i j R ≤ C * ε
+def Coupons.FromZero : {α : Type} →
+  [Fintype α] → [DecidableEq α] → {Ω : Type} → [inst : Fintype Ω] → Coupons.Law α Ω → ℕ → Prop :=
+fun {α} [Fintype α] [DecidableEq α] {Ω} [Fintype Ω] L K =>
+  ∀ n ≤ K,
+    ∀ (P Q : Coupons.Plan L),
+      Coupons.Greedy P →
+        Coupons.Greedy Q →
+          Coupons.play L (Coupons.target α 1 n) P n (fun x => 0) [] [] =
+            Coupons.play L (Coupons.target α 1 n) Q n (fun x => 0) [] []
+def Coupons.branch : {α Ω : Type} →
+  [inst : Fintype Ω] → (L : Coupons.Law α Ω) → Ω → α → Coupons.Plan L → Coupons.Plan L :=
+fun {α Ω} [Fintype Ω] L a i P =>
+  {
+    pick := fun w x b =>
+      match w.reverse with
+      | [] => (Coupons.priority L a i).pick [] x b
+      | c :: v => if c = a then P.pick v.reverse x b else Coupons.firstMin L x b,
+    legal := ⋯ }
+def Coupons.AtStock : {α : Type} →
+  [Fintype α] → [DecidableEq α] → {Ω : Type} → [inst : Fintype Ω] → Coupons.Law α Ω → ℕ → Coupons.Stock α → Prop :=
+fun {α} [Fintype α] [DecidableEq α] {Ω} [Fintype Ω] L K x =>
+  ∀ (n : ℕ),
+    Coupons.cap x 1 + n ≤ K →
+      ∀ (P Q : Coupons.Plan L),
+        Coupons.Greedy P →
+          Coupons.Greedy Q →
+            Coupons.play L (Coupons.target α 1 (Coupons.cap x 1 + n)) P n x [] [] =
+              Coupons.play L (Coupons.target α 1 (Coupons.cap x 1 + n)) Q n x [] []
+def Coupons.SizeCutoff : {α : Type} →
+  [Fintype α] → [DecidableEq α] → {Ω : Type} → [inst : Fintype Ω] → Coupons.Law α Ω → ℕ → Prop :=
+fun {α} [Fintype α] [DecidableEq α] {Ω} [Fintype Ω] L K =>
+  ∀ (A : Finset α), 0 < Coupons.mass L A → A ≠ Finset.univ → A.card < K
+def Coupons.omitOne : {α : Type} → [Fintype α] → [DecidableEq α] → (i j : α) → i ≠ j → Coupons.Law α Bool :=
+fun {α} [Fintype α] [DecidableEq α] i j hne =>
+  { menu := fun b => if b = true then Finset.univ else Finset.univ.erase i, available := ⋯, prob := fun x => 1 / 2,
+    nonneg := Coupons.omitOne._proof_3, total := Coupons.omitOne._proof_4 }
+def Coupons.HorizonSuffices : (α : Type) → [Fintype α] → [DecidableEq α] → ℕ → Prop :=
+fun α [Fintype α] [DecidableEq α] K =>
+  ∀ {Ω : Type} [inst_2 : Fintype Ω] (D : Coupons.Law α Ω), Coupons.FromZero D K → Coupons.Universal D
+Coupons.hot_product {I : Type} [Fintype I] (r : Coupons.Rate I) (n k : ℕ) :
+  Coupons.curve r true n k = ∏ t ∈ Finset.range n, (1 - ↑(k + t) * r.δ)
+Coupons.shock_gap {I : Type} [Fintype I] (r : Coupons.Rate I) [Nonempty I] [DecidableEq I] (n : ℕ)
+  (hn : n ≤ Fintype.card I) :
+  ↑(n.choose 2) * r.δ - Coupons.lossConstant n (Fintype.card I) * r.δ ^ 2 ≤
+    Coupons.play (Coupons.shocks r) (Coupons.target (Bool × I) 1 n) (Coupons.prefer r false) n (fun x => 0) [] [] -
+      Coupons.play (Coupons.shocks r) (Coupons.target (Bool × I) 1 n) (Coupons.prefer r true) n (fun x => 0) [] []
+Coupons.small_shocks (n : ℕ) (C η : ℝ) (hc : C < ↑(n.choose 2)) (hη : 0 < η) :
+  ∃ r,
+    0 < r.δ ∧
+      r.δ < η ∧
+        Coupons.TwoRound (Coupons.shocks r) r.δ ∧
+          Coupons.play (Coupons.shocks r) (Coupons.target (Bool × Fin (n + 1)) 1 n) (Coupons.prefer r true) n
+                (fun x => 0) [] [] +
+              C * r.δ <
+            Coupons.play (Coupons.shocks r) (Coupons.target (Bool × Fin (n + 1)) 1 n) (Coupons.prefer r false) n
+              (fun x => 0) [] []
+Coupons.sharp_regret (n : ℕ) (C : ℝ) : Coupons.RegretFactor n C ↔ ↑(n.choose 2) ≤ C
+Coupons.sharp_novelty (n : ℕ) (C η : ℝ) (hη : 0 < η) : Coupons.NoveltyFactor n C η ↔ ↑(n.choose 2) ≤ C
+Coupons.sharp_recovery {α : Type} [Fintype α] [DecidableEq α] (i j : α) (hij : i ≠ j) (R : Finset α) (hi : i ∉ R)
+  (hj : j ∉ R) (C : ℝ) : Coupons.RecoveryFactor i j R C ↔ 3 ^ R.card ≤ C
+Coupons.isolate {α : Type} [Fintype α] [DecidableEq α] {Ω : Type} [Fintype Ω] (L : Coupons.Law α Ω) (K : ℕ)
+  (x : Coupons.Stock α) (hx : Coupons.AtStock L K x) (a : Ω) (ha : 0 < L.prob a) (i : α) (hi : i ∈ L.menu a)
+  (hz : x i = 0) : Coupons.AtStock L K (Coupons.takeOne x i)
+Coupons.zero_atom {α : Type} [Fintype α] [DecidableEq α] {Ω : Type} [Fintype Ω] (L : Coupons.Law α Ω) (K : ℕ)
+  (hs : Coupons.SizeCutoff L K) (hz : Coupons.FromZero L K) (i j : α) (hl : Coupons.Linked L i j) (A : Finset α)
+  (hi : i ∉ A) (hj : j ∉ A) : Coupons.mass L (insert i A) = Coupons.mass L (insert j A)
+Coupons.from_zero_iff {α : Type} [Fintype α] [DecidableEq α] {Ω : Type} [Fintype Ω] (L : Coupons.Law α Ω) (K : ℕ)
+  (hs : Coupons.SizeCutoff L K) : Coupons.FromZero L K ↔ Coupons.Universal L
+Coupons.empty_classification {α : Type} [Fintype α] [DecidableEq α] {Ω : Type} [Fintype Ω] (L : Coupons.Law α Ω) :
+  Coupons.FromZero L (Fintype.card α) ↔ Coupons.BlockUniform L
+Coupons.short_tests_fail {α : Type} [Fintype α] [DecidableEq α] (i j : α) (hne : i ≠ j) (K : ℕ)
+  (hk : K < Fintype.card α) :
+  Coupons.FromZero (Coupons.omitOne i j hne) K ∧ ¬Coupons.Universal (Coupons.omitOne i j hne)
+Coupons.sharp_horizon {α : Type} [Fintype α] [DecidableEq α] (i j : α) (hne : i ≠ j) (K : ℕ) :
+  Coupons.HorizonSuffices α K ↔ Fintype.card α ≤ K
+'Coupons.hot_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.hot_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.hot_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.cold_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.curve_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.empty_curve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.shock_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.small_shocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.factor_restrict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.novelty_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.sharp_regret' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.sharp_novelty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.sharp_recovery' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.branch_greedy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.after_branch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.isolate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.cap_seen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.zero_contrast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.proper_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.zero_atom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.from_zero_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.empty_classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.fresh_play' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.fresh_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.short_tests_fail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Coupons.sharp_horizon' depends on axioms: [propext, Classical.choice, Quot.sound]

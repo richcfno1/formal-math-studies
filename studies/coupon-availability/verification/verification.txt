@@ -1,0 +1,18 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Menus compiled  4b6ca751e21a8808683df94c8f66d71041e130310c7c0334074b00919b483405
+Balance compiled  5ba8abdb25ebe6a0963c6287562e9ea3f73c96e6324a23b3b8bfa3174948c28c
+Diagnosis compiled  43b2503c7fef8901d13ad97dff6255d72ef24d756b8a4ae4e99bb7f6211869bc
+Symmetry compiled  16680a8763d468e160e0bca3607f6150ec0b4fd4a9c875097dd3da3d94a4a03c
+Shocks compiled  95e80217c494915e8bb8ff32bf77d3ec05f46a9a0aff90c4aa135d32f814718b
+Main compiled  e486873161e1a8ba2267e8658f48f1c1a01be0ef57509b05656e47de9114711d
+Audit compiled  dc4d3321826edf27874c1436a11d04e45239836084c475e7b5d6291f96db4509
+112 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Shocks
+replaying Symmetry
+replaying Diagnosis
+replaying Balance
+replaying Menus
+PASS: replay exit code 0.
