@@ -1,0 +1,273 @@
+@[reducible] def Cylinder.Series : Type :=
+PowerSeries ℤ
+def Cylinder.Cone : Cylinder.Series → Prop :=
+fun P => ∀ (n : ℕ), 0 ≤ (PowerSeries.coeff n) P
+def Cylinder.Good : Cylinder.Series → Prop :=
+fun P => Cylinder.Cone P ∧ Cylinder.Cone (P - 1)
+def Cylinder.part : ℕ → Cylinder.Series :=
+fun d => PowerSeries.mk fun n => if d ∣ n then 1 else 0
+def Cylinder.Grant : ℕ → ℕ → Cylinder.Series → Prop :=
+fun a b P => Cylinder.Cone (P - PowerSeries.X ^ a * (Cylinder.part b * Cylinder.part (b + 1)))
+def Cylinder.tail : ℕ → ℕ → ℕ → Cylinder.Series :=
+fun N L d => ∏ j ∈ Finset.range L, Cylinder.part (d + (j + 1) * N)
+def Cylinder.row : ℕ → ℕ → ℕ → Cylinder.Series :=
+fun N L d => Cylinder.part d * Cylinder.tail N L d
+def Cylinder.euler : ℕ → ℕ → (ℕ → ℕ) → Cylinder.Series :=
+fun N L w => ∏ d ∈ Finset.range (N + 1), Cylinder.row N L d ^ w d
+def Cylinder.add : (ℕ → ℕ) → ℕ → ℕ → ℕ :=
+fun w a d => w d + if d = a then 1 else 0
+def Cylinder.pair : (ℕ → ℕ) → ℕ → ℕ → ℕ → ℕ :=
+fun w a b => Cylinder.add (Cylinder.add w a) b
+def Cylinder.pot : ℕ → (ℕ → ℕ) → ℕ → ℕ :=
+fun N w t => ∑ d ∈ Finset.range (N + 1), (t - d) * w d
+def Cylinder.Above : ℕ → (ℕ → ℕ) → (ℕ → ℕ) → Prop :=
+fun N m l =>
+  (∀ (t : ℕ), Cylinder.pot N l t ≤ Cylinder.pot N m t) ∧ ∀ (t : ℕ), N ≤ t → Cylinder.pot N l t = Cylinder.pot N m t
+def Cylinder.cost : ℕ → (ℕ → ℕ) → ℕ :=
+fun N w => ∑ t ∈ Finset.range (N + 1), Cylinder.pot N w t
+structure Cylinder.Profile (k h : ℕ) : Type
+number of parameters: 2
+fields:
+  Cylinder.Profile.p : ℕ → ℕ
+  Cylinder.Profile.origin : self.p 0 = 0
+  Cylinder.Profile.mono : Monotone self.p
+  Cylinder.Profile.period : ∀ (i : ℕ), self.p (i + k) = self.p i + h
+constructor:
+  Cylinder.Profile.mk {k h : ℕ} (p : ℕ → ℕ) (origin : p 0 = 0) (mono : Monotone p)
+    (period : ∀ (i : ℕ), p (i + k) = p i + h) : Cylinder.Profile k h
+def Cylinder.gaps : {k h : ℕ} → Cylinder.Profile k h → ℕ → ℕ → ℕ :=
+fun {k h} A i r => A.p (i + r) - A.p i
+def Cylinder.arc : {k h : ℕ} → Cylinder.Profile k h → ℕ → ℕ → ℕ :=
+fun {k h} A i r => r + Cylinder.gaps A i r
+def Cylinder.Packed : {k h : ℕ} → Cylinder.Profile k h → Prop :=
+fun {k h} A => ∀ r < k, ∀ i < k, Cylinder.gaps A i r = 0 ∨ Cylinder.gaps A i r = h
+def Cylinder.Balanced : {k h : ℕ} → Cylinder.Profile k h → Prop :=
+fun {k h} A => ∀ r < k, ∀ i < k, ∀ j < k, Cylinder.gaps A i r ≤ Cylinder.gaps A j r + 1
+def Cylinder.clump : {k : ℕ} → 0 < k → (h : ℕ) → Cylinder.Profile k h :=
+fun {k} hk h => { p := fun i => i / k * h, origin := ⋯, mono := ⋯, period := ⋯ }
+def Cylinder.regular : {k : ℕ} → 0 < k → (h : ℕ) → Cylinder.Profile k h :=
+fun {k} hk h => { p := fun i => i * h / k, origin := ⋯, mono := ⋯, period := ⋯ }
+def Cylinder.hits : {k h : ℕ} → Cylinder.Profile k h → ℕ → ℕ :=
+fun {k h} A d => ∑ i ∈ Finset.range k, ∑ r ∈ Finset.range k, if d = Cylinder.arc A i r then 1 else 0
+def Cylinder.spectrum : {k h : ℕ} → Cylinder.Profile k h → ℕ → ℕ :=
+fun {k h} A d => if d = k + h then 1 else k - Cylinder.hits A d
+def Cylinder.rankCost : {k h : ℕ} → Cylinder.Profile k h → ℕ → ℕ → ℕ :=
+fun {k h} A r t => ∑ i ∈ Finset.range k, (t - Cylinder.arc A i r)
+def Cylinder.Agree : ℕ → Cylinder.Series → Cylinder.Series → Prop :=
+fun n P Q => ∀ j ≤ n, (PowerSeries.coeff j) P = (PowerSeries.coeff j) Q
+def Cylinder.count : {k h : ℕ} → Cylinder.Profile k h → ℕ → ℤ :=
+fun {k h} A n => (PowerSeries.coeff n) (Cylinder.euler (k + h) n (Cylinder.spectrum A))
+def Cylinder.prefixProd : (ℕ → ℕ) → ℕ → Cylinder.Series :=
+fun w d => ∏ j ∈ Finset.range d, Cylinder.part j ^ w j
+def Cylinder.step : ℕ → ℕ → (ℕ → ℕ) → ℕ → ℕ → Cylinder.Series :=
+fun N L r a b => Cylinder.euler N L (Cylinder.pair r a (b + 1)) - Cylinder.euler N L (Cylinder.pair r (a + 1) b)
+def Cylinder.delta : {k h : ℕ} → Cylinder.Profile k h → Cylinder.Profile k h → ℕ → ℤ :=
+fun {k h} A B t => ↑(Cylinder.pot (k + h) (Cylinder.spectrum A) t) - ↑(Cylinder.pot (k + h) (Cylinder.spectrum B) t)
+def Cylinder.Tied : {k h : ℕ} → Cylinder.Profile k h → Cylinder.Profile k h → ℕ → Prop :=
+fun {k h} A B n =>
+  (∀ j < n, Cylinder.delta A B j = 0) ∧
+    Cylinder.delta A B (n + 1) = 0 ∧ (Cylinder.delta A B n = 0 ∨ Cylinder.spectrum A 1 = 2)
+def Cylinder.near : (h : ℕ) → Cylinder.Profile 2 h :=
+fun h => { p := fun i => i / 2 * h + i % 2 * (h / 2 - 1), origin := ⋯, mono := ⋯, period := ⋯ }
+def Cylinder.cross : ℕ → Finset ℕ → ℕ → ℕ :=
+fun N W d => ∑ x ∈ W, if (x + d) % N ∈ W then 0 else 1
+def Cylinder.wordSpectrum : ℕ → Finset ℕ → ℕ → ℕ :=
+fun N W d => if d = N then 1 else Cylinder.cross N W d
+def Cylinder.wordCount : ℕ → Finset ℕ → ℕ → ℤ :=
+fun N W n => (PowerSeries.coeff n) (Cylinder.euler N n (Cylinder.wordSpectrum N W))
+Cylinder.word_extrema {k h : ℕ} (hk : 0 < k) (hh : 0 < h) (W : Finset ℕ) (hw : W ⊆ Finset.range (k + h))
+  (hc : W.card = k) (n : ℕ) :
+  Cylinder.count (Cylinder.clump hk h) n ≤ Cylinder.wordCount (k + h) W n ∧
+    Cylinder.wordCount (k + h) W n ≤ Cylinder.count (Cylinder.regular hk h) n
+Cylinder.word_realization {k h : ℕ} (hk : 0 < k) (W : Finset ℕ) (hw : W ⊆ Finset.range (k + h)) (hc : W.card = k) :
+  ∃ P, ∀ d < k + h, Cylinder.spectrum P d = Cylinder.cross (k + h) W d
+Cylinder.word_support {k h : ℕ} (A : Cylinder.Profile k h) :
+  ∃ W ⊆ Finset.range (k + h), W.card = k ∧ ∀ d < k + h, Cylinder.spectrum A d = Cylinder.cross (k + h) W d
+Cylinder.stable {n L k h : ℕ} (A : Cylinder.Profile k h) (hk : 0 < k) (hn : n ≤ (L + 1) * (k + h)) :
+  Cylinder.count A n = (PowerSeries.coeff n) (Cylinder.euler (k + h) L (Cylinder.spectrum A))
+Cylinder.extremes {k h : ℕ} (A : Cylinder.Profile k h) (hk : 0 < k) (hh : 0 < h) (n : ℕ) :
+  Cylinder.count (Cylinder.clump hk h) n ≤ Cylinder.count A n ∧
+    Cylinder.count A n ≤ Cylinder.count (Cylinder.regular hk h) n
+Cylinder.comparison {k h : ℕ} (A B : Cylinder.Profile k h) (hk : 0 < k) (hh : 0 < h)
+  (hab : Cylinder.Above (k + h) (Cylinder.spectrum A) (Cylinder.spectrum B)) (n : ℕ) :
+  Cylinder.count B n ≤ Cylinder.count A n
+Cylinder.packed_test {k h n : ℕ} (A : Cylinder.Profile k h) (hk : 0 < k) (hh : 0 < h) (hn : 3 ≤ n) :
+  Cylinder.count A n = Cylinder.count (Cylinder.clump hk h) n ↔ Cylinder.Packed A
+Cylinder.maximum_test {k h n : ℕ} (A : Cylinder.Profile k h) (hk : 0 < k) (hh : 0 < h) (hn : k + h < 2 * n + 4)
+  (hm : k + h ≠ 2 * n ∨ min k h ≠ 2) :
+  Cylinder.count (Cylinder.regular hk h) n = Cylinder.count A n ↔ Cylinder.Balanced A
+Cylinder.tie_test {k h : ℕ} (A B : Cylinder.Profile k h) (hk : 0 < k) (hh : 0 < h)
+  (hab : Cylinder.Above (k + h) (Cylinder.spectrum A) (Cylinder.spectrum B)) (n : ℕ) :
+  Cylinder.count A n = Cylinder.count B n ↔ Cylinder.Tied A B n
+Cylinder.sharp {h : ℕ} (hh : 2 ≤ h) (n : ℕ) :
+  Cylinder.count (Cylinder.regular ⋯ h) n = Cylinder.count (Cylinder.near h) n ↔ n + 1 < (2 + h) / 2 ∨ 2 * n = 2 + h
+Cylinder.lower_two :
+  ¬Cylinder.Packed (Cylinder.regular ⋯ 2) ∧
+    Cylinder.count (Cylinder.regular ⋯ 2) 2 = Cylinder.count (Cylinder.clump ⋯ 2) 2
+Cylinder.finite_inversion {k h : ℕ} (A B : Cylinder.Profile k h) (hk : 0 < k) :
+  (∀ (n : ℕ), 2 * (n + 1) ≤ k + h → Cylinder.count A n = Cylinder.count B n) ↔
+    ∀ d ≤ k + h, Cylinder.spectrum A d = Cylinder.spectrum B d
+Cylinder.half_test {k h n : ℕ} (A B : Cylinder.Profile k h) (hk : 0 < k) (hh : 0 < h)
+  (hab : Cylinder.Above (k + h) (Cylinder.spectrum A) (Cylinder.spectrum B)) (hn : k + h < 2 * n) :
+  Cylinder.count A n = Cylinder.count B n ↔ ∀ d ≤ k + h, Cylinder.spectrum A d = Cylinder.spectrum B d
+Cylinder.strict_hinge {k h n t : ℕ} (A B : Cylinder.Profile k h) (hk : 0 < k) (hh : 0 < h)
+  (hab : Cylinder.Above (k + h) (Cylinder.spectrum A) (Cylinder.spectrum B))
+  (ht : Cylinder.pot (k + h) (Cylinder.spectrum B) t < Cylinder.pot (k + h) (Cylinder.spectrum A) t) (hn : t < n) :
+  Cylinder.count B n < Cylinder.count A n
+Cylinder.compare_two {N : ℕ} {m l : ℕ → ℕ} (h : Cylinder.Above N m l) (hm : m 0 = 0) (hl : 2 ≤ l 1) (L : ℕ) :
+  Cylinder.Cone (Cylinder.euler N L m - Cylinder.euler N L l)
+Cylinder.compare_one {N : ℕ} {m l : ℕ → ℕ} (h : Cylinder.Above N m l) (hm : m 0 = 0) (hl : l 0 = 0) (hl1 : l 1 = 1)
+  (hl2 : 2 ≤ l 2) (hm1 : 2 ≤ m 1) (hn : 3 ≤ N) (L : ℕ) :
+  Cylinder.Grant 1 2 (Cylinder.euler N L m - Cylinder.euler N L l)
+Cylinder.period_bound {k h d : ℕ} (A : Cylinder.Profile k h) (hk : 2 ≤ k) (hd : 0 < d) (hd' : d < k + h)
+  (hu : 0 < Cylinder.spectrum A 1) (hz : Cylinder.spectrum A d = 0) : k + h ≤ d * Cylinder.spectrum A 1
+Cylinder.source_example : List.map (Cylinder.wordSpectrum 7 {0, 2, 5}) (List.range 8) = [0, 3, 1, 2, 2, 1, 3, 1]
+'Cylinder.cone_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.cone_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.cone_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.cone_X' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.good_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.good_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.good_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.good_prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.good_part' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.part_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.grant_cone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.grant_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.grant_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.good_geom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.spread_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.spread_smooth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.spread_win' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.spread_seed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.consecutive_parts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.grant_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.tail_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.row_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.euler_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.tail_comp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.row_comp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.row_seed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.euler_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.euler_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.peel' depends on axioms: [propext, Quot.sound]
+'Cylinder.euler_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.euler_seed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.pot_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.curvature' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.pot_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.pot_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.endpoints' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.reduce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.pot_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.euler_congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.compare_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.compare_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.clump_packed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.regular_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.regular_balanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.gap_add' depends on axioms: [propext]
+'Cylinder.gap_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.gap_join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.gap_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.arc_strict' does not depend on any axioms
+'Cylinder.arc_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.gap_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.hit_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.hits_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.spectrum_hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.spectrum_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.counted_ranks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.spectral_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.rank_affine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.tail_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.signed_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.hinge_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.low_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.low_rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.chord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.chord_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.hinge_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.high_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.high_rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.rank_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.rank_equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.same_spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.balanced_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.packed_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.balanced_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.packed_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.unit_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.packed_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.packed_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.packed_from_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.thin_packed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.agree_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.agree_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.agree_prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.agree_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.row_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.euler_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.constant_part' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.coeff_add_part' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.coeff_many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.finite_reduce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.triangular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.first_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.same_counts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.extremes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.sum_rotate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.mirror_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.mirror_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.mirror_pot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.short_hinge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.all_hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.constant_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.period_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.period_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.grant_repackage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.step_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.spare_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.spare_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.step_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.strict_hinge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.half_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.extremes_rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.delta_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.delta_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.delta_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.delta_curvature' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.coeff_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.coeff_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.coeff_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.delta_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.coeff_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.degree_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.delta_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.delta_quadratic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.delta_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.tie_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.finite_inversion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.packed_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.regular_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.complement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.rank_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.middle_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.maximum_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.near_gaps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.near_unbalanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.near_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.lower_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.target' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.cross_spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.word_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.lift_to_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.word_realization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.word_counts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.word_extrema' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cylinder.source_example' depends on axioms: [propext, Classical.choice, Quot.sound]
