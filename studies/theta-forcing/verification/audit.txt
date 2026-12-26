@@ -1,0 +1,669 @@
+def Theta.avg : {V : Type} → [Fintype V] → (V → ℝ) → ℝ :=
+fun {V} [Fintype V] f => (∑ x, f x) / ↑(Fintype.card V)
+def Theta.energy : {V : Type} → [Fintype V] → (V → ℝ) → ℝ :=
+fun {V} [Fintype V] f => Theta.avg fun x => f x ^ 2
+structure Theta.Host (V : Type) : Type
+number of parameters: 1
+fields:
+  Theta.Host.w : V → V → ℝ
+  Theta.Host.symm : ∀ (x y : V), self.w x y = self.w y x
+  Theta.Host.lo : ∀ (x y : V), 0 ≤ self.w x y
+  Theta.Host.hi : ∀ (x y : V), self.w x y ≤ 1
+constructor:
+  Theta.Host.mk {V : Type} (w : V → V → ℝ) (symm : ∀ (x y : V), w x y = w y x) (lo : ∀ (x y : V), 0 ≤ w x y)
+    (hi : ∀ (x y : V), w x y ≤ 1) : Theta.Host V
+inductive Theta.Tree : Type
+number of parameters: 0
+constructors:
+Theta.Tree.point : Theta.Tree
+Theta.Tree.edge : Theta.Tree → Theta.Tree
+Theta.Tree.fork : Theta.Tree → Theta.Tree → Theta.Tree
+def Theta.edges : Theta.Tree → ℕ :=
+fun x => Theta.Tree.brecOn x Theta.edges._f
+def Theta.step : {V : Type} → [Fintype V] → Theta.Host V → (V → ℝ) → V → ℝ :=
+fun {V} [Fintype V] W f x => Theta.avg fun y => W.w x y * f y
+def Theta.walk : {V : Type} → [Fintype V] → Theta.Host V → ℕ → (V → ℝ) → V → ℝ :=
+fun {V} [Fintype V] W x x_1 => Nat.brecOn (motive := fun x => (V → ℝ) → V → ℝ) x (Theta.walk._f W) x_1
+def Theta.deg : {V : Type} → [Fintype V] → Theta.Host V → V → ℝ :=
+fun {V} [Fintype V] W x => Theta.avg (W.w x)
+def Theta.p : {V : Type} → [Fintype V] → Theta.Host V → ℝ :=
+fun {V} [Fintype V] W => Theta.avg (Theta.deg W)
+def Theta.variance : {V : Type} → [Fintype V] → Theta.Host V → ℝ :=
+fun {V} [Fintype V] W => Theta.energy fun x => Theta.deg W x - Theta.p W
+def Theta.root : {V : Type} → [Fintype V] → Theta.Host V → Theta.Tree → V → ℝ :=
+fun {V} [Fintype V] W x => Theta.Tree.brecOn (motive := fun x => V → ℝ) x (Theta.root._f W)
+def Theta.path : {V : Type} → [Fintype V] → Theta.Host V → ℕ → V → V → ℝ :=
+fun {V} [Fintype V] W n x y => Theta.walk W n (fun z => W.w z y) x
+def Theta.theta : {V : Type} → [Fintype V] → Theta.Host V → List ℕ → ℝ :=
+fun {V} [Fintype V] W L => Theta.avg fun x => Theta.avg fun y => (List.map (fun k => Theta.path W (k - 1) x y) L).prod
+def Theta.cut : {V : Type} → [Fintype V] → Theta.Host V → (V → ℝ) → (V → ℝ) → ℝ :=
+fun {V} [Fintype V] W s t => Theta.avg fun x => s x * (Theta.step W t x - Theta.p W * Theta.avg t)
+inductive Theta.Spine : Type
+number of parameters: 0
+constructors:
+Theta.Spine.link : Theta.Tree → Theta.Tree → Theta.Spine
+Theta.Spine.extend : Theta.Tree → Theta.Spine → Theta.Spine
+def Theta.len : Theta.Spine → ℕ :=
+fun x => Theta.Spine.brecOn x Theta.len._f
+def Theta.extra : Theta.Spine → ℕ :=
+fun x => Theta.Spine.brecOn x Theta.extra._f
+def Theta.treeOf : Theta.Spine → Theta.Tree :=
+fun x => Theta.Spine.brecOn x Theta.treeOf._f
+def Theta.kernel : {V : Type} → [Fintype V] → Theta.Host V → Theta.Spine → V → V → ℝ :=
+fun {V} [Fintype V] W x x_1 x_2 => Theta.Spine.brecOn (motive := fun x => V → V → ℝ) x (Theta.kernel._f W) x_1 x_2
+def Theta.moment : {V : Type} → [Fintype V] → Theta.Host V → Theta.Spine → ℕ → ℝ :=
+fun {V} [Fintype V] W s r => Theta.avg fun x => Theta.avg fun y => Theta.kernel W s x y ^ r
+def Theta.hs : {V : Type} → [Fintype V] → (V → V → ℝ) → ℝ :=
+fun {V} [Fintype V] K => Theta.energy fun z => K z.1 z.2
+def Theta.size : Theta.Spine → ℕ :=
+fun s => Theta.len s + Theta.extra s
+def Theta.fluct : {V : Type} → [Fintype V] → Theta.Host V → Theta.Spine → ℝ :=
+fun {V} [Fintype V] W s => Theta.hs fun x y => Theta.kernel W s x y - Theta.p W ^ Theta.size s
+def Theta.surplus : {V : Type} → [Fintype V] → Theta.Host V → Theta.Spine → ℕ → ℝ :=
+fun {V} [Fintype V] W s m => Theta.moment W s (m + 2) - (Theta.p W ^ Theta.size s) ^ (m + 2)
+inductive Theta.MarkTree : Type
+number of parameters: 0
+constructors:
+Theta.MarkTree.point : Theta.MarkTree
+Theta.MarkTree.pin : Theta.MarkTree
+Theta.MarkTree.edge : Theta.MarkTree → Theta.MarkTree
+Theta.MarkTree.fork : Theta.MarkTree → Theta.MarkTree → Theta.MarkTree
+inductive Theta.MarkSpine : Type
+number of parameters: 0
+constructors:
+Theta.MarkSpine.link : Theta.MarkTree → Theta.MarkTree → Theta.MarkSpine
+Theta.MarkSpine.extend : Theta.MarkTree → Theta.MarkSpine → Theta.MarkSpine
+def Theta.forgetTree : Theta.MarkTree → Theta.Tree :=
+fun x => Theta.MarkTree.brecOn x Theta.forgetTree._f
+def Theta.forgetSpine : Theta.MarkSpine → Theta.Spine :=
+fun x => Theta.MarkSpine.brecOn x Theta.forgetSpine._f
+def Theta.TreeMarks : Type → Theta.MarkTree → Type :=
+fun V x => Theta.MarkTree.brecOn x (Theta.TreeMarks._f V)
+def Theta.Marks : Type → Theta.MarkSpine → Type :=
+fun V x => Theta.MarkSpine.brecOn x (Theta.Marks._f V)
+def Theta.pinWeight : {V : Type} → [Fintype V] → V → V → ℝ :=
+fun {V} [Fintype V] x z => if x = z then ↑(Fintype.card V) else 0
+def Theta.markRoot : {V : Type} → [Fintype V] → Theta.Host V → (t : Theta.MarkTree) → V → Theta.TreeMarks V t → ℝ :=
+fun {V} [Fintype V] W x x_1 x_2 =>
+  Theta.MarkTree.brecOn (motive := fun x => V → Theta.TreeMarks V x → ℝ) x (Theta.markRoot._f W) x_1 x_2
+def Theta.markKernel : {V : Type} → [Fintype V] → Theta.Host V → (s : Theta.MarkSpine) → V → V → Theta.Marks V s → ℝ :=
+fun {V} [Fintype V] W x x_1 x_2 x_3 =>
+  Theta.MarkSpine.brecOn (motive := fun x => V → V → Theta.Marks V x → ℝ) x (Theta.markKernel._f W) x_1 x_2 x_3
+def Theta.markMoment : {V : Type} → [Fintype V] → Theta.Host V → Theta.MarkSpine → ℕ → ℝ :=
+fun {V} [Fintype V] W s r => Theta.avg fun x => Theta.avg fun y => Theta.avg fun z => Theta.markKernel W s x y z ^ r
+def Theta.stat : {V : Type} → [Fintype V] → Theta.Host V → (V → ℝ) → ℝ :=
+fun {V} [Fintype V] W f => Theta.avg fun x => Theta.deg W x * f x
+def Theta.trans : {V : Type} → [Fintype V] → Theta.Host V → (V → ℝ) → V → ℝ :=
+fun {V} [Fintype V] W f x => if Theta.deg W x = 0 then f x else Theta.step W f x / Theta.deg W x
+def Theta.chain : {V : Type} → [Fintype V] → Theta.Host V → ℕ → (V → ℝ) → V → ℝ :=
+fun {V} [Fintype V] W x x_1 => Nat.brecOn (motive := fun x => (V → ℝ) → V → ℝ) x (Theta.chain._f W) x_1
+def Theta.normSq : {V : Type} → [Fintype V] → Theta.Host V → (V → ℝ) → ℝ :=
+fun {V} [Fintype V] W f => Theta.stat W fun x => f x ^ 2
+def Theta.spineLog : {V : Type} → [Fintype V] → Theta.Host V → Theta.Spine → V → ℝ :=
+fun {V} [Fintype V] W x x_1 => Theta.Spine.brecOn (motive := fun x => V → ℝ) x (Theta.spineLog._f W) x_1
+def Theta.tiltedRoot : {V : Type} → [Fintype V] → Theta.Host V → Theta.Spine → (V → ℝ) → V → ℝ :=
+fun {V} [Fintype V] W s f x => Theta.avg fun y => Theta.kernel W s x y * f y
+def Theta.baseTest : ℕ → ℝ → ℝ :=
+fun m z => Real.exp (z / (↑m + 2))
+def Theta.dualTest : ℝ → ℝ → ℕ → ℝ → ℝ :=
+fun b τ m z => b / τ * Theta.baseTest m z ^ (m + 1)
+def Theta.endpoint : {V : Type} → [Fintype V] → Theta.Host V → Theta.Spine → (V → V → ℝ) → ℝ :=
+fun {V} [Fintype V] W s z => Theta.stat W fun x => Theta.chain W (Theta.len s) (z x) x
+def Theta.joint : {V : Type} → [Fintype V] → Theta.Host V → Theta.Spine → V → V → ℝ :=
+fun {V} [Fintype V] W s x y => Theta.deg W x / Theta.p W * Theta.chain W (Theta.len s) (fun u => Theta.pinWeight u y) x
+def Theta.jointKL : {V : Type} → [Fintype V] → Theta.Host V → Theta.Spine → ℝ :=
+fun {V} [Fintype V] W s => Theta.avg fun x => Theta.avg fun y => Theta.joint W s x y * Real.log (Theta.joint W s x y)
+def Theta.degKL : {V : Type} → [Fintype V] → Theta.Host V → ℝ :=
+fun {V} [Fintype V] W =>
+  ((Theta.stat W fun x => Real.log (Theta.deg W x)) - Theta.p W * Real.log (Theta.p W)) / Theta.p W
+def Theta.logGap : {V : Type} → [Fintype V] → Theta.Host V → Theta.Spine → ℕ → ℝ :=
+fun {V} [Fintype V] W s m => Real.log (Theta.moment W s (m + 2) / (Theta.p W ^ Theta.size s) ^ (m + 2))
+def Theta.bias : {V : Type} → [Fintype V] → Theta.Host V → Theta.Spine → (V → V → ℝ) → V → ℝ :=
+fun {V} [Fintype V] W s t x => Theta.chain W (Theta.len s) (fun y => t x y - Theta.avg (t x)) x
+def Theta.testLog : {V : Type} → [Fintype V] → Theta.Host V → Theta.Spine → (V → V → ℝ) → V → V → ℝ :=
+fun {V} [Fintype V] W s t x y => 4 * Theta.bias W s t x * (t x y - Theta.avg (t x)) + -(2 * Theta.bias W s t x ^ 2)
+def Theta.evenTheta : {V : Type} → [Fintype V] → Theta.Host V → ℕ → ℕ → List ℕ → ℝ :=
+fun {V} [Fintype V] W a b L => Theta.theta W (List.map (fun k => 2 * k) (a :: b :: L))
+def Theta.arm : ℕ → Theta.Tree :=
+fun x => Nat.brecOn x Theta.arm._f
+def Theta.bunch : List ℕ → Theta.Tree :=
+fun x => List.brecOn x Theta.bunch._f
+def Theta.tailSpine : Theta.Tree → ℕ → Theta.Spine :=
+fun t x => Nat.brecOn (motive := fun x => Theta.Tree → Theta.Spine) x Theta.tailSpine._f t
+def Theta.prependSpine : Theta.Spine → ℕ → Theta.Spine :=
+fun s x => Nat.brecOn x (Theta.prependSpine._f s)
+def Theta.paired : {V : Type} → [Fintype V] → Theta.Host V → List ℕ → (V → ℝ) → ℝ :=
+fun {V} [Fintype V] W L f =>
+  Theta.avg fun x => Theta.avg fun y => f x * f y * (List.map (fun k => Theta.path W (2 * k - 1) x y) L).prod
+structure Theta.Probe : Type
+number of parameters: 0
+fields:
+  Theta.Probe.ρ : ℝ
+  Theta.Probe.ε : ℝ
+  Theta.Probe.lo : 0 ≤ self.ε
+  Theta.Probe.left : self.ε ≤ self.ρ
+  Theta.Probe.right : self.ρ + self.ε ≤ 1
+constructor:
+  Theta.Probe.mk (ρ ε : ℝ) (lo : 0 ≤ ε) (left : ε ≤ ρ) (right : ρ + ε ≤ 1) : Theta.Probe
+def Theta.block : Theta.Probe → Theta.Host Bool :=
+fun B => { w := fun x y => if x = y then B.ρ + B.ε else B.ρ - B.ε, symm := ⋯, lo := ⋯, hi := ⋯ }
+def Theta.corner : Bool → ℝ :=
+fun x => if x = true then 1 else 0
+def Theta.evenPart : Theta.Probe → List ℕ → ℝ :=
+fun B L => ((List.map (fun k => B.ρ ^ k + B.ε ^ k) L).prod + (List.map (fun k => B.ρ ^ k - B.ε ^ k) L).prod) / 2
+def Theta.oddPart : Theta.Probe → List ℕ → ℝ :=
+fun B L => ((List.map (fun k => B.ρ ^ k + B.ε ^ k) L).prod - (List.map (fun k => B.ρ ^ k - B.ε ^ k) L).prod) / 2
+def Theta.partners : ℕ → ℕ → List ℕ → ℕ :=
+fun g n L => List.countP (fun k => n + k == g) L
+def Theta.pairCount : ℕ → List ℕ → ℕ :=
+fun g x => List.brecOn x (Theta.pairCount._f g)
+def Theta.leading : Theta.Probe → ℕ → ℕ → ℕ → ℝ :=
+fun B g s N => ↑N * B.ρ ^ (s - g) * B.ε ^ g
+def Theta.signTest : Bool → ℝ :=
+fun x => if x = true then 1 else -1
+def Theta.oneScore : ℝ → (ℕ → ℝ) → ℕ → List ℕ → ℝ :=
+fun ρ q i x => List.brecOn x (Theta.oneScore._f ρ q i)
+def Theta.pairScore : ℝ → (ℕ → ℝ) → List ℕ → ℝ :=
+fun ρ q x => List.brecOn x (Theta.pairScore._f ρ q)
+def Theta.centeredPath : {V : Type} → [Fintype V] → Theta.Host V → ℕ → V → V → ℝ :=
+fun {V} [Fintype V] W n x y => Theta.path W (n - 1) x y - Theta.p W ^ n
+def Theta.pathGap : {V : Type} → [Fintype V] → Theta.Host V → ℕ → ℝ :=
+fun {V} [Fintype V] W n => Theta.hs fun x y => Theta.path W (n - 1) x y - Theta.p W ^ n
+def Theta.stretch : {V : Type} → [Fintype V] → (V → ℝ) → V → ℝ :=
+fun {V} [Fintype V] s x => 2 * (s x - Theta.avg s)
+def Theta.flat : {V : Type} → [Fintype V] → Theta.Host V → ℕ → ℝ → Prop :=
+fun {V} [Fintype V] W k c => ∀ (x y : V), Theta.path W k x y = 0 ∨ Theta.path W k x y = c * Theta.p W ^ (k + 1)
+def Theta.Rectangular : {V : Type} → Theta.Host V → Prop :=
+fun {V} W => ∀ (x u y v : V), 0 < W.w x u → 0 < W.w y u → 0 < W.w y v → 0 < W.w x v
+def Theta.involutionHost : {U : Type} → (σ : U → U) → Function.Involutive σ → Theta.Host U :=
+fun {U} σ hσ => { w := fun x y => if σ x = y then 1 else 0, symm := ⋯, lo := ⋯, hi := ⋯ }
+def Theta.spike : Theta.Host Bool :=
+{ w := fun x y => if (x && y) = true then 1 else 0, symm := Theta.spike._proof_1, lo := Theta.spike._proof_2,
+  hi := Theta.spike._proof_3 }
+def Theta.ValidWeights : Theta.Spine → ℕ → ℝ → ℝ → Prop :=
+fun s m A B =>
+  ∀ {V : Type} [inst : Fintype V] [Nonempty V] (W : Theta.Host V),
+    0 < Theta.p W → A * Theta.degKL W + B * Theta.jointKL W s ≤ Theta.logGap W s m
+def Theta.Test : {V : Type} → (V → ℝ) → Prop :=
+fun {V} u => ∀ (x : V), 0 ≤ u x ∧ u x ≤ 1
+def Theta.CutCoefficient : List ℕ → ℕ → ℝ → ℝ → Prop :=
+fun L g ρ C =>
+  ∀ {V : Type} [inst : Fintype V] [Nonempty V] (W : Theta.Host V),
+    Theta.p W = ρ →
+      (∀ (x : V), Theta.deg W x = ρ) →
+        ∀ (u v : V → ℝ),
+          Theta.Test u →
+            Theta.Test v →
+              C * (4 * |Theta.cut W u v|) ^ (2 * g) ≤ Theta.theta W (List.map (fun k => 2 * k) L) - ρ ^ (2 * L.sum)
+def Theta.OperatorCoefficient : List ℕ → ℕ → ℝ → ℝ → Prop :=
+fun L g ρ C =>
+  ∀ {V : Type} [inst : Fintype V] [Nonempty V] (W : Theta.Host V),
+    Theta.p W = ρ →
+      (∀ (x : V), Theta.deg W x = ρ) →
+        ∀ (f : V → ℝ),
+          Theta.energy f ≤ 1 →
+            C * (Theta.energy fun x => Theta.step W f x - Theta.p W * Theta.avg f) ^ g ≤
+              Theta.theta W (List.map (fun k => 2 * k) L) - ρ ^ (2 * L.sum)
+def Theta.Admissible : ℕ → ℕ → List ℕ → ℝ → ℝ → Prop :=
+fun a b L ρ q =>
+  ∃ C,
+    0 ≤ C ∧
+      ∀ {U : Type} [inst : Fintype U] [Nonempty U] (W : Theta.Host U),
+        Theta.p W = ρ →
+          ∀ (u v : U → ℝ),
+            Theta.Test u →
+              Theta.Test v → |Theta.cut W u v| ^ q ≤ C * (Theta.evenTheta W a b L - ρ ^ (2 * (a + b + L.sum)))
+Theta.tree_gap_scaled {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (t : Theta.Tree) (ht : 1 ≤ Theta.edges t)
+  (hp : 0 < Theta.p W) :
+  Theta.p W ^ (Theta.edges t - 1) * ↑(Theta.edges t - 1) * Theta.variance W ≤
+    4 * (Theta.avg (Theta.root W t) - Theta.p W ^ Theta.edges t)
+Theta.kernel_error {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (s : Theta.Spine) :
+  (Theta.hs fun x y => Theta.kernel W s x y - Theta.p W ^ Theta.extra s * Theta.path W (Theta.len s - 1) x y) ≤
+    ↑(Theta.extra s) ^ 2 * Theta.variance W
+Theta.surplus_split {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (s : Theta.Spine) (m : ℕ)
+  (he : 2 ≤ Theta.size s) (hp : 0 < Theta.p W) :
+  (Theta.p W ^ Theta.size s) ^ m * (Theta.fluct W s + Theta.p W ^ (2 * Theta.size s - 1) * Theta.variance W / 2) ≤
+    Theta.surplus W s m
+Theta.spine_operator {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (s : Theta.Spine) (m : ℕ)
+  (he : 2 ≤ Theta.size s) (hp : 0 < Theta.p W) (f : V → ℝ) (hf : Theta.energy f ≤ 1) :
+  (Theta.p W ^ Theta.size s) ^ m * Theta.p W ^ (2 * Theta.size s - 1) * (Theta.p W ^ Theta.extra s) ^ 2 *
+      (Theta.energy fun x => Theta.step W f x - Theta.p W * Theta.avg f) ^ Theta.len s ≤
+    4 ^ Theta.len s * (4 * ↑(Theta.extra s) ^ 2 + 2) * Theta.surplus W s m
+Theta.markKernel_avg {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (s : Theta.MarkSpine) (x y : V) :
+  Theta.avg (Theta.markKernel W s x y) = Theta.kernel W (Theta.forgetSpine s) x y
+Theta.moment_le_markMoment {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (s : Theta.MarkSpine) (r : ℕ) :
+  Theta.moment W (Theta.forgetSpine s) r ≤ Theta.markMoment W s r
+Theta.tilt_entropy {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (s : Theta.Spine) (φ : V → V → ℝ)
+  (hφ : ∀ (x y : V), 0 < φ x y) (hp : 0 < Theta.p W) :
+  Theta.p W ^ (Theta.len s + Theta.extra s) *
+      (Theta.p W +
+          ↑(Theta.len s + Theta.extra s - 1) *
+            ((Theta.stat W fun x => Real.log (Theta.deg W x)) - Theta.p W * Real.log (Theta.p W)) +
+        Theta.stat W fun x => Theta.chain W (Theta.len s) (fun y => Real.log (φ x y)) x) ≤
+    Theta.p W * Theta.avg fun x => Theta.avg fun y => Theta.kernel W s x y * φ x y
+Theta.log_moment_test {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (s : Theta.Spine) (m : ℕ)
+  (hp : 0 < Theta.p W) (z : V → V → ℝ) (hz : (Theta.avg fun x => Theta.avg fun y => Real.exp (z x y)) ≤ 1) :
+  (↑m + 2) * ↑(Theta.size s - 1) * Theta.degKL W + (↑m + 1) * (Theta.endpoint W s z / Theta.p W) ≤ Theta.logGap W s m
+Theta.endpoint_dual {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (s : Theta.Spine) (hp : 0 < Theta.p W)
+  (C : ℝ)
+  (h : ∀ (z : V → V → ℝ), (Theta.avg fun x => Theta.avg fun y => Real.exp (z x y)) ≤ 1 → Theta.endpoint W s z ≤ C) :
+  Theta.p W * Theta.jointKL W s ≤ C
+Theta.joint_ge_twice {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (s : Theta.Spine) (hp : 0 < Theta.p W) :
+  2 * Theta.degKL W ≤ Theta.jointKL W s
+Theta.gluing_entropy {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (s : Theta.Spine) (m : ℕ)
+  (hp : 0 < Theta.p W) :
+  (↑m + 2) * ↑(Theta.size s - 1) * Theta.degKL W + (↑m + 1) * Theta.jointKL W s ≤ Theta.logGap W s m
+Theta.entropy_region (s : Theta.Spine) (m : ℕ) (A B : ℝ) :
+  Theta.ValidWeights s m A B ↔ B ≤ ↑m + 1 ∧ A + 2 * B ≤ (↑m + 2) * ↑(Theta.size s - 1) + 2 * (↑m + 1)
+Theta.entropy_equality {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (s : Theta.Spine) (m : ℕ)
+  (hr : ∀ (x : V), Theta.deg W x = Theta.p W) (hp : 0 < Theta.p W) (hn : 2 ≤ Theta.len s) :
+  Theta.logGap W s m = (↑m + 1) * Theta.jointKL W s ↔
+    Theta.Rectangular W ∧ ∃ b, 0 < b ∧ ∀ (x y : V), W.w x y = 0 ∨ W.w x y = b
+Theta.involution_equality {V : Type} [Fintype V] [Nonempty V] (σ : V → V) (hσ : Function.Involutive σ) (s : Theta.Spine)
+  (m : ℕ) :
+  have W := Theta.involutionHost σ hσ;
+  Theta.logGap W s m = (↑m + 1) * Real.log ↑(Fintype.card V) ∧ Theta.jointKL W s = Real.log ↑(Fintype.card V)
+Theta.mixing_bound {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (s : Theta.Spine) (m : ℕ) (hp : 0 < Theta.p W)
+  (t : V → V → ℝ) (ht : ∀ (x y : V), 0 ≤ t x y ∧ t x y ≤ 1) :
+  (↑m + 2) * ↑(Theta.size s - 1) * Theta.degKL W + 2 * (↑m + 1) * (Theta.normSq W (Theta.bias W s t) / Theta.p W) ≤
+    Theta.logGap W s m
+Theta.cut_log {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (s : Theta.Spine) (m : ℕ) (hp : 0 < Theta.p W)
+  (a b : V → ℝ) (ha : ∀ (x : V), 0 ≤ a x ∧ a x ≤ 1) (hb : ∀ (x : V), 0 ≤ b x ∧ b x ≤ 1) :
+  (↑m + 1) * (Theta.cut W a b / Theta.p W) ^ (2 * Theta.len s) ≤ 4 ^ Theta.len s * Theta.logGap W s m
+Theta.marked_entropy {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (t : Theta.MarkSpine) (m : ℕ)
+  (hp : 0 < Theta.p W) :
+  have s := Theta.forgetSpine t;
+  (↑m + 2) * ↑(Theta.size s - 1) * Theta.degKL W + (↑m + 1) * Theta.jointKL W s ≤
+    Real.log (Theta.markMoment W t (m + 2) / (Theta.p W ^ Theta.size s) ^ (m + 2))
+Theta.marked_cut {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (t : Theta.MarkSpine) (m : ℕ)
+  (hp : 0 < Theta.p W) (a b : V → ℝ) (ha : ∀ (x : V), 0 ≤ a x ∧ a x ≤ 1) (hb : ∀ (x : V), 0 ≤ b x ∧ b x ≤ 1) :
+  have s := Theta.forgetSpine t;
+  (↑m + 1) * (Theta.cut W a b / Theta.p W) ^ (2 * Theta.len s) ≤
+    4 ^ Theta.len s * Real.log (Theta.markMoment W t (m + 2) / (Theta.p W ^ Theta.size s) ^ (m + 2))
+Theta.spine_equality {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (s : Theta.Spine) (m : ℕ) :
+  Theta.moment W s (m + 2) = (Theta.p W ^ Theta.size s) ^ (m + 2) ↔ ∀ (x y : V), W.w x y = Theta.p W
+Theta.spine_sharp_local (ρ : ℝ) (hρ : 0 < ρ) (hρ1 : ρ < 1) (s : Theta.Spine) (m : ℕ) (q C : ℝ)
+  (hq : q < ↑(2 * Theta.len s)) (hC : 0 ≤ C) (r : ℝ) (hr : 0 < r) :
+  ∃ B,
+    B.ρ = ρ ∧
+      0 < B.ε ∧
+        B.ε < r ∧ C * Theta.surplus (Theta.block B) s m < |Theta.cut (Theta.block B) Theta.corner Theta.corner| ^ q
+Theta.spine_sharp (ρ : ℝ) (hρ : 0 < ρ) (hρ1 : ρ < 1) (s : Theta.Spine) (m : ℕ) (q C : ℝ) (hq : q < ↑(2 * Theta.len s))
+  (hC : 0 ≤ C) :
+  ∃ W,
+    Theta.p W = ρ ∧
+      0 < Theta.cut W Theta.corner Theta.corner ∧ C * Theta.surplus W s m < |Theta.cut W Theta.corner Theta.corner| ^ q
+Theta.fold_theta {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (a b : ℕ) (L : List ℕ) (ha : 0 < a) (hb : 0 < b)
+  (hL : ∀ k ∈ L, 0 < k) :
+  ∃ s, Theta.len s = a + b ∧ Theta.extra s = L.sum ∧ Theta.moment W s 2 ≤ Theta.evenTheta W a b L
+Theta.theta_lower {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (a b : ℕ) (L : List ℕ) (ha : 0 < a)
+  (hb : 0 < b) (hL : ∀ k ∈ L, 0 < k) : Theta.p W ^ (2 * (a + b + L.sum)) ≤ Theta.evenTheta W a b L
+Theta.theta_cut {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (a b : ℕ) (L : List ℕ) (ha : 0 < a) (hb : 0 < b)
+  (hL : ∀ k ∈ L, 0 < k) (hp : 0 < Theta.p W) (u v : V → ℝ) (hu : ∀ (x : V), 0 ≤ u x ∧ u x ≤ 1)
+  (hv : ∀ (x : V), 0 ≤ v x ∧ v x ≤ 1) :
+  (Theta.cut W u v / Theta.p W) ^ (2 * (a + b)) ≤
+    4 ^ (a + b) * Real.log (Theta.evenTheta W a b L / Theta.p W ^ (2 * (a + b + L.sum)))
+Theta.theta_linear {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (a b : ℕ) (L : List ℕ) (ha : 0 < a)
+  (hb : 0 < b) (hL : ∀ k ∈ L, 0 < k) (hp : 0 < Theta.p W) (u v : V → ℝ) (hu : Theta.Test u) (hv : Theta.Test v) :
+  |Theta.cut W u v| ^ (2 * (a + b)) ≤
+    4 ^ (a + b) / Theta.p W ^ (2 * L.sum) * (Theta.evenTheta W a b L - Theta.p W ^ (2 * (a + b + L.sum)))
+Theta.theta_operator {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (a b : ℕ) (L : List ℕ) (ha : 0 < a)
+  (hb : 0 < b) (hL : ∀ k ∈ L, 0 < k) (hp : 0 < Theta.p W) (f : V → ℝ) (hf : Theta.energy f ≤ 1) :
+  Theta.p W ^ (2 * (a + b + L.sum) - 1) * (Theta.p W ^ L.sum) ^ 2 *
+      (Theta.energy fun x => Theta.step W f x - Theta.p W * Theta.avg f) ^ (a + b) ≤
+    4 ^ (a + b) * (4 * ↑L.sum ^ 2 + 2) * (Theta.evenTheta W a b L - Theta.p W ^ (2 * (a + b + L.sum)))
+Theta.theta_equality {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (a b : ℕ) (L : List ℕ) (ha : 0 < a)
+  (hb : 0 < b) (hL : ∀ k ∈ L, 0 < k) :
+  Theta.evenTheta W a b L = Theta.p W ^ (2 * (a + b + L.sum)) ↔ ∀ (x y : V), W.w x y = Theta.p W
+Theta.theta_threshold (a b : ℕ) (L : List ℕ) (ρ q : ℝ) (hρ : 0 < ρ) (hρ1 : ρ < 1) (ha : 0 < a) (hb : 0 < b)
+  (hL : ∀ k ∈ L, 0 < k) (hg : List.Pairwise (fun i j => a + b ≤ i + j) (a :: b :: L)) :
+  Theta.Admissible a b L ρ q ↔ ↑(2 * (a + b)) ≤ q
+Theta.regular_pairs {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (L : List ℕ)
+  (hr : ∀ (x : V), Theta.deg W x = Theta.p W) (hL : ∀ k ∈ L, 0 < k) :
+  Theta.p W ^ (2 * L.sum) + Theta.pairScore (Theta.p W) (Theta.pathGap W) L ≤ Theta.paired W L fun x => 1
+Theta.regular_operator {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (L : List ℕ)
+  (hr : ∀ (x : V), Theta.deg W x = Theta.p W) (hL : ∀ k ∈ L, 0 < k) (f : V → ℝ) (hf : Theta.energy f ≤ 1) :
+  Theta.p W ^ (2 * L.sum) +
+      Theta.pairScore (Theta.p W) (fun n => (Theta.energy fun x => Theta.step W f x - Theta.p W * Theta.avg f) ^ n) L ≤
+    Theta.theta W (List.map (fun k => 2 * k) L)
+Theta.regular_cut {V : Type} [Fintype V] [Nonempty V] (W : Theta.Host V) (L : List ℕ)
+  (hr : ∀ (x : V), Theta.deg W x = Theta.p W) (hL : ∀ k ∈ L, 0 < k) (s t : V → ℝ) (hs : ∀ (x : V), 0 ≤ s x ∧ s x ≤ 1)
+  (ht : ∀ (x : V), 0 ≤ t x ∧ t x ≤ 1) :
+  Theta.p W ^ (2 * L.sum) + Theta.pairScore (Theta.p W) (fun n => (4 * |Theta.cut W s t|) ^ (2 * n)) L ≤
+    Theta.theta W (List.map (fun k => 2 * k) L)
+Theta.best_cut (L : List ℕ) (g : ℕ) (ρ C : ℝ) (hρ : 0 < ρ) (hρ1 : ρ < 1) (hL : ∀ k ∈ L, 0 < k)
+  (hg : List.Pairwise (fun i j => g ≤ i + j) L) :
+  Theta.CutCoefficient L g ρ C ↔ C ≤ ↑(Theta.pairCount g L) * ρ ^ (2 * (L.sum - g))
+Theta.best_operator (L : List ℕ) (g : ℕ) (ρ C : ℝ) (hρ : 0 < ρ) (hρ1 : ρ < 1) (hL : ∀ k ∈ L, 0 < k)
+  (hg : List.Pairwise (fun i j => g ≤ i + j) L) :
+  Theta.OperatorCoefficient L g ρ C ↔ C ≤ ↑(Theta.pairCount g L) * ρ ^ (2 * (L.sum - g))
+Theta.block_expansion (B : Theta.Probe) (g : ℕ) (L : List ℕ) (hL : ∀ j ∈ L, 0 < j)
+  (hg : List.Pairwise (fun a b => g ≤ a + b) L) :
+  have d :=
+    Theta.theta (Theta.block B) L - Theta.p (Theta.block B) ^ L.sum -
+      ↑(Theta.pairCount g L) * B.ρ ^ (L.sum - g) * B.ε ^ g;
+  0 ≤ d ∧ d ≤ (↑(L.length.choose 2) + ↑(L.length.choose 4)) * B.ε ^ (g + 1)
+Theta.theta_sharp_local (ρ : ℝ) (hρ : 0 < ρ) (hρ1 : ρ < 1) (L : List ℕ) (hL : ∀ k ∈ L, 0 < k) (g : ℕ)
+  (hg : List.Pairwise (fun a b => g ≤ a + b) L) (q C r : ℝ) (hq : q < ↑g) (hC : 0 ≤ C) (hr : 0 < r) :
+  ∃ W,
+    Theta.p W = ρ ∧
+      (∀ (x y : Bool), |W.w x y - ρ| < r) ∧
+        0 < Theta.cut W Theta.corner Theta.corner ∧
+          C * (Theta.theta W L - Theta.p W ^ L.sum) < |Theta.cut W Theta.corner Theta.corner| ^ q
+Theta.regular_cut_obstruction (ρ : ℝ) (hρ : 0 < ρ) (hρ1 : ρ < 1) (L : List ℕ) (hL : ∀ k ∈ L, 0 < k) (g : ℕ)
+  (hg : List.Pairwise (fun a b => g ≤ a + b) L) (C : ℝ) (hC : ↑(Theta.pairCount g L) * ρ ^ (2 * (L.sum - g)) < C) :
+  ∃ W,
+    Theta.p W = ρ ∧
+      (∀ (x : Bool), Theta.deg W x = ρ) ∧
+        0 < Theta.cut W Theta.corner Theta.corner ∧
+          Theta.theta W (List.map (fun k => 2 * k) L) - ρ ^ (2 * L.sum) <
+            C * (4 * |Theta.cut W Theta.corner Theta.corner|) ^ (2 * g)
+Theta.regular_obstruction_even (ρ : ℝ) (hρ : 0 < ρ) (hρ1 : ρ < 1) (L : List ℕ) (hL : ∀ k ∈ L, 0 < k) (g : ℕ)
+  (hg : List.Pairwise (fun a b => g ≤ a + b) L) (C : ℝ) (hC : ↑(Theta.pairCount g L) * ρ ^ (2 * (L.sum - g)) < C) :
+  ∃ W f,
+    Theta.p W = ρ ∧
+      (∀ (x : Bool), Theta.deg W x = ρ) ∧
+        Theta.energy f = 1 ∧
+          Theta.theta W (List.map (fun k => 2 * k) L) - ρ ^ (2 * L.sum) <
+            C * (Theta.energy fun x => Theta.step W f x - Theta.p W * Theta.avg f) ^ g
+Theta.example_threshold (q : ℝ) : Theta.Admissible 1 2 [2] (1 / 2) q ↔ 6 ≤ q
+Theta.example_coefficient (C : ℝ) : Theta.CutCoefficient [1, 2, 2] 3 (1 / 2) C ↔ C ≤ 1 / 8
+'Theta.avg_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.avg_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.avg_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.avg_mul_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.avg_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.avg_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.avg_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.avg_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.energy_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.avg_cs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.adjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.deg_lo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.p_lo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.root_lo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.avg_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.deg_hi' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.p_hi' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.root_hi' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.len_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.tree_edges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.kernel_lo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.kernel_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.ratio_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.logconvex_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.walk_logconvex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.power_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.step_center' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.center_energy_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.center_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.variance_le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.center_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.center_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.log_tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.entropy_quad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.avg_step_deg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.root_zero_edges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.avg_pos_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.neighbor_deg_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.root_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.edge_log_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.tree_entropy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.degree_entropy_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.root_tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.tree_entropy_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.tree_gap_scaled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.tree_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.tree_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.avg_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.energy_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.energy_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.energy_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.product_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.step_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.contraction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.branch_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.hs_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.hs_cols' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.hs_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.hs_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.hs_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.product_le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.kernel_hi' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.kernel_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.quadratic_tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.fluct_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.moment_tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.surplus_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.surplus_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.pinWeight_lo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.markRoot_lo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.markKernel_lo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.avg_marks_prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.pinWeight_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.markRoot_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.markKernel_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.pin_power_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.avg_pin_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.moment_le_markMoment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.stat_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.stat_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.stat_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.stat_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.stat_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.trans_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.trans_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.trans_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.trans_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.trans_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.chain_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.chain_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.chain_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.chain_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.deg_trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.stat_trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.stat_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.normSq_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.normSq_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.stat_cs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.trans_adjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.chain_logconvex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.chain_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.stat_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.even_add_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.cut_stat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.avg_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.center_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.cut_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.tiltedRoot_link' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.tiltedRoot_extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.tilt_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.tilt_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.tiltedRoot_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.spineLog_stat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.tilt_entropy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.tilt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.moment_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.young_nat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.moment_holder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.baseTest_pow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.baseTest_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.dualTest_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.dualTest_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.dualTest_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.dualTest_endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.joint_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.trans_integral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.chain_pin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.endpoint_joint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.joint_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.joint_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.joint_col' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.smooth_log_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.endpoint_dual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.endpoint_le_KL' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.jointKL_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.degKL_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.moment_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.log_moment_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.exp_chord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.tangent_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.bernoulli_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.mgf_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.testLog_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.testLog_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.mixing_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.single_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.cut_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.transfer_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.path_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.path_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.walk_stack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.path_mid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.arm_edges' does not depend on any axioms
+'Theta.bunch_edges' depends on axioms: [propext]
+'Theta.arm_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.arm_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.tail_stats' depends on axioms: [propext]
+'Theta.prepend_stats' depends on axioms: [propext]
+'Theta.tail_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.prepend_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.paired_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.paired_project' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.folded_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.fold_theta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.block_density' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.block_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.block_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.block_theta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.even_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.odd_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.parity_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.odd_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.even_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.block_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.block_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.small_probe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.theta_sharp_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.theta_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.partners_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.pairCount_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.pairCount_pos_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.leading_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.leading_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.leading_partners' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.leading_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.pair_residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.odd_residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.even_residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.block_expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.block_regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.sign_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.sign_response' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_obstruction_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.partners_double' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.pairCount_double' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_even_probe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_obstruction_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.oneScore_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.pairScore_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.paired_eq_theta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.centered_comp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.paired_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_project' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_partners' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.score_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.oneScore_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.pairScore_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.stretch_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.stretch_response' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.indicator_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.corner_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_cut_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.path_test_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_operator' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.spine_path_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.combine_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.spine_operator' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.gluing_entropy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.marked_entropy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.marked_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.theta_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.theta_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.theta_operator' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_coefficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_operator_coefficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.path_lo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_path_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.path_row_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.flat_preceding_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.path_follow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_neighbor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.flat_neighbor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.flat_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.flat_descend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.rectangle_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.rectangle_neighbor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.path_eq_of_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.rectangle_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.rectangle_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.rectangle_flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.involution_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.involution_rectangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.involution_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.involution_density' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.involution_flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.boolean_rectangles' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_surplus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.block_spine_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.spine_sharp_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.spine_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.chain_regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.joint_regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_joint_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.renyi_tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.renyi_density' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.renyi_equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_degKL' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.joint_flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.flat_rectangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.entropy_equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.involution_equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.degree_marginal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.joint_ge_twice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.spike_entry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.spike_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.spike_density' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.log_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.spike_degree_kl' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.spike_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.spike_joint_kl' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.spike_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.spike_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.spike_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.spike_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.spike_attains' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.regular_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.entropy_region' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.best_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.best_operator' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.cut_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.theta_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.theta_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.zero_density' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.cut_singleton' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.forced_constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.constant_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.constant_theta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.theta_equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.spine_equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.example_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Theta.example_coefficient' depends on axioms: [propext, Classical.choice, Quot.sound]
