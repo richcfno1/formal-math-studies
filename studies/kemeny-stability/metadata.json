@@ -1,0 +1,143 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "kemeny-stability",
+  "title": "Sharp stability of the minimum of Kemeny's constant",
+  "summary": "For an irreducible finite Markov chain with Kemeny constant below n/2, one Hamiltonian cycle simultaneously controls the worst row error and the sum of off-cycle odds. Both minimax bounds are sharp at every attainable level in this range. Equality has an exceptional three-state family.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Steve Kirkland, Fastest expected time to mixing for a Markov chain on a directed graph, Linear Algebra Appl. 433 (2010), 1988–1996, Theorems 2.6 and 2.13, Proposition 2.12, Remark 2.14.",
+      "url": "https://mural.maynoothuniversity.ie/id/eprint/2186/",
+      "note": "Longest-cycle lower bound and minimizers. The zero-excess case, support threshold and the endpoint without a tour recover special cases of this work."
+    },
+    {
+      "citation": "Steve Kirkland, Completion problems and sparsity for Kemeny’s constant, Canadian Mathematical Bulletin 68 (2025), 1–18, Theorem 4.5.",
+      "url": "https://doi.org/10.4153/S0008439524000419",
+      "note": "Optimization with a prescribed row includes the one-row sharpness value. The present estimates couple the rows through one common tour."
+    },
+    {
+      "citation": "Steve Kirkland, On the Kemeny constant and stationary distribution vector for a Markov chain, Electronic Journal of Linear Algebra 27 (2014), 354–372, Theorems 2.2 and 3.7.",
+      "url": "https://doi.org/10.13001/1081-3810.1624",
+      "note": "Optimization for prescribed stationary probabilities."
+    },
+    {
+      "citation": "Jim Pitman and Wenpin Tang, Tree formulas, mean first passage times and Kemeny’s constant of a Markov chain, Bernoulli 24 (2018), 1942–1972, Theorem 1.2 and Corollary 1.4, equations (1.4) and (1.15).",
+      "url": "https://doi.org/10.3150/16-BEJ916",
+      "note": "Directed forests and random mappings. Their positive-return convention adds one to the forest ratio used here."
+    },
+    {
+      "citation": "karlesmarin/formalizations, Probability/Kemeny, Kemeny.exists_const.",
+      "url": "https://github.com/karlesmarin/formalizations",
+      "note": "Related Lean work on constancy of the stationary-target expectation. No code imported."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Steve Kirkland"
+    ],
+    "venue": "Fastest expected time to mixing for a Markov chain on a directed graph, Linear Algebra and its Applications 433 (2010), 1988–1996",
+    "reference": "Theorems 2.6 and 2.13 and Remark 2.14, author manuscript pp. 8–11. This study formulates the quantitative minimax questions in its own writeup, Section 1.",
+    "doi": "10.1016/j.laa.2010.07.016",
+    "url": "https://doi.org/10.1016/j.laa.2010.07.016"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Checked all 148 local study records, public branches, parallel worktree subjects, primary sources, related work and citations. Searched for transition stability, near-minimizers, row distance and odds via web and arXiv, including queries aimed at Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems, GitHub and formal-conjectures. Some indexes had limited coverage and MathSciNet and Erdős Problems blocked automated access. No matching joint estimate or odds equality classification was located. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT agents developed the one-row injection, stability and rigidity arguments, formalized the analytic and combinatorial results in Lean, and checked rational examples. The finite regression script is outside the proof. No peer review or independent priority assessment is claimed."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Base",
+      "Mutation",
+      "Moments",
+      "Charging",
+      "Bypass",
+      "Reach",
+      "Domain",
+      "Endpoint",
+      "EndpointSupport",
+      "EndpointClass",
+      "OnlyBypass",
+      "Odds",
+      "Saturation",
+      "TwoBypass",
+      "Sharp",
+      "Rigidity",
+      "Radius",
+      "BypassTight",
+      "Forest",
+      "ForestPoly",
+      "KemenyRatio",
+      "Profile",
+      "Weighted",
+      "Envelope",
+      "ForestTrace",
+      "ForestPassage",
+      "ForestSurvival",
+      "Triangle",
+      "TriangleClass",
+      "TriangleThreshold",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Kemeny.random_target_stability",
+      "Kemeny.stability",
+      "Kemeny.minimax_tv",
+      "Kemeny.minimax_odds",
+      "Kemeny.sharp_profile",
+      "Kemeny.worst_iff",
+      "Kemeny.tight_iff",
+      "Kemeny.triangle_iff",
+      "Kemeny.triangle_threshold",
+      "Kemeny.triangle_range",
+      "Kemeny.endpoint_iff",
+      "Kemeny.majority_tour",
+      "Kemeny.majority_boundary",
+      "Kemeny.weighted_stability",
+      "Kemeny.refined_stability",
+      "Kemeny.minimum_only",
+      "Kemeny.change_inj",
+      "Kemeny.oneMass_pos_iff",
+      "Kemeny.cut_det",
+      "Kemeny.forest_coeff",
+      "Kemeny.constant_trace",
+      "Kemeny.exists_stationary",
+      "Kemeny.passage_average",
+      "Kemeny.random_target"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 166,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "markov-chains",
+    "kemeny-constant",
+    "stability",
+    "directed-forests",
+    "extremal-combinatorics"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
