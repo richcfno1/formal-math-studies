@@ -1,0 +1,524 @@
+def Ancillary.mean : ℕ → ℝ → ℕ → (ℕ → ℝ) → ℝ :=
+fun x x_1 x_2 x_3 => Nat.brecOn (motive := fun x => ℝ → ℕ → (ℕ → ℝ) → ℝ) x Ancillary.mean._f x_1 x_2 x_3
+def Ancillary.risk : ℕ → (ℕ → ℝ) → ℝ → ℝ :=
+fun n f x => Ancillary.mean n x 0 fun k => (f k - x) ^ 2
+def Ancillary.line : ℕ → ℝ → ℕ → ℝ :=
+fun n u j => u * (2 * ↑j - ↑n)
+def Ancillary.cap : ℝ → ℝ → ℝ → ℝ :=
+fun P Q x => P * (1 - x ^ 2) + Q * x ^ 2
+def Ancillary.shrink : ℕ → ℝ → ℕ → ℝ :=
+fun n a => Ancillary.line n (1 / (↑n + a))
+def Ancillary.centre : ℕ → ℝ → ℝ :=
+fun n a => ↑n / (↑n + a) ^ 2
+def Ancillary.edge : ℕ → ℝ → ℝ :=
+fun n a => a ^ 2 / (↑n + a) ^ 2
+def Ancillary.op : ℝ → (ℝ → ℝ) → ℝ → ℝ :=
+fun a f x => (1 - x ^ 2) * deriv f x - a * x * f x
+def Ancillary.diff : ℕ → ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun n a f j => f j - Ancillary.shrink n a j
+def Ancillary.bias : ℕ → ℝ → (ℕ → ℝ) → ℝ → ℝ :=
+fun n a f x => 2 / (↑n + a) * Ancillary.mean n x 0 (Ancillary.diff n a f)
+def Ancillary.penalty : ℕ → ℝ → (ℕ → ℝ) → ℝ → ℝ :=
+fun n a f x => Ancillary.mean n x 0 fun j => Ancillary.diff n a f j ^ 2
+def Ancillary.Below : ℕ → (ℕ → ℝ) → ℝ → ℝ → Prop :=
+fun n f P Q => ∀ (x : ℝ), -1 ≤ x → x ≤ 1 → Ancillary.risk n f x ≤ Ancillary.cap P Q x
+def Ancillary.Feasible : ℕ → ℝ → ℝ → Prop :=
+fun n P Q => 0 ≤ P ∧ 0 ≤ Q ∧ ∀ (a : ℝ), 0 < a → a / (↑n + a) ≤ a * P + Q
+def Ancillary.mix : {I : Type} → [Fintype I] → (I → ℝ) → (I → ℝ) → ℝ :=
+fun {I} [Fintype I] p f => ∑ i, p i * f i
+def Ancillary.curve : {I : Type} → [Fintype I] → (I → ℕ) → (I → ℝ) → (I → ℕ → ℝ) → ℝ → ℝ :=
+fun {I} [Fintype I] N p d x => Ancillary.mix p fun i => Ancillary.risk (N i) (d i) x
+def Ancillary.Balance : {I : Type} → [Fintype I] → (I → ℕ) → (I → ℝ) → ℝ → ℝ → Prop :=
+fun {I} [Fintype I] N p a R =>
+  (Ancillary.mix p fun i => Ancillary.centre (N i) a) = R ∧ (Ancillary.mix p fun i => Ancillary.edge (N i) a) = R
+def Ancillary.tiltGap : {I : Type} → [Fintype I] → (I → ℕ) → (I → ℝ) → ℝ → ℝ :=
+fun {I} [Fintype I] N p a => Ancillary.mix p fun i => Ancillary.edge (N i) a - Ancillary.centre (N i) a
+def Ancillary.residual : {I J : Type} → [Fintype J] → (I → ℝ) → (J → I → ℝ) → (J → ℝ) → I → ℝ :=
+fun {I J} [Fintype J] p A u i => p i - Ancillary.mix u fun j => A j i
+def Ancillary.Law : {I J : Type} → [Fintype J] → (I → ℝ) → (J → I → ℝ) → (J → ℝ) → Prop :=
+fun {I J} [Fintype J] p A u => (∀ (i : I), 0 ≤ Ancillary.residual p A u i) ∧ ∀ (j : J), 0 ≤ u j
+def Ancillary.pay : {I J : Type} →
+  [Fintype I] → [Fintype J] → (I → ℝ) → (J → I → ℝ) → (J → ℝ) → (I → ℝ) → (J → ℝ) → ℝ :=
+fun {I J} [Fintype I] [Fintype J] p A u X Y => Ancillary.mix (Ancillary.residual p A u) X + Ancillary.mix u Y
+def Ancillary.Controls : {I J : Type} →
+  [Fintype I] → [Fintype J] → (I → ℕ) → (J → ℕ) → (I → ℝ) → (J → I → ℝ) → (I → ℕ → ℝ) → (J → ℕ → ℝ) → ℝ → Prop :=
+fun {I J} [Fintype I] [Fintype J] N M p A d e R =>
+  ∀ (x : ℝ),
+    -1 ≤ x →
+      x ≤ 1 →
+        ∀ (u : J → ℝ),
+          Ancillary.Law p A u →
+            (Ancillary.pay p A u (fun i => Ancillary.risk (N i) (d i) x) fun j => Ancillary.risk (M j) (e j) x) ≤ R
+def Ancillary.Achieves : {I J : Type} →
+  [Fintype I] → [Fintype J] → (I → ℕ) → (J → ℕ) → (I → ℝ) → (J → I → ℝ) → ℝ → Prop :=
+fun {I J} [Fintype I] [Fintype J] N M p A R => ∃ d e, Ancillary.Controls N M p A d e R
+def Ancillary.P : {I J : Type} → [Fintype I] → (I → ℕ) → (J → I → ℝ) → ℝ → J → ℝ :=
+fun {I J} [Fintype I] N A a j => Ancillary.mix (A j) fun i => Ancillary.centre (N i) a
+def Ancillary.Q : {I J : Type} → [Fintype I] → (I → ℕ) → (J → I → ℝ) → ℝ → J → ℝ :=
+fun {I J} [Fintype I] N A a j => Ancillary.mix (A j) fun i => Ancillary.edge (N i) a
+def Ancillary.clip : ℝ → ℝ :=
+fun y => max (-1) (min 1 y)
+def Ancillary.Optimal : {I J : Type} →
+  [Fintype I] → [Fintype J] → (I → ℕ) → (J → ℕ) → (I → ℝ) → (J → I → ℝ) → ℝ → Prop :=
+fun {I J} [Fintype I] [Fintype J] N M p A R =>
+  Ancillary.Achieves N M p A R ∧ ∀ (L : ℝ), Ancillary.Achieves N M p A L → R ≤ L
+def Ancillary.Disclosed : {I J : Type} →
+  [Fintype I] → [Fintype J] → (I → ℕ) → (J → ℕ) → (I → ℝ) → (J → I → ℝ) → ℝ → Prop :=
+fun {I J} [Fintype I] [Fintype J] N M p A R =>
+  ∀ (u : J → ℝ),
+    Ancillary.Law p A u →
+      ∃ d e,
+        ∀ (x : ℝ),
+          -1 ≤ x →
+            x ≤ 1 →
+              (Ancillary.pay p A u (fun i => Ancillary.risk (N i) (d i) x) fun j => Ancillary.risk (M j) (e j) x) ≤ R
+def Ancillary.nodes : Fin 3 → ℕ :=
+fun i => ↑i + 1
+def Ancillary.lag : ℝ → Fin 3 → ℝ :=
+fun x => ![(x - 2) * (x - 3) / 2, -(x - 1) * (x - 3), (x - 1) * (x - 2) / 2]
+def Ancillary.rows : {J : Type} → (J → ℕ) → J → Fin 3 → ℝ :=
+fun {J} M j => Ancillary.lag ↑(M j)
+def Ancillary.Moments : {J : Type} → [Fintype J] → (Fin 3 → ℝ) → (J → ℕ) → (Fin 3 → ℝ) → (J → ℝ) → Prop :=
+fun {J} [Fintype J] p M q u =>
+  ∑ i, q i + ∑ j, u j = 1 ∧
+    (((Ancillary.mix q fun i => ↑(Ancillary.nodes i)) + Ancillary.mix u fun j => ↑(M j)) =
+        Ancillary.mix p fun i => ↑(Ancillary.nodes i)) ∧
+      ((Ancillary.mix q fun i => ↑(Ancillary.nodes i) ^ 2) + Ancillary.mix u fun j => ↑(M j) ^ 2) =
+        Ancillary.mix p fun i => ↑(Ancillary.nodes i) ^ 2
+def Ancillary.disc : ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun m u v d => 4 * m * u * v - (d - m * u - v) ^ 2
+def Ancillary.denom : ℝ → ℝ :=
+fun t => ((t + 2) * (t + 3) * (t + 4)) ^ 2
+def Ancillary.first : ℝ → ℝ → ℝ :=
+fun x t =>
+  (x - 2) * (x - 3) / 2 * ((t + 3) * (t + 4)) ^ 2 - (x - 1) * (x - 3) * 2 * ((t + 2) * (t + 4)) ^ 2 +
+    (x - 1) * (x - 2) / 2 * 3 * ((t + 2) * (t + 3)) ^ 2
+def Ancillary.second : ℝ → ℝ → ℝ :=
+fun x t =>
+  (t + 1) ^ 2 *
+    ((x - 2) * (x - 3) / 2 * ((t + 3) * (t + 4)) ^ 2 - (x - 1) * (x - 3) * ((t + 2) * (t + 4)) ^ 2 +
+      (x - 1) * (x - 2) / 2 * ((t + 2) * (t + 3)) ^ 2)
+def Ancillary.passes : ℕ → ℝ → Prop :=
+fun n t =>
+  Ancillary.Feasible n (Ancillary.first (↑n) t / Ancillary.denom t) (Ancillary.second (↑n) t / Ancillary.denom t)
+def Ancillary.transition : ℝ → ℝ :=
+fun t => 86 - 268 * t - 1438 * t ^ 2 - 1484 * t ^ 3 - 502 * t ^ 4 + 38 * t ^ 5 + 63 * t ^ 6 + 14 * t ^ 7 + t ^ 8
+def Ancillary.cutoff : ℝ :=
+Classical.choose Ancillary.cutoff._proof_1
+def Ancillary.Acceptable : {J : Type} → (J → ℕ) → ℝ → Prop :=
+fun {J} M a => ∀ (j : J), M j ≤ 5 ∨ M j = 6 ∧ a ≤ 1 + Ancillary.cutoff
+def Ancillary.extras : Fin 3 → ℕ :=
+fun j => ↑j + 4
+def Ancillary.lowWeights : Fin 3 → ℝ :=
+![9225 / 15596, 484 / 15596, 5887 / 15596]
+def Ancillary.highWeights : Fin 3 → ℝ :=
+![648 / 2120, 1183 / 2120, 289 / 2120]
+Ancillary.mean_const (n : ℕ) (x : ℝ) (k : ℕ) (a : ℝ) : (Ancillary.mean n x k fun x => a) = a
+Ancillary.mean_add (n : ℕ) (x : ℝ) (k : ℕ) (f g : ℕ → ℝ) :
+  (Ancillary.mean n x k fun y => f y + g y) = Ancillary.mean n x k f + Ancillary.mean n x k g
+Ancillary.mean_scale (n : ℕ) (x : ℝ) (k : ℕ) (z : ℝ) (f : ℕ → ℝ) :
+  (Ancillary.mean n x k fun y => z * f y) = z * Ancillary.mean n x k f
+Ancillary.mean_congr {n k : ℕ} {f g : ℕ → ℝ} (x : ℝ) (h : ∀ (j : ℕ), k ≤ j → j ≤ k + n → f j = g j) :
+  Ancillary.mean n x k f = Ancillary.mean n x k g
+Ancillary.mean_nonneg {n k : ℕ} {f : ℕ → ℝ} {x : ℝ} (hl : -1 ≤ x) (hu : x ≤ 1) (h : ∀ (j : ℕ), 0 ≤ f j) :
+  0 ≤ Ancillary.mean n x k f
+Ancillary.mean_pos {n k m : ℕ} {f : ℕ → ℝ} {x : ℝ} (hl : -1 < x) (hu : x < 1) (h : ∀ (j : ℕ), 0 ≤ f j) (lb : k ≤ m)
+  (ub : m ≤ k + n) (p : 0 < f m) : 0 < Ancillary.mean n x k f
+Ancillary.risk_congr {n : ℕ} {f g : ℕ → ℝ} (x : ℝ) (h : ∀ k ≤ n, f k = g k) :
+  Ancillary.risk n f x = Ancillary.risk n g x
+Ancillary.risk_nonneg (n : ℕ) (f : ℕ → ℝ) {x : ℝ} (hl : -1 ≤ x) (hu : x ≤ 1) : 0 ≤ Ancillary.risk n f x
+Ancillary.quadratic (n : ℕ) (x : ℝ) (k : ℕ) (u b : ℝ) :
+  (Ancillary.mean n x k fun j => (u * (2 * ↑j) + b) ^ 2) =
+    ↑n * u ^ 2 * (1 - x ^ 2) + (u * (2 * ↑k + ↑n * (1 + x)) + b) ^ 2
+Ancillary.risk_line (n : ℕ) (u x : ℝ) :
+  Ancillary.risk n (Ancillary.line n u) x = Ancillary.cap (↑n * u ^ 2) ((1 - ↑n * u) ^ 2) x
+Ancillary.shrink_risk (n : ℕ) {a : ℝ} (ha : 0 < a) (x : ℝ) :
+  Ancillary.risk n (Ancillary.shrink n a) x = Ancillary.cap (Ancillary.centre n a) (Ancillary.edge n a) x
+Ancillary.shrink_support (n : ℕ) {a : ℝ} (ha : 0 < a) : a * Ancillary.centre n a + Ancillary.edge n a = a / (↑n + a)
+Ancillary.left_test {f : ℝ → ℝ} {a : ℝ} (ha : 0 < a) (df : Differentiable ℝ f) (h : Ancillary.op a f (-1) ≤ 0)
+  (p : 0 ≤ f 0) : ∃ x, -1 < x ∧ x < 1 ∧ 0 ≤ Ancillary.op a f x
+Ancillary.principle {f : ℝ → ℝ} {a : ℝ} (ha : 0 < a) (df : Differentiable ℝ f)
+  (h : ∀ (x : ℝ), -1 ≤ x → x ≤ 1 → Ancillary.op a f x ≤ 0) : ∃ x, -1 < x ∧ x < 1 ∧ 0 ≤ Ancillary.op a f x
+Ancillary.score_derivative (n k : ℕ) (f : ℕ → ℝ) (x : ℝ) :
+  ∃ d,
+    HasDerivAt (fun y => Ancillary.mean n y k f) d x ∧
+      (1 - x ^ 2) * d = (Ancillary.mean n x k fun j => 2 * ↑j * f j) - (2 * ↑k + ↑n * (1 + x)) * Ancillary.mean n x k f
+Ancillary.bias_diff (n : ℕ) (a : ℝ) (f : ℕ → ℝ) : Differentiable ℝ (Ancillary.bias n a f)
+Ancillary.bias_score (n : ℕ) {a : ℝ} (ha : 0 < a) (f : ℕ → ℝ) (x : ℝ) :
+  Ancillary.op a (Ancillary.bias n a f) x =
+    Ancillary.mean n x 0 fun j => 2 * (Ancillary.shrink n a j - x) * Ancillary.diff n a f j
+Ancillary.risk_split (n : ℕ) {a : ℝ} (ha : 0 < a) (f : ℕ → ℝ) (x : ℝ) :
+  Ancillary.risk n f x =
+    Ancillary.cap (Ancillary.centre n a) (Ancillary.edge n a) x + Ancillary.penalty n a f x +
+      Ancillary.op a (Ancillary.bias n a f) x
+Ancillary.penalty_nonneg (n : ℕ) (a : ℝ) (f : ℕ → ℝ) {x : ℝ} (l : -1 ≤ x) (u : x ≤ 1) : 0 ≤ Ancillary.penalty n a f x
+Ancillary.penalty_zero {n : ℕ} {a x : ℝ} {f : ℕ → ℝ} (l : -1 < x) (u : x < 1) (h : Ancillary.penalty n a f x = 0)
+  (j : ℕ) (hj : j ≤ n) : f j = Ancillary.shrink n a j
+Ancillary.tilt {f : ℝ → ℝ} (df : Differentiable ℝ f) (a b x : ℝ) :
+  Ancillary.op a (fun y => f y + b * y) x = Ancillary.op a f x + b * (1 - (1 + a) * x ^ 2)
+Ancillary.compare_caps {A B P Q a : ℝ} {f g : ℝ → ℝ} (ha : 0 < a) (df : Differentiable ℝ f)
+  (hg : ∀ (x : ℝ), -1 ≤ x → x ≤ 1 → 0 ≤ g x)
+  (h : ∀ (x : ℝ), -1 ≤ x → x ≤ 1 → Ancillary.cap A B x + g x + Ancillary.op a f x ≤ Ancillary.cap P Q x) :
+  a * A + B ≤ a * P + Q ∧ (a * A + B = a * P + Q → ∃ x, -1 < x ∧ x < 1 ∧ g x = 0)
+Ancillary.dual_bound {n : ℕ} {f : ℕ → ℝ} {P Q a : ℝ} (ha : 0 < a) (h : Ancillary.Below n f P Q) :
+  a / (↑n + a) ≤ a * P + Q
+Ancillary.below_line {n : ℕ} {P Q u : ℝ} (a : ↑n * u ^ 2 ≤ P) (b : (1 - ↑n * u) ^ 2 ≤ Q) :
+  Ancillary.Below n (Ancillary.line n u) P Q
+Ancillary.below_feasible {n : ℕ} {f : ℕ → ℝ} {P Q : ℝ} (h : Ancillary.Below n f P Q) : Ancillary.Feasible n P Q
+Ancillary.bias_bound {n : ℕ} {P b : ℝ} (hn : 0 < n) (hp : 0 ≤ P) (hb : 0 ≤ b) (hu : b < 1)
+  (h : ∀ (a : ℝ), 0 < a → a / (↑n + a) ≤ a * P + b ^ 2) : (1 - b) ^ 2 ≤ ↑n * P
+Ancillary.line_exists {n : ℕ} {P Q : ℝ} (hn : 0 < n) (h : Ancillary.Feasible n P Q) :
+  ∃ u, ↑n * u ^ 2 ≤ P ∧ (1 - ↑n * u) ^ 2 ≤ Q
+Ancillary.feasible_iff {n : ℕ} (hn : 0 < n) (P Q : ℝ) : Ancillary.Feasible n P Q ↔ ∃ f, Ancillary.Below n f P Q
+Ancillary.sqrt_iff {n : ℕ} (hn : 0 < n) (P Q : ℝ) : Ancillary.Feasible n P Q ↔ 0 ≤ P ∧ 0 ≤ Q ∧ 1 ≤ √(↑n * P) + √Q
+Ancillary.mix_cap {I : Type} [Fintype I] (p U V : I → ℝ) (x : ℝ) :
+  (Ancillary.mix p fun i => Ancillary.cap (U i) (V i) x) = Ancillary.cap (Ancillary.mix p U) (Ancillary.mix p V) x
+Ancillary.mix_diff {I : Type} [Fintype I] (p : I → ℝ) (f : I → ℝ → ℝ) (h : ∀ (i : I), Differentiable ℝ (f i)) (x : ℝ) :
+  HasDerivAt (fun y => Ancillary.mix p fun i => f i y) (Ancillary.mix p fun i => deriv (f i) x) x
+Ancillary.mix_op {I : Type} [Fintype I] (p : I → ℝ) (f : I → ℝ → ℝ) (h : ∀ (i : I), Differentiable ℝ (f i)) (a x : ℝ) :
+  (Ancillary.mix p fun i => Ancillary.op a (f i) x) = Ancillary.op a (fun y => Ancillary.mix p fun i => f i y) x
+Ancillary.mix_add {I : Type} [Fintype I] (p u v : I → ℝ) :
+  (Ancillary.mix p fun i => u i + v i) = Ancillary.mix p u + Ancillary.mix p v
+Ancillary.mix_nonneg {I : Type} [Fintype I] {p u : I → ℝ} (hp : ∀ (i : I), 0 ≤ p i) (hu : ∀ (i : I), 0 ≤ u i) :
+  0 ≤ Ancillary.mix p u
+Ancillary.equalizer {I : Type} [Fintype I] {N : I → ℕ} {p : I → ℝ} {a R : ℝ} (ha : 0 < a)
+  (b : Ancillary.Balance N p a R) (x : ℝ) : Ancillary.curve N p (fun i => Ancillary.shrink (N i) a) x = R
+Ancillary.anchor_split {I : Type} [Fintype I] {N : I → ℕ} {p : I → ℝ} {a R : ℝ} (ha : 0 < a)
+  (b : Ancillary.Balance N p a R) (d : I → ℕ → ℝ) (x : ℝ) :
+  Ancillary.curve N p d x =
+    (Ancillary.cap R R x + Ancillary.mix p fun i => Ancillary.penalty (N i) a (d i) x) +
+      Ancillary.op a (fun y => Ancillary.mix p fun i => Ancillary.bias (N i) a (d i) y) x
+Ancillary.anchor_comparison {I : Type} [Fintype I] {N : I → ℕ} {p : I → ℝ} {a R : ℝ} (hp : ∀ (i : I), 0 < p i)
+  (ha : 0 < a) (b : Ancillary.Balance N p a R) {d : I → ℕ → ℝ} {L : ℝ}
+  (bound : ∀ (x : ℝ), -1 ≤ x → x ≤ 1 → Ancillary.curve N p d x ≤ L) :
+  R ≤ L ∧ (R = L → ∀ (i : I), ∀ j ≤ N i, d i j = Ancillary.shrink (N i) a j)
+Ancillary.gap_eq {I : Type} [Fintype I] (N : I → ℕ) (p : I → ℝ) (a : ℝ) :
+  Ancillary.tiltGap N p a =
+    (Ancillary.mix p fun i => Ancillary.edge (N i) a) - Ancillary.mix p fun i => Ancillary.centre (N i) a
+Ancillary.local_gap {n : ℕ} (hn : 0 < n) {a b : ℝ} (ha : 0 ≤ a) (h : a < b) :
+  Ancillary.edge n a - Ancillary.centre n a < Ancillary.edge n b - Ancillary.centre n b
+Ancillary.gap_mono {I : Type} [Fintype I] {N : I → ℕ} {p : I → ℝ} [Nonempty I] (hn : ∀ (i : I), 0 < N i)
+  (hp : ∀ (i : I), 0 < p i) {a b : ℝ} (ha : 0 ≤ a) (h : a < b) : Ancillary.tiltGap N p a < Ancillary.tiltGap N p b
+Ancillary.calibration_unique {I : Type} [Fintype I] {N : I → ℕ} {p : I → ℝ} [Nonempty I] (hn : ∀ (i : I), 0 < N i)
+  (hp : ∀ (i : I), 0 < p i) {a b X Y : ℝ} (ha : 0 < a) (hb : 0 < b) (u : Ancillary.Balance N p a X)
+  (v : Ancillary.Balance N p b Y) : a = b
+Ancillary.calibration {I : Type} [Fintype I] {N : I → ℕ} {p : I → ℝ} (hn : ∀ (i : I), 0 < N i) (hp : ∀ (i : I), 0 ≤ p i)
+  (hs : ∑ i, p i = 1) : ∃ a R, 0 < a ∧ Ancillary.Balance N p a R
+Ancillary.pay_eq {I J : Type} [Fintype I] [Fintype J] (p : I → ℝ) (A : J → I → ℝ) (u : J → ℝ) (X : I → ℝ) (Y : J → ℝ) :
+  Ancillary.pay p A u X Y = Ancillary.mix p X + Ancillary.mix u fun j => Y j - Ancillary.mix (A j) X
+Ancillary.pay_moment {I J : Type} [Fintype I] [Fintype J] {A : J → I → ℝ} (p : I → ℝ) (u : J → ℝ) {X : I → ℝ}
+  {Y : J → ℝ} (h : ∀ (j : J), Ancillary.mix (A j) X = Y j) : Ancillary.pay p A u X Y = Ancillary.mix p X
+Ancillary.total_mass {I J : Type} [Fintype I] [Fintype J] {p : I → ℝ} {A : J → I → ℝ} (u : J → ℝ) (h : ∑ i, p i = 1)
+  (g : ∀ (j : J), ∑ i, A j i = 1) : ∑ i, Ancillary.residual p A u i + ∑ j, u j = 1
+Ancillary.pay_zero {I J : Type} [Fintype I] [Fintype J] (p : I → ℝ) (A : J → I → ℝ) (X : I → ℝ) (Y : J → ℝ) :
+  Ancillary.pay p A 0 X Y = Ancillary.mix p X
+Ancillary.zero_law {I J : Type} [Fintype J] {p : I → ℝ} (hp : ∀ (i : I), 0 < p i) (A : J → I → ℝ) : Ancillary.Law p A 0
+Ancillary.small_move {I : Type} {p : I → ℝ} (hp : ∀ (i : I), 0 < p i) (a : I → ℝ) (s : Finset I) :
+  ∃ t, 0 < t ∧ ∀ i ∈ s, t * a i ≤ p i
+Ancillary.budget_iff {I J : Type} [Fintype I] [Fintype J] {p : I → ℝ} (hp : ∀ (i : I), 0 < p i) (A : J → I → ℝ)
+  (X : I → ℝ) (Y : J → ℝ) :
+  (∀ (u : J → ℝ), Ancillary.Law p A u → Ancillary.pay p A u X Y ≤ Ancillary.mix p X) ↔
+    ∀ (j : J), Y j ≤ Ancillary.mix (A j) X
+Ancillary.lower_rigidity {I J : Type} [Fintype I] [Fintype J] {N : I → ℕ} {M : J → ℕ} {p : I → ℝ} {A : J → I → ℝ}
+  {d : I → ℕ → ℝ} {e : J → ℕ → ℝ} {a R L : ℝ} (hp : ∀ (i : I), 0 < p i) (ha : 0 < a) (b : Ancillary.Balance N p a R)
+  (h : Ancillary.Controls N M p A d e L) : R ≤ L ∧ (R = L → ∀ (i : I), ∀ j ≤ N i, d i j = Ancillary.shrink (N i) a j)
+Ancillary.value_lower {I J : Type} [Fintype I] [Fintype J] {N : I → ℕ} {M : J → ℕ} {p : I → ℝ} {A : J → I → ℝ}
+  {a R L : ℝ} (hp : ∀ (i : I), 0 < p i) (ha : 0 < a) (b : Ancillary.Balance N p a R)
+  (h : Ancillary.Achieves N M p A L) : R ≤ L
+Ancillary.controls_iff {I J : Type} [Fintype I] [Fintype J] {N : I → ℕ} {M : J → ℕ} {p : I → ℝ} {A : J → I → ℝ}
+  {d : I → ℕ → ℝ} {e : J → ℕ → ℝ} {a R : ℝ} (hp : ∀ (i : I), 0 < p i) (ha : 0 < a) (b : Ancillary.Balance N p a R) :
+  Ancillary.Controls N M p A d e R ↔
+    (∀ (i : I), ∀ k ≤ N i, d i k = Ancillary.shrink (N i) a k) ∧
+      ∀ (j : J), Ancillary.Below (M j) (e j) (Ancillary.P N A a j) (Ancillary.Q N A a j)
+Ancillary.extension_iff {I J : Type} [Fintype I] [Fintype J] {N : I → ℕ} {M : J → ℕ} {p : I → ℝ} {A : J → I → ℝ}
+  {a R : ℝ} (hp : ∀ (i : I), 0 < p i) (ha : 0 < a) (b : Ancillary.Balance N p a R) (hm : ∀ (j : J), 0 < M j) :
+  Ancillary.Achieves N M p A R ↔ ∀ (j : J), Ancillary.Feasible (M j) (Ancillary.P N A a j) (Ancillary.Q N A a j)
+Ancillary.finite_test {I J : Type} [Fintype I] [Fintype J] {N : I → ℕ} {M : J → ℕ} {p : I → ℝ} {A : J → I → ℝ} {a R : ℝ}
+  (hp : ∀ (i : I), 0 < p i) (ha : 0 < a) (b : Ancillary.Balance N p a R) (hm : ∀ (j : J), 0 < M j) :
+  Ancillary.Achieves N M p A R ↔
+    ∀ (j : J),
+      0 ≤ Ancillary.P N A a j ∧ 0 ≤ Ancillary.Q N A a j ∧ 1 ≤ √(↑(M j) * Ancillary.P N A a j) + √(Ancillary.Q N A a j)
+Ancillary.clip_mem (y : ℝ) : Ancillary.clip y ∈ Set.Icc (-1) 1
+Ancillary.clip_risk (n : ℕ) (d : ℕ → ℝ) {x : ℝ} (l : -1 ≤ x) (r : x ≤ 1) :
+  Ancillary.risk n (fun k => Ancillary.clip (d k)) x ≤ Ancillary.risk n d x
+Ancillary.risk_continuous {T : Type} [TopologicalSpace T] (n : ℕ) (x : ℝ) (d : T → ℕ → ℝ)
+  (h : ∀ (k : ℕ), Continuous fun y => d y k) : Continuous fun y => Ancillary.risk n (d y) x
+Ancillary.controls_clip {I J : Type} [Fintype I] [Fintype J] {N : I → ℕ} {M : J → ℕ} {p : I → ℝ} {A : J → I → ℝ}
+  {d : I → ℕ → ℝ} {e : J → ℕ → ℝ} {L : ℝ} (h : Ancillary.Controls N M p A d e L) :
+  Ancillary.Controls N M p A (fun i k => Ancillary.clip (d i k)) (fun j k => Ancillary.clip (e j k)) L
+Ancillary.zero_controls {I J : Type} [Fintype I] [Fintype J] {p : I → ℝ} {A : J → I → ℝ} (N : I → ℕ) (M : J → ℕ)
+  (hp : ∑ i, p i = 1) (hA : ∀ (j : J), ∑ i, A j i = 1) : Ancillary.Controls N M p A 0 0 1
+Ancillary.closed_controls {I J : Type} [Fintype I] [Fintype J] (N : I → ℕ) (M : J → ℕ) (p : I → ℝ) (A : J → I → ℝ) :
+  IsClosed {y | Ancillary.Controls N M p A y.2.1 y.2.2 y.1}
+Ancillary.optimum_exists {I J : Type} [Fintype I] [Fintype J] {p : I → ℝ} {A : J → I → ℝ} (N : I → ℕ) (M : J → ℕ)
+  (hp : ∀ (i : I), 0 < p i) (hs : ∑ i, p i = 1) (hA : ∀ (j : J), ∑ i, A j i = 1) : ∃ R, Ancillary.Optimal N M p A R
+Ancillary.optimal_iff {I J : Type} [Fintype I] [Fintype J] {N : I → ℕ} {M : J → ℕ} {p : I → ℝ} {A : J → I → ℝ}
+  (hp : ∀ (i : I), 0 < p i) {a R : ℝ} (ha : 0 < a) (b : Ancillary.Balance N p a R) (hm : ∀ (j : J), 0 < M j) :
+  Ancillary.Optimal N M p A R ↔ ∀ (j : J), Ancillary.Feasible (M j) (Ancillary.P N A a j) (Ancillary.Q N A a j)
+Ancillary.strict_gap {I J : Type} [Fintype I] [Fintype J] {N : I → ℕ} {M : J → ℕ} {p : I → ℝ} {A : J → I → ℝ}
+  (hp : ∀ (i : I), 0 < p i) (hs : ∑ i, p i = 1) (hA : ∀ (j : J), ∑ i, A j i = 1) {a R : ℝ} (ha : 0 < a)
+  (b : Ancillary.Balance N p a R) (hm : ∀ (j : J), 0 < M j)
+  (h : ∃ j, ¬Ancillary.Feasible (M j) (Ancillary.P N A a j) (Ancillary.Q N A a j)) :
+  ∃ L, Ancillary.Optimal N M p A L ∧ R < L
+Ancillary.mix_joint {I J : Type} [Fintype I] [Fintype J] (p : I → ℝ) (A : J → I → ℝ) (u : J → ℝ) (X : I ⊕ J → ℝ) :
+  Ancillary.mix (Sum.elim (Ancillary.residual p A u) u) X = Ancillary.pay p A u (X ∘ Sum.inl) (X ∘ Sum.inr)
+Ancillary.mix_linear {I : Type} [Fintype I] (p U V : I → ℝ) (z : ℝ) :
+  (Ancillary.mix p fun i => z * U i + V i) = z * Ancillary.mix p U + Ancillary.mix p V
+Ancillary.mix_mono {I : Type} [Fintype I] {p X Y : I → ℝ} (hp : ∀ (i : I), 0 ≤ p i) (h : ∀ (i : I), X i ≤ Y i) :
+  Ancillary.mix p X ≤ Ancillary.mix p Y
+Ancillary.disclosed_lower {I J : Type} [Fintype I] [Fintype J] {N : I → ℕ} {M : J → ℕ} {p : I → ℝ} {A : J → I → ℝ}
+  {a R : ℝ} (hp : ∀ (i : I), 0 < p i) (ha : 0 < a) (b : Ancillary.Balance N p a R) {L : ℝ}
+  (h : Ancillary.Disclosed N M p A L) : R ≤ L
+Ancillary.disclosed_upper {I J : Type} [Fintype I] [Fintype J] {N : I → ℕ} {M : J → ℕ} {p : I → ℝ} {A : J → I → ℝ}
+  {a R : ℝ} (hn : ∀ (i : I), 0 < N i) (hm : ∀ (j : J), 0 < M j) (hp : ∀ (i : I), 0 < p i) (hs : ∑ i, p i = 1)
+  (hA : ∀ (j : J), ∑ i, A j i = 1) (ha : 0 < a) (b : Ancillary.Balance N p a R)
+  (s : ∀ (j : J) (z : ℝ), 0 < z → z / (↑(M j) + z) ≤ Ancillary.mix (A j) fun i => z / (↑(N i) + z)) :
+  Ancillary.Disclosed N M p A R
+Ancillary.tangent {z : ℝ} (hz : 0 < z) (m n : ℕ) : z / (↑m + z) + (↑m - ↑n) * z / (↑m + z) ^ 2 ≤ z / (↑n + z)
+Ancillary.positive_menu {I J : Type} [Fintype I] [Fintype J] {N : I → ℕ} {M : J → ℕ} {p : I → ℝ} {A : J → I → ℝ}
+  {a R : ℝ} (hp : ∀ (i : I), 0 < p i) (ha : 0 < a) (b : Ancillary.Balance N p a R) (hm : ∀ (j : J), 0 < M j)
+  (hA : ∀ (j : J), ∑ i, A j i = 1) (h : ∀ (j : J) (i : I), 0 ≤ A j i)
+  (g : ∀ (j : J), (Ancillary.mix (A j) fun i => ↑(N i)) ≤ ↑(M j)) : Ancillary.Optimal N M p A R
+Ancillary.three (p f : Fin 3 → ℝ) : Ancillary.mix p f = p 0 * f 0 + p 1 * f 1 + p 2 * f 2
+Ancillary.node_pos (i : Fin 3) : 0 < Ancillary.nodes i
+Ancillary.lag_sum (x : ℝ) : ∑ i, Ancillary.lag x i = 1
+Ancillary.lag_one (x : ℝ) : (Ancillary.mix (Ancillary.lag x) fun i => ↑(Ancillary.nodes i)) = x
+Ancillary.lag_two (x : ℝ) : (Ancillary.mix (Ancillary.lag x) fun i => ↑(Ancillary.nodes i) ^ 2) = x ^ 2
+Ancillary.node_rigid {p q : Fin 3 → ℝ} (h : ∑ i, p i = ∑ i, q i)
+  (u : (Ancillary.mix p fun i => ↑(Ancillary.nodes i)) = Ancillary.mix q fun i => ↑(Ancillary.nodes i))
+  (v : (Ancillary.mix p fun i => ↑(Ancillary.nodes i) ^ 2) = Ancillary.mix q fun i => ↑(Ancillary.nodes i) ^ 2) : p = q
+Ancillary.moments_iff {J : Type} [Fintype J] {p : Fin 3 → ℝ} (hs : ∑ i, p i = 1) (M : J → ℕ) (q : Fin 3 → ℝ)
+  (u : J → ℝ) : Ancillary.Moments p M q u ↔ q = Ancillary.residual p (Ancillary.rows M) u
+Ancillary.reciprocal_gap {n : ℕ} (hn : 4 ≤ n) {z : ℝ} (hz : 0 < z) :
+  z / (↑n + z) ≤ Ancillary.mix (Ancillary.lag ↑n) fun i => z / (↑(Ancillary.nodes i) + z)
+Ancillary.moments_disclosed {J : Type} [Fintype J] {p : Fin 3 → ℝ} (hp : ∀ (i : Fin 3), 0 < p i) (hs : ∑ i, p i = 1)
+  {M : J → ℕ} (hm : ∀ (j : J), 4 ≤ M j) {a R : ℝ} (ha : 0 < a) (b : Ancillary.Balance Ancillary.nodes p a R) :
+  Ancillary.Disclosed Ancillary.nodes M p (Ancillary.rows M) R ∧
+    ∀ (L : ℝ), Ancillary.Disclosed Ancillary.nodes M p (Ancillary.rows M) L → R ≤ L
+Ancillary.calibration_range {p : Fin 3 → ℝ} (hp : ∀ (i : Fin 3), 0 < p i) {a R : ℝ} (ha : 0 < a)
+  (b : Ancillary.Balance Ancillary.nodes p a R) : 1 < a ∧ a < 2
+Ancillary.discriminant_iff {n : ℕ} (hn : 0 < n) {u v d : ℝ} (hv : 0 < v) (hd : 0 < d) (hb : 0 < d - ↑n * u - v) :
+  Ancillary.Feasible n (u / d) (v / d) ↔ 0 ≤ Ancillary.disc (↑n) u v d
+Ancillary.denom_pos {t : ℝ} (ht : 0 ≤ t) : 0 < Ancillary.denom t
+Ancillary.scaled_first (x : ℝ) {t : ℝ} (ht : 0 ≤ t) :
+  (Ancillary.mix (Ancillary.lag x) fun i => Ancillary.centre (Ancillary.nodes i) (t + 1)) =
+    Ancillary.first x t / Ancillary.denom t
+Ancillary.scaled_second (x : ℝ) {t : ℝ} (ht : 0 ≤ t) :
+  (Ancillary.mix (Ancillary.lag x) fun i => Ancillary.edge (Ancillary.nodes i) (t + 1)) =
+    Ancillary.second x t / Ancillary.denom t
+Ancillary.passes_iff {n : ℕ} (hn : 0 < n) {t : ℝ} (ht : 0 ≤ t) (v : 0 < Ancillary.second (↑n) t)
+  (b : 0 < Ancillary.denom t - ↑n * Ancillary.first (↑n) t - Ancillary.second (↑n) t) :
+  Ancillary.passes n t ↔ 0 ≤ Ancillary.disc (↑n) (Ancillary.first (↑n) t) (Ancillary.second (↑n) t) (Ancillary.denom t)
+Ancillary.size_4 {t : ℝ} (ht : 0 ≤ t) : Ancillary.passes 4 t
+Ancillary.size_5 {t : ℝ} (ht : 0 ≤ t) : Ancillary.passes 5 t
+Ancillary.size_6 {t : ℝ} (ht : 0 ≤ t) : Ancillary.passes 6 t ↔ 0 ≤ Ancillary.transition t
+Ancillary.size_large {n : ℕ} (hn : 7 ≤ n) {t : ℝ} (ht : 0 ≤ t) (hu : t ≤ 1) : ¬Ancillary.passes n t
+Ancillary.power_gap {x y : ℝ} (hx : 0 ≤ x) (h : x ≤ y) (hy : y ≤ 1) {k : ℕ} (hk : 2 ≤ k) :
+  y ^ k - x ^ k ≤ ↑k * (y ^ 2 - x ^ 2)
+Ancillary.transition_decreases {x y : ℝ} (hx : 0 ≤ x) (h : x < y) (hy : y ≤ 1) :
+  Ancillary.transition y < Ancillary.transition x
+Ancillary.unique_cutoff : ∃! t, 0 ≤ t ∧ t ≤ 1 ∧ Ancillary.transition t = 0
+Ancillary.cutoff_spec : 0 ≤ Ancillary.cutoff ∧ Ancillary.cutoff ≤ 1 ∧ Ancillary.transition Ancillary.cutoff = 0
+Ancillary.cutoff_iff {t : ℝ} (ht : 0 ≤ t) (hu : t ≤ 1) : 0 ≤ Ancillary.transition t ↔ t ≤ Ancillary.cutoff
+Ancillary.cutoff_bounds : 1598 / 10000 ≤ Ancillary.cutoff ∧ Ancillary.cutoff < 1599 / 10000
+Ancillary.passes_classified {n : ℕ} (hn : 4 ≤ n) {t : ℝ} (ht : 0 ≤ t) (hu : t ≤ 1) :
+  Ancillary.passes n t ↔ n ≤ 5 ∨ n = 6 ∧ t ≤ Ancillary.cutoff
+Ancillary.threshold_iff {J : Type} [Fintype J] {M : J → ℕ} {p : Fin 3 → ℝ} {a R : ℝ} (hp : ∀ (i : Fin 3), 0 < p i)
+  (hm : ∀ (j : J), 4 ≤ M j) (ha : 0 < a) (b : Ancillary.Balance Ancillary.nodes p a R) :
+  Ancillary.Optimal Ancillary.nodes M p (Ancillary.rows M) R ↔ Ancillary.Acceptable M a
+Ancillary.moment_game {J : Type} [Fintype J] {M : J → ℕ} {p : Fin 3 → ℝ} {a R : ℝ} (hp : ∀ (i : Fin 3), 0 < p i)
+  (hs : ∑ i, p i = 1) (hm : ∀ (j : J), 4 ≤ M j) (ha : 0 < a) (b : Ancillary.Balance Ancillary.nodes p a R) :
+  Ancillary.Disclosed Ancillary.nodes M p (Ancillary.rows M) R ∧
+    (∀ (X : ℝ), Ancillary.Disclosed Ancillary.nodes M p (Ancillary.rows M) X → R ≤ X) ∧
+      ∃ L,
+        Ancillary.Optimal Ancillary.nodes M p (Ancillary.rows M) L ∧
+          R ≤ L ∧ (L = R ↔ Ancillary.Acceptable M a) ∧ (R < L ↔ ¬Ancillary.Acceptable M a)
+Ancillary.dichotomy {J : Type} [Fintype J] {M : J → ℕ} {p : Fin 3 → ℝ} (hp : ∀ (i : Fin 3), 0 < p i) (hs : ∑ i, p i = 1)
+  (hm : ∀ (j : J), 4 ≤ M j) :
+  ∃ a R L,
+    0 < a ∧
+      Ancillary.Balance Ancillary.nodes p a R ∧
+        Ancillary.Disclosed Ancillary.nodes M p (Ancillary.rows M) R ∧
+          (∀ (X : ℝ), Ancillary.Disclosed Ancillary.nodes M p (Ancillary.rows M) X → R ≤ X) ∧
+            Ancillary.Optimal Ancillary.nodes M p (Ancillary.rows M) L ∧
+              R ≤ L ∧ (L = R ↔ Ancillary.Acceptable M a) ∧ (R < L ↔ ¬Ancillary.Acceptable M a)
+Ancillary.test_tuning {p : Fin 3 → ℝ} {a R : ℝ} (hp : ∀ (i : Fin 3), 0 < p i) (ha : 0 < a)
+  (b : Ancillary.Balance Ancillary.nodes p a R) :
+  a ≤ 1 + Ancillary.cutoff ↔ 0 ≤ Ancillary.tiltGap Ancillary.nodes p (1 + Ancillary.cutoff)
+Ancillary.centre_shortfall {n : ℕ} (h : 4 ≤ n) {a : ℝ} (g : 1 ≤ a) :
+  (Ancillary.mix (Ancillary.lag ↑n) fun i => Ancillary.centre (Ancillary.nodes i) a) < Ancillary.centre n a
+Ancillary.forced_improvement {J : Type} [Fintype J] {M : J → ℕ} {p : Fin 3 → ℝ} {a R : ℝ} (hp : ∀ (i : Fin 3), 0 < p i)
+  (ha : 0 < a) (b : Ancillary.Balance Ancillary.nodes p a R) (hm : ∀ (j : J), 4 ≤ M j) {d : Fin 3 → ℕ → ℝ}
+  {e : J → ℕ → ℝ} (h : Ancillary.Controls Ancillary.nodes M p (Ancillary.rows M) d e R) (j : J) :
+  Ancillary.risk (M j) (e j) 0 < Ancillary.risk (M j) (Ancillary.shrink (M j) a) 0
+Ancillary.extras_min (j : Fin 3) : 4 ≤ Ancillary.extras j
+Ancillary.six_success :
+  (∀ (i : Fin 3), 0 < Ancillary.lowWeights i) ∧
+    ∑ i, Ancillary.lowWeights i = 1 ∧
+      Ancillary.Balance Ancillary.nodes Ancillary.lowWeights (8 / 7) (3136 / 15596) ∧
+        Ancillary.Optimal Ancillary.nodes Ancillary.extras Ancillary.lowWeights (Ancillary.rows Ancillary.extras)
+          (3136 / 15596)
+Ancillary.six_gap :
+  (∀ (i : Fin 3), 0 < Ancillary.highWeights i) ∧
+    ∑ i, Ancillary.highWeights i = 1 ∧
+      Ancillary.Balance Ancillary.nodes Ancillary.highWeights (5 / 4) (10 / 53) ∧
+        Ancillary.Disclosed Ancillary.nodes Ancillary.extras Ancillary.highWeights (Ancillary.rows Ancillary.extras)
+            (10 / 53) ∧
+          ∃ L,
+            Ancillary.Optimal Ancillary.nodes Ancillary.extras Ancillary.highWeights (Ancillary.rows Ancillary.extras)
+                L ∧
+              10 / 53 < L
+Ancillary.positive_failed_caps :
+  0 < Ancillary.P Ancillary.nodes (Ancillary.rows Ancillary.extras) (5 / 4) 2 ∧
+    0 < Ancillary.Q Ancillary.nodes (Ancillary.rows Ancillary.extras) (5 / 4) 2 ∧
+      12 * Ancillary.P Ancillary.nodes (Ancillary.rows Ancillary.extras) (5 / 4) 2 +
+          Ancillary.Q Ancillary.nodes (Ancillary.rows Ancillary.extras) (5 / 4) 2 <
+        12 / (6 + 12)
+'Ancillary.mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.risk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.mean_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.mean_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.mean_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.mean_congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.mean_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.mean_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.risk_congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.risk_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.quadratic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.risk_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.shrink' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.centre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.shrink_risk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.shrink_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.op' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.left_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.principle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.score_derivative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.bias' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.penalty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.bias_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.bias_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.risk_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.penalty_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.penalty_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.tilt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.compare_caps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.Below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.dual_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.below_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.Feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.below_feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.bias_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.line_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.feasible_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.sqrt_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.mix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.curve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.Balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.mix_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.mix_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.mix_op' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.mix_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.mix_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.equalizer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.anchor_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.anchor_comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.tiltGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.gap_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.local_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.gap_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.calibration_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.calibration' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.Law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.pay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.pay_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.pay_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.total_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.pay_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.zero_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.small_move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.budget_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.Controls' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.Achieves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.lower_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.value_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.P' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.Q' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.controls_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.extension_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.finite_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.clip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.clip_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.clip_risk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.risk_continuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.controls_clip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.zero_controls' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.closed_controls' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.Optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.optimum_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.optimal_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.strict_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.Disclosed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.mix_joint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.mix_linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.mix_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.disclosed_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.disclosed_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.positive_menu' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.nodes' does not depend on any axioms
+'Ancillary.lag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.node_pos' does not depend on any axioms
+'Ancillary.lag_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.lag_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.lag_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.node_rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.Moments' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.moments_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.reciprocal_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.moments_disclosed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.calibration_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.disc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.discriminant_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.denom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.denom_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.scaled_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.scaled_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.passes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.passes_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.transition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.size_4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.size_5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.size_6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.size_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.power_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.transition_decreases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.unique_cutoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.cutoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.cutoff_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.cutoff_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.cutoff_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.passes_classified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.Acceptable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.threshold_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.moment_game' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.dichotomy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.test_tuning' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.centre_shortfall' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.forced_improvement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.extras' does not depend on any axioms
+'Ancillary.lowWeights' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.highWeights' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.extras_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.six_success' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.six_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ancillary.positive_failed_caps' depends on axioms: [propext, Classical.choice, Quot.sound]
