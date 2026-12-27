@@ -1,0 +1,338 @@
+def Season.Timing : {m : ℕ} → [NeZero m] → (ZMod m → ℕ) → ℕ → Prop :=
+fun {m} [NeZero m] g n => (∀ (i : ZMod m), 1 ≤ g i) ∧ ∑ i, g i = n
+def Season.lag : {m : ℕ} → (ZMod m → ℕ) → ZMod m → ℕ → ℕ :=
+fun {m} g i k => ∑ j ∈ Finset.range k, g (i + ↑j)
+def Season.ShiftMean : {m : ℕ} → [NeZero m] → (ZMod m → ℝ) → Prop :=
+fun {m} [NeZero m] c => (∀ (j : ZMod m), 0 ≤ c j) ∧ ∑ j, c j = 1
+def Season.mixture : {m : ℕ} → [NeZero m] → (ZMod m → ℝ) → (ZMod m → ℝ) → ZMod m → ℝ :=
+fun {m} [NeZero m] c h i => ∑ j, c j * h (i - j)
+def Season.Evenly : {m : ℕ} → (ZMod m → ℕ) → ℕ → Prop :=
+fun {m} g n => ∀ (i : ZMod m), ∀ k < m, Season.lag g i k = k * n / m ∨ Season.lag g i k = k * n / m + 1
+def Season.mechanical : (m : ℕ) → ℕ → ZMod m → ℕ :=
+fun m n i => (i.val + 1) * n / m - i.val * n / m
+def Season.Rate : ℝ → Prop :=
+fun r => 0 < r ∧ r < 1
+def Season.Level : ℝ → ℝ → Prop :=
+fun r A => Season.Rate r ∧ 1 / (1 - r) < A
+def Season.history : {m : ℕ} → ℝ → (ZMod m → ℕ) → ZMod m → ℕ → ℝ :=
+fun {m} r g i k => ∑ j ∈ Finset.range k, r ^ Season.lag g i j
+def Season.pulse : {m : ℕ} → [NeZero m] → ℝ → (ZMod m → ℕ) → ZMod m → ℝ :=
+fun {m} [NeZero m] r g i => Season.history r g i m / (1 - r ^ ∑ j, g j)
+def Season.Orbit : {m : ℕ} → ℝ → (ZMod m → ℕ) → (ZMod m → ℝ) → Prop :=
+fun {m} r g z => ∀ (i : ZMod m), z i = 1 + r ^ g i * z (i + 1)
+def Season.step : ℝ → ℝ → ℝ → ℝ :=
+fun R K x => R * K * x / (K + (R - 1) * x)
+def Season.capacity : ℝ → ℝ → ℝ → ℝ :=
+fun r A u => 1 / (A - u / (1 - r))
+def Season.stock : ℝ → ℝ → ℝ :=
+fun A z => 1 / (A - z)
+def Season.curve : ℝ → ℕ → ℝ :=
+fun r n => (1 - r) ^ 2 * r ^ n / 2
+def Season.corrected : ℝ → ℕ → ℕ → ℝ :=
+fun r n k => r ^ k - Season.curve r n * ↑k ^ 2
+def Season.slope : ℝ → ℕ → ℝ :=
+fun r k => r ^ (k + 1) - r ^ k
+def Season.excess : ℕ → ℕ → ℝ :=
+fun b a => (↑b - ↑a) * (↑b - ↑a - 1)
+def Season.visits : {m : ℕ} → [NeZero m] → ℝ → (ZMod m → ℕ) → ℝ :=
+fun {m} [NeZero m] r g => ∑ i, Season.pulse r g i
+def Season.window : {m : ℕ} → [NeZero m] → ℝ → (ZMod m → ℕ) → ℕ → ℝ :=
+fun {m} [NeZero m] r g k => ∑ i, r ^ Season.lag g i k
+def Season.uneven : {m : ℕ} → [NeZero m] → (ZMod m → ℕ) → ℕ → ℝ :=
+fun {m} [NeZero m] g n => ∑ k ∈ Finset.range m, ∑ i, Season.excess (Season.lag g i k) (k * n / m)
+def Season.affine : ℕ → ℕ → ℕ → ℝ → ℝ :=
+fun m n k r => ↑m * r ^ (k * n / m) + Season.slope r (k * n / m) * (↑(k * n) - ↑m * ↑(k * n / m))
+def Season.Smoother : {m : ℕ} → [NeZero m] → (ZMod m → ℕ) → (ZMod m → ℕ) → Prop :=
+fun {m} [NeZero m] g h => ∃ c, Season.ShiftMean c ∧ ∀ (i : ZMod m), ↑(g i) = Season.mixture c (fun j => ↑(h j)) i
+def Season.Rotation : {m : ℕ} → (ZMod m → ℕ) → (ZMod m → ℕ) → Prop :=
+fun {m} g h => ∃ j, ∀ (i : ZMod m), g i = h (i - j)
+def Season.spread : {m : ℕ} → [NeZero m] → (ZMod m → ℕ) → ℝ :=
+fun {m} [NeZero m] g => ∑ i, ↑(g i) ^ 2
+def Season.gain : ℝ → ℝ → ℝ → ℝ :=
+fun A t z => Season.stock A (t * z) - Season.stock A (t * (z - 1))
+def Season.gradient : ℝ → ℝ → ℝ → ℝ :=
+fun A t z => t * (Season.stock A (t * z) ^ 2 - Season.stock A (t * (z - 1)) ^ 2)
+def Season.factor : ℝ → ℝ → ℝ :=
+fun A t => t ^ 2 * (1 / A) ^ 3
+def Season.income : {m : ℕ} → [NeZero m] → ℝ → ℝ → ℝ → (ZMod m → ℕ) → ℝ :=
+fun {m} [NeZero m] r A t g => ∑ i, Season.gain A t (Season.pulse r g i)
+def Season.census : {m : ℕ} → [NeZero m] → ℝ → (ZMod m → ℕ) → (ℝ → ℝ) → ℝ :=
+fun {m} [NeZero m] r g f => ∑ i, ∑ k ∈ Finset.range (g i), f (r ^ k * Season.pulse r g (i + 1))
+def Season.moment : {m : ℕ} → [NeZero m] → ℝ → (ZMod m → ℕ) → ℝ :=
+fun {m} [NeZero m] r g => Season.census r g fun z => z ^ 2
+def Season.reciprocal : {m : ℕ} → [NeZero m] → ℝ → ℝ → (ZMod m → ℕ) → ℕ → ℝ :=
+fun {m} [NeZero m] r A g p => Season.census r g fun z => (1 / Season.stock A z) ^ p
+def Season.reward : {m : ℕ} → [NeZero m] → ℝ → ℝ → ℝ → (ZMod m → ℕ) → ℝ :=
+fun {m} [NeZero m] r A t g => Season.census r g fun z => Season.stock A (t * z)
+def Season.mean : {m : ℕ} → [NeZero m] → ℝ → ℝ → (ZMod m → ℕ) → ℝ :=
+fun {m} [NeZero m] r A g => Season.reward r A 1 g / ↑(∑ i, g i)
+def Season.adjusted : {m : ℕ} → [NeZero m] → ℝ → ℝ → ℝ → (ZMod m → ℕ) → ℝ :=
+fun {m} [NeZero m] r A t g => Season.reward r A t g - Season.factor A t * Season.moment r g
+def Season.discrepancy : {m : ℕ} → (ZMod m → ℕ) → ℕ → ℕ → ℤ :=
+fun {m} g n k => ↑(m * Season.lag g 0 k) - ↑(k * n)
+def Season.spike : (m : ℕ) → ℕ → ℕ → [NeZero m] → ZMod m → ℕ :=
+fun m a s [NeZero m] i => a + if i = 0 then s else 0
+def Season.constant : (m : ℕ) → ℕ → ZMod m → ℕ :=
+fun m b x => b
+def Season.tail : ℝ → ℝ → ℝ :=
+fun A z => z ^ 3 * Season.stock A z
+def Season.budget : ℝ → ℝ → ℕ → ℝ :=
+fun r A m => ↑m * (1 / (1 - r)) ^ 3 / (A - 1 / (1 - r))
+def Season.leg : {m : ℕ} → ℝ → ℝ → (ZMod m → ℕ) → ZMod m → ℝ → ℝ :=
+fun {m} r A g i x =>
+  Season.step (1 / r) (Season.capacity r A 1) ((Season.step (1 / r) (Season.capacity r A 0))^[g i - 1] x)
+def Season.journey : {m : ℕ} → ℝ → ℝ → (ZMod m → ℕ) → ZMod m → ℕ → ℝ → ℝ :=
+fun {m} r A g i x => Nat.brecOn (motive := fun x => ZMod m → ℝ → ℝ) x (Season.journey._f r A g) i
+def Season.cycle : {m : ℕ} → ℝ → ℝ → (ZMod m → ℕ) → ZMod m → ℝ → ℝ :=
+fun {m} r A g i => Season.journey r A g i m
+def Season.resolution : ℝ → ℕ → ℝ :=
+fun r n => 4 * Season.curve r n / ((1 - r ^ n) * (1 - r ^ 2))
+Season.pulse_orbit {m : ℕ} [NeZero m] {n : ℕ} {g : ZMod m → ℕ} {r : ℝ} (hr : Season.Rate r) (hg : Season.Timing g n) :
+  Season.Orbit r g (Season.pulse r g)
+Season.unique_orbit {m : ℕ} [NeZero m] {n : ℕ} {g : ZMod m → ℕ} {r : ℝ} (hr : Season.Rate r) (hg : Season.Timing g n)
+  {z : ZMod m → ℝ} (hz : Season.Orbit r g z) : z = Season.pulse r g
+Season.low_update {m : ℕ} [NeZero m] {n : ℕ} {g : ZMod m → ℕ} {r A : ℝ} (ha : Season.Level r A) (hg : Season.Timing g n)
+  (i : ZMod m) (k : ℕ) :
+  Season.step (1 / r) (Season.capacity r A 0) (Season.stock A (r ^ k * Season.pulse r g i)) =
+    Season.stock A (r ^ (k + 1) * Season.pulse r g i)
+Season.high_update {m : ℕ} [NeZero m] {n : ℕ} {g : ZMod m → ℕ} {r A : ℝ} (ha : Season.Level r A)
+  (hg : Season.Timing g n) (i : ZMod m) :
+  Season.step (1 / r) (Season.capacity r A 1) (Season.stock A (r ^ (g i - 1) * Season.pulse r g (i + 1))) =
+    Season.stock A (Season.pulse r g i)
+Season.cycle_iterations {m : ℕ} [NeZero m] {n : ℕ} {g : ZMod m → ℕ} {r A : ℝ} (ha : Season.Level r A)
+  (hg : Season.Timing g n) {z : ℝ} (hz : z < A) (i : ZMod m) (k : ℕ) :
+  Season.pulse r g i + (r ^ n) ^ k * (z - Season.pulse r g i) < A ∧
+    (Season.cycle r A g i)^[k] (Season.stock A z) =
+      Season.stock A (Season.pulse r g i + (r ^ n) ^ k * (z - Season.pulse r g i))
+Season.attractor {m : ℕ} [NeZero m] {n : ℕ} {g : ZMod m → ℕ} {r A : ℝ} (ha : Season.Level r A) (hg : Season.Timing g n)
+  (i : ZMod m) {x : ℝ} (hx : 0 < x) :
+  Filter.Tendsto (fun k => (Season.cycle r A g i)^[k] x) Filter.atTop (nhds (Season.stock A (Season.pulse r g i)))
+Season.all_capacities {r : ℝ} (hr : Season.Rate r) {L H : ℝ} (hl : 0 < L) (hu : L < H) :
+  ∃ A B, Season.Level r A ∧ 0 < B ∧ B * Season.capacity r A 0 = L ∧ B * Season.capacity r A 1 = H
+Season.mechanical_timing {m : ℕ} [NeZero m] {n : ℕ} (hn : m ≤ n) : Season.Timing (Season.mechanical m n) n
+Season.mechanical_even (m n : ℕ) [NeZero m] : Season.Evenly (Season.mechanical m n) n
+Season.balanced_iff {m : ℕ} [NeZero m] {n : ℕ} {g : ZMod m → ℕ} (hg : Season.Timing g n) :
+  Season.Evenly g n ↔ Season.Rotation g (Season.mechanical m n)
+Season.linear_law {m : ℕ} [NeZero m] {n : ℕ} {g : ZMod m → ℕ} {r : ℝ} (hr : Season.Rate r) (hg : Season.Timing g n) :
+  ((1 - r) * Season.census r g fun z => z) = ↑m
+Season.reciprocal_one {m : ℕ} [NeZero m] {n : ℕ} {g : ZMod m → ℕ} {r A : ℝ} (ha : Season.Level r A)
+  (hg : Season.Timing g n) : Season.reciprocal r A g 1 = ↑n * A - ↑m / (1 - r)
+Season.reciprocal_two {m : ℕ} [NeZero m] {n : ℕ} {g : ZMod m → ℕ} {r A : ℝ} (ha : Season.Level r A)
+  (hg : Season.Timing g n) : Season.reciprocal r A g 2 = ↑n * A ^ 2 - 2 * A * (↑m / (1 - r)) + Season.moment r g
+Season.moment_law {m : ℕ} [NeZero m] {n : ℕ} {g : ZMod m → ℕ} {r : ℝ} (hr : Season.Rate r) (hg : Season.Timing g n) :
+  (1 - r ^ 2) * Season.moment r g = 2 * Season.visits r g - ↑m
+Season.even_stability {m : ℕ} [NeZero m] {n : ℕ} {g h : ZMod m → ℕ} {r : ℝ} (hr : Season.Rate r)
+  (hg : Season.Timing g n) (hh : Season.Timing h n) (he : Season.Evenly h n) :
+  Season.curve r n * Season.uneven g n ≤ (Season.visits r g - Season.visits r h) * (1 - r ^ n)
+Season.reciprocal_min_stability {m : ℕ} [NeZero m] {n : ℕ} {g : ZMod m → ℕ} {r A : ℝ} (ha : Season.Level r A)
+  (hg : Season.Timing g n) :
+  2 * Season.curve r n * Season.uneven g n ≤
+    (1 - r ^ n) * (1 - r ^ 2) * (Season.reciprocal r A g 2 - Season.reciprocal r A (Season.mechanical m n) 2)
+Season.reciprocal_minimum {m : ℕ} [NeZero m] {n : ℕ} {g : ZMod m → ℕ} {r A : ℝ} (ha : Season.Level r A)
+  (hg : Season.Timing g n) :
+  Season.reciprocal r A (Season.mechanical m n) 2 ≤ Season.reciprocal r A g 2 ∧
+    (Season.reciprocal r A (Season.mechanical m n) 2 = Season.reciprocal r A g 2 ↔
+      Season.Rotation g (Season.mechanical m n))
+Season.smoothing_stability {m : ℕ} [NeZero m] {n : ℕ} {g h : ZMod m → ℕ} {r : ℝ} (hr : Season.Rate r)
+  (hg : Season.Timing g n) (hh : Season.Timing h n) (hs : Season.Smoother g h) :
+  Season.curve r n * (Season.spread h - Season.spread g) ≤ (Season.visits r h - Season.visits r g) * (1 - r ^ n)
+Season.mean_comparison {m : ℕ} [NeZero m] {n : ℕ} {g h : ZMod m → ℕ} {r A : ℝ} (ha : Season.Level r A)
+  (hg : Season.Timing g n) (hh : Season.Timing h n) (hs : Season.Smoother g h) :
+  (1 / A) ^ 3 * (Season.moment r h - Season.moment r g) ≤ ↑n * (Season.mean r A h - Season.mean r A g)
+Season.mean_stability {m : ℕ} [NeZero m] {n : ℕ} {g h : ZMod m → ℕ} {r A : ℝ} (ha : Season.Level r A)
+  (hg : Season.Timing g n) (hh : Season.Timing h n) (hs : Season.Smoother g h) :
+  2 * Season.curve r n * (1 / A) ^ 3 * (Season.spread h - Season.spread g) ≤
+    (1 - r ^ n) * (1 - r ^ 2) * ↑n * (Season.mean r A h - Season.mean r A g)
+Season.mean_rigid {m : ℕ} [NeZero m] {n : ℕ} {g h : ZMod m → ℕ} {r A : ℝ} (ha : Season.Level r A)
+  (hg : Season.Timing g n) (hh : Season.Timing h n) (hs : Season.Smoother g h) :
+  Season.mean r A g = Season.mean r A h ↔ Season.Rotation g h
+Season.spike_comparison {m : ℕ} [NeZero m] {a s : ℕ} {g : ZMod m → ℕ} {r A : ℝ} (ha : Season.Level r A) (ha' : 1 ≤ a)
+  (hg : Season.Timing g (m * a + s)) (hl : ∀ (i : ZMod m), a ≤ g i) :
+  Season.mean r A g ≤ Season.mean r A (Season.spike m a s) ∧
+    (Season.mean r A g = Season.mean r A (Season.spike m a s) ↔ Season.Rotation g (Season.spike m a s)) ∧
+      Season.reciprocal r A g 2 ≤ Season.reciprocal r A (Season.spike m a s) 2 ∧
+        (Season.reciprocal r A g 2 = Season.reciprocal r A (Season.spike m a s) 2 ↔
+          Season.Rotation g (Season.spike m a s))
+Season.constant_comparison {m : ℕ} [NeZero m] {b : ℕ} {g : ZMod m → ℕ} {r A : ℝ} (ha : Season.Level r A) (hb : 1 ≤ b)
+  (hg : Season.Timing g (m * b)) :
+  Season.mean r A (Season.constant m b) ≤ Season.mean r A g ∧
+    (Season.mean r A (Season.constant m b) = Season.mean r A g ↔ ∀ (i : ZMod m), g i = b)
+Season.mean_expansion {m : ℕ} [NeZero m] {n : ℕ} {g h : ZMod m → ℕ} {r A : ℝ} (ha : Season.Level r A)
+  (hg : Season.Timing g n) (hh : Season.Timing h n) :
+  Season.moment r h - Season.moment r g - Season.budget r A m ≤ A ^ 3 * (↑n * (Season.mean r A h - Season.mean r A g)) ∧
+    A ^ 3 * (↑n * (Season.mean r A h - Season.mean r A g)) ≤ Season.moment r h - Season.moment r g + Season.budget r A m
+Season.mean_limit {m : ℕ} [NeZero m] {n : ℕ} {g h : ZMod m → ℕ} {r : ℝ} (hr : Season.Rate r) (hg : Season.Timing g n)
+  (hh : Season.Timing h n) :
+  Filter.Tendsto (fun A => A ^ 3 * (↑n * (Season.mean r A h - Season.mean r A g))) Filter.atTop
+    (nhds (Season.moment r h - Season.moment r g))
+Season.comparison_sharp {m : ℕ} [NeZero m] {n : ℕ} {g h : ZMod m → ℕ} {r : ℝ} (hr : Season.Rate r)
+  (hg : Season.Timing g n) (hh : Season.Timing h n) (hs : Season.Smoother g h) (hd : ¬Season.Rotation g h) (c : ℝ) :
+  (∀ (A : ℝ),
+      Season.Level r A →
+        c * (Season.moment r h - Season.moment r g) ≤ A ^ 3 * (↑n * (Season.mean r A h - Season.mean r A g))) ↔
+    c ≤ 1
+Season.separation {m : ℕ} [NeZero m] {n : ℕ} {g : ZMod m → ℕ} {r : ℝ} (hr : Season.Rate r) (hg : Season.Timing g n)
+  (hn : ¬Season.Rotation g (Season.mechanical m n)) :
+  Season.resolution r n ≤ Season.moment r g - Season.moment r (Season.mechanical m n)
+Season.mean_min_stability {m : ℕ} [NeZero m] {n : ℕ} {g : ZMod m → ℕ} {r A : ℝ} (ha : Season.Level r A)
+  (hg : Season.Timing g n) (hn : ¬Season.Rotation g (Season.mechanical m n)) :
+  Season.resolution r n - Season.budget r A m ≤
+    A ^ 3 * (↑n * (Season.mean r A g - Season.mean r A (Season.mechanical m n)))
+Season.mean_minimum {m : ℕ} [NeZero m] {n : ℕ} {g : ZMod m → ℕ} {r A : ℝ} (ha : Season.Level r A)
+  (hg : Season.Timing g n) (hw : Season.budget r A m < Season.resolution r n) :
+  Season.mean r A (Season.mechanical m n) ≤ Season.mean r A g ∧
+    (Season.mean r A (Season.mechanical m n) = Season.mean r A g ↔ Season.Rotation g (Season.mechanical m n))
+Season.weak_regime {m : ℕ} [NeZero m] {n : ℕ} {r : ℝ} (hr : Season.Rate r) (hm : m ≤ n) :
+  ∀ᶠ (A : ℝ) in Filter.atTop, Season.Level r A ∧ Season.budget r A m < Season.resolution r n
+Season.strict_pair {m : ℕ} [NeZero m] {b : ℕ} {r : ℝ} (hr : Season.Rate r) (hm : 2 ≤ m) (hb : 2 ≤ b) :
+  ∃ g h,
+    Season.Timing g (m * b) ∧
+      Season.Timing h (m * b) ∧
+        Season.Smoother g h ∧
+          ¬Season.Rotation g h ∧
+            Season.moment r g < Season.moment r h ∧ ∀ (A : ℝ), Season.Level r A → Season.mean r A g < Season.mean r A h
+'Season.rotate_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.sum_mod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.timed_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.length_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.lag_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.lag_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.lag_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.lag_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.lag_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.lag_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.lag_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.lag_cast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.lag_mix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.mixture_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.mixture_of_constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.floor_split' depends on axioms: [propext]
+'Season.mechanical_cast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.lag_mechanical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.floor_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.mechanical_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.mechanical_timing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.ceiling_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.base_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.denominator' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.history_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.pulse_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.history_wrap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.pulse_orbit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.orbit_iter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.unique_orbit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.pulse_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.pulse_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.input_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.stock_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.capacity_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.to_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.low_update' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.high_update' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.curve_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.next_slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.slopes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.excess_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.excess_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.power_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.mix_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.mix_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.visit_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.uneven_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.uneven_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.affine_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.floor_bound' depends on axioms: [propext]
+'Season.balanced_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.window_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.even_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.even_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.even_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.shift_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.smooth_spread' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.rigid_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.smooth_lag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.smooth_pulse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.window_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.first_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.smoothing_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.reciprocal_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.stock_difference' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.increasing_stock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.gain_tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.gradient_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.pulse_input' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.energy_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.income_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.census_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.census_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.census_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.census_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.census_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.linear_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.moment_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.reciprocal_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.reciprocal_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.reward_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.total_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.reward_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.adjusted_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.moment_delta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.adjusted_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.adjusted_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.mean_comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.moment_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.mean_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.rotation_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.rotation_smooth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.lag_join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.discrepancy_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.max_discrepancy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.balanced_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.lag_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.balanced_rotation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.rotation_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.balanced_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.square_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.moment_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.mean_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.moment_rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.mean_rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.reciprocal_delta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.reciprocal_min_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.reciprocal_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.spike_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.spike_timing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.constant_timing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.mechanical_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.constant_smoother' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.slack_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.spike_vector' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.spike_smoother' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.spike_comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.constant_comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.stock_series' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.tail_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.tail_census' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.mean_series' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.mean_expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.budget_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.mean_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.comparison_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.step_domain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.damped' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.leg_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.journey_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.one_cycle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.cycle_iterations' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.attractor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.scale_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.all_capacities' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.defect_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.defect_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.mean_min_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.mean_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.weak_regime' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Season.strict_pair' depends on axioms: [propext, Classical.choice, Quot.sound]

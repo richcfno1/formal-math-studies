@@ -1,0 +1,133 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "seasonal-population-arrangements",
+  "title": "Cyclic rearrangement and stability for the seasonal Beverton–Holt equation",
+  "summary": "A cyclic smoothing of inter-pulse gaps decreases the mean stock on the attracting orbit. An optimal uniform coefficient bounds the loss by reciprocal variance. This gives sharp upper extrema under spacing constraints and unique balanced minima for reciprocal variance, and for arithmetic means at weak contrast or integral spacing.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Martin Bohner and Sabrina H. Streipert, The Beverton–Holt Equation with Periodic Growth Rate, International Journal of Mathematics and Computation 26(4) (2015), 1–10, equations (1.1)–(1.3) and Theorems 1.1–1.2.",
+      "url": "https://web.mst.edu/bohner/papers/tbhewpgr.pdf#page=2",
+      "note": "Classical reciprocal substitution and the Cushing–Henson results on a periodic orbit and its average compared with average capacity. Here the order of the same capacities is varied."
+    },
+    {
+      "citation": "Asma S. Al-Ghassani and Ziyad AlSharawi, The effect of maps permutation on the global attractor of a periodic Beverton–Holt model, Applied Mathematics and Computation 370 (2020), 124905, abstract.",
+      "url": "https://doi.org/10.1016/j.amc.2019.124905",
+      "note": "Addresses a geometric mean and permuted additive harvesting quotas, a different recurrence and objective."
+    },
+    {
+      "citation": "Oliver Jenkinson, Balanced words and majorization, Discrete Mathematics, Algorithms and Applications 1(4) (2009), 463–483, Section 2.",
+      "url": "https://doi.org/10.1142/S179383090900035X",
+      "note": "The base-two orbit order gives the balanced minimum in the special case r = 1/2, even for strong contrast."
+    },
+    {
+      "citation": "Jetro Vesti, The most unbalanced words 0^{q−p}1^p and majorization, arXiv:1501.00871v2 (2015), Theorem 2.3.",
+      "url": "https://arxiv.org/pdf/1501.00871v2#page=6",
+      "note": "The base-two order implies the clustered maximum for r = 1/2 and no extra spacing constraint."
+    },
+    {
+      "citation": "Janusz Jędrzejewski and Jacek Miękisz, Ground states of lattice gases with “almost” convex repulsive interactions, arXiv:cond-mat/9903163 (1999), abstract and introduction.",
+      "url": "https://arxiv.org/abs/cond-mat/9903163",
+      "note": "Discusses the classical most homogeneous configurations for convex repulsive pair interactions. The reciprocal moment reduces to a periodic instance. We use an explicit integer defect to obtain quantitative separation."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Martin Bohner",
+      "Sabrina H. Streipert"
+    ],
+    "venue": "The Beverton–Holt Equation with Periodic Growth Rate, International Journal of Mathematics and Computation 26(4) (2015), 1–10",
+    "reference": "Equation (1.1) and Theorems 1.1–1.2, pp. 1–2. The rearrangement problem is formulated in Section 1 of this study.",
+    "url": "https://web.mst.edu/bohner/papers/tbhewpgr.pdf#page=2"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked all 178 base records and concurrent worktrees. Searched web and arXiv for seasonal equations, permuted maps, balanced words, majorization, convex lattice interactions and multimodular scheduling. Targeted searches for Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formalization repositories had limited coverage. Classical and radix-two overlaps are described in Section 1. No equivalent sharp comparison for cyclic gap mixtures at arbitrary decay was located. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the cyclic comparison, derived the inequalities, wrote and tested the Lean proofs, and independently evaluated finite cases with rational arithmetic. This mathematical study makes no empirical claims."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Timings",
+      "Pulse",
+      "Discount",
+      "Even",
+      "Mix",
+      "Potential",
+      "Census",
+      "Comparison",
+      "Balance",
+      "Rigidity",
+      "Spacing",
+      "Expansion",
+      "Dynamics",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Season.pulse_orbit",
+      "Season.unique_orbit",
+      "Season.low_update",
+      "Season.high_update",
+      "Season.cycle_iterations",
+      "Season.attractor",
+      "Season.all_capacities",
+      "Season.mechanical_timing",
+      "Season.mechanical_even",
+      "Season.balanced_iff",
+      "Season.linear_law",
+      "Season.reciprocal_one",
+      "Season.reciprocal_two",
+      "Season.moment_law",
+      "Season.even_stability",
+      "Season.reciprocal_min_stability",
+      "Season.reciprocal_minimum",
+      "Season.smoothing_stability",
+      "Season.mean_comparison",
+      "Season.mean_stability",
+      "Season.mean_rigid",
+      "Season.spike_comparison",
+      "Season.constant_comparison",
+      "Season.mean_expansion",
+      "Season.mean_limit",
+      "Season.comparison_sharp",
+      "Season.separation",
+      "Season.mean_min_stability",
+      "Season.mean_minimum",
+      "Season.weak_regime",
+      "Season.strict_pair"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 145,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "difference-equations",
+    "periodic-orbits",
+    "population-dynamics",
+    "majorization",
+    "stability"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
