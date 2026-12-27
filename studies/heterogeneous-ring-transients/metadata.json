@@ -1,0 +1,119 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "heterogeneous-ring-transients",
+  "title": "Exact transients and bottleneck recovery for parallel traffic on a ring",
+  "summary": "For fixed heterogeneous speeds, we compute the first time gaps rotate below the minimum-speed threshold, characterize their basins, give sharp stabilization bounds on the opposite side and classify all slow-site masks consistent with a terminal state.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Pablo A. Lotito, Elina M. Mancinelli and Jean-Pierre Quadrat, A Min-Plus Derivation of the Fundamental Car-Traffic Law, IEEE Transactions on Automatic Control 50 (2005), 699–705.",
+      "url": "https://jpquadrat.github.io/bouchonIEEE17.pdf#page=2",
+      "note": "The nonanticipative deterministic rule has homogeneous speed. Equation (2), Proposition 1 and Section IV in the linked version motivate our heterogeneous ring."
+    },
+    {
+      "citation": "Glenn Merlet, Thomas Nowak and Sergei Sergeev, Weak CSR expansions and transience bounds in max-plus algebra, arXiv:1310.2475.",
+      "url": "https://arxiv.org/abs/1310.2475",
+      "note": "Prior general framework separating the critical-walk onset from competition with other walks."
+    },
+    {
+      "citation": "Henryk Fukś, Exact results for deterministic cellular automata traffic models, Physical Review E 60 (1999), 197–202.",
+      "url": "https://arxiv.org/abs/comp-gas/9902001",
+      "note": "Finite-time traffic flow via preimages for a deterministic cellular automaton."
+    },
+    {
+      "citation": "Nadir Farhi, Speed caps and damping against stop-and-go waves on a ring road, arXiv:2612.34432 (2026).",
+      "url": "https://arxiv.org/abs/2612.34432",
+      "note": "Recent cumulative-flow models with speed control and damping. The forward rule and inverse problem here use individual fixed speeds."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Pablo A. Lotito",
+      "Elina M. Mancinelli",
+      "Jean-Pierre Quadrat"
+    ],
+    "venue": "IEEE Transactions on Automatic Control 50 (2005), 699–705",
+    "reference": "Linked manuscript, page 2, equation (2) and Section IV. The heterogeneous transient and inverse questions are formulated in this study.",
+    "url": "https://jpquadrat.github.io/bouchonIEEE17.pdf#page=2",
+    "doi": "10.1109/TAC.2005.848336"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Scanned repository metadata, arXiv and related online articles, references and citing work on min-plus traffic, exclusion rules, preimages, heterogeneous speed caps and max-plus transients. Public web queries also targeted Google Scholar, MathSciNet, zbMATH, OEIS, Erdős Problems and GitHub formal conjectures. Some indexes were inaccessible. No matching endpoint clock or exact slow-mask inverse criterion was located. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated and proved the endpoint clock, sharp examples, basin and inverse mask results, built the Lean development and checked finite instances by separate direct simulation."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Dynamics",
+      "Paths",
+      "Backlog",
+      "Arrival",
+      "Basins",
+      "Rotation",
+      "SharpRotation",
+      "Contact",
+      "Stationary",
+      "SharpStationary",
+      "BottleneckInverse",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Traffic.parallel",
+      "Traffic.work_attains",
+      "Traffic.work_eq_iff",
+      "Traffic.peak_reset",
+      "Traffic.age_nearest",
+      "Traffic.arrival",
+      "Traffic.phase_iff",
+      "Traffic.rotation_iff",
+      "Traffic.rotating_by",
+      "Traffic.rotation_basin",
+      "Traffic.strict_basin",
+      "Traffic.sharp_rotation",
+      "Traffic.contact_iff",
+      "Traffic.contact_by",
+      "Traffic.terminal_flow",
+      "Traffic.early_stationary_iff",
+      "Traffic.late_stationary_iff",
+      "Traffic.fixed_by",
+      "Traffic.sharp_delay",
+      "Traffic.terminal_identifies_contact",
+      "Traffic.mask_iff",
+      "Traffic.identifies_iff"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 150,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "discrete-dynamics",
+    "traffic-flow",
+    "min-plus-algebra",
+    "inverse-problems",
+    "transients"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
