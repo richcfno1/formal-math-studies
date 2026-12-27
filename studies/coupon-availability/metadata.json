@@ -1,0 +1,134 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "coupon-availability",
+  "title": "Sharp regret and two-round tests for coupon collection with random offers",
+  "summary": "For d coupon types with finite i.i.d. offers, two-round tests characterize universal greedy optimality and imply uniformity within blocks. Tests from empty stock need a sharp horizon of d rounds. An error ε in two-round tests costs at most binom(T,2) ε in monotone path reward and 3^(d−2) ε in total variation under a linked swap. Both coefficients are optimal.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "W. Xu and A. K. Tang, A generalized coupon collector problem, Journal of Applied Probability 48 (2011), 1081–1094, Theorem 2.",
+      "url": "https://doi.org/10.1239/jap/1324046020",
+      "note": "Expected-time optimality under a uniform fixed number of draws, with or without repetition. This motivates the converse and robustness questions formulated here."
+    },
+    {
+      "citation": "A. V. Doumas and S. Spektor, Two Multi–Draw Coupon Collector models with different retention rules, arXiv:2607.01463 (2026), Problem II.",
+      "url": "https://arxiv.org/abs/2607.01463",
+      "note": "Studies time to a complete collection under least-collected retention, including exact and asymptotic calculations."
+    },
+    {
+      "citation": "D. Los and T. Sauerwald, Balanced Allocations with Incomplete Information: The Power of Two Queries, ITCS 2022, article 103, Section 3.",
+      "url": "https://doi.org/10.4230/LIPIcs.ITCS.2022.103",
+      "note": "Majorization comparisons of allocation processes provide context for the order on capped stocks."
+    },
+    {
+      "citation": "I. Molchanov, Lectures on random sets and their applications in economics and finance (2012), Section 1.3 and p. 8.",
+      "url": "https://www.cemmap.ac.uk/wp-content/legacy/resources/molchanov_mc/lectures_sets.pdf",
+      "note": "Hitting probabilities determine the random set law. Integration against this capacity explains the expected-maximum comparison."
+    },
+    {
+      "citation": "S. Lobel and R. Parr, An Optimal Tightness Bound for the Simulation Lemma, arXiv:2406.16249 (2024), Appendix B.",
+      "url": "https://arxiv.org/abs/2406.16249",
+      "note": "Related error propagation for perturbed transition kernels. Here different policies act under a single law and the error measures only differences in tie experiments."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Weiyu Xu",
+      "A. Kevin Tang"
+    ],
+    "venue": "Journal of Applied Probability 48(4), 1081–1094 (2011)",
+    "reference": "A generalized coupon collector problem, Theorem 2, p. 1085. Starting result for the questions formulated in this study.",
+    "url": "https://people.ece.cornell.edu/atang/pub/11/Coupon_collector.pdf#page=5",
+    "doi": "10.1239/jap/1324046020"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Checked repository metadata, worktrees, arXiv, the publisher's citing list, coupon retention, balanced allocation and restricted-choice queueing literature. Web queries targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal conjecture repositories had limited coverage. No matching classification or sharp constants located. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the converse and sharp stability questions, developed the proofs and constructions, formalized them in Lean, and wrote the exposition and independent finite checks."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Menus",
+      "Balance",
+      "Diagnosis",
+      "Symmetry",
+      "Shocks",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Coupons.eval_flip_aux",
+      "Coupons.opt_move",
+      "Coupons.regret",
+      "Coupons.cap_full",
+      "Coupons.two_round_identity",
+      "Coupons.two_round_iff",
+      "Coupons.universal_iff_two",
+      "Coupons.tested_regret",
+      "Coupons.controlled_iff",
+      "Coupons.atom_bound",
+      "Coupons.variation_bound",
+      "Coupons.classification",
+      "Coupons.variation_eq",
+      "Coupons.alternating_test",
+      "Coupons.alternating_variation",
+      "Coupons.linked_trans",
+      "Coupons.block_classification",
+      "Coupons.shock_test",
+      "Coupons.prefer_curve",
+      "Coupons.success_interval",
+      "Coupons.hot_product",
+      "Coupons.shock_gap",
+      "Coupons.small_shocks",
+      "Coupons.sharp_regret",
+      "Coupons.sharp_novelty",
+      "Coupons.sharp_recovery",
+      "Coupons.isolate",
+      "Coupons.zero_atom",
+      "Coupons.from_zero_iff",
+      "Coupons.empty_classification",
+      "Coupons.short_tests_fail",
+      "Coupons.sharp_horizon"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 112,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "probability",
+    "combinatorics",
+    "coupon-collector",
+    "stochastic-control",
+    "dynamic-programming",
+    "mobius-inversion"
+  ],
+  "related_studies": [],
+  "audit_notes": [
+    {
+      "date": "2026-12-26",
+      "auditor": "ChatGPT",
+      "summary": "Cross-checked all 112 named theorems against the independent kernel target list and all Lean hashes. Enumerated all 210 quarter-mass laws on three types. Checked zero-mass outcomes, unreachable labels, the rate endpoint and horizons zero and one."
+    }
+  ]
+}
