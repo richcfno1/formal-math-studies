@@ -1,0 +1,20 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Frontier compiled  d7cdf856297f0e5d50c637ac898ab83d9056cd3945bf040f6055c9195eac5110
+PairCost compiled  d70b4ab277c7ac029969464fee8e20ce9cc0166dd2f69b4ce832bc796b05929d
+Reductions compiled  ac5471873651a316418c1fb1c04e57eed6e19efe9070ea8a7cad7913adddfb05
+Comparison compiled  7b8df83adab88e7f4f33a2fb238cf270c7c89a13eb264c8c506f50b30151d653
+Stopping compiled  8c6ddaec9a0eb5f2505465ab863dbf8ca1732e6b2ab876c955c8d2644ff152d2
+Mirror compiled  a5c2cb27d196b417f0c36a0cc51f0400439c75e8fec91cd5382e4cf3141f7a82
+Main compiled  c97db2dcf50c418a96934cb8398c5ea04f2ee56f24e9ba250f2cd21e5df73c51
+Audit compiled  f2e523cd4f467171f53a271f3bcb100ed4903d0e1dddfdb3c1e9f635e6c1ac40
+88 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Mirror
+replaying Stopping
+replaying Comparison
+replaying Reductions
+replaying PairCost
+replaying Frontier
+PASS: replay exit code 0.

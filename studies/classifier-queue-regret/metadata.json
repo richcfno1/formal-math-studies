@@ -1,0 +1,114 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "classifier-queue-regret",
+  "kind": "conjecture",
+  "verdict": "disproved",
+  "novelty_status": "unverified-novel",
+  "title": "When Min-Cost fails for classifier queues",
+  "summary": "A strict five-job counterexample refutes the multiclass Min-Cost regret conjecture. Two threshold formulas give the deterministic and randomized minimax values with and without feedback for a two-pull queue. For an arbitrary uncertain queue facing one known job the adaptive value is a subset-partition functional. A factor-two static guarantee holds under within-row reflection symmetry.",
+  "source": {
+    "authors": [
+      "Anthony Dugois",
+      "Vincent Fagnon",
+      "Giorgio Lucarelli"
+    ],
+    "venue": "Robust Non-Clairvoyant Scheduling with Classification Models, arXiv:2610.01343v1 (2026)",
+    "reference": "Section 4.3, page 9, conjecture immediately before Theorem 3. The authors ask whether the deterministic Min-Max Regret optimality of Min-Cost extends from two to arbitrarily many classes.",
+    "url": "https://arxiv.org/pdf/2610.01343v1#page=9"
+  },
+  "prior_art": [
+    {
+      "citation": "A. Dugois, V. Fagnon and G. Lucarelli. Robust Non-Clairvoyant Scheduling with Classification Models, Sections 3–5, arXiv:2610.01343v1.",
+      "url": "https://arxiv.org/abs/2610.01343v1",
+      "note": "Source of the queue model, Min-Cost policy, binary lower bound (Theorem 4) and a randomized binary strategy (Theorem 5). The counterexample has three size classes."
+    },
+    {
+      "citation": "A. Mastin, P. Jaillet and S. Chin. Randomized Minmax Regret for Combinatorial Optimization Under Uncertainty, Section 2, arXiv:1401.7043.",
+      "url": "https://arxiv.org/abs/1401.7043",
+      "note": "Background on randomized minmax expected regret and mixtures."
+    },
+    {
+      "citation": "Complexity of minimizing the total flow time with interval data and minmax regret criterion, Discrete Applied Mathematics 154 (2006).",
+      "url": "https://doi.org/10.1016/j.dam.2005.04.015",
+      "note": "Related total flow time problem with interval uncertainty in durations. Here the scenario uncertainty concerns queue permutations."
+    }
+  ],
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked repository catalog and worktrees. Read the primary arXiv model, conjecture, proof of the binary case and randomized framework. Searched for resolutions, corrections and related robust scheduling literature using title, author names, Min-Cost, queue permutations, classification matrices, adaptive regret and interval flow time. Checked the Emergent Mind open problem listing. Additional queries targeted Scholar, MathSciNet, zbMATH, OEIS, Erdős Problems and GitHub. Several indexes were blocked or returned no direct results. No existing resolution was identified. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT searched the literature, enumerated small instances, isolated a strict counterexample, developed threshold and stopping arguments, formalized them and prepared the technical notes and independent exact checks."
+  },
+  "tags": [
+    "scheduling",
+    "robust-optimization",
+    "minimax-regret",
+    "adaptive-algorithms",
+    "classification"
+  ],
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Frontier",
+      "PairCost",
+      "Reductions",
+      "Comparison",
+      "Stopping",
+      "Mirror",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Queue.has_pivot",
+      "Queue.deterministic",
+      "Queue.randomized",
+      "Queue.offline_inc",
+      "Queue.offline_dec",
+      "Queue.static_model",
+      "Queue.adaptive_model",
+      "Queue.mc_risks",
+      "Queue.static_ratio",
+      "Queue.static_exact",
+      "Queue.adaptive_exact",
+      "Queue.midpoint_gap",
+      "Queue.insert_score",
+      "Queue.safe_upper",
+      "Queue.partition_lower",
+      "Queue.feedback_iff",
+      "Queue.static_insert",
+      "Queue.half_iff",
+      "Queue.reflected_two",
+      "Queue.rows",
+      "Queue.witnesses",
+      "Queue.counterexample",
+      "Queue.four_values",
+      "Queue.strict_family",
+      "Queue.scenarios",
+      "Queue.matrix_cases",
+      "Queue.direct_regret",
+      "Queue.matrix_certified"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 88,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "related_studies": [],
+  "audit_notes": []
+}
