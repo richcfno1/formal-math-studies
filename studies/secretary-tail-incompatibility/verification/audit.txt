@@ -1,0 +1,227 @@
+structure Tail.Mask (I : Type) : Type
+number of parameters: 1
+fields:
+  Tail.Mask.miss : I → ℝ
+  Tail.Mask.lo : ∀ (i : I), 0 ≤ self.miss i
+  Tail.Mask.hi : ∀ (i : I), self.miss i ≤ 1
+constructor:
+  Tail.Mask.mk {I : Type} (miss : I → ℝ) (lo : ∀ (i : I), 0 ≤ miss i) (hi : ∀ (i : I), miss i ≤ 1) : Tail.Mask I
+def Tail.join : {I : Type} → Tail.Mask I → Tail.Mask I → Tail.Mask I :=
+fun {I} f g => { miss := fun i => f.miss i * g.miss i, lo := ⋯, hi := ⋯ }
+def Tail.noneP : {I : Type} → [Fintype I] → Tail.Mask I → ℝ :=
+fun {I} [Fintype I] f => ∏ i, f.miss i
+def Tail.weight : {I : Type} → [Fintype I] → Tail.Mask I → [DecidableEq I] → Finset I → ℝ :=
+fun {I} [Fintype I] f [DecidableEq I] S => ∏ i, if i ∈ S then 1 - f.miss i else f.miss i
+def Tail.avg : {I : Type} → [Fintype I] → Tail.Mask I → [DecidableEq I] → (Finset I → ℝ) → ℝ :=
+fun {I} [Fintype I] f [DecidableEq I] F => ∑ S, Tail.weight f S * F S
+Tail.avg_join {I : Type} [Fintype I] (f g : Tail.Mask I) [DecidableEq I] (F : Finset I → ℝ) :
+  (Tail.avg f fun S => Tail.avg g fun T => F (S ∪ T)) = Tail.avg (Tail.join f g) F
+'Tail.none_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.none_join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.weight_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.weight_nil' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.binary_prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.avg_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.avg_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.avg_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.avg_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.avg_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.avg_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.avg_active' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.joint_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.avg_join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.singleton_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.singleton_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.union_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.few_active' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Tail.ramp : ℝ → ℝ → ℝ :=
+fun r t => t + (1 - t) * r
+def Tail.flat : ℕ → ℝ → ℝ :=
+fun n r => ∫ (t : ℝ) in 0..1, Tail.ramp r t ^ n
+def Tail.share : {I : Type} → [DecidableEq I] → I → Finset I → ℝ :=
+fun {I} [DecidableEq I] i S => 1 / (↑(S.erase i).card + 1)
+def Tail.limit : ℝ → ℝ :=
+fun b => (1 - b) / -Real.log b
+Tail.smooth {I : Type} [Fintype I] [DecidableEq I] {n : ℕ} {r : ℝ} (f : Tail.Mask I) (i : I)
+  (hn : Fintype.card I = n + 1) (hp : 0 < n) (hr : 0 < r) (hr' : r ≤ 1) (he : Tail.noneP f = r ^ n) :
+  Tail.flat n r + Tail.noneP f * (1 - f.miss i) / 2 ≤ Tail.avg f (Tail.share i)
+Tail.flat_formula {r : ℝ} (n : ℕ) (hr : r < 1) : Tail.flat n r = (1 - r ^ (n + 1)) / ((↑n + 1) * (1 - r))
+Tail.limit_bounds {n : ℕ} {r : ℝ} (hp : 0 < n) (hr : 0 < r) (hr' : r < 1) :
+  Tail.limit (r ^ n) ≤ Tail.flat n r ∧ Tail.flat n r ≤ Tail.limit (r ^ n) + 1 / (↑n + 1)
+'Tail.card_pgf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.integral_share' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.ramp_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.ramp_tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.smooth_point' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.smooth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.flat_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.flat_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.limit_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Tail.score : {I : Type} → [DecidableEq I] → Finset I → Finset I → ℝ :=
+fun {I} [DecidableEq I] H S => ↑H.card / ↑(H ∪ S).card
+def Tail.response : {I : Type} → [Fintype I] → [DecidableEq I] → Tail.Mask I → Finset I → ℝ :=
+fun {I} [Fintype I] [DecidableEq I] b H => Tail.avg b (Tail.score H)
+def Tail.reach : {I : Type} → [Fintype I] → [DecidableEq I] → Tail.Mask I → Tail.Mask I → ℝ :=
+fun {I} [Fintype I] [DecidableEq I] h b => Tail.avg h (Tail.response b)
+Tail.finite_bound {I : Type} [Fintype I] [DecidableEq I] {n : ℕ} {r : ℝ} (h b : Tail.Mask I)
+  (hn : Fintype.card I = n + 1) (hp : 0 < n) (hr : 0 < r) (hr' : r ≤ 1) (he : Tail.noneP b = r ^ n) :
+  (1 - Tail.noneP h) * Tail.flat n r ≤ Tail.reach h b
+Tail.kernel_bound {I : Type} [Fintype I] [DecidableEq I] {n : ℕ} (h b : Tail.Mask I) (hn : Fintype.card I = n + 1)
+  (hp : 0 < n) (h0 : 0 < Tail.noneP b) (h1 : Tail.noneP b < 1) :
+  (1 - Tail.noneP h) * Tail.limit (Tail.noneP b) ≤ Tail.reach h b
+'Tail.score_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.two_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.named' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.two_response' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.simple_response' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.response_nil' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.finite_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.union_response' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.upper_response' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.finite_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.kernel_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Tail.loss : {I : Type} → [Fintype I] → [DecidableEq I] → Tail.Mask I → ℝ → Finset I → ℝ :=
+fun {I} [Fintype I] [DecidableEq I] b l A => Tail.response b A - if A = ∅ then 0 else l
+def Tail.surcharge : ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun a d B M => min (a * B * (1 - B) / 6) (d * (M * B) / 2)
+Tail.coupled {I : Type} [Fintype I] [DecidableEq I] {n : ℕ} {r s a d c : ℝ} (h m b : Tail.Mask I)
+  (hn : Fintype.card I = n + 1) (hp : 0 < n) (hr : 0 < r) (hr' : r ≤ 1) (he : Tail.noneP b = r ^ n) (hs : 0 < s)
+  (hs' : s ≤ 1) (hf : Tail.noneP (Tail.join m b) = s ^ n) (ha : 0 ≤ a) (hd : 0 ≤ d) (hc : 0 ≤ c)
+  (hc₁ : c ≤ a * Tail.noneP b * (1 - Tail.noneP b) / 6) (hc₂ : c ≤ d * Tail.noneP (Tail.join m b) / 2) :
+  a * ((1 - Tail.noneP (Tail.join h m)) * Tail.flat n r) + d * ((1 - Tail.noneP h) * Tail.flat n s) +
+      (1 - Tail.noneP h) * ((1 - Tail.noneP m) * c) ≤
+    a * Tail.reach (Tail.join h m) b + d * Tail.reach h (Tail.join m b)
+Tail.coupled_limit {I : Type} [Fintype I] [DecidableEq I] {n : ℕ} {a d : ℝ} (h m b : Tail.Mask I)
+  (hn : Fintype.card I = n + 1) (hp : 0 < n) (hb : 0 < Tail.noneP b) (hb' : Tail.noneP b < 1) (hm : 0 < Tail.noneP m)
+  (ha : 0 ≤ a) (hd : 0 ≤ d) :
+  a * ((1 - Tail.noneP (Tail.join h m)) * Tail.limit (Tail.noneP b)) +
+        d * ((1 - Tail.noneP h) * Tail.limit (Tail.noneP (Tail.join m b))) +
+      (1 - Tail.noneP h) * ((1 - Tail.noneP m) * Tail.surcharge a d (Tail.noneP b) (Tail.noneP m)) ≤
+    a * Tail.reach (Tail.join h m) b + d * Tail.reach h (Tail.join m b)
+Tail.strict_gap {I : Type} [Fintype I] [DecidableEq I] {n : ℕ} {a d : ℝ} (h m b : Tail.Mask I)
+  (hn : Fintype.card I = n + 1) (hp : 0 < n) (hb : 0 < Tail.noneP b) (hb' : Tail.noneP b < 1) (hm : 0 < Tail.noneP m)
+  (hm' : Tail.noneP m < 1) (hh' : Tail.noneP h < 1) (ha : 0 < a) (hd : 0 < d) :
+  a * ((1 - Tail.noneP (Tail.join h m)) * Tail.limit (Tail.noneP b)) +
+      d * ((1 - Tail.noneP h) * Tail.limit (Tail.noneP (Tail.join m b))) <
+    a * Tail.reach (Tail.join h m) b + d * Tail.reach h (Tail.join m b)
+'Tail.mean_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.loss_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.hit_label' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.coupled_node' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.coupled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.coupled_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.strict_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Tail.balance : {I : Type} → [DecidableEq I] → Tail.Mask I → I → I → Tail.Mask I :=
+fun {I} [DecidableEq I] b j k =>
+  { miss := fun i => if i = j ∨ i = k then √(b.miss j * b.miss k) else b.miss i, lo := ⋯, hi := ⋯ }
+def Tail.dispersion : {I : Type} → Tail.Mask I → I → I → ℝ :=
+fun {I} b j k => b.miss j + b.miss k - 2 * √(b.miss j * b.miss k)
+def Tail.defect : {I : Type} → [Fintype I] → [DecidableEq I] → Tail.Mask I → Tail.Mask I → ℕ → ℝ → ℝ :=
+fun {I} [Fintype I] [DecidableEq I] h b n r => Tail.reach h b - (1 - Tail.noneP h) * Tail.flat n r
+Tail.exclusion {I : Type} [Fintype I] [DecidableEq I] {n : ℕ} {r : ℝ} (h b : Tail.Mask I) (i : I)
+  (hn : Fintype.card I = n + 1) (hp : 0 < n) (hr : 0 < r) (hr' : r ≤ 1) (he : Tail.noneP b = r ^ n) :
+  (1 - h.miss i) * (Tail.noneP b * (1 - b.miss i) / 2) ≤ Tail.defect h b n r
+Tail.equalization {I : Type} [Fintype I] [DecidableEq I] {n : ℕ} {r : ℝ} (h b : Tail.Mask I) (i : I) {j k : I}
+  (hj : j ≠ i) (hk : k ≠ i) (hn : Fintype.card I = n + 1) (hp : 0 < n) (hr : 0 < r) (hr' : r ≤ 1)
+  (he : Tail.noneP b = r ^ n) : (1 - h.miss i) * (Tail.noneP b * (b.miss j - b.miss k) ^ 2 / 24) ≤ Tail.defect h b n r
+Tail.concentration {I : Type} [Fintype I] [DecidableEq I] {n : ℕ} {r : ℝ} (h b : Tail.Mask I) {i j : I} (hi : i ≠ j)
+  (hn : Fintype.card I = n + 1) (hp : 0 < n) (hr : 0 < r) (hr' : r ≤ 1) (he : Tail.noneP b = r ^ n) :
+  (1 - h.miss i) * (1 - h.miss j) * (Tail.noneP b * (1 - Tail.noneP b) / 6) ≤ Tail.defect h b n r
+'Tail.prod_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.balance_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.dispersion_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.point_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.one_coordinate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.exclusion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.equalization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.both_labels' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.concentration' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Tail.pivot : {I : Type} → [DecidableEq I] → I → (H : ℝ) → H ∈ Set.Icc 0 1 → Tail.Mask I :=
+fun {I} [DecidableEq I] i H h => { miss := fun j => if j = i then H else 1, lo := ⋯, hi := ⋯ }
+def Tail.spread : {I : Type} → [DecidableEq I] → I → (r : ℝ) → r ∈ Set.Icc 0 1 → Tail.Mask I :=
+fun {I} [DecidableEq I] i r hr => { miss := fun j => if j = i then 1 else r, lo := ⋯, hi := ⋯ }
+def Tail.Below : {I : Type} → Tail.Mask I → Tail.Mask I → Prop :=
+fun {I} a b => ∀ (i : I), a.miss i ≤ b.miss i
+structure Tail.Market (I J : Type) [Fintype I] (q : ℝ) (u : J → ℝ) : Type
+number of parameters: 5
+fields:
+  Tail.Market.start : Tail.Mask I
+  Tail.Market.band : J → Tail.Mask I
+  Tail.Market.initial : Tail.noneP self.start = q
+  Tail.Market.levels : ∀ (j : J), Tail.noneP (self.band j) = u j
+  Tail.Market.includes : ∀ (j : J), Tail.Below self.start (self.band j)
+  Tail.Market.ordered : ∀ (j k : J), u j < u k → Tail.Below (self.band j) (self.band k)
+  Tail.Market.ties : ∀ (j k : J), u j = u k → self.band j = self.band k
+constructor:
+  Tail.Market.mk {I J : Type} [Fintype I] {q : ℝ} {u : J → ℝ} (start : Tail.Mask I) (band : J → Tail.Mask I)
+    (initial : Tail.noneP start = q) (levels : ∀ (j : J), Tail.noneP (band j) = u j)
+    (includes : ∀ (j : J), Tail.Below start (band j)) (ordered : ∀ (j k : J), u j < u k → Tail.Below (band j) (band k))
+    (ties : ∀ (j k : J), u j = u k → band j = band k) : Tail.Market I J q u
+def Tail.ratio : {I : Type} → Tail.Mask I → Tail.Mask I → Tail.Mask I :=
+fun {I} f g => { miss := fun i => min 1 (f.miss i / g.miss i), lo := ⋯, hi := ⋯ }
+def Tail.chance : {I : Type} →
+  [inst : Fintype I] → [DecidableEq I] → {J : Type} → {q : ℝ} → {u : J → ℝ} → Tail.Market I J q u → J → ℝ :=
+fun {I} [Fintype I] [DecidableEq I] {J} {q} {u} M j => Tail.reach (M.band j) (Tail.ratio M.start (M.band j))
+def Tail.key : ℝ → ℝ → ℝ :=
+fun q u => (1 - u) * Tail.limit (q / u)
+def Tail.cost : ℝ → ℝ → ℝ → ℝ :=
+fun q u v => if u < v then (1 - v) * ((1 - u / v) * Tail.surcharge 1 1 (q / u) (u / v)) else 0
+def Tail.gap : {I : Type} →
+  [inst : Fintype I] → [DecidableEq I] → {J : Type} → {q : ℝ} → {u : J → ℝ} → Tail.Market I J q u → J → ℝ :=
+fun {I} [Fintype I] [DecidableEq I] {J} {q} {u} M j => Tail.chance M j - Tail.key q (u j)
+def Tail.correction : {J : Type} → [Fintype J] → ℝ → (J → ℝ) → (J → ℝ) → ℝ :=
+fun {J} [Fintype J] q u w => ∑ j, ∑ k, w j * w k * Tail.cost q (u j) (u k)
+def Tail.excess : {I : Type} →
+  [inst : Fintype I] →
+    [DecidableEq I] → {J : Type} → {q : ℝ} → {u : J → ℝ} → [Fintype J] → Tail.Market I J q u → (J → ℝ) → ℝ :=
+fun {I} [Fintype I] [DecidableEq I] {J} {q} {u} [Fintype J] M w => ∑ j, w j * Tail.gap M j
+def Tail.Approachable : {J : Type} → [Fintype J] → ℝ → (J → ℝ) → (J → ℝ) → Prop :=
+fun {J} [Fintype J] q u w => ∀ (ε : ℝ), 0 < ε → ∃ n D, Tail.excess D w < ε
+Tail.attain {I : Type} [Fintype I] [DecidableEq I] {n : ℕ} {r H : ℝ} (i : I) (h : H ∈ Set.Icc 0 1)
+  (hr : r ∈ Set.Icc 0 1) (hn : Fintype.card I = n + 1) :
+  Tail.reach (Tail.pivot i H h) (Tail.spread i r hr) = (1 - H) * Tail.flat n r
+Tail.equality {I : Type} [Fintype I] [DecidableEq I] {n : ℕ} {r : ℝ} (h b : Tail.Mask I) (hn : Fintype.card I = n + 1)
+  (hp : 0 < n) (hr : 0 < r) (hr' : r < 1) (he : Tail.noneP b = r ^ n) (hh : Tail.noneP h < 1) :
+  Tail.reach h b = (1 - Tail.noneP h) * Tail.flat n r ↔ ∃ i, h = Tail.pivot i (Tail.noneP h) ⋯ ∧ b = Tail.spread i r ⋯
+Tail.finite_rate {n : ℕ} {r : ℝ} (hp : 0 < n) (hr : 0 < r) (hr' : r < 1) :
+  0 < (1 + r ^ n) / 2 - Tail.limit (r ^ n) ∧
+    ((1 + r ^ n) / 2 - Tail.limit (r ^ n)) / (↑n + 1) ≤ Tail.flat n r - Tail.limit (r ^ n)
+Tail.horizon_lower {I : Type} [Fintype I] [DecidableEq I] {n : ℕ} (h b : Tail.Mask I) (hn : Fintype.card I = n + 1)
+  (hp : 0 < n) (h0 : 0 < Tail.noneP b) (h1 : Tail.noneP b < 1) :
+  (1 - Tail.noneP h) * (Tail.limit (Tail.noneP b) + ((1 + Tail.noneP b) / 2 - Tail.limit (Tail.noneP b)) / (↑n + 1)) ≤
+    Tail.reach h b
+Tail.all_horizons {H B : ℝ} (hH : H ∈ Set.Icc 0 1) (hb : 0 < B) (hb' : B < 1) (ε : ℝ) (hε : 0 < ε) :
+  ∃ n, 0 < n ∧ ∃ h b, Tail.noneP h = H ∧ Tail.noneP b = B ∧ Tail.reach h b < (1 - H) * Tail.limit B + ε
+Tail.pair_gap {I : Type} [Fintype I] [DecidableEq I] {n : ℕ} {J : Type} {q : ℝ} {u : J → ℝ} (M : Tail.Market I J q u)
+  (hn : Fintype.card I = n + 1) (hp : 0 < n) (hq : 0 < q) (hu : ∀ (j : J), q < u j) (j k : J) :
+  Tail.cost q (u j) (u k) ≤ Tail.gap M j + Tail.gap M k
+Tail.aggregate {I : Type} [Fintype I] [DecidableEq I] {n : ℕ} {J : Type} {q : ℝ} {u : J → ℝ} (M : Tail.Market I J q u)
+  [Fintype J] (w : J → ℝ) (hn : Fintype.card I = n + 1) (hp : 0 < n) (hq : 0 < q) (hu : ∀ (j : J), q < u j)
+  (hw : ∀ (j : J), 0 ≤ w j) : Tail.correction q u w ≤ (2 * ∑ j, w j) * Tail.excess M w
+Tail.sharp_profile {J : Type} {q : ℝ} {u : J → ℝ} [Fintype J] (w : J → ℝ) [Nonempty J] (hq : 0 < q)
+  (hu : ∀ (j : J), q < u j) (h1 : ∀ (j : J), u j < 1) (hw : ∀ (j : J), 0 < w j) :
+  Tail.Approachable q u w ↔ ∀ (j k : J), u j = u k
+'Tail.pivot_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.spread_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.singleton_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.pivot_reach' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.attain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.mask_ext' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.log_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.finite_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.horizon_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.all_horizons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.miss_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.ratio_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.ratio_join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.none_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.ratio_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.nonnegative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.pair_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.aggregate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.correction_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tail.sharp_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
