@@ -1,0 +1,377 @@
+@[reducible] def Bonacci.Word : Type :=
+List Nat
+def Bonacci.lift : Nat → Bonacci.Word → Bonacci.Word :=
+fun a b => List.map (fun x => x + a) b
+def Bonacci.image : Nat → Nat → Bonacci.Word :=
+fun k x => if x % k + 1 < k then [x - x % k, x + 1] else [x + 1]
+def Bonacci.expand : Nat → Nat → Bonacci.Word → Bonacci.Word :=
+fun k x x_1 => Nat.brecOn (motive := fun x => Bonacci.Word → Bonacci.Word) x (Bonacci.expand._f k) x_1
+def Bonacci.row : Nat → Nat → Nat → Bonacci.Word :=
+fun k n i => Bonacci.expand k n [i]
+def Bonacci.word : Nat → Nat → Bonacci.Word :=
+fun k n => Bonacci.row k n 0
+def Bonacci.occ : Bonacci.Word → Bonacci.Word → Int :=
+fun b x => List.brecOn x (Bonacci.occ._f b)
+@[reducible] def Bonacci.Series : Type :=
+Nat → Int
+def Bonacci.plus : Bonacci.Series → Bonacci.Series → Bonacci.Series :=
+fun f g n => f n + g n
+def Bonacci.scale : Int → Bonacci.Series → Bonacci.Series :=
+fun a f n => a * f n
+def Bonacci.tail : Bonacci.Series → Bonacci.Series :=
+fun f n => f (n + 1)
+def Bonacci.conv : Bonacci.Series → Bonacci.Series → Bonacci.Series :=
+fun f g x => Nat.brecOn (motive := fun x => Bonacci.Series → Int) x (Bonacci.conv._f g) f
+def Bonacci.unit : Bonacci.Series :=
+fun n => if n = 0 then 1 else 0
+def Bonacci.power : Bonacci.Series → Nat → Bonacci.Series :=
+fun f x => Nat.brecOn x (Bonacci.power._f f)
+def Bonacci.delay : Nat → Bonacci.Series → Bonacci.Series :=
+fun d f n => if n < d then 0 else f (n - d)
+def Bonacci.Bound : Bonacci.Series → Nat → Prop :=
+fun f m => ∀ (n : Nat), m < n → f n = 0
+def Bonacci.Poly : Bonacci.Series → Prop :=
+fun f => ∃ m, Bonacci.Bound f m
+def Bonacci.Degree : Bonacci.Series → Nat → Prop :=
+fun f d => Bonacci.Bound f d ∧ f d ≠ 0
+def Bonacci.D : Nat → Bonacci.Series :=
+fun k n => if n = 0 then 1 else if n < k then -1 else 0
+@[irreducible] def Bonacci.quotient : Nat → Bonacci.Series → Bonacci.Series :=
+fun k q =>
+  WellFounded.Nat.fix (fun x => x) fun a a_1 =>
+    (match (motive := (x : Nat) → ((y : Nat) → InvImage (fun x1 x2 => x1 < x2) (fun x => x) y x → Int) → Int) a with
+      | 0 => fun x => q 0
+      | n.succ => fun x => (2 * x n ⋯ - if h : n < k - 1 then 0 else x (n - (k - 1)) ⋯) + q (n + 1) - q n)
+      a_1
+def Bonacci.Above : Bonacci.Series → Prop :=
+fun v => ∃ a, ∀ (n : Nat), a ≤ n → 0 ≤ v n
+def Bonacci.Exact : Nat → Bonacci.Series → Nat → Prop :=
+fun k f s =>
+  ∀ (q : Bonacci.Series),
+    Bonacci.Poly q → (Bonacci.Poly (q ⊛ f) ↔ ∃ r, Bonacci.Poly r ∧ q = Bonacci.power (Bonacci.D k) s ⊛ r)
+def Bonacci.Top : Nat → Bonacci.Series → Nat → Prop :=
+fun k f s =>
+  ∃ p r,
+    Bonacci.Poly p ∧
+      (∀ (i : Nat), 0 ≤ p i) ∧
+        (∃ i, p i ≠ 0) ∧ Bonacci.Poly r ∧ Bonacci.power (Bonacci.D k) s ⊛ f = Bonacci.plus p (Bonacci.D k ⊛ r)
+def Bonacci.counts : Nat → Bonacci.Word → Bonacci.Series :=
+fun k b n => Bonacci.occ b (Bonacci.word k n)
+def Bonacci.Appears : Nat → Bonacci.Word → Prop :=
+fun k b => ∃ n, b <:+: Bonacci.word k n
+def Bonacci.ending : Nat → Bonacci.Word → Bonacci.Series :=
+fun k b a => if a < k then 0 else Bonacci.occ b (Bonacci.lift k (Bonacci.word k (a - k)))
+def Bonacci.defect : Nat → Bonacci.Word → Bonacci.Series :=
+fun k b n => (Bonacci.D k ⊛ Bonacci.counts k b) n - Bonacci.ending k b n
+def Bonacci.gap : Nat → Bonacci.Word → Nat → Nat → Int :=
+fun k b i n =>
+  Bonacci.occ b (Bonacci.row k n i) - Bonacci.counts k b n + (Bonacci.D (k - i) ⊛ Bonacci.counts k b) n -
+    Bonacci.ending k b (i + n)
+def Bonacci.Separated : Nat → Bonacci.Word → Nat → Prop :=
+fun k b a =>
+  (a < k → Bonacci.occ b [a] = 0) ∧
+    ∀ (j m y : Nat), 1 ≤ j → j < k → j + m = a → y ≤ k → (y = k → j + 1 = k) → (m = 0 → y = j) → ¬m ∈ b ∨ ¬y ∈ b
+def Bonacci.raised : Nat → Bonacci.Word → Nat → Bonacci.Word :=
+fun k b j => Bonacci.lift (j * k) b
+def Bonacci.tower : Nat → Bonacci.Word → Nat → Bonacci.Series :=
+fun k b j => Bonacci.counts k (Bonacci.raised k b j)
+def Bonacci.Low : Nat → Bonacci.Word → Prop :=
+fun k b => ∃ x, x ∈ b ∧ x < k
+def Bonacci.seeds : Nat → Bonacci.Word → Nat → Bonacci.Series :=
+fun k b x =>
+  match x with
+  | 0 => Bonacci.defect k b
+  | 1 => Bonacci.defect k (Bonacci.lift k b)
+  | n.succ.succ => fun x => 0
+def Bonacci.previous : Nat → Bonacci.Word → Nat → Bonacci.Series :=
+fun k b x =>
+  match x with
+  | 0 => fun x => 0
+  | j.succ => Bonacci.delay k (Bonacci.tower k b j)
+def Bonacci.numerator : Nat → Bonacci.Word → Bonacci.Series :=
+fun k b => Bonacci.plus (Bonacci.D k ⊛ Bonacci.defect k (Bonacci.lift k b)) (Bonacci.delay k (Bonacci.defect k b))
+def Bonacci.floorLetter : Bonacci.Word → Nat :=
+fun b => (List.min? b).getD 0
+def Bonacci.ceilingLetter : Bonacci.Word → Nat :=
+fun b => (List.max? b).getD 0
+def Bonacci.height : Nat → Bonacci.Word → Nat :=
+fun k b => Bonacci.floorLetter b / k
+def Bonacci.base : Nat → Bonacci.Word → Bonacci.Word :=
+fun k b => List.map (fun x => x - Bonacci.height k b * k) b
+def Bonacci.test : Nat → Bonacci.Word → Bool :=
+fun k b => decide (0 < Bonacci.counts k b (Bonacci.ceilingLetter b + k - 1))
+def Bonacci.exponent : Nat → Bonacci.Word → Nat :=
+fun k b => Bonacci.height k b + if Bonacci.test k (Bonacci.base k b) = true then 1 else 0
+def Bonacci.choose : Nat → Nat → Int :=
+fun x x_1 => Nat.brecOn (motive := fun x => Nat → Int) x Bonacci.choose._f x_1
+def Bonacci.partialSum : Nat → Bonacci.Word → Nat → Nat → Bonacci.Series :=
+fun k b m x => Nat.brecOn x (Bonacci.partialSum._f k b m)
+def Bonacci.moment : Nat → Bonacci.Word → Nat → Bonacci.Series :=
+fun k b m n => Bonacci.partialSum k b m n n
+def Bonacci.source : Nat → Bonacci.Word → Nat → Bonacci.Series :=
+fun k b x =>
+  match x with
+  | 0 => Bonacci.plus (Bonacci.defect k b) (Bonacci.defect k (Bonacci.lift k b))
+  | 1 => Bonacci.defect k (Bonacci.lift k b)
+  | n.succ.succ => fun x => 0
+def Bonacci.pascal : (Nat → Bonacci.Series) → Nat → Bonacci.Series :=
+fun u x =>
+  match x with
+  | 0 => u 0
+  | m.succ => Bonacci.plus (u (m + 1)) (u m)
+def Bonacci.First : Nat → Bonacci.Word → Nat → Prop :=
+fun k b t => (∀ (n : Nat), n < t → Bonacci.counts k b n = 0) ∧ Bonacci.counts k b t ≠ 0
+def Bonacci.Crosses : Bonacci.Word → Bonacci.Word → Bonacci.Word → Prop :=
+fun b u v => ∃ s, s ≠ [] ∧ s <:+ u ∧ b <+: s ++ v ∧ ¬b <+: s
+def Bonacci.joinCount : Nat → Nat → Bonacci.Word → Int :=
+fun k r b =>
+  Bonacci.occ b (Bonacci.word k r ++ Bonacci.lift k (Bonacci.word k (r - 1))) - Bonacci.occ b (Bonacci.word k r) -
+    Bonacci.occ b (Bonacci.lift k (Bonacci.word k (r - 1)))
+def Bonacci.allowance : Nat → Bonacci.Word → Nat :=
+fun k b =>
+  if Bonacci.height k b = 0 ∨ Bonacci.floorLetter b % k ≠ 0 ∨ Bonacci.test k (Bonacci.base k b) = false then k - 1
+  else 2 * k - 2
+def Bonacci.witness : Nat → Nat → Nat → Bonacci.Word :=
+fun k a m => a :: List.take m (Bonacci.word k (a - 1))
+def Bonacci.recognize : Nat → Bonacci.Word → Bool :=
+fun k b =>
+  have u := Bonacci.base k b;
+  if Bonacci.height k b = 0 then Bonacci.test k u else Bonacci.test k (Bonacci.lift k u)
+def Bonacci.Shortest : Bonacci.Series → Nat → Prop :=
+fun f d =>
+  (∃ q, Bonacci.Degree q d ∧ Bonacci.Poly (q ⊛ f)) ∧
+    ∀ (q : Bonacci.Series) (e : Nat), Bonacci.Degree q e → Bonacci.Poly (q ⊛ f) → d ≤ e
+Bonacci.sample_word :
+  Bonacci.word 3 4 = [0, 1, 0, 2, 0, 1, 3, 0, 1, 0, 2, 3, 4] ∧ Bonacci.occ [0, 1, 0] [0, 1, 0, 1, 0] = 2
+Bonacci.recognize_correct {k : Nat} (hk : 2 ≤ k) {b : Bonacci.Word} (hb : b ≠ []) :
+  Bonacci.recognize k b = true ↔ Bonacci.Appears k b
+Bonacci.first_window {k : Nat} (hk : 2 ≤ k) {b : Bonacci.Word} (hb : b ≠ []) :
+  Bonacci.Appears k b ↔ b <:+: Bonacci.word k (Bonacci.ceilingLetter b + k - 1)
+Bonacci.bivariate {k : Nat} (hk : 2 ≤ k) {b : Bonacci.Word} (h : Bonacci.Low k b) (j : Nat) :
+  Bonacci.D k ⊛ Bonacci.tower k b j = Bonacci.plus (Bonacci.seeds k b j) (Bonacci.previous k b j)
+Bonacci.tower_formula {k : Nat} (hk : 2 ≤ k) {b : Bonacci.Word} (h : Bonacci.Low k b) (j : Nat) :
+  Bonacci.power (Bonacci.D k) (j + 2) ⊛ Bonacci.tower k b (j + 1) = Bonacci.delay (j * k) (Bonacci.numerator k b)
+Bonacci.rationality {k : Nat} (hk : 2 ≤ k) {b : Bonacci.Word} (hb : b ≠ []) :
+  ∃ s,
+    0 < s ∧
+      ∃ p,
+        Bonacci.Bound p (Bonacci.ceilingLetter b + 2 * k - 2) ∧ Bonacci.power (Bonacci.D k) s ⊛ Bonacci.counts k b = p
+Bonacci.classification {k : Nat} (hk : 2 ≤ k) {b : Bonacci.Word} (hb : b ≠ []) (ha : Bonacci.Appears k b) :
+  0 < Bonacci.exponent k b ∧ Bonacci.Top k (Bonacci.counts k b) (Bonacci.exponent k b)
+Bonacci.denominator {k : Nat} (hk : 2 ≤ k) {b : Bonacci.Word} (hb : b ≠ []) (ha : Bonacci.Appears k b) :
+  0 < Bonacci.exponent k b ∧ Bonacci.Exact k (Bonacci.counts k b) (Bonacci.exponent k b)
+Bonacci.optimal_order {k : Nat} (hk : 2 ≤ k) {b : Bonacci.Word} (hb : b ≠ []) (ha : Bonacci.Appears k b) :
+  Bonacci.Shortest (Bonacci.counts k b) (Bonacci.exponent k b * (k - 1))
+Bonacci.exceptional {k : Nat} (hk : 2 ≤ k) {b : Bonacci.Word} (hb : b ≠ []) (ha : Bonacci.Appears k b)
+  (he : Bonacci.exponent k b = Bonacci.height k b) : Bonacci.floorLetter b % k = 0
+Bonacci.uniform_bound {k : Nat} (hk : 2 ≤ k) {b : Bonacci.Word} (hb : b ≠ []) :
+  Bonacci.Bound (Bonacci.power (Bonacci.D k) (Bonacci.height k b + 1) ⊛ Bonacci.counts k b)
+    (Bonacci.ceilingLetter b + 2 * k - 2)
+Bonacci.transient_iff {k M : Nat} {b : Bonacci.Word} (hk : 2 ≤ k) (h : Bonacci.Low k b)
+  (hm : ∀ (x : Nat), x ∈ b → x ≤ M) (j : Nat) :
+  Bonacci.Degree (Bonacci.power (Bonacci.D k) (j + 2) ⊛ Bonacci.tower k b (j + 1)) (M + (j + 1) * k + 2 * k - 2) ↔
+    Bonacci.Crosses (Bonacci.lift k b) (Bonacci.word k (M + k)) (Bonacci.lift k (Bonacci.word k (M + k - 1)))
+Bonacci.reduced_formula {k : Nat} (hk : 2 ≤ k) {b : Bonacci.Word} (hb : b ≠ []) (ha : ¬Bonacci.Appears k b) (j : Nat) :
+  Bonacci.power (Bonacci.D k) (j + 1) ⊛ Bonacci.tower k b (j + 1) =
+    Bonacci.delay (j * k) (Bonacci.defect k (Bonacci.lift k b))
+Bonacci.reduced_transient_iff {k M : Nat} {b : Bonacci.Word} (hk : 2 ≤ k) (hb : b ≠ []) (ha : ¬Bonacci.Appears k b)
+  (hm : ∀ (x : Nat), x ∈ b → x ≤ M) (j : Nat) :
+  Bonacci.Degree (Bonacci.power (Bonacci.D k) (j + 1) ⊛ Bonacci.tower k b (j + 1)) (M + (j + 1) * k + k - 1) ↔
+    Bonacci.Crosses (Bonacci.lift k b) (Bonacci.word k (M + k)) (Bonacci.lift k (Bonacci.word k (M + k - 1)))
+Bonacci.singles {k : Nat} (hk : 2 ≤ k) (j : Nat) :
+  Bonacci.First k [j * k] (j * k) ∧ Bonacci.Exact k (Bonacci.counts k [j * k]) (j + 1)
+Bonacci.doubles {k : Nat} (hk : 2 ≤ k) (j : Nat) :
+  have a := (j + 1) * k;
+  Bonacci.First k [a, a] (a + k - 1) ∧ Bonacci.Exact k (Bonacci.counts k [a, a]) (j + 1)
+Bonacci.eventual_sign {k : Nat} (hk : 2 ≤ k) {v : Bonacci.Series} (h : Bonacci.Poly (Bonacci.D k ⊛ v)) :
+  Bonacci.Above v ∨ Bonacci.Above (Bonacci.scale (-1) v)
+Bonacci.positive_detects {k : Nat} (hk : 2 ≤ k) {p v : Bonacci.Series} (hp : Bonacci.Poly p) (hn : ∀ (i : Nat), 0 ≤ p i)
+  (hne : ∃ i, p i ≠ 0) (hd : Bonacci.Poly (Bonacci.D k ⊛ v)) (he : Bonacci.Poly (p ⊛ v)) : Bonacci.Poly v
+Bonacci.top_exact {k s : Nat} {f : Bonacci.Series} (hk : 2 ≤ k) (h : Bonacci.Top k f s) : Bonacci.Exact k f s
+Bonacci.moment_zero {k : Nat} (hk : 2 ≤ k) {b : Bonacci.Word} (hl : Bonacci.Low k b) :
+  Bonacci.D (k + 1) ⊛ Bonacci.moment k b 0 = Bonacci.source k b 0
+Bonacci.moment_step {k : Nat} (hk : 2 ≤ k) {b : Bonacci.Word} (hl : Bonacci.Low k b) (m : Nat) :
+  Bonacci.D (k + 1) ⊛ Bonacci.moment k b (m + 1) =
+    Bonacci.plus (Bonacci.source k b (m + 1)) (Bonacci.delay k (Bonacci.moment k b m))
+Bonacci.moment_orders {k : Nat} (hk : 2 ≤ k) {b : Bonacci.Word} (hl : Bonacci.Low k b)
+  (ha : ∃ j, Bonacci.Appears k (Bonacci.raised k b j)) (m : Nat) :
+  Bonacci.Exact (k + 1) (Bonacci.moment k b m) (m + 1) ∧ Bonacci.Shortest (Bonacci.moment k b m) ((m + 1) * k)
+Bonacci.sample_exception :
+  Bonacci.Appears 3 [3, 3, 4] ∧
+    ¬Bonacci.Appears 3 [0, 0, 1] ∧
+      Bonacci.Exact 3 (Bonacci.counts 3 [3, 3, 4]) 1 ∧ Bonacci.Shortest (Bonacci.counts 3 [3, 3, 4]) 2
+Bonacci.sample_full : Bonacci.Appears 3 [3, 4, 3] ∧ Bonacci.Shortest (Bonacci.counts 3 [3, 4, 3]) 4
+Bonacci.sharp_all_lengths {k a m : Nat} (hk : 3 ≤ k) (hm : 0 < m) (ha : m ≤ a) (j : Nat) :
+  have b := Bonacci.raised k (Bonacci.witness k a m) (j + 1);
+  List.length b = m + 1 ∧
+    Bonacci.floorLetter b = (j + 1) * k ∧
+      Bonacci.ceilingLetter b = a + (j + 1) * k ∧
+        Bonacci.Appears k b ∧
+          Bonacci.Exact k (Bonacci.counts k b) (j + 2) ∧
+            Bonacci.Degree (Bonacci.power (Bonacci.D k) (j + 2) ⊛ Bonacci.counts k b)
+              (Bonacci.ceilingLetter b + 2 * k - 2)
+Bonacci.bounded_top {k : Nat} (hk : 2 ≤ k) {b : Bonacci.Word} (hb : b ≠ []) (ha : Bonacci.Appears k b) :
+  Bonacci.Bound (Bonacci.power (Bonacci.D k) (Bonacci.exponent k b) ⊛ Bonacci.counts k b)
+    (Bonacci.ceilingLetter b + Bonacci.allowance k b)
+'Bonacci.lift_zero' depends on axioms: [propext, Quot.sound]
+'Bonacci.lift_add' depends on axioms: [propext, Quot.sound]
+'Bonacci.lift_mem' depends on axioms: [propext, Quot.sound]
+'Bonacci.lift_ne' depends on axioms: [propext]
+'Bonacci.expand_append' depends on axioms: [propext]
+'Bonacci.image_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.expand_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.row_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.row_final' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.word_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.word_head' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.row_head' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.expand_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.word_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.expand_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.word_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.occ_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.occ_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.occ_exclude' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.occ_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.blocked_start' depends on axioms: [propext, Quot.sound]
+'Bonacci.occ_blocked' depends on axioms: [propext, Quot.sound]
+'Bonacci.occ_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.occ_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.conv_zero' does not depend on any axioms
+'Bonacci.conv_left' does not depend on any axioms
+'Bonacci.conv_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.conv_comm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.conv_plus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.conv_scale' depends on axioms: [propext, Quot.sound]
+'Bonacci.conv_tail' depends on axioms: [Quot.sound]
+'Bonacci.conv_assoc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.conv_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.conv_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.power_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.delay_zero' depends on axioms: [propext, Quot.sound]
+'Bonacci.delay_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.delay_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.delay_plus' depends on axioms: [propext, Quot.sound]
+'Bonacci.conv_delay' depends on axioms: [propext, Quot.sound]
+'Bonacci.delay_conv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.bound_delay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.bound_plus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.bound_conv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.edge_conv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.degree_conv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.poly_conv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.poly_plus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.poly_delay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.poly_strip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.D_zero' depends on axioms: [propext]
+'Bonacci.D_one' depends on axioms: [propext, Quot.sound]
+'Bonacci.D_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.power_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.D_poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.D_tail' depends on axioms: [propext, Quot.sound]
+'Bonacci.D_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.D_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.D_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.D_div' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.D_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.D_clear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.D_initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.D_initial_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.record_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.prefix_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.sign_dichotomy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.eventual_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.conv_nonneg_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.conv_vanish_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.strip_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.positive_detects' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.poly_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.top_poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.top_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.top_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.top_divides' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.top_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.degree_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.degree_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.order_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.occurs_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.counts_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.gap_root' depends on axioms: [propext, Quot.sound]
+'Bonacci.gap_start' depends on axioms: [propext, Quot.sound]
+'Bonacci.gap_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.gap_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.gap_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.defect_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.gap_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.defect_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.defect_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.defect_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.defect_poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.count_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.count_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.count_lift_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.low_ne' depends on axioms: [propext]
+'Bonacci.raised_zero' depends on axioms: [propext, Quot.sound]
+'Bonacci.raised_succ' depends on axioms: [propext, Quot.sound]
+'Bonacci.raised_ne' depends on axioms: [propext]
+'Bonacci.tower_zero' depends on axioms: [propext, Quot.sound]
+'Bonacci.tower_one' depends on axioms: [propext, Quot.sound]
+'Bonacci.tower_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.bivariate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.tower_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.numerator_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.zero_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.appears_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.appears_level' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.tower_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.tower_reduced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.floor_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.ceiling_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.normal_form' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.tower_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.first_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.test_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.exceptional' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.vanish_level' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.finite_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.conv_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.conv_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.partial_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.moment_equation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.moment_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.moment_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.sum_develops' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.term_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.source_poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.moment_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.first_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.first_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.zero_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.pair_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.pair_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.doubles' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.singles' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.crossing_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.last_only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.last_defect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.numerator_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.transient_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.reduced_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.reduced_transient_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.uniform_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.bounded_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.word_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.word_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.tail_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.tail_cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.sharp_all_lengths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.recognize_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.rationality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.denominator' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.top_shortest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.optimal_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.moment_orders' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.sample_word' depends on axioms: [propext, Quot.sound]
+'Bonacci.sample_exception' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bonacci.sample_full' depends on axioms: [propext, Classical.choice, Quot.sound]

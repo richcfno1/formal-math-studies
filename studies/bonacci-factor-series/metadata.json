@@ -1,0 +1,138 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "bonacci-factor-series",
+  "title": "Exact recurrence orders for factors of infinite-alphabet k-Bonacci words",
+  "summary": "A finite factor test and a two-term bivariate numerator determine all eventual recurrence ideals. Lean proves the minimum denominator, a sharp transient at every length from two on, and the exact order of every binomial moment over all translates.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "prior-art-found",
+  "prior_art": [
+    {
+      "citation": "N. Ghareghani, M. Golafshan, M. Mohammad-Noori and P. Sharifani, arXiv:2604.01488v1, Theorems 7, 14, 16 and 18.",
+      "url": "https://arxiv.org/abs/2604.01488",
+      "note": "The digit and length-two formulas already imply many of the small cases. The preprint asks for arbitrary fixed factors and their generating functions."
+    },
+    {
+      "citation": "Shivam Patel, MathDB solution to the rationality conjecture for factor-occurrence generating functions in k-Bonacci words, 2026.",
+      "url": "https://mathdb.com/p/373998/rationality-conjecture-for-factor-occurrence-generating-func",
+      "note": "Prior complete-proof post for rationality, exponent 1 + floor(min(B)/k) as an upper bound and a recurrence onset. The two-seed law, exact recurrence ideal, sharp onset criteria and translate moments extend the posted result. Priority of the extensions is unverified."
+    },
+    {
+      "citation": "N. Ghareghani, M. Mohammad-Noori and P. Sharifani, Some Properties of the k-bonacci Words on the Infinite Alphabet, Electronic Journal of Combinatorics 27(3), P3.59 (2020).",
+      "url": "https://doi.org/10.37236/9406",
+      "note": "Source of the infinite-alphabet substitution and recursive block structure for k greater than two. Lean derives the block facts directly from the substitution."
+    },
+    {
+      "citation": "A. Brauer, On algebraic equations with all but one root in the interior of the unit circle, Mathematische Nachrichten 4 (1950), 250–257.",
+      "url": "https://doi.org/10.1002/mana.3210040123",
+      "note": "Classical background on the relevant multinacci polynomials. The present arithmetic proof uses an eventual-sign argument for integral sequences."
+    },
+    {
+      "citation": "trureturing, Multinacci root location and irreducibility, Theorem 1.3.",
+      "url": "https://the-omega-institute.github.io/trureturing-mdbook/Blueprint/D5/S0/Tower/DBonacci/Irreducibility.html",
+      "note": "Existing Lean project on the classical root and irreducibility theorems. This study uses only Lean core and proves its recurrence ideal directly."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Narges Ghareghani",
+      "Mehdi Golafshan",
+      "Morteza Mohammad-Noori",
+      "Pouyeh Sharifani"
+    ],
+    "venue": "arXiv:2604.01488v1 [math.CO], April 1, 2026",
+    "reference": "Enumeration of Factor Occurrences in k-Bonacci Words over an Infinite Alphabet, Section 6, Conjecture 1 and Problem 1(i)–(ii), page 13.",
+    "url": "https://arxiv.org/pdf/2604.01488#page=13",
+    "doi": "10.48550/arXiv.2604.01488"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked the study catalog and branch/worktree names, arXiv source, related papers, follow-up and citation queries, MathDB and trureturing. Looked for k-Bonacci and infinite-alphabet occurrences, minimum denominators, shifts, moment series and first occurrences, including domain-targeted searches for Google Scholar, zbMATH, OEIS and GitHub formal-conjecture sources. MathSciNet and Erdős Problems were blocked. Patel already gives the rationality argument. No previous treatment of the full ideal, sharp arbitrary-length transient and translate moments together was found. Coverage is incomplete."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "AI-assisted source comparison, finite experimentation, development of the coefficient and shift arguments, Lean formalization, tests and documentation. The initial rationality claim has prior art."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": false,
+    "mathlib_rev": null,
+    "modules": [
+      "Iterates",
+      "Occurrences",
+      "Series",
+      "Denominator",
+      "Signs",
+      "Minimal",
+      "Boundary",
+      "Tower",
+      "Language",
+      "Moments",
+      "Sharp",
+      "Criterion",
+      "Transient",
+      "LongFactors",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Bonacci.sample_word",
+      "Bonacci.recognize_correct",
+      "Bonacci.first_window",
+      "Bonacci.bivariate",
+      "Bonacci.tower_formula",
+      "Bonacci.rationality",
+      "Bonacci.classification",
+      "Bonacci.denominator",
+      "Bonacci.optimal_order",
+      "Bonacci.exceptional",
+      "Bonacci.uniform_bound",
+      "Bonacci.transient_iff",
+      "Bonacci.reduced_formula",
+      "Bonacci.reduced_transient_iff",
+      "Bonacci.singles",
+      "Bonacci.doubles",
+      "Bonacci.eventual_sign",
+      "Bonacci.positive_detects",
+      "Bonacci.top_exact",
+      "Bonacci.moment_zero",
+      "Bonacci.moment_step",
+      "Bonacci.moment_orders",
+      "Bonacci.sample_exception",
+      "Bonacci.sample_full",
+      "Bonacci.sharp_all_lengths",
+      "Bonacci.bounded_top"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 162,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "combinatorics-on-words",
+    "symbolic-dynamics",
+    "generating-functions",
+    "linear-recurrences",
+    "multinacci"
+  ],
+  "related_studies": [],
+  "audit_notes": [
+    {
+      "date": "2026-12-27",
+      "auditor": "ChatGPT",
+      "summary": "The starting word has one natural-number letter. Counts include overlaps and all claims about the language require nonempty patterns. Polynomial products use exact integer coefficients. All shifts and normalized words are guarded by positive k and letter bounds. The shortest order is for eventual recurrences, with signed integer filters allowed. Moments aggregate simultaneous translations by multiples of k. The script checks both signs of the transient coefficient and finite Hankel minors independently of Lean."
+    }
+  ]
+}
