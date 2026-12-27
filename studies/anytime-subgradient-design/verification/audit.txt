@@ -1,0 +1,330 @@
+structure Last.Instance : Type
+number of parameters: 0
+fields:
+  Last.Instance.f : ℝ → ℝ
+  Last.Instance.g : ℝ → ℝ
+  Last.Instance.S : Set ℝ
+  Last.Instance.proj : ℝ → ℝ
+  Last.Instance.closed : IsClosed self.S
+  Last.Instance.convex : Convex ℝ self.S
+  Last.Instance.inside : ∀ (y : ℝ), self.proj y ∈ self.S
+  Last.Instance.variational : ∀ (y z : ℝ), z ∈ self.S → (self.proj y - y) * (self.proj y - z) ≤ 0
+  Last.Instance.opt : 0 ∈ self.S
+  Last.Instance.value : self.f 0 = 0
+  Last.Instance.minimum : ∀ x ∈ self.S, 0 ≤ self.f x
+  Last.Instance.support : ∀ (x y : ℝ), self.f x + self.g x * (y - x) ≤ self.f y
+  Last.Instance.bound : ∀ (x : ℝ), |self.g x| ≤ 1
+constructor:
+  Last.Instance.mk (f g : ℝ → ℝ) (S : Set ℝ) (proj : ℝ → ℝ) (closed : IsClosed S) (convex : Convex ℝ S)
+    (inside : ∀ (y : ℝ), proj y ∈ S) (variational : ∀ (y z : ℝ), z ∈ S → (proj y - y) * (proj y - z) ≤ 0) (opt : 0 ∈ S)
+    (value : f 0 = 0) (minimum : ∀ x ∈ S, 0 ≤ f x) (support : ∀ (x y : ℝ), f x + g x * (y - x) ≤ f y)
+    (bound : ∀ (x : ℝ), |g x| ≤ 1) : Last.Instance
+def Last.Steps : (ℕ → ℝ) → ℕ → Prop :=
+fun h n => ∀ (i : ℕ), 1 ≤ i → i ≤ n → 0 ≤ h i
+def Last.work : (ℕ → ℝ) → ℕ → ℝ :=
+fun h n => ∑ i ∈ Finset.range n, h (i + 1)
+def Last.run : Last.Instance → (ℕ → ℝ) → ℝ → ℕ → ℝ :=
+fun P h a x => Nat.brecOn x (Last.run._f P h a)
+def Last.Cap : (ℕ → ℝ) → ℝ → ℕ → ℝ → Prop :=
+fun h R n r => ∀ (P : Last.Instance), ∀ a ∈ P.S, |a| ≤ R → P.f (Last.run P h a n) ≤ r
+def Last.Tests : (ℕ → ℝ) → ℝ → ℕ → ℝ → Prop :=
+fun h R n r =>
+  (∀ (u : ℝ), 0 ≤ u → u ≤ 1 → u * (R - u * Last.work h n) ≤ r) ∧
+    ∀ (i : ℕ), 1 ≤ i → i ≤ n → ∀ (u : ℝ), 0 ≤ u → u ≤ 1 → u * (h i - u * (Last.work h n - Last.work h i)) ≤ r
+def Last.clip : ℝ → ℝ → ℝ → ℝ :=
+fun ε u x => max (-1) (min u (x / ε))
+def Last.prize : ℝ → ℝ → ℝ → ℝ :=
+fun ε x v => v * x - ε * v ^ 2 / 2
+def Last.huber : {u ε : ℝ} → 0 < ε → 0 ≤ u → u ≤ 1 → Last.Instance :=
+fun {u ε} he hu hu' =>
+  { f := fun x => Last.prize ε x (Last.clip ε u x), g := Last.clip ε u, S := Set.univ, proj := id,
+    closed := Last.huber._proof_1, convex := Last.huber._proof_2, inside := Last.huber._proof_3,
+    variational := Last.huber._proof_4, opt := Last.huber._proof_5, value := ⋯, minimum := ⋯, support := ⋯, bound := ⋯ }
+def Last.HuberCap : (ℕ → ℝ) → ℝ → ℕ → ℝ → Prop :=
+fun h R n r =>
+  ∀ (ε u : ℝ) (he : 0 < ε) (hu : 0 ≤ u) (hu' : u ≤ 1) (a : ℝ),
+    |a| ≤ R → (Last.huber he hu hu').f (Last.run (Last.huber he hu hu') h a n) ≤ r
+def Last.tail : (ℕ → ℝ) → ℕ → ℕ → ℝ :=
+fun b N i => Last.work b N - Last.work b i
+def Last.Shape : ℕ → (ℕ → ℝ) → Prop :=
+fun N b => b N = 1 / ↑N ∧ ∀ (i : ℕ), 1 ≤ i → i < N → b i = min (1 / ↑i) (2 * √(Last.tail b N i / ↑N))
+def Last.prep : ℕ → ℕ → ℝ × ℝ :=
+fun N x => Nat.brecOn x (Last.prep._f N)
+def Last.grid : ℕ → ℕ → ℝ :=
+fun N i => (Last.prep N (N - i)).1
+def Last.Anytime : (ℕ → ℝ) → ℝ → ℕ → ℝ → Prop :=
+fun h R N C => Last.Steps h N ∧ ∀ (t : ℕ), 1 ≤ t → t ≤ N → Last.Cap h R t (C / ↑t)
+def Last.best : ℕ → ℝ → ℝ :=
+fun N R => R / (2 * √(Last.work (Last.grid N) N / ↑N))
+def Last.halfLog : ℕ → ℝ :=
+fun N => Real.log ↑N / 2
+def Last.prediction : ℕ → ℝ :=
+fun N => Last.halfLog N + 1 + Real.log 2 + Real.log (Last.halfLog N) / 2
+def Last.finalPrep : ℕ → ℝ × ℝ :=
+fun x => Nat.brecOn x Last.finalPrep._f
+def Last.finalGrid : ℕ → ℕ → ℝ :=
+fun N i => (Last.finalPrep (N - i)).1
+def Last.finalBest : ℕ → ℝ → ℝ :=
+fun N R => R / (2 * √(Last.work (Last.finalGrid N) N))
+def Last.q : ℕ → ℝ :=
+fun n => √(Last.finalPrep n).2
+Last.work_succ (h : ℕ → ℝ) (n : ℕ) : Last.work h (n + 1) = Last.work h n + h (n + 1)
+Last.convex_objective (P : Last.Instance) : ConvexOn ℝ Set.univ P.f
+Last.difference (P : Last.Instance) (x y : ℝ) : P.f x - P.f y ≤ |x - y|
+Last.lipschitz (P : Last.Instance) (x y : ℝ) : |P.f x - P.f y| ≤ |x - y|
+Last.feasible {a : ℝ} (P : Last.Instance) (ha : a ∈ P.S) (h : ℕ → ℝ) (n : ℕ) : Last.run P h a n ∈ P.S
+Last.retreat {u : ℝ} (P : Last.Instance) {x y η : ℝ} (hx : x ∈ P.S) (hy : y = P.proj (x - η * P.g x)) (hh : 0 ≤ η)
+  (ht : u * |y| ≤ P.f y) : |y| ≤ η ∨ |y| + η * u ≤ |x| ∧ u * |x| ≤ P.f x
+Last.source {h : ℕ → ℝ} {n : ℕ} {R a u : ℝ} (P : Last.Instance) (ha : a ∈ P.S) (hr : |a| ≤ R) (hs : Last.Steps h n)
+  (ht : u * |Last.run P h a n| ≤ P.f (Last.run P h a n)) :
+  |Last.run P h a n| ≤ R - u * Last.work h n ∨
+    ∃ i, 1 ≤ i ∧ i ≤ n ∧ |Last.run P h a n| ≤ h i - u * (Last.work h n - Last.work h i)
+Last.upper {h : ℕ → ℝ} {n : ℕ} {R r : ℝ} (hs : Last.Steps h n) (ht : Last.Tests h R n r) : Last.Cap h R n r
+Last.clip_range {u : ℝ} (hu : 0 ≤ u) (ε x : ℝ) : -1 ≤ Last.clip ε u x ∧ Last.clip ε u x ≤ u
+Last.clip_variational {u ε : ℝ} (he : 0 < ε) (hu : 0 ≤ u) (x v : ℝ) (hl : -1 ≤ v) (hr : v ≤ u) :
+  (v - Last.clip ε u x) * (x - ε * Last.clip ε u x) ≤ 0
+Last.optimum {u ε : ℝ} (he : 0 < ε) (hu : 0 ≤ u) (x v : ℝ) (hl : -1 ≤ v) (hr : v ≤ u) :
+  Last.prize ε x v ≤ Last.prize ε x (Last.clip ε u x)
+Last.quadratic_upper {u ε : ℝ} (he : 0 < ε) (hu : 0 ≤ u) (hu' : u ≤ 1) (x y : ℝ) :
+  have P := Last.huber he hu hu';
+  P.f y ≤ P.f x + P.g x * (y - x) + (y - x) ^ 2 / (2 * ε)
+Last.tiny {h : ℕ → ℝ} {n : ℕ} {r u : ℝ} (hs : Last.Steps h n) (hd : 0 < r) (hu : 0 < u) :
+  ∃ ε, 0 < ε ∧ ε < r ∧ ∀ (j : ℕ), 1 ≤ j → j ≤ n → h j = 0 ∨ 2 * ε ≤ h j * u
+Last.preimage {h : ℕ → ℝ} {n : ℕ} {u ε : ℝ} (he : 0 < ε) (hu : 0 < u) (hu' : u ≤ 1)
+  (hw : ∀ (j : ℕ), 1 ≤ j → j ≤ n → h j = 0 ∨ 2 * ε ≤ h j * u) (y : ℝ) (hy : |y| ≤ ε) :
+  ∃ a, |a| ≤ ε ∧ Last.run (Last.huber he ⋯ hu') h a n = y
+Last.travel {h : ℕ → ℝ} {n i : ℕ} {u ε : ℝ} (he : 0 < ε) (hu : 0 ≤ u) (hu' : u ≤ 1) (hs : Last.Steps h n) (hi : i ≤ n)
+  (a : ℝ) :
+  Last.run (Last.huber he hu hu') h a i - u * (Last.work h n - Last.work h i) ≤ Last.run (Last.huber he hu hu') h a n
+Last.trial {h : ℕ → ℝ} {n i : ℕ} {R r a u ε : ℝ} (he : 0 < ε) (hu : 0 ≤ u) (hu' : u ≤ 1) (hs : Last.Steps h n)
+  (hi : i ≤ n) (ha : |a| ≤ R) (hc : Last.HuberCap h R n r) :
+  u * (Last.run (Last.huber he hu hu') h a i - u * (Last.work h n - Last.work h i)) ≤ r + ε / 2
+Last.huber_tests {h : ℕ → ℝ} {n : ℕ} {R r : ℝ} (hs : Last.Steps h n) (hR : 0 < R) (hc : Last.HuberCap h R n r) :
+  Last.Tests h R n r
+Last.reduction {h : ℕ → ℝ} {n : ℕ} {R r : ℝ} (hs : Last.Steps h n) (hR : 0 < R) :
+  Last.Cap h R n r ↔ Last.HuberCap h R n r
+Last.necessity {h : ℕ → ℝ} {n : ℕ} {R r : ℝ} (hs : Last.Steps h n) (hR : 0 < R) (hc : Last.Cap h R n r) :
+  Last.Tests h R n r
+Last.exact_cap {h : ℕ → ℝ} {n : ℕ} {R r : ℝ} (hs : Last.Steps h n) (hR : 0 < R) : Last.Cap h R n r ↔ Last.Tests h R n r
+Last.tail_end (b : ℕ → ℝ) (N : ℕ) : Last.tail b N N = 0
+Last.tail_step (b : ℕ → ℝ) (N i : ℕ) : Last.tail b N i = b (i + 1) + Last.tail b N (i + 1)
+Last.prep_tail {N : ℕ} (m : ℕ) (hm : m < N) : Last.tail (Last.grid N) N (N - m - 1) = (Last.prep N m).2
+Last.grid_shape (N : ℕ) : Last.Shape N (Last.grid N)
+Last.index_pos {i : ℕ} (hi : 1 ≤ i) : 0 < ↑i
+Last.root_floor {N : ℕ} {a : ℝ} (hn : 1 ≤ N) (ha : 1 / ↑N ≤ a) : 1 / ↑N ≤ √(a / ↑N)
+Last.shape_floor {b : ℕ → ℝ} {N i : ℕ} (hb : Last.Shape N b) (hi : 1 ≤ i) (hn : i ≤ N) :
+  1 / ↑N ≤ b i ∧ 0 ≤ Last.tail b N i
+Last.tail_floor {b : ℕ → ℝ} {N i : ℕ} (hb : Last.Shape N b) (hn : i < N) : 1 / ↑N ≤ Last.tail b N i
+Last.step_positive {b : ℕ → ℝ} {N i : ℕ} (hb : Last.Shape N b) (hi : 1 ≤ i) (hn : i ≤ N) : 0 < b i
+Last.shape_cap {b : ℕ → ℝ} {N i : ℕ} (hb : Last.Shape N b) (hi : 1 ≤ i) (hn : i ≤ N) : b i ≤ 1 / ↑i
+Last.descending {b : ℕ → ℝ} {N i : ℕ} (hb : Last.Shape N b) (hi : 1 ≤ i) (hn : i < N) : b (i + 1) ≤ b i
+Last.root_increment {N : ℕ} {a : ℝ} (hn : 1 ≤ N) (ha : 1 / ↑N ≤ a) : √((2 * √(a / ↑N) + a) / ↑N) ≤ 2 * √(a / ↑N)
+Last.next_ratio {b : ℕ → ℝ} {N i : ℕ} (hb : Last.Shape N b) (hi : 1 ≤ i) (hn : i < N) : b i ≤ 2 * b (i + 1)
+Last.step_order {b : ℕ → ℝ} {N t i : ℕ} (hb : Last.Shape N b) (hi : 1 ≤ i) (hit : i ≤ t) (ht : t ≤ N) : b t ≤ b i
+Last.sum_lower {t i : ℕ} {a : ℝ} (h : ℕ → ℝ) (hit : i ≤ t) (ha : ∀ (j : ℕ), i < j → j ≤ t → a ≤ h j) :
+  a * (↑t - ↑i) ≤ Last.work h t - Last.work h i
+Last.sum_upper {t i : ℕ} {a : ℝ} (h : ℕ → ℝ) (hit : i ≤ t) (ha : ∀ (j : ℕ), i < j → j ≤ t → h j ≤ a) :
+  Last.work h t - Last.work h i ≤ a * (↑t - ↑i)
+Last.chord {b : ℕ → ℝ} {N t i : ℕ} {r a : ℝ} (hb : Last.Shape N b) (ht₀ : 1 ≤ t) (hit : i ≤ t) (ht : t ≤ N)
+  (hl : a * ↑i ≤ Last.work b i - r) (hr : a * ↑N ≤ Last.work b N - r) : a * ↑t ≤ Last.work b t - r
+Last.average_lower {b : ℕ → ℝ} {N t : ℕ} (hb : Last.Shape N b) (ht₀ : 1 ≤ t) (ht : t ≤ N) :
+  Last.work b N / ↑N * ↑t ≤ Last.work b t
+Last.cross_final {b : ℕ → ℝ} {N i : ℕ} (hb : Last.Shape N b) (hi : 1 ≤ i) (hn : i < N) :
+  b i ^ 2 / 4 * ↑N ≤ Last.tail b N i
+Last.cross_first {b : ℕ → ℝ} {N i : ℕ} (hb : Last.Shape N b) (hi : 1 ≤ i) (hn : i < N) :
+  b i ^ 2 / 4 * ↑(i + 1) ≤ Last.work b (i + 1) - Last.work b i
+Last.cross_chord {b : ℕ → ℝ} {N t i : ℕ} (hb : Last.Shape N b) (hi : 1 ≤ i) (hit : i < t) (ht : t ≤ N) :
+  b i ^ 2 / 4 * ↑t ≤ Last.work b t - Last.work b i
+Last.at_time {h : ℕ → ℝ} {N t : ℕ} {R C : ℝ} (ha : Last.Anytime h R N C) (hR : 0 < R) (ht : 1 ≤ t) (hn : t ≤ N) :
+  Last.Tests h R t (C / ↑t)
+Last.scaling (b : ℕ → ℝ) (C : ℝ) (n : ℕ) : Last.work (fun i => C * b i) n = C * Last.work b n
+Last.budget {h : ℕ → ℝ} {N : ℕ} {R C : ℝ} (ha : Last.Anytime h R N C) (hR : 0 < R) (hn : 1 ≤ N) : 0 ≤ C
+Last.work_floor {b : ℕ → ℝ} {N : ℕ} (hb : Last.Shape N b) (hn : 1 ≤ N) : 1 / ↑N ≤ Last.work b N
+Last.root_positive {b : ℕ → ℝ} {N : ℕ} (hb : Last.Shape N b) (hn : 1 ≤ N) : 0 < √(Last.work b N / ↑N)
+Last.square_test {t : ℕ} {R C r a u : ℝ} (ht : 1 ≤ t) (hc : 0 ≤ C) (hu : 0 ≤ u) (hr : R ≤ 2 * C * a)
+  (hw : a ^ 2 * ↑t ≤ r) : u * (R - u * (C * r)) ≤ C / ↑t
+Last.design {b : ℕ → ℝ} {N : ℕ} {R C : ℝ} (hb : Last.Shape N b) (hn : 1 ≤ N) (hc : 0 ≤ C)
+  (hr : R ≤ 2 * C * √(Last.work b N / ↑N)) : Last.Anytime (fun i => C * b i) R N C
+Last.price {N : ℕ} {R C r a : ℝ} (hn : 1 ≤ N) (ha : 1 / ↑N ≤ a)
+  (hw : ∀ (u : ℝ), 0 ≤ u → u ≤ 1 → u * (R - u * r) ≤ C / ↑N) : R + (C * a - r) / (↑N * √(a / ↑N)) ≤ 2 * C * √(a / ↑N)
+Last.step_ceiling {h : ℕ → ℝ} {N i : ℕ} {R C : ℝ} (ha : Last.Anytime h R N C) (hR : 0 < R) (hi : 1 ≤ i) (hn : i ≤ N) :
+  h i ≤ C / ↑i
+Last.step_dominance {h b : ℕ → ℝ} {N i : ℕ} {R C : ℝ} (hb : Last.Shape N b) (ha : Last.Anytime h R N C) (hR : 0 < R)
+  (hi : 1 ≤ i) (hn : i ≤ N) : h i ≤ C * b i ∧ Last.tail h N i ≤ C * Last.tail b N i
+Last.total_dominance {h b : ℕ → ℝ} {N : ℕ} {R C : ℝ} (hb : Last.Shape N b) (ha : Last.Anytime h R N C) (hR : 0 < R) :
+  Last.work h N ≤ C * Last.work b N
+Last.deficit {h b : ℕ → ℝ} {N : ℕ} {R C : ℝ} (hb : Last.Shape N b) (ha : Last.Anytime h R N C) (hR : 0 < R)
+  (hn : 1 ≤ N) : R + (C * Last.work b N - Last.work h N) / (↑N * √(Last.work b N / ↑N)) ≤ 2 * C * √(Last.work b N / ↑N)
+Last.necessary_budget {h b : ℕ → ℝ} {N : ℕ} {R C : ℝ} (hb : Last.Shape N b) (ha : Last.Anytime h R N C) (hR : 0 < R)
+  (hn : 1 ≤ N) : R ≤ 2 * C * √(Last.work b N / ↑N)
+Last.optimum_eq {N : ℕ} (hn : 1 ≤ N) (R : ℝ) : R = 2 * Last.best N R * √(Last.work (Last.grid N) N / ↑N)
+Last.optimal_grid {N : ℕ} {R : ℝ} (hn : 1 ≤ N) (hR : 0 < R) :
+  Last.Anytime (fun i => Last.best N R * Last.grid N i) R N (Last.best N R)
+Last.attainable {N : ℕ} {R C : ℝ} (hn : 1 ≤ N) (hR : 0 < R) : (∃ h, Last.Anytime h R N C) ↔ Last.best N R ≤ C
+Last.stability {h : ℕ → ℝ} {N : ℕ} {R C : ℝ} (hn : 1 ≤ N) (hR : 0 < R) (ha : Last.Anytime h R N C) :
+  ∑ j ∈ Finset.range N, |C * Last.grid N (j + 1) - h (j + 1)| ≤ 2 * (C - Last.best N R) * Last.work (Last.grid N) N
+Last.rigidity {h : ℕ → ℝ} {N i : ℕ} {R : ℝ} (hn : 1 ≤ N) (hR : 0 < R) (ha : Last.Anytime h R N (Last.best N R))
+  (hi : 1 ≤ i) (hi' : i ≤ N) : h i = Last.best N R * Last.grid N i
+Last.work_nonneg {b : ℕ → ℝ} {N i : ℕ} (hb : Last.Shape N b) (hn : i ≤ N) : 0 ≤ Last.work b i
+Last.flat_cap {b : ℕ → ℝ} {N i : ℕ} (hb : Last.Shape N b) (hi : 1 ≤ i) (hn : i ≤ N) : b i ≤ 2 * √(Last.work b N / ↑N)
+Last.short_tail {b : ℕ → ℝ} {N i : ℕ} (hb : Last.Shape N b) (hi : 1 ≤ i) (hn : i ≤ N) (hl : b i < 1 / ↑i) :
+  i < N ∧ 2 * i < N ∧ 1 / 2 ≤ Last.tail b N i ∧ b i = 2 * √(Last.tail b N i / ↑N)
+Last.prefix_bound {b : ℕ → ℝ} {N i : ℕ} (hb : Last.Shape N b) (hi : 1 ≤ i) (hn : i ≤ N) (hl : b i < 1 / ↑i) :
+  Last.work b i ≤ 3
+Last.step_sandwich {b : ℕ → ℝ} {N i : ℕ} (hb : Last.Shape N b) (hi : 1 ≤ i) (hn : i ≤ N) :
+  min (1 / ↑i) (2 * √((Last.work b N - 3) / ↑N)) ≤ b i ∧ b i ≤ min (1 / ↑i) (2 * √(Last.work b N / ↑N))
+Last.crude_floor {b : ℕ → ℝ} {N i : ℕ} (hb : Last.Shape N b) (hi : 1 ≤ i) (hn : i ≤ N) : min (1 / ↑i) √(1 / ↑N) ≤ b i
+Last.log_increment {x y : ℝ} (hx : 0 < x) (hy : 0 < y) : Real.log x - Real.log y ≤ x / y - 1
+Last.harmonic_lower {b : ℕ → ℝ} {N : ℕ} {a : ℝ} (ha : 0 < a) (hb : ∀ (i : ℕ), 1 ≤ i → i ≤ N → min (1 / ↑i) a ≤ b i) :
+  1 + Real.log ((↑N + 1) * a) - a ≤ Last.work b N
+Last.harmonic_upper {b : ℕ → ℝ} {N : ℕ} {a : ℝ} (ha : 0 < a) (hb : ∀ (i : ℕ), 1 ≤ i → i ≤ N → b i ≤ min (1 / ↑i) a)
+  (hN : 1 ≤ ↑N * a) : Last.work b N ≤ 1 + Real.log (↑N * a)
+Last.log_work {N : ℕ} {a : ℝ} (ha : 0 < a) (hn : 1 ≤ N) :
+  Real.log (↑N * (2 * √(a / ↑N))) = Real.log 2 + Last.halfLog N + Real.log a / 2
+Last.mass_floor {b : ℕ → ℝ} {N : ℕ} (hb : Last.Shape N b) (hn : 1 ≤ N) : Last.halfLog N ≤ Last.work b N
+Last.mass_upper {b : ℕ → ℝ} {N : ℕ} (hb : Last.Shape N b) (hn : 1 ≤ N) :
+  Last.work b N ≤ 1 + Real.log 2 + Last.halfLog N + Real.log (Last.work b N) / 2
+Last.prediction_upper {b : ℕ → ℝ} {N : ℕ} (hb : Last.Shape N b) (hn : 1 ≤ N) (hl : 3 < Last.halfLog N) :
+  Last.work b N - Last.prediction N ≤ (1 + Real.log 2 + Real.log (Last.halfLog N) / 2) / (2 * Last.halfLog N - 1)
+Last.prediction_lower {b : ℕ → ℝ} {N : ℕ} (hb : Last.Shape N b) (hn : 1 ≤ N) (hl : 3 < Last.halfLog N) :
+  Last.prediction N - Last.work b N ≤ 3 / (2 * (Last.halfLog N - 3)) + 2 * √((Last.halfLog N - 3) / ↑N)
+Last.three_terms {b : ℕ → ℝ} {N : ℕ} (hb : Last.Shape N b) (hn : 1 ≤ N) (hl : 3 < Last.halfLog N) :
+  -(3 / (2 * (Last.halfLog N - 3)) + 2 * √((Last.halfLog N - 3) / ↑N)) ≤ Last.work b N - Last.prediction N ∧
+    Last.work b N - Last.prediction N ≤ (1 + Real.log 2 + Real.log (Last.halfLog N) / 2) / (2 * Last.halfLog N - 1)
+Last.price_one {R C r a : ℝ} (ha : 1 ≤ a) (hw : ∀ (u : ℝ), 0 ≤ u → u ≤ 1 → u * (R - u * r) ≤ C) :
+  R + (C * a - r) / √a ≤ 2 * C * √a
+Last.square_one {R C a u : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ C) (hu : 0 ≤ u) (hr : R ≤ 2 * C * √a) : u * (R - u * (C * a)) ≤ C
+Last.work_constant (a : ℝ) (n : ℕ) : Last.work (fun x => a) n = ↑n * a
+Last.constant_exact {N : ℕ} {R r a : ℝ} (hR : 0 < R) (ha : 0 ≤ a) (hn : 1 ≤ N) :
+  Last.Cap (fun x => a) R N r ↔ a ≤ r ∧ ∀ (u : ℝ), 0 ≤ u → u ≤ 1 → u * (R - u * (↑N * a)) ≤ r
+Last.tight_constant {N : ℕ} {R r a : ℝ} (hR : 0 < R) (ha : 0 ≤ a) (hn : 1 ≤ N) (hc : Last.Cap (fun x => a) R N r) :
+  R / (2 * √↑N) ≤ r ∧ (r = R / (2 * √↑N) → a = r)
+Last.best_constant {N : ℕ} {R r : ℝ} (hR : 0 < R) (hn : 1 ≤ N) :
+  (∃ a, 0 < a ∧ Last.Cap (fun x => a) R N r) ↔ R / (2 * √↑N) ≤ r
+Last.final_tail {N : ℕ} (m : ℕ) (hm : m < N) : Last.tail (Last.finalGrid N) N (N - m - 1) = (Last.finalPrep m).2
+Last.final_step {N i : ℕ} (hi : 1 ≤ i) (hn : i < N) : Last.finalGrid N i = 2 * √(Last.tail (Last.finalGrid N) N i)
+Last.final_end (N : ℕ) : Last.finalGrid N N = 1
+Last.final_floor {N i : ℕ} (hn : i < N) : 1 ≤ Last.tail (Last.finalGrid N) N i
+Last.final_total {N : ℕ} (hn : 1 ≤ N) : 1 ≤ Last.work (Last.finalGrid N) N
+Last.final_design {N : ℕ} {R C : ℝ} (hn : 1 ≤ N) (hc : 0 ≤ C) (hr : R ≤ 2 * C * √(Last.work (Last.finalGrid N) N)) :
+  Last.Steps (fun i => C * Last.finalGrid N i) N ∧ Last.Cap (fun i => C * Last.finalGrid N i) R N C
+Last.final_dominance {h : ℕ → ℝ} {N i : ℕ} {R C : ℝ} (hR : 0 < R) (hs : Last.Steps h N) (hc : Last.Cap h R N C)
+  (hi : 1 ≤ i) (hn : i ≤ N) : h i ≤ C * Last.finalGrid N i ∧ Last.tail h N i ≤ C * Last.tail (Last.finalGrid N) N i
+Last.final_stability {h : ℕ → ℝ} {N : ℕ} {R C : ℝ} (hR : 0 < R) (hs : Last.Steps h N) (hc : Last.Cap h R N C)
+  (hn : 1 ≤ N) :
+  R + (C * Last.work (Last.finalGrid N) N - Last.work h N) / √(Last.work (Last.finalGrid N) N) ≤
+      2 * C * √(Last.work (Last.finalGrid N) N) ∧
+    Last.work h N ≤ C * Last.work (Last.finalGrid N) N
+Last.final_attainable {N : ℕ} {R C : ℝ} (hn : 1 ≤ N) (hR : 0 < R) :
+  (∃ h, Last.Steps h N ∧ Last.Cap h R N C) ↔ Last.finalBest N R ≤ C
+Last.final_rigidity {h : ℕ → ℝ} {N i : ℕ} {R : ℝ} (hn : 1 ≤ N) (hR : 0 < R) (hs : Last.Steps h N)
+  (hc : Last.Cap h R N (Last.finalBest N R)) (hi : 1 ≤ i) (hi' : i ≤ N) : h i = Last.finalBest N R * Last.finalGrid N i
+Last.q_identity (n : ℕ) : Last.q n = √(Last.work (Last.finalGrid (n + 1)) (n + 1))
+Last.q_floor (n : ℕ) : 1 ≤ Last.q n
+Last.q_step (n : ℕ) : Last.q (n + 1) ^ 2 = Last.q n ^ 2 + 2 * Last.q n
+Last.q_bounds (n : ℕ) : ↑n / 2 + 1 ≤ Last.q n ∧ Last.q n ≤ ↑n + 1
+Last.log_step {x y : ℝ} (hx : 1 ≤ x) (he : y ^ 2 = x ^ 2 + 2 * x) (hy : 1 ≤ y) :
+  |2 * (1 + x - y) - (Real.log y - Real.log x)| ≤ 1 / x - 1 / y
+Last.q_log (n : ℕ) : |2 * (↑n + 1 - Last.q n) - Real.log (Last.q n)| ≤ 1 - 1 / Last.q n
+Last.terminal_scale (n : ℕ) : |2 * (↑n + 1 - Last.q n) - Real.log (↑n + 1)| ≤ 1 + Real.log 2
+Last.two_steps :
+  Last.work (Last.grid 2) 2 = 3 / 2 ∧
+    Last.work (Last.finalGrid 2) 2 = 3 ∧ Last.best 2 1 = 1 / √3 ∧ Last.finalBest 2 1 = 1 / (2 * √3)
+'Last.work_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.convex_objective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.difference' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.lipschitz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.retreat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.source' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.clip_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.clip_variational' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.quadratic_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.tiny' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.preimage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.travel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.trial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.huber_tests' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.necessity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.exact_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.tail_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.tail_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.prep_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.grid_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.index_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.root_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.shape_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.tail_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.step_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.shape_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.descending' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.root_increment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.next_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.step_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.sum_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.sum_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.chord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.average_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.cross_final' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.cross_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.cross_chord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.at_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.scaling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.work_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.root_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.square_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.step_ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.step_dominance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.total_dominance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.deficit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.necessary_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.optimum_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.optimal_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.attainable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.work_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.flat_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.short_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.prefix_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.step_sandwich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.crude_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.log_increment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.harmonic_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.harmonic_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.log_work' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.mass_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.mass_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.prediction_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.prediction_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.three_terms' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.price_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.square_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.work_constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.constant_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.tight_constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.best_constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.final_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.final_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.final_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.final_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.final_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.final_design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.final_dominance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.final_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.final_attainable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.final_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.q_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.q_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.q_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.q_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.log_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.q_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.terminal_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Last.two_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
