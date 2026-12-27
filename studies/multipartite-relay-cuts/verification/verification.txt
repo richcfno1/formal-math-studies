@@ -1,0 +1,34 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Credits compiled  bdc06130a6900b3d8e3b1f9625768eade24d821d4df2bc49c17470224ea12811
+Resource compiled  1347301ad6cde44cba4af6979876082d7e94ea6a13976101113e1814ef2e9fca
+Shares compiled  06b7dd4a13c95fbb27bd5d4c7f871e103f682f68d57f5472fcde6c3d78cac7f9
+Fabric compiled  4837875ee289cd985e32e1f18ea9d63769a41260fa59672d2dc34032a0b3000f
+Escape compiled  444267ede5c902390389ffca1c0d6e478402f2aaa204dea31d0743720bba7503
+Charges compiled  a11284b26521302b7ea1bc44d34f14279039036a58ccbaaa3db5525b67b69e1e
+Plan compiled  2025cf08f4025791d6b2d2912d8aed47670e78882632121c42c7ccef201e43a5
+RelayFlow compiled  ecbc7f52dc02dc1c6f20448b06dd6910edab521bed366b279dd652732664dcc7
+Prefix compiled  a785de8b14f3b57775480883ddc944bf2940f3c29ee689c309fb83c7ba4a636a
+Rigidity compiled  fdab0d0763968acc6aa47a8f5532e4d2d6d57901c5513e3f477cdb72cb7dfe38
+Traffic compiled  158564baaee44e9914282167dc230aca24d1c81d1c1321fd552b55aee41738c6
+Optimum compiled  ba0ae3fd386c2801bd9978668474d6acbf9febc765ced0b524cd91291ae74155
+Family compiled  d3e552a2cf01d553f4186cd0025be4426d90fec3dee7d0cde21e111e70aadada
+Main compiled  0dd899310dce3e22ac303b7ba02da2029c831862e79f1d316518afabe0b59af7
+Audit compiled  fae445ec80a298ab622a44ef036c38aa06d99f53c28d1470ee58c400917220c3
+137 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Family
+replaying Optimum
+replaying Traffic
+replaying Rigidity
+replaying Prefix
+replaying RelayFlow
+replaying Plan
+replaying Charges
+replaying Escape
+replaying Fabric
+replaying Shares
+replaying Resource
+replaying Credits
+PASS: replay exit code 0.

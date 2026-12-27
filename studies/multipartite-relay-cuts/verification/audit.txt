@@ -1,0 +1,524 @@
+structure Relay.Pool (I T : Type) : Type
+number of parameters: 2
+fields:
+  Relay.Pool.left : T → I
+  Relay.Pool.right : T → I
+  Relay.Pool.cost : T → ℝ
+  Relay.Pool.pos : ∀ (t : T), 0 ≤ self.cost t
+constructor:
+  Relay.Pool.mk {I T : Type} (left right : T → I) (cost : T → ℝ) (pos : ∀ (t : T), 0 ≤ cost t) : Relay.Pool I T
+def Relay.credit : {I T : Type} → Relay.Pool I T → T → ℝ → I → ℝ :=
+fun {I T} P t x i => (if P.left t = i then x else 0) + if P.right t = i then P.cost t - x else 0
+def Relay.capacity : {I T : Type} → Relay.Pool I T → T → Finset I → ℝ :=
+fun {I T} P t U => if P.left t ∈ U ∨ P.right t ∈ U then P.cost t else 0
+def Relay.need : {I : Type} → (I → ℝ) → Finset I → ℝ :=
+fun {I} d U => ∑ i ∈ U, d i
+def Relay.supply : {I T : Type} → Relay.Pool I T → Finset T → Finset I → ℝ :=
+fun {I T} P E U => ∑ t ∈ E, Relay.capacity P t U
+def Relay.Hall : {I T : Type} → Relay.Pool I T → Finset T → (I → ℝ) → Prop :=
+fun {I T} P E d => ∀ (U : Finset I), Relay.need d U ≤ Relay.supply P E U
+def Relay.Covers : {I T : Type} → Relay.Pool I T → Finset T → (I → ℝ) → (T → ℝ) → Prop :=
+fun {I T} P E d x => (∀ t ∈ E, 0 ≤ x t ∧ x t ≤ P.cost t) ∧ ∀ (i : I), d i ≤ ∑ t ∈ E, Relay.credit P t (x t) i
+def Relay.gap : {I T : Type} → Relay.Pool I T → Finset T → (I → ℝ) → Finset I → ℝ :=
+fun {I T} P E d U => Relay.need d U - Relay.supply P E U
+def Relay.offsets : {I T : Type} → [Fintype I] → Relay.Pool I T → Finset T → (I → ℝ) → T → Finset ℝ :=
+fun {I T} [Fintype I] P E d t => insert 0 (Finset.image (Relay.gap P E d) {U | P.left t ∈ U ∧ P.right t ∉ U})
+def Relay.splitAt : {I T : Type} → [Fintype I] → Relay.Pool I T → Finset T → (I → ℝ) → T → ℝ :=
+fun {I T} [Fintype I] P E d t => (Relay.offsets P E d t).max' ⋯
+def Relay.Shares : {I : Type} → [Fintype I] → (I → ℝ) → (I → I → ℝ) → (I → I → ℝ) → Prop :=
+fun {I} [Fintype I] b c x =>
+  (∀ (i j : I), 0 ≤ x i j) ∧ (∀ (i j : I), x i j + x j i ≤ c i j) ∧ ∀ (i : I), b i ≤ ∑ j, x i j
+def Relay.Cut : {I : Type} → [Fintype I] → (I → I → ℝ) → Finset I → ℝ :=
+fun {I} [Fintype I] c U => ∑ i, ∑ j, if i ∈ U ∨ j ∈ U then c i j / 2 else 0
+def Relay.Cuts : {I : Type} → [Fintype I] → (I → ℝ) → (I → I → ℝ) → Prop :=
+fun {I} [Fintype I] b c => ∀ (U : Finset I), Relay.need b U ≤ Relay.Cut c U
+def Relay.account : {I : Type} → (c : I → I → ℝ) → (∀ (i j : I), 0 ≤ c i j) → Relay.Pool I (I × I) :=
+fun {I} c hc => { left := Prod.fst, right := Prod.snd, cost := fun t => c t.1 t.2 / 2, pos := ⋯ }
+structure Relay.Fabric (I V : Type) : Type
+number of parameters: 2
+fields:
+  Relay.Fabric.group : V → I
+  Relay.Fabric.onto : Function.Surjective self.group
+  Relay.Fabric.shore : V → V
+  Relay.Fabric.weight : V → ℝ
+  Relay.Fabric.pos : ∀ (a : V), 0 < self.weight a
+  Relay.Fabric.rate : I → ℝ
+  Relay.Fabric.rate_nonneg : ∀ (i : I), 0 ≤ self.rate i
+constructor:
+  Relay.Fabric.mk {I V : Type} (group : V → I) (onto : Function.Surjective group) (shore : V → V) (weight : V → ℝ)
+    (pos : ∀ (a : V), 0 < weight a) (rate : I → ℝ) (rate_nonneg : ∀ (i : I), 0 ≤ rate i) : Relay.Fabric I V
+structure Relay.Quota (I : Type) : Type
+number of parameters: 1
+fields:
+  Relay.Quota.bound : I → I → ℝ
+  Relay.Quota.nonneg : ∀ (i j : I), 0 ≤ self.bound i j
+  Relay.Quota.sym : ∀ (i j : I), self.bound i j = self.bound j i
+  Relay.Quota.diag : ∀ (i : I), self.bound i i = 0
+constructor:
+  Relay.Quota.mk {I : Type} (bound : I → I → ℝ) (nonneg : ∀ (i j : I), 0 ≤ bound i j)
+    (sym : ∀ (i j : I), bound i j = bound j i) (diag : ∀ (i : I), bound i i = 0) : Relay.Quota I
+@[reducible] def Relay.Demand : Type → Type :=
+fun V => V → V → ℝ
+@[reducible] def Relay.Flow : Type → Type :=
+fun V => V → V → V → V → ℝ
+@[reducible] def Relay.Plan : Type → Type :=
+fun I => I → I → ℝ
+def Relay.forbidden : {I V : Type} → Relay.Fabric I V → V → V → Prop :=
+fun {I V} G a b => G.group a = G.group b ∧ G.shore a ≠ G.shore b
+def Relay.Admissible : {I V : Type} → [Fintype V] → Relay.Fabric I V → Relay.Demand V → Prop :=
+fun {I V} [Fintype V] G d =>
+  (∀ (a b : V), 0 ≤ d a b) ∧
+    (∀ (a b : V), d a b ≠ 0 → Relay.forbidden G a b) ∧ ∀ (a : V), ∑ b, (d a b + d b a) = G.rate (G.group a) * G.weight a
+def Relay.sites : {I V : Type} → [Fintype V] → Relay.Fabric I V → I → Finset V :=
+fun {I V} [Fintype V] G i => {a | G.group a = i}
+def Relay.mass : {I V : Type} → [Fintype V] → Relay.Fabric I V → I → ℝ :=
+fun {I V} [Fintype V] G i => ∑ a ∈ Relay.sites G i, G.weight a
+def Relay.target : {I V : Type} → [Fintype V] → Relay.Fabric I V → I → ℝ :=
+fun {I V} [Fintype V] G i => Relay.mass G i * G.rate i
+def Relay.budget : {I V : Type} → [Fintype V] → Relay.Fabric I V → Relay.Quota I → I → I → ℝ :=
+fun {I V} [Fintype V] G Q i j => Q.bound i j * Relay.mass G i * Relay.mass G j
+def Relay.incident : {V : Type} → [Fintype V] → Relay.Flow V → V → V → V → ℝ :=
+fun {V} [Fintype V] f a u v => ∑ b, (f a b u v + f a b v u)
+def Relay.load : {V : Type} → [Fintype V] → Relay.Flow V → V → V → ℝ :=
+fun {V} [Fintype V] f u v => ∑ a, Relay.incident f a u v
+def Relay.delta : {V : Type} → V → V → ℝ :=
+fun {V} a u => if u = a then 1 else 0
+structure Relay.Routes {I V : Type} [Fintype V] (G : Relay.Fabric I V) (Q : Relay.Quota I) (d : Relay.Demand V)
+  (f : Relay.Flow V) : Prop
+number of parameters: 7
+fields:
+  Relay.Routes.positive : ∀ (a b u v : V), 0 ≤ f a b u v
+  Relay.Routes.balance : ∀ (a b u : V), ∑ v, (f a b u v - f a b v u) = d a b * (Relay.delta a u - Relay.delta b u)
+  Relay.Routes.avoids : ∀ (u v : V), Relay.forbidden G u v → ∀ (a b : V), f a b u v = 0
+  Relay.Routes.capacity : ∀ (u v : V),
+      G.group u ≠ G.group v → Relay.load f u v ≤ Q.bound (G.group u) (G.group v) * G.weight u * G.weight v
+constructor:
+  Relay.Routes.mk {I V : Type} [Fintype V] {G : Relay.Fabric I V} {Q : Relay.Quota I} {d : Relay.Demand V}
+    {f : Relay.Flow V} (positive : ∀ (a b u v : V), 0 ≤ f a b u v)
+    (balance : ∀ (a b u : V), ∑ v, (f a b u v - f a b v u) = d a b * (Relay.delta a u - Relay.delta b u))
+    (avoids : ∀ (u v : V), Relay.forbidden G u v → ∀ (a b : V), f a b u v = 0)
+    (capacity :
+      ∀ (u v : V),
+        G.group u ≠ G.group v → Relay.load f u v ≤ Q.bound (G.group u) (G.group v) * G.weight u * G.weight v) :
+    Relay.Routes G Q d f
+def Relay.Routable : {I V : Type} → [Fintype V] → Relay.Fabric I V → Relay.Quota I → Relay.Demand V → Prop :=
+fun {I V} [Fintype V] G Q d => ∃ f, Relay.Routes G Q d f
+def Relay.tone : {I V : Type} → Relay.Fabric I V → V → V → ℝ :=
+fun {I V} G a u => if G.group u = G.group a then if G.shore u = G.shore a then 1 else -1 else 0
+def Relay.spent : {I V : Type} → [Fintype V] → Relay.Fabric I V → Relay.Flow V → I → I → ℝ :=
+fun {I V} [Fintype V] G f i j =>
+  ∑ a ∈ Relay.sites G i, ∑ b, ∑ u ∈ Relay.sites G i, ∑ v ∈ Relay.sites G j, if j = i then 0 else f a b u v + f a b v u
+def Relay.total : {I V : Type} → [Fintype V] → Relay.Fabric I V → Relay.Flow V → I → I → ℝ :=
+fun {I V} [Fintype V] G f i j => ∑ u ∈ Relay.sites G i, ∑ v ∈ Relay.sites G j, Relay.load f u v
+structure Relay.Safe {I V : Type} [Fintype I] [Fintype V] (G : Relay.Fabric I V) (Q : Relay.Quota I)
+  (z : Relay.Plan I) : Prop
+number of parameters: 7
+fields:
+  Relay.Safe.pos : ∀ (i j : I), 0 ≤ z i j
+  Relay.Safe.diag : ∀ (i : I), z i i = 0
+  Relay.Safe.row : ∀ (i : I), 0 < G.rate i → ∑ j, z i j * Relay.mass G j = 1
+  Relay.Safe.limits : ∀ (i j : I), G.rate i * z i j + G.rate j * z j i ≤ Q.bound i j
+constructor:
+  Relay.Safe.mk {I V : Type} [Fintype I] [Fintype V] {G : Relay.Fabric I V} {Q : Relay.Quota I} {z : Relay.Plan I}
+    (pos : ∀ (i j : I), 0 ≤ z i j) (diag : ∀ (i : I), z i i = 0)
+    (row : ∀ (i : I), 0 < G.rate i → ∑ j, z i j * Relay.mass G j = 1)
+    (limits : ∀ (i j : I), G.rate i * z i j + G.rate j * z j i ≤ Q.bound i j) : Relay.Safe G Q z
+def Relay.dispatch : {I : Type} → [Fintype I] → Relay.Plan I → I → ℝ :=
+fun {I} [Fintype I] x i => ∑ j, x i j
+def Relay.normalize : {I V : Type} → [Fintype I] → [Fintype V] → Relay.Fabric I V → Relay.Plan I → I → I → ℝ :=
+fun {I V} [Fintype I] [Fintype V] G x i j => x i j / (Relay.dispatch x i * Relay.mass G j)
+def Relay.portion : {I V : Type} → Relay.Fabric I V → Relay.Plan I → V → V → ℝ :=
+fun {I V} G z a v => z (G.group a) (G.group v) * G.weight v
+def Relay.twoHop : {I V : Type} → Relay.Fabric I V → Relay.Plan I → Relay.Demand V → Relay.Flow V :=
+fun {I V} G z d a b u v => d a b * (Relay.delta a u * Relay.portion G z a v + Relay.delta b v * Relay.portion G z b u)
+def Relay.Hose : {I V : Type} → [Fintype V] → Relay.Fabric I V → Relay.Demand V → Prop :=
+fun {I V} [Fintype V] G d =>
+  (∀ (a b : V), 0 ≤ d a b) ∧
+    (∀ (a b : V), d a b ≠ 0 → Relay.forbidden G a b) ∧ ∀ (a : V), ∑ b, (d a b + d b a) ≤ G.rate (G.group a) * G.weight a
+def Relay.uniform : (I : Type) → (h : ℝ) → 0 ≤ h → Relay.Quota I :=
+fun I h hn => { bound := fun i j => if i = j then 0 else h, nonneg := ⋯, sym := ⋯, diag := ⋯ }
+def Relay.totalMass : {I V : Type} → [Fintype I] → [Fintype V] → Relay.Fabric I V → ℝ :=
+fun {I V} [Fintype I] [Fintype V] G => ∑ i, Relay.mass G i
+def Relay.bulk : {I V : Type} → [Fintype V] → Relay.Fabric I V → Finset I → ℝ :=
+fun {I V} [Fintype V] G U => ∑ i ∈ U, Relay.mass G i
+def Relay.squares : {I V : Type} → [Fintype V] → Relay.Fabric I V → Finset I → ℝ :=
+fun {I V} [Fintype V] G U => ∑ i ∈ U, Relay.mass G i ^ 2
+def Relay.room : {I V : Type} → [Fintype I] → [Fintype V] → Relay.Fabric I V → Finset I → ℝ :=
+fun {I V} [Fintype I] [Fintype V] G U =>
+  (2 * Relay.totalMass G * Relay.bulk G U - Relay.bulk G U ^ 2 - Relay.squares G U) / 2
+def Relay.excess : {I V : Type} → [Fintype I] → [Fintype V] → Relay.Fabric I V → ℝ → Finset I → ℝ :=
+fun {I V} [Fintype I] [Fintype V] G h U => Relay.need (Relay.target G) U - h * Relay.room G U
+def Relay.initial : {I V : Type} → [Fintype I] → Relay.Fabric I V → I → Finset I :=
+fun {I V} [Fintype I] G k => {i | G.rate k ≤ G.rate i}
+def Relay.part : {I : Type} → Finset I → (I → I → ℝ) → I → I → ℝ :=
+fun {I} U x i j => ((if i ∈ U then x i j else 0) + if j ∈ U then x j i else 0) / 2
+def Relay.visits : {I V : Type} → [Fintype V] → Relay.Fabric I V → Relay.Flow V → I → I → V → V → ℝ :=
+fun {I V} [Fintype V] G f i j u v =>
+  ∑ a ∈ Relay.sites G i, Relay.incident f a u v + ∑ a ∈ Relay.sites G j, Relay.incident f a v u
+def Relay.Universal : {I V : Type} → [Fintype I] → [Fintype V] → Relay.Fabric I V → Relay.Quota I → Prop :=
+fun {I V} [Fintype I] [Fintype V] G Q =>
+  ∃ z, Relay.Safe G Q z ∧ ∀ (d : Relay.Demand V), Relay.Hose G d → Relay.Routes G Q d (Relay.twoHop G z d)
+def Relay.price : {I V : Type} → [Fintype I] → [Fintype V] → Relay.Fabric I V → I → ℝ :=
+fun {I V} [Fintype I] [Fintype V] G i =>
+  Relay.need (Relay.target G) (Relay.initial G i) / Relay.room G (Relay.initial G i)
+def Relay.optimum : {I V : Type} → [Fintype I] → [Fintype V] → Relay.Fabric I V → [Nontrivial I] → ℝ :=
+fun {I V} [Fintype I] [Fintype V] G [Nontrivial I] => (Finset.image (Relay.price G) Finset.univ).max' ⋯
+def Relay.best : {I V : Type} → [Fintype I] → [Fintype V] → [Nontrivial I] → Relay.Fabric I V → Relay.Quota I :=
+fun {I V} [Fintype I] [Fintype V] [Nontrivial I] G => Relay.uniform I (Relay.optimum G) ⋯
+def Relay.twins : {I : Type} → Finset I → Relay.Fabric I (I × Bool) :=
+fun {I} U =>
+  { group := Prod.fst, onto := ⋯, shore := id, weight := fun x => 1 / 2, pos := ⋯,
+    rate := fun i => if i ∈ U then 1 else 0, rate_nonneg := ⋯ }
+def Relay.burst : {I : Type} → Finset I → I × Bool → I × Bool → ℝ :=
+fun {I} U a b => if a.1 = b.1 ∧ a.2 = false ∧ b.2 = true then (Relay.twins U).rate a.1 / 2 else 0
+def Relay.threshold : {I : Type} → [Fintype I] → Finset I → ℝ :=
+fun {I} [Fintype I] U => 2 / (2 * ↑(Fintype.card I) - ↑U.card - 1)
+Relay.credit_sum {I T : Type} (P : Relay.Pool I T) (t : T) (x : ℝ) (U : Finset I) :
+  ∑ i ∈ U, Relay.credit P t x i = (if P.left t ∈ U then x else 0) + if P.right t ∈ U then P.cost t - x else 0
+Relay.credit_bound {I T : Type} (P : Relay.Pool I T) {t : T} {x : ℝ} (hx : 0 ≤ x ∧ x ≤ P.cost t) (U : Finset I) :
+  ∑ i ∈ U, Relay.credit P t x i ≤ Relay.capacity P t U
+Relay.necessary {I T : Type} (P : Relay.Pool I T) {E : Finset T} {d : I → ℝ} {x : T → ℝ} (h : Relay.Covers P E d x) :
+  Relay.Hall P E d
+Relay.submodular {I T : Type} (P : Relay.Pool I T) (E : Finset T) (U V : Finset I) :
+  Relay.supply P E (U ∪ V) + Relay.supply P E (U ∩ V) ≤ Relay.supply P E U + Relay.supply P E V
+Relay.supermodular {I T : Type} (P : Relay.Pool I T) (E : Finset T) (d : I → ℝ) (U V : Finset I) :
+  Relay.gap P E d U + Relay.gap P E d V ≤ Relay.gap P E d (U ∪ V) + Relay.gap P E d (U ∩ V)
+Relay.after {I T : Type} (P : Relay.Pool I T) {E : Finset T} {d : I → ℝ} {t : T} (ht : t ∉ E)
+  (h : Relay.Hall P (insert t E) d) (U : Finset I) : Relay.gap P E d U ≤ Relay.capacity P t U
+Relay.split_nonneg {I T : Type} [Fintype I] (P : Relay.Pool I T) (t : T) (E : Finset T) (d : I → ℝ) :
+  0 ≤ Relay.splitAt P E d t
+Relay.split_le {I T : Type} [Fintype I] (P : Relay.Pool I T) {E : Finset T} {t : T} {d : I → ℝ} (ht : t ∉ E)
+  (h : Relay.Hall P (insert t E) d) : Relay.splitAt P E d t ≤ P.cost t
+Relay.complement_split {I T : Type} [Fintype I] (P : Relay.Pool I T) {E : Finset T} {t : T} {d : I → ℝ} (ht : t ∉ E)
+  (h : Relay.Hall P (insert t E) d) {V : Finset I} (h1 : P.left t ∉ V) (h2 : P.right t ∈ V) :
+  Relay.splitAt P E d t ≤ P.cost t - Relay.gap P E d V
+Relay.residual_hall {I T : Type} [Fintype I] (P : Relay.Pool I T) {E : Finset T} {t : T} {d : I → ℝ} (ht : t ∉ E)
+  (h : Relay.Hall P (insert t E) d) : Relay.Hall P E fun i => d i - Relay.credit P t (Relay.splitAt P E d t) i
+Relay.distribution {I T : Type} [Fintype I] (P : Relay.Pool I T) (E : Finset T) (d : I → ℝ) :
+  (∃ x, Relay.Covers P E d x) ↔ Relay.Hall P E d
+Relay.account_cut {I : Type} [Fintype I] {c : I → I → ℝ} (hc : ∀ (i j : I), 0 ≤ c i j) (U : Finset I) :
+  Relay.supply (Relay.account c hc) Finset.univ U = Relay.Cut c U
+Relay.account_row {I : Type} [Fintype I] {c : I → I → ℝ} (hc : ∀ (i j : I), 0 ≤ c i j) (x : I × I → ℝ) (i : I) :
+  ∑ t, Relay.credit (Relay.account c hc) t (x t) i = ∑ j, (x (i, j) + (c j i / 2 - x (j, i)))
+Relay.share_test {I : Type} [Fintype I] {c : I → I → ℝ} (hc : ∀ (i j : I), 0 ≤ c i j) (hs : ∀ (i j : I), c i j = c j i)
+  (b : I → ℝ) : (∃ x, Relay.Shares b c x) ↔ Relay.Cuts b c
+Relay.mem_sites {I V : Type} [Fintype V] (G : Relay.Fabric I V) (i : I) (a : V) : a ∈ Relay.sites G i ↔ G.group a = i
+Relay.mass_pos {I V : Type} [Fintype V] (G : Relay.Fabric I V) (i : I) : 0 < Relay.mass G i
+Relay.budget_nonneg {I V : Type} [Fintype V] (G : Relay.Fabric I V) (Q : Relay.Quota I) (i j : I) :
+  0 ≤ Relay.budget G Q i j
+Relay.budget_sym {I V : Type} [Fintype V] (G : Relay.Fabric I V) (Q : Relay.Quota I) (i j : I) :
+  Relay.budget G Q i j = Relay.budget G Q j i
+Relay.budget_diag {I V : Type} [Fintype V] (G : Relay.Fabric I V) (Q : Relay.Quota I) (i : I) : Relay.budget G Q i i = 0
+Relay.group_sum {I V : Type} [Fintype V] (G : Relay.Fabric I V) [Fintype I] (f : I → V → ℝ) :
+  ∑ i, ∑ a ∈ Relay.sites G i, f i a = ∑ a, f (G.group a) a
+Relay.duality {I V : Type} [Fintype V] (G : Relay.Fabric I V) {Q : Relay.Quota I} {d : Relay.Demand V}
+  {f : Relay.Flow V} (h : Relay.Routes G Q d f) (a b : V) (z : V → ℝ) :
+  ∑ u, ∑ v, (z u - z v) * f a b u v = d a b * (z a - z b)
+Relay.separation {I V : Type} [Fintype V] (G : Relay.Fabric I V) {Q : Relay.Quota I} {d : Relay.Demand V}
+  {f : Relay.Flow V} (hd : Relay.Admissible G d) (h : Relay.Routes G Q d f) (a b : V) :
+  ∑ u, ∑ v, (Relay.tone G a u - Relay.tone G a v) * f a b u v = 2 * d a b
+Relay.local_bound {I V : Type} [Fintype V] (G : Relay.Fabric I V) {Q : Relay.Quota I} {d : Relay.Demand V}
+  {f : Relay.Flow V} (h : Relay.Routes G Q d f) (a b u v : V) :
+  (Relay.tone G a u - Relay.tone G a v) * f a b u v ≤
+    (if G.group u = G.group a ∧ G.group v ≠ G.group a then f a b u v else 0) +
+      if G.group v = G.group a ∧ G.group u ≠ G.group a then f a b u v else 0
+Relay.escape {I V : Type} [Fintype V] (G : Relay.Fabric I V) {Q : Relay.Quota I} {d : Relay.Demand V} {f : Relay.Flow V}
+  (hd : Relay.Admissible G d) (h : Relay.Routes G Q d f) (a b : V) :
+  2 * d a b ≤ ∑ u ∈ Relay.sites G (G.group a), ∑ v, if G.group v = G.group a then 0 else f a b u v + f a b v u
+Relay.demand_sum {I V : Type} [Fintype V] (G : Relay.Fabric I V) {d : Relay.Demand V} (hd : Relay.Admissible G d)
+  (i : I) : Relay.target G i = ∑ a ∈ Relay.sites G i, ∑ b, 2 * d a b
+Relay.spent_pos {I V : Type} [Fintype V] (G : Relay.Fabric I V) {Q : Relay.Quota I} {d : Relay.Demand V}
+  {f : Relay.Flow V} (h : Relay.Routes G Q d f) (i j : I) : 0 ≤ Relay.spent G f i j
+Relay.covered {I V : Type} [Fintype V] (G : Relay.Fabric I V) {Q : Relay.Quota I} {d : Relay.Demand V}
+  {f : Relay.Flow V} [Fintype I] (hd : Relay.Admissible G d) (h : Relay.Routes G Q d f) (i : I) :
+  Relay.target G i ≤ ∑ j, Relay.spent G f i j
+Relay.spent_eq {I V : Type} [Fintype V] (G : Relay.Fabric I V) {f : Relay.Flow V} {i j : I} (hij : i ≠ j) :
+  Relay.spent G f i j = ∑ u ∈ Relay.sites G i, ∑ v ∈ Relay.sites G j, ∑ a ∈ Relay.sites G i, Relay.incident f a u v
+Relay.charge {I V : Type} [Fintype V] (G : Relay.Fabric I V) {Q : Relay.Quota I} {d : Relay.Demand V} {f : Relay.Flow V}
+  (h : Relay.Routes G Q d f) {i j : I} (hij : i ≠ j) (u v : V) :
+  ∑ a ∈ Relay.sites G i, Relay.incident f a u v + ∑ a ∈ Relay.sites G j, Relay.incident f a v u ≤ Relay.load f u v
+Relay.charges {I V : Type} [Fintype V] (G : Relay.Fabric I V) {Q : Relay.Quota I} {d : Relay.Demand V}
+  {f : Relay.Flow V} (h : Relay.Routes G Q d f) {i j : I} (hij : i ≠ j) :
+  Relay.spent G f i j + Relay.spent G f j i ≤ Relay.total G f i j
+Relay.total_le {I V : Type} [Fintype V] (G : Relay.Fabric I V) {Q : Relay.Quota I} {d : Relay.Demand V}
+  {f : Relay.Flow V} (h : Relay.Routes G Q d f) {i j : I} (hij : i ≠ j) : Relay.total G f i j ≤ Relay.budget G Q i j
+Relay.charge_shares {I V : Type} [Fintype V] (G : Relay.Fabric I V) {Q : Relay.Quota I} {d : Relay.Demand V}
+  {f : Relay.Flow V} [Fintype I] (hd : Relay.Admissible G d) (h : Relay.Routes G Q d f) :
+  Relay.Shares (Relay.target G) (Relay.budget G Q) (Relay.spent G f)
+Relay.dispatched {I V : Type} [Fintype I] [Fintype V] {G : Relay.Fabric I V} {Q : Relay.Quota I} {x : Relay.Plan I}
+  (h : Relay.Shares (Relay.target G) (Relay.budget G Q) x) (i : I) (h0 : 0 < G.rate i) : 0 < Relay.dispatch x i
+Relay.allocation_bound {I V : Type} [Fintype I] [Fintype V] {G : Relay.Fabric I V} {Q : Relay.Quota I}
+  {x : Relay.Plan I} (h : Relay.Shares (Relay.target G) (Relay.budget G Q) x) (i j : I) :
+  G.rate i * Relay.normalize G x i j * Relay.mass G i * Relay.mass G j ≤ x i j
+Relay.safe_plan {I V : Type} [Fintype I] [Fintype V] {G : Relay.Fabric I V} {Q : Relay.Quota I} {x : Relay.Plan I}
+  (h : Relay.Shares (Relay.target G) (Relay.budget G Q) x) : Relay.Safe G Q (Relay.normalize G x)
+Relay.plan_of_cuts {I V : Type} [Fintype I] [Fintype V] {G : Relay.Fabric I V} {Q : Relay.Quota I}
+  (h : Relay.Cuts (Relay.target G) (Relay.budget G Q)) : ∃ z, Relay.Safe G Q z
+Relay.fits {I V : Type} [Fintype V] (G : Relay.Fabric I V) {d : Relay.Demand V} (hd : Relay.Admissible G d) :
+  Relay.Hose G d
+Relay.active_rate {I V : Type} [Fintype V] (G : Relay.Fabric I V) {d : Relay.Demand V} (hd : Relay.Hose G d) {a b : V}
+  (h : d a b ≠ 0) : 0 < G.rate (G.group a)
+Relay.on_link {I V : Type} [Fintype V] (G : Relay.Fabric I V) (z : Relay.Plan I) (d : Relay.Demand V) (u v : V) :
+  ∑ a, ∑ b, Relay.twoHop G z d a b u v = (∑ b, d u b) * Relay.portion G z u v + (∑ a, d a v) * Relay.portion G z v u
+Relay.utilization {I V : Type} [Fintype V] (G : Relay.Fabric I V) {d : Relay.Demand V} (hd : Relay.Admissible G d)
+  (z : Relay.Plan I) (u v : V) :
+  Relay.load (Relay.twoHop G z d) u v =
+    (G.rate (G.group u) * z (G.group u) (G.group v) + G.rate (G.group v) * z (G.group v) (G.group u)) * G.weight u *
+      G.weight v
+Relay.outgoing {I V : Type} [Fintype V] (G : Relay.Fabric I V) {z : Relay.Plan I} {Q : Relay.Quota I} [Fintype I]
+  (hz : Relay.Safe G Q z) (a : V) (ha : 0 < G.rate (G.group a)) : ∑ v, Relay.portion G z a v = 1
+Relay.flow_balance {I V : Type} [Fintype V] (G : Relay.Fabric I V) {z : Relay.Plan I} {Q : Relay.Quota I}
+  {d : Relay.Demand V} [Fintype I] (hz : Relay.Safe G Q z) (hd : Relay.Hose G d) (a b u : V) :
+  ∑ v, (Relay.twoHop G z d a b u v - Relay.twoHop G z d a b v u) = d a b * (Relay.delta a u - Relay.delta b u)
+Relay.route {I V : Type} [Fintype V] (G : Relay.Fabric I V) {z : Relay.Plan I} {Q : Relay.Quota I} {d : Relay.Demand V}
+  [Fintype I] (hz : Relay.Safe G Q z) (hd : Relay.Hose G d) : Relay.Routes G Q d (Relay.twoHop G z d)
+Relay.mem_initial {I V : Type} [Fintype I] (G : Relay.Fabric I V) (k i : I) :
+  i ∈ Relay.initial G k ↔ G.rate k ≤ G.rate i
+Relay.double {I V : Type} [Fintype I] [Fintype V] (G : Relay.Fabric I V) {h : ℝ} (hn : 0 ≤ h) (U : Finset I) :
+  Relay.Cut (Relay.budget G (Relay.uniform I h hn)) U = h * Relay.room G U
+Relay.add_excess {I V : Type} [Fintype I] [Fintype V] (G : Relay.Fabric I V) (h : ℝ) {i : I} {U : Finset I}
+  (hi : i ∉ U) :
+  Relay.excess G h (insert i U) =
+    Relay.excess G h U + Relay.mass G i * (G.rate i + h * (Relay.bulk G U + Relay.mass G i - Relay.totalMass G))
+Relay.exclude {I V : Type} [Fintype I] [Fintype V] (G : Relay.Fabric I V) (h : ℝ) {U : Finset I}
+  (hmax : ∀ (W : Finset I), Relay.excess G h W ≤ Relay.excess G h U) {i : I} (hi : i ∉ U) :
+  G.rate i + h * (Relay.bulk G U + Relay.mass G i - Relay.totalMass G) ≤ 0
+Relay.include_rate {I V : Type} [Fintype I] [Fintype V] (G : Relay.Fabric I V) (h : ℝ) {U : Finset I}
+  (hmax : ∀ (W : Finset I), Relay.excess G h W ≤ Relay.excess G h U) {i : I} (hi : i ∈ U) :
+  0 ≤ G.rate i + h * (Relay.bulk G U - Relay.totalMass G)
+Relay.ordering {I V : Type} [Fintype I] [Fintype V] (G : Relay.Fabric I V) {h : ℝ} (hh : 0 < h) {U : Finset I}
+  (hmax : ∀ (W : Finset I), Relay.excess G h W ≤ Relay.excess G h U) (hne : U.Nonempty) : ∃ k, U = Relay.initial G k
+Relay.zero_bound {I V : Type} [Fintype I] [Fintype V] (G : Relay.Fabric I V)
+  (h : ∀ (k : I), Relay.need (Relay.target G) (Relay.initial G k) ≤ 0) (U : Finset I) :
+  Relay.need (Relay.target G) U ≤ 0
+Relay.prefix_test {I V : Type} [Fintype I] [Fintype V] (G : Relay.Fabric I V) {h : ℝ} (hn : 0 ≤ h) :
+  Relay.Cuts (Relay.target G) (Relay.budget G (Relay.uniform I h hn)) ↔
+    ∀ (k : I), Relay.need (Relay.target G) (Relay.initial G k) ≤ h * Relay.room G (Relay.initial G k)
+Relay.matrix_eq {I J : Type} {s : Finset I} {t : Finset J} {f g : I → J → ℝ} (h : ∀ i ∈ s, ∀ j ∈ t, f i j ≤ g i j)
+  (he : ∑ i ∈ s, ∑ j ∈ t, g i j ≤ ∑ i ∈ s, ∑ j ∈ t, f i j) (i : I) : i ∈ s → ∀ j ∈ t, f i j = g i j
+Relay.part_total {I : Type} [Fintype I] (U : Finset I) (x : I → I → ℝ) :
+  ∑ i, ∑ j, Relay.part U x i j = ∑ i ∈ U, ∑ j, x i j
+Relay.saturated {I : Type} [Fintype I] {U : Finset I} {x c : I → I → ℝ} {b : I → ℝ} (h : Relay.Shares b c x)
+  (ht : Relay.need b U = Relay.Cut c U) (i j : I) : i ∈ U ∨ j ∈ U → x i j + x j i = c i j ∧ (j ∉ U → x j i = 0)
+Relay.tight_links {I V : Type} [Fintype I] [Fintype V] {U : Finset I} {G : Relay.Fabric I V} {Q : Relay.Quota I}
+  {f : Relay.Flow V} {d : Relay.Demand V} (hd : Relay.Admissible G d) (hf : Relay.Routes G Q d f)
+  (ht : Relay.need (Relay.target G) U = Relay.Cut (Relay.budget G Q) U) {u v : V} (hu : G.group u ∈ U)
+  (hne : G.group u ≠ G.group v) :
+  Relay.load f u v = Q.bound (G.group u) (G.group v) * G.weight u * G.weight v ∧
+    (G.group v ∉ U → Relay.spent G f (G.group v) (G.group u) = 0)
+Relay.paid_out {I V : Type} [Fintype I] [Fintype V] {G : Relay.Fabric I V} {Q : Relay.Quota I} {d : Relay.Demand V}
+  {f : Relay.Flow V} {i j : I} {u v : V} {U : Finset I} (hd : Relay.Admissible G d) (hf : Relay.Routes G Q d f)
+  (ht : Relay.need (Relay.target G) U = Relay.Cut (Relay.budget G Q) U) (hi : i ∈ U) (hne : i ≠ j)
+  (hu : u ∈ Relay.sites G i) (hv : v ∈ Relay.sites G j) : Relay.load f u v = Relay.visits G f i j u v
+Relay.no_transit {I V : Type} [Fintype I] [Fintype V] {G : Relay.Fabric I V} {Q : Relay.Quota I} {d : Relay.Demand V}
+  {f : Relay.Flow V} {u v a b : V} {U : Finset I} (hd : Relay.Admissible G d) (hf : Relay.Routes G Q d f)
+  (ht : Relay.need (Relay.target G) U = Relay.Cut (Relay.budget G Q) U) (hu : G.group u ∈ U)
+  (hne : G.group u ≠ G.group v) (ha : G.group a ≠ G.group u) (hb : G.group a ≠ G.group v) :
+  f a b u v = 0 ∧ f a b v u = 0
+Relay.no_outsider {I V : Type} [Fintype I] [Fintype V] {G : Relay.Fabric I V} {Q : Relay.Quota I} {d : Relay.Demand V}
+  {f : Relay.Flow V} {u v a b : V} {U : Finset I} (hd : Relay.Admissible G d) (hf : Relay.Routes G Q d f)
+  (ht : Relay.need (Relay.target G) U = Relay.Cut (Relay.budget G Q) U) (hu : G.group u ∈ U) (hn : G.group a ∉ U)
+  (hne : G.group u ≠ G.group v) : f a b u v = 0 ∧ f a b v u = 0
+Relay.exact_cuts {I V : Type} [Fintype I] [Fintype V] {G : Relay.Fabric I V} (Q : Relay.Quota I) {d : Relay.Demand V}
+  (hd : Relay.Admissible G d) : Relay.Routable G Q d ↔ Relay.Cuts (Relay.target G) (Relay.budget G Q)
+Relay.universality {I V : Type} [Fintype I] [Fintype V] {G : Relay.Fabric I V} (Q : Relay.Quota I) {d : Relay.Demand V}
+  (hd : Relay.Admissible G d) : Relay.Routable G Q d ↔ Relay.Universal G Q
+Relay.uniform_test {I V : Type} [Fintype I] [Fintype V] {G : Relay.Fabric I V} {d : Relay.Demand V}
+  (hd : Relay.Admissible G d) {h : ℝ} (hn : 0 ≤ h) :
+  Relay.Routable G (Relay.uniform I h hn) d ↔
+    ∀ (k : I), Relay.need (Relay.target G) (Relay.initial G k) ≤ h * Relay.room G (Relay.initial G k)
+Relay.room_pos {I V : Type} [Fintype I] [Fintype V] (G : Relay.Fabric I V) [Nontrivial I] {U : Finset I}
+  (hU : U.Nonempty) : 0 < Relay.room G U
+Relay.initial_pos {I V : Type} [Fintype I] [Fintype V] (G : Relay.Fabric I V) [Nontrivial I] (i : I) :
+  0 < Relay.room G (Relay.initial G i)
+Relay.price_nonneg {I V : Type} [Fintype I] [Fintype V] (G : Relay.Fabric I V) [Nontrivial I] (i : I) :
+  0 ≤ Relay.price G i
+Relay.at_peak {I V : Type} [Fintype I] [Fintype V] (G : Relay.Fabric I V) [Nontrivial I] :
+  ∃ k, Relay.price G k = Relay.optimum G
+Relay.optimum_nonneg {I V : Type} [Fintype I] [Fintype V] (G : Relay.Fabric I V) [Nontrivial I] : 0 ≤ Relay.optimum G
+Relay.optimum_iff {I V : Type} [Fintype I] [Fintype V] {G : Relay.Fabric I V} {d : Relay.Demand V} [Nontrivial I]
+  (hd : Relay.Admissible G d) {h : ℝ} (hn : 0 ≤ h) : Relay.Routable G (Relay.uniform I h hn) d ↔ Relay.optimum G ≤ h
+Relay.peak_plan {I V : Type} [Fintype I] [Fintype V] {G : Relay.Fabric I V} {d : Relay.Demand V} [Nontrivial I]
+  (hd : Relay.Admissible G d) : Relay.Universal G (Relay.best G)
+Relay.mandatory {I V : Type} [Fintype I] [Fintype V] {G : Relay.Fabric I V} {d : Relay.Demand V} [Nontrivial I]
+  (hd : Relay.Admissible G d) {f : Relay.Flow V} (hf : Relay.Routes G (Relay.best G) d f) {k : I}
+  (hk : Relay.price G k = Relay.optimum G) {u v : V} (hu : G.rate k ≤ G.rate (G.group u))
+  (hne : G.group u ≠ G.group v) :
+  Relay.load f u v = Relay.optimum G * G.weight u * G.weight v ∧
+    (G.rate (G.group v) < G.rate k → Relay.spent G f (G.group v) (G.group u) = 0)
+Relay.twins_demand {I : Type} [Fintype I] (U : Finset I) : Relay.Admissible (Relay.twins U) (Relay.burst U)
+Relay.twins_mass {I : Type} [Fintype I] (U : Finset I) (i : I) : Relay.mass (Relay.twins U) i = 1
+Relay.twins_room {I : Type} [Fintype I] (U T : Finset I) :
+  Relay.room (Relay.twins U) T = ↑T.card * (2 * ↑(Fintype.card I) - ↑T.card - 1) / 2
+Relay.active_need {I : Type} [Fintype I] (U : Finset I) : Relay.need (Relay.target (Relay.twins U)) U = ↑U.card
+Relay.full_need {I : Type} [Fintype I] (U : Finset I) : Relay.need (Relay.target (Relay.twins U)) Finset.univ = ↑U.card
+Relay.active_prefix {I : Type} [Fintype I] (U : Finset I) (i : I) :
+  Relay.initial (Relay.twins U) i = if i ∈ U then U else Finset.univ
+Relay.prefix_den {I : Type} [Fintype I] (U : Finset I) [Nontrivial I] : 0 < 2 * ↑(Fintype.card I) - ↑U.card - 1
+Relay.active_price {I : Type} [Fintype I] (U : Finset I) [Nontrivial I] {i : I} (hi : i ∈ U) :
+  Relay.price (Relay.twins U) i = Relay.threshold U
+Relay.full_slack {I : Type} [Fintype I] (U : Finset I) [Nontrivial I] (hm : U.card + 2 ≤ Fintype.card I) :
+  Relay.need (Relay.target (Relay.twins U)) Finset.univ < Relay.threshold U * Relay.room (Relay.twins U) Finset.univ
+Relay.attained {I : Type} [Fintype I] (U : Finset I) [Nontrivial I] (hu : U.Nonempty)
+  (hm : U.card + 2 ≤ Fintype.card I) : Relay.optimum (Relay.twins U) = Relay.threshold U
+Relay.unique_tight {I : Type} [Fintype I] (U : Finset I) [Nontrivial I] (hu : U.Nonempty)
+  (hm : U.card + 2 ≤ Fintype.card I) {T : Finset I} (ht : T.Nonempty) :
+  Relay.need (Relay.target (Relay.twins U)) T = Relay.threshold U * Relay.room (Relay.twins U) T ↔ T = U
+Relay.binding {I V : Type} [Fintype I] [Fintype V] [Nontrivial I] {G : Relay.Fabric I V} {d : Relay.Demand V}
+  (hd : Relay.Admissible G d) :
+  ∃ k,
+    ∀ (f : Relay.Flow V),
+      Relay.Routes G (Relay.best G) d f →
+        ∀ (u v : V),
+          G.rate k ≤ G.rate (G.group u) →
+            G.group u ≠ G.group v →
+              Relay.load f u v = Relay.optimum G * G.weight u * G.weight v ∧
+                ∀ (a b : V),
+                  G.rate (G.group a) < G.rate k ∨ G.group a ≠ G.group u ∧ G.group a ≠ G.group v →
+                    f a b u v = 0 ∧ f a b v u = 0
+Relay.indispensable {I : Type} [Fintype I] [Nontrivial I] (U : Finset I) (hu : U.Nonempty)
+  (hm : U.card + 2 ≤ Fintype.card I) :
+  ∃ h,
+    ∃ (hn : 0 ≤ h),
+      ¬Relay.Routable (Relay.twins U) (Relay.uniform I h hn) (Relay.burst U) ∧
+        ∀ (W : Finset I),
+          W ≠ U →
+            Relay.need (Relay.target (Relay.twins U)) W ≤
+              Relay.Cut (Relay.budget (Relay.twins U) (Relay.uniform I h hn)) W
+'Relay.Pool' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.credit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.need' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.supply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.Hall' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.Covers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.offsets' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.splitAt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.Shares' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.Cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.Cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.account' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.Fabric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.Quota' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.Demand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.Flow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.Plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.forbidden' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.Admissible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.sites' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.target' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.incident' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.load' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.delta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.Routes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.Routable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.tone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.spent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.Safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.dispatch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.normalize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.portion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.twoHop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.Hose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.totalMass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.bulk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.squares' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.room' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.excess' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.part' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.visits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.Universal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.best' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.twins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.burst' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.credit_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.credit_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.submodular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.supermodular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.after' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.split_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.split_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.complement_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.residual_hall' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.distribution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.account_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.account_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.share_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.mem_sites' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.mass_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.budget_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.budget_sym' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.budget_diag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.group_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.duality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.local_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.escape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.demand_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.spent_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.covered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.spent_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.charges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.total_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.charge_shares' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.dispatched' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.allocation_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.safe_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.plan_of_cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.active_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.on_link' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.utilization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.outgoing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.flow_balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.route' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.mem_initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.double' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.add_excess' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.exclude' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.include_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.ordering' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.zero_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.prefix_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.matrix_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.part_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.saturated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.tight_links' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.paid_out' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.no_transit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.no_outsider' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.exact_cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.universality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.uniform_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.room_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.initial_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.price_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.at_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.optimum_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.optimum_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.peak_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.mandatory' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.twins_demand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.twins_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.twins_room' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.active_need' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.full_need' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.active_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.prefix_den' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.active_price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.full_slack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.unique_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.binding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Relay.indispensable' depends on axioms: [propext, Classical.choice, Quot.sound]
