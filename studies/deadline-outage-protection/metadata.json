@@ -1,0 +1,123 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "deadline-outage-protection",
+  "title": "Optimal slot protection for deadline scheduling under online outages",
+  "summary": "An exact interval test, prefix-minimal protection rule and causal earliest-deadline policy for arbitrary outage budgets. Deletion-minimal protection is optimal through budget two and within a sharp factor two thereafter. Shortest exchanges exist at fixed budget, yet one extra outage can force all protected slots to move.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "D. Adjiashvili, V. Bindewald and D. Michaels, Robust Assignments with Vulnerable Nodes, arXiv:1703.06074, §1, pp. 2–3, V-RAP model.",
+      "url": "https://arxiv.org/pdf/1703.06074#page=3",
+      "note": "The related assignment problem buys access to machines with given vulnerability scenarios. Here every time slot is available by default and the choice buys immunity against an adversarial budget."
+    },
+    {
+      "citation": "Prosa, Overview of Verified Results, Optimality and Generality Results, prosa.results.optimality.edf.",
+      "url": "https://prosa.mpi-sws.org/results/",
+      "note": "Earlier formal treatment of single-processor scheduling and EDF. The present proof uses finite unit jobs with arbitrary sets of time-slot outages and studies the optimal protection choices."
+    },
+    {
+      "citation": "R. Bindua, M. De, N. Garg and K. Singla, The Online Piercing Set Problem with Recourse, WAOA 2025, LNCS 16077 (2026), 18–32.",
+      "url": "https://doi.org/10.1007/978-3-032-06706-7_2",
+      "note": "Related online piercing and recourse work. Our changing parameter is a global outage budget with jobs fixed."
+    },
+    {
+      "citation": "Datta Krupa R, Aniket Basu Roy, Minati De and Sathish Govindarajan, Demand Hitting and Covering of Intervals (2017), §2.",
+      "url": "https://doi.org/10.1007/978-3-319-53007-9_24",
+      "note": "A greedy method for selecting rightmost available points to satisfy interval demands. The protection proof formulates demand from outage tolerance and uses chronological deletion, proving prefix and tariff guarantees."
+    }
+  ],
+  "source": {
+    "authors": [
+      "David Adjiashvili",
+      "Viktor Bindewald",
+      "Dennis Michaels"
+    ],
+    "venue": "Robust Assignments with Vulnerable Nodes, arXiv:1703.06074",
+    "reference": "The V-RAP resource-failure model in §1, pp. 2–3, motivates the self-posed immunity, causal scheduling and reconfiguration questions in this study.",
+    "url": "https://arxiv.org/pdf/1703.06074#page=3"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked local study metadata and other worktree topics. Searched for node-robust assignment, resource failures, processor demand, online EDF, interval protection, upper transversals and piercing with recourse, including arXiv, related and citing work, theses and Prosa. Searches targeted Scholar, MathSciNet, zbMATH, OEIS, Erdős Problems and formal-conjectures, with incomplete site coverage. Found no exact treatment of the small-budget threshold and optimal-shield relocation phenomena together in this model. Hall, EDF, interval covering and primal exchange techniques have prior art. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT developed the model and mathematical arguments, formalized them in Lean, wrote the exposition and ran independent finite tests. No external computation is a hypothesis of a proof."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Cuts",
+      "Intervals",
+      "Witness",
+      "Protect",
+      "Tariffs",
+      "Priority",
+      "Dispatch",
+      "Policy",
+      "Chain",
+      "Contacts",
+      "Instability",
+      "Routes",
+      "Upgrade",
+      "Small",
+      "Overlap",
+      "Ratio",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Outage.cut_test",
+      "Outage.interval_hall",
+      "Outage.interval_test",
+      "Outage.critical",
+      "Outage.prefix_minimum",
+      "Outage.cheapest",
+      "Outage.stronger",
+      "Outage.edf",
+      "Outage.causal",
+      "Outage.online",
+      "Outage.cover_unique",
+      "Outage.relocation",
+      "Outage.shortest",
+      "Outage.optimal_routes",
+      "Outage.immutable_lower",
+      "Outage.immutable",
+      "Outage.optimal_policy",
+      "Outage.local_small",
+      "Outage.factor_two",
+      "Outage.local_large",
+      "Outage.fork_sharp",
+      "Outage.local_iff"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 104,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "scheduling",
+    "online-algorithms",
+    "intervals",
+    "robust-optimization",
+    "reconfiguration"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

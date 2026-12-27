@@ -1,0 +1,235 @@
+def Outage.Schedule : {J : Type} → (J → Finset ℕ) → Finset ℕ → (J → ℕ) → Prop :=
+fun {J} W E f => Function.Injective f ∧ ∀ (j : J), f j ∈ W j ∧ f j ∉ E
+'Outage.Schedule' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.Feasible : {J : Type} → (J → Finset ℕ) → Finset ℕ → Prop :=
+fun {J} W E => ∃ f, Outage.Schedule W E f
+'Outage.Feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.Robust : {J : Type} → (J → Finset ℕ) → Finset ℕ → ℕ → Prop :=
+fun {J} W H b => ∀ (E : Finset ℕ), Disjoint E H → E.card ≤ b → Outage.Feasible W E
+'Outage.Robust' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.slots : {J : Type} → (J → Finset ℕ) → Finset J → Finset ℕ :=
+fun {J} W S => S.biUnion W
+'Outage.slots' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.Demand : Finset ℕ → Finset ℕ → ℕ → ℕ → Prop :=
+fun I H d b => d + b ≤ I.card ∨ d ≤ (I ∩ H).card
+'Outage.Demand' depends on axioms: [propext, Quot.sound]
+'Outage.hall' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.nominal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.demand_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.cut_test {J : Type} [Fintype J] {W : J → Finset ℕ} {H : Finset ℕ} {b : ℕ} :
+  Outage.Robust W H b ↔ ∀ (S : Finset J), Outage.Demand (Outage.slots W S) H S.card b
+'Outage.cut_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.Block : Finset ℕ → Prop :=
+fun I => ∀ u ∈ I, ∀ v ∈ I, ∀ (k : ℕ), u ≤ k → k ≤ v → k ∈ I
+'Outage.Block' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.Windows : {J : Type} → (J → Finset ℕ) → Prop :=
+fun {J} W => ∀ (j : J), Outage.Block (W j)
+'Outage.Windows' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.inside : {J : Type} → [Fintype J] → (J → Finset ℕ) → Finset ℕ → Finset J :=
+fun {J} [Fintype J] W I => {j | W j ⊆ I}
+'Outage.inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.split_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.interval_hall {J : Type} [Fintype J] {W : J → Finset ℕ} {E : Finset ℕ} (hw : Outage.Windows W) :
+  Outage.Feasible W E ↔ ∀ (I : Finset ℕ), Outage.Block I → (Outage.inside W I).card ≤ (I \ E).card
+'Outage.interval_hall' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.interval_test {J : Type} [Fintype J] {W : J → Finset ℕ} {H : Finset ℕ} {b : ℕ} (hw : Outage.Windows W) :
+  Outage.Robust W H b ↔ ∀ (I : Finset ℕ), Outage.Block I → Outage.Demand I H (Outage.inside W I).card b
+'Outage.interval_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.pastSet : Finset ℕ → ℕ → Finset ℕ :=
+fun H t => {k ∈ H | k < t}
+'Outage.pastSet' depends on axioms: [propext, Quot.sound]
+def Outage.tail : Finset ℕ → Finset ℕ → ℕ → Finset ℕ :=
+fun I H t => {k ∈ I ∩ H | t < k}
+'Outage.tail' depends on axioms: [propext, Quot.sound]
+'Outage.prefix_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.prefix_balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.critical {J : Type} [Fintype J] {W : J → Finset ℕ} {H : Finset ℕ} {b : ℕ} (hw : Outage.Windows W)
+  (safe : Outage.Robust W H b) {t : ℕ} (refused : ¬Outage.Robust W (H.erase t) b) :
+  ∃ I, Outage.Block I ∧ t ∈ I ∧ t ∈ H ∧ (I ∩ H).card = (Outage.inside W I).card ∧ I.card < (Outage.inside W I).card + b
+'Outage.critical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.exchange' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.prune : {J : Type} → (J → Finset ℕ) → Finset ℕ → ℕ → ℕ → Finset ℕ :=
+fun {J} W D b x => Nat.brecOn x (Outage.prune._f W D b)
+'Outage.prune' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.prune_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.prune_past' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.Best : {J : Type} → (J → Finset ℕ) → Finset ℕ → ℕ → Finset ℕ → Prop :=
+fun {J} W D b H => H ⊆ D ∧ Outage.Robust W H b ∧ ∀ Z ⊆ D, Outage.Robust W Z b → H.card ≤ Z.card
+'Outage.Best' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.prefix_minimum {J : Type} [Fintype J] {W : J → Finset ℕ} {b : ℕ} {D : Finset ℕ} (hw : Outage.Windows W)
+  (h : Outage.Robust W D b) {n : ℕ} (bound : ∀ k ∈ D, k < n) :
+  Outage.Best W D b (Outage.prune W D b n) ∧
+    ∀ Z ⊆ D, Outage.Robust W Z b → ∀ (t : ℕ), (Outage.pastSet (Outage.prune W D b n) t).card ≤ (Outage.pastSet Z t).card
+'Outage.prefix_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.more_protection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.all_slots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.count_prices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.tariff' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.cheapest {J : Type} [Fintype J] {W : J → Finset ℕ} {b : ℕ} {D Z : Finset ℕ} {c : ℕ → ℕ} (hw : Outage.Windows W)
+  (h : Outage.Robust W D b) (mono : Antitone c) {n : ℕ} (bound : ∀ k ∈ D, k < n) (sub : Z ⊆ D)
+  (hz : Outage.Robust W Z b) : ∑ k ∈ Outage.prune W D b n, c k ≤ ∑ k ∈ Z, c k
+'Outage.cheapest' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.stronger {J : Type} [Fintype J] {W : J → Finset ℕ} {b : ℕ} {D : Finset ℕ} {d : ℕ} (hw : Outage.Windows W)
+  (h : Outage.Robust W D d) (le : b ≤ d) {n : ℕ} (bound : ∀ k ∈ D, k < n) (t : ℕ) :
+  (Outage.pastSet (Outage.prune W D b n) t).card ≤ (Outage.pastSet (Outage.prune W D d n) t).card
+'Outage.stronger' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.deadline : {J : Type} → (J → Finset ℕ) → J → ℕ :=
+fun {J} W i => (W i).sup id
+'Outage.deadline' depends on axioms: [propext, Quot.sound]
+def Outage.Priority : {J : Type} → (J → Finset ℕ) → (J → ℕ) → Prop :=
+fun {J} W P =>
+  (∀ (i : J), 0 < P i) ∧ Function.Injective P ∧ ∀ (i j : J), Outage.deadline W i < Outage.deadline W j → P j < P i
+'Outage.Priority' depends on axioms: [propext, Quot.sound]
+'Outage.priority_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.Greedy : {J : Type} → (J → Finset ℕ) → Finset ℕ → (J → ℕ) → (J → ℕ) → Prop :=
+fun {J} W E P f => Outage.Schedule W E f ∧ ∀ (j : J), ∀ t ∈ W j, t ∉ E → t < f j → ∃ i, f i = t ∧ P j < P i
+'Outage.Greedy' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.penalty : {J : Type} → [Fintype J] → (J → ℕ) → (J → ℕ) → ℕ :=
+fun {J} [Fintype J] P f => ∑ i, f i * P i
+'Outage.penalty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.delay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.profitable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.cheapest_schedule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.busy' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.edf {J : Type} [Fintype J] {W : J → Finset ℕ} {E : Finset ℕ} {P : J → ℕ} (hw : Outage.Windows W)
+  (hp : Outage.Priority W P) : Outage.Feasible W E ↔ ∃ f, Outage.Greedy W E P f
+'Outage.edf' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.SamePast : Finset ℕ → Finset ℕ → ℕ → Prop :=
+fun E F n => ∀ t < n, t ∈ E ↔ t ∈ F
+'Outage.SamePast' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.SameInput : {J : Type} →
+  (J → Finset ℕ) → (J → Finset ℕ) → (J → ℕ) → (J → ℕ) → Finset ℕ → Finset ℕ → ℕ → Prop :=
+fun {J} W Y P Q E F n =>
+  Outage.SamePast E F n ∧
+    (∀ (j : J), Outage.SamePast (W j) (Y j) n) ∧ ∀ (i j : J), ∀ t < n, t ∈ W i → t ∈ W j → (P i < P j ↔ Q i < Q j)
+'Outage.SameInput' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.same_flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.next_action' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.causal {J : Type} {W : J → Finset ℕ} {E : Finset ℕ} {P Q f g : J → ℕ} {Y : J → Finset ℕ} {F : Finset ℕ} {n : ℕ}
+  (h : Outage.SameInput W Y P Q E F n) (s : Outage.Greedy W E P f) (z : Outage.Greedy Y F Q g) (t : ℕ) :
+  t < n → ∀ (j : J), f j = t ↔ g j = t
+'Outage.causal' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.Admissible : Finset ℕ → ℕ → Finset ℕ → Prop :=
+fun H b E => Disjoint E H ∧ E.card ≤ b
+'Outage.Admissible' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.Policy : {J : Type} → (J → Finset ℕ) → Finset ℕ → ℕ → (J → ℕ) → (Finset ℕ → J → ℕ) → Prop :=
+fun {J} W H b P act =>
+  (∀ (E : Finset ℕ), Outage.Admissible H b E → Outage.Greedy W E P (act E)) ∧
+    ∀ (E F : Finset ℕ),
+      Outage.Admissible H b E →
+        Outage.Admissible H b F → ∀ (n : ℕ), Outage.SamePast E F n → ∀ t < n, ∀ (j : J), act E j = t ↔ act F j = t
+'Outage.Policy' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.online {J : Type} [Fintype J] {W : J → Finset ℕ} {H : Finset ℕ} {b : ℕ} {P : J → ℕ} (hw : Outage.Windows W)
+  (hp : Outage.Priority W P) : Outage.Robust W H b ↔ ∃ act, Outage.Policy W H b P act
+'Outage.online' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.segment : ℕ → ℕ → Finset ℕ :=
+fun last i => Finset.Icc (if i = 0 then 0 else 6 * i + 1) (if i = last then 6 * i + 8 else 6 * i + 7)
+'Outage.segment' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.chain : (k : ℕ) → Fin (2 * k + 2) → Finset ℕ :=
+fun k j => Outage.segment (2 * k + 1) ↑j
+'Outage.chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.chain_windows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.size_segment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.private_slots' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.Hits : Finset ℕ → Finset ℕ → Prop :=
+fun H I => ∃ t ∈ H, t ∈ I
+'Outage.Hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.chain_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.Cover : ℕ → ℕ → ℕ → Finset ℕ → Prop :=
+fun last s m H => ∀ (i : ℕ), s ≤ i → i < s + 2 * m → Outage.Hits H (Outage.segment last i)
+'Outage.Cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.pins : ℕ → ℕ → Finset ℕ :=
+fun s x => Nat.brecOn (motive := fun x => ℕ → Finset ℕ) x Outage.pins._f s
+'Outage.pins' depends on axioms: [propext, Quot.sound]
+'Outage.pin_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.pin_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.pins_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.cover_unique {H : Finset ℕ} {last s m : ℕ} (h : Outage.Cover last s m H) (bound : s + 2 * m ≤ last + 1)
+  (le : H.card ≤ m) : H = Outage.pins s m
+'Outage.cover_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.cover_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.Opt : {J : Type} → (J → Finset ℕ) → ℕ → Finset ℕ → Prop :=
+fun {J} W b H => Outage.Robust W H b ∧ ∀ (Z : Finset ℕ), Outage.Robust W Z b → H.card ≤ Z.card
+'Outage.Opt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.seven' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.eight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.seven_opt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.eight_opt' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.relocation (k : ℕ) :
+  ∃ A B,
+    (∀ (H : Finset ℕ), Outage.Opt (Outage.chain k) 7 H ↔ H = A) ∧
+      (∀ (H : Finset ℕ), Outage.Opt (Outage.chain k) 8 H ↔ H = B) ∧ A.card = k ∧ B.card = k + 1 ∧ Disjoint A B
+'Outage.relocation' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.Move : Finset ℕ → Finset ℕ → Prop :=
+fun H A => ∃ t ∈ H, ∃ u ∉ H, A = insert u (H.erase t)
+'Outage.Move' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.Route : {J : Type} → (J → Finset ℕ) → ℕ → Finset ℕ → Finset ℕ → ℕ → Prop :=
+fun {J} W b H Z x => Nat.brecOn (motive := fun x => Finset ℕ → Prop) x (Outage.Route._f W b Z) H
+'Outage.Route' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.move_back' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.move_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.route_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.route_reverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.route_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.nearer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.equal_differences' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.shortest {J : Type} [Fintype J] {W : J → Finset ℕ} {H : Finset ℕ} {b : ℕ} {Z : Finset ℕ} (hw : Outage.Windows W)
+  (h : Outage.Robust W H b) (z : Outage.Robust W Z b) (eq : H.card = Z.card) : Outage.Route W b H Z (H \ Z).card
+'Outage.shortest' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.optimal_routes {J : Type} [Fintype J] {W : J → Finset ℕ} {H : Finset ℕ} {b : ℕ} (hw : Outage.Windows W)
+  {Z : Finset ℕ} (h : Outage.Opt W b H) (z : Outage.Opt W b Z) :
+  Outage.Route W b H Z (H \ Z).card ∧ ∀ (n : ℕ), Outage.Route W b H Z n → (H \ Z).card ≤ n
+'Outage.optimal_routes' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.immutable_lower {H : Finset ℕ} {k : ℕ} (pos : 0 < k) {Z : Finset ℕ} (h : Outage.Opt (Outage.chain k) 7 H)
+  (sub : H ⊆ Z) (z : Outage.Robust (Outage.chain k) Z 8) : k + 2 ≤ Z.card
+'Outage.immutable_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.immutable {H : Finset ℕ} {k : ℕ} (pos : 0 < k) (h : Outage.Opt (Outage.chain k) 7 H) :
+  ∃ Z, H ⊆ Z ∧ Outage.Robust (Outage.chain k) Z 8 ∧ Z.card = k + 2
+'Outage.immutable' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.optimal_policy {J : Type} [Fintype J] {W : J → Finset ℕ} {b : ℕ} (hw : Outage.Windows W) {D : Finset ℕ}
+  (h : Outage.Robust W D b) {n : ℕ} (bound : ∀ k ∈ D, k < n) :
+  ∃ P act,
+    Outage.Priority W P ∧
+      Outage.Policy W (Outage.prune W D b n) b P act ∧
+        ∀ Z ⊆ D, Outage.Robust W Z b → ∀ (c : ℕ → ℕ), Antitone c → ∑ k ∈ Outage.prune W D b n, c k ≤ ∑ k ∈ Z, c k
+'Outage.optimal_policy' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.Minimal : {J : Type} → (J → Finset ℕ) → ℕ → Finset ℕ → Prop :=
+fun {J} W b H => Outage.Robust W H b ∧ ∀ t ∈ H, ¬Outage.Robust W (H.erase t) b
+'Outage.Minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.all_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.inside_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.missing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.witness_slot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.collision' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.local_small {J : Type} [Fintype J] {W : J → Finset ℕ} {H : Finset ℕ} {b : ℕ} (h : Outage.Minimal W b H)
+  (small : b ≤ 2) : Outage.Opt W b H
+'Outage.local_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.Covers : Finset ℕ → Finset (Finset ℕ) → Prop :=
+fun H F => H ⊆ F.biUnion id
+'Outage.Covers' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.Irredundant : Finset ℕ → Finset (Finset ℕ) → Prop :=
+fun H F => Outage.Covers H F ∧ ∀ I ∈ F, ¬Outage.Covers H (F.erase I)
+'Outage.Irredundant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.thin_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.two_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.double_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.factor_two {H : Finset ℕ} {F : Finset (Finset ℕ)} (h : Outage.Covers H F) (ints : ∀ I ∈ F, Outage.Block I)
+  {Z : Finset ℕ} (enough : ∀ I ∈ F, (I ∩ H).card ≤ (I ∩ Z).card) : H.card ≤ 2 * Z.card
+'Outage.factor_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.local_large {J : Type} [Fintype J] {W : J → Finset ℕ} {H : Finset ℕ} {b : ℕ} (hw : Outage.Windows W)
+  (h : Outage.Minimal W b H) {Z : Finset ℕ} (z : Outage.Robust W Z b) : H.card ≤ 2 * Z.card
+'Outage.local_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Outage.forks : ℕ → Bool → Finset ℕ :=
+fun b j => if j = true then Finset.Icc b (b + b - 1) else Finset.Icc 1 b
+'Outage.forks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.fork_windows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Outage.fork_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.fork_sharp {b : ℕ} (hb : 3 ≤ b) :
+  Outage.Minimal (Outage.forks b) b {1, b + b - 1} ∧ Outage.Opt (Outage.forks b) b {b} ∧ {1, b + b - 1}.card = 2
+'Outage.fork_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+Outage.local_iff (b : ℕ) :
+  (∀ (J : Type) [Fintype J] (W : J → Finset ℕ) (H : Finset ℕ),
+      Outage.Windows W → Outage.Minimal W b H → Outage.Opt W b H) ↔
+    b ≤ 2
+'Outage.local_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
