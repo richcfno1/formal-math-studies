@@ -1,0 +1,444 @@
+@[reducible] def Bundle.Prices : (V : Type) → [Fintype V] → ℤ → ℤ → Type :=
+fun V [Fintype V] m d => { c // ∃ D, Bundle.degree D = d ∧ Bundle.price m D = c }
+def Bundle.forgetPrice : {V : Type} →
+  [inst : Fintype V] → {m d : ℤ} → 1 ≤ m → (w : V) → Bundle.Prices V m d → { j // j ≠ w } → Fin m.toNat :=
+fun {V} [Fintype V] {m d} hm w c i => ⟨(↑c ↑i - 1).toNat, ⋯⟩
+def Bundle.peaks : ℤ → ℤ → ℤ → Finset (ℤ × ℤ) :=
+fun n m r => {x ∈ Finset.Icc 1 n ×ˢ Finset.Icc 1 m | r + 1 ≤ x.1 * x.2 ∧ (n - x.1) * (m - x.2) = Bundle.gain n m r}
+def Bundle.defect : ℤ → ℤ × ℤ → ℤ :=
+fun r x => x.1 * x.2 - (r + 1)
+@[reducible] def Bundle.Patterns : (V : Type) → [Fintype V] → ℤ → ℤ → Type :=
+fun V [Fintype V] m r => (x : ↥(Bundle.peaks (↑(Fintype.card V)) m r)) × Bundle.Weak V (Bundle.defect r ↑x)
+@[reducible] def Bundle.Winners : {V : Type} → [Fintype V] → SimpleGraph V → ℤ → ℤ → Type :=
+fun {V} [Fintype V] G m r =>
+  { c // ∃ D, Bundle.RankGE G m D r ∧ Bundle.degree D = Bundle.bound (↑(Fintype.card V)) m r ∧ Bundle.price m D = c }
+def Bundle.patternPrice : {V : Type} → [inst : Fintype V] → {m r : ℤ} → Bundle.Patterns V m r → V → ℤ :=
+fun {V} [Fintype V] {m r} a i => (↑a.fst).2 - ↑a.snd i
+def Bundle.winnerEquiv : {V : Type} →
+  [inst : Fintype V] →
+    {G : SimpleGraph V} →
+      {m r : ℤ} →
+        [DecidableEq V] →
+          [Nonempty V] →
+            1 ≤ m →
+              0 ≤ r →
+                G.IsTree → 0 < Bundle.gain (↑(Fintype.card V)) m r → Bundle.Patterns V m r ≃ Bundle.Winners G m r :=
+fun {V} [Fintype V] {G} {m r} [DecidableEq V] [Nonempty V] hm hr hG hg =>
+  let f := fun a => ⟨Bundle.patternPrice a, ⋯⟩;
+  Equiv.ofBijective f ⋯
+def Bundle.specialCount : ℕ → ℤ → ℤ → ℕ :=
+fun n m r => ∑ x ∈ Bundle.peaks (↑n) m r, (n + (Bundle.defect r x).toNat - 1).choose (Bundle.defect r x).toNat
+def Bundle.surplus : {V : Type} → [Fintype V] → (V → ℤ) → ℤ → ℤ :=
+fun {V} [Fintype V] c t => ∑ i, max 0 (c i - t)
+def Bundle.degree : {V : Type} → [Fintype V] → (V → ℤ) → ℤ :=
+fun {V} [Fintype V] D => ∑ i, D i
+def Bundle.Effective : {V : Type} → (V → ℤ) → Prop :=
+fun {V} D => ∀ (i : V), 0 ≤ D i
+def Bundle.Equivalent : {V : Type} → [Fintype V] → SimpleGraph V → ℤ → (V → ℤ) → (V → ℤ) → Prop :=
+fun {V} [Fintype V] G m D D' => ∃ f, ∀ (i : V), D' i = D i + m * Bundle.lap G f i
+def Bundle.Covers : {V : Type} → [Fintype V] → SimpleGraph V → ℤ → (V → ℤ) → (V → ℤ) → Prop :=
+fun {V} [Fintype V] G m D E => ∃ f, ∀ (i : V), E i ≤ D i + m * Bundle.lap G f i
+def Bundle.RankGE : {V : Type} → [Fintype V] → SimpleGraph V → ℤ → (V → ℤ) → ℤ → Prop :=
+fun {V} [Fintype V] G m D r => ∀ (E : V → ℤ), Bundle.Effective E → Bundle.degree E ≤ r → Bundle.Covers G m D E
+def Bundle.Gonality : {V : Type} → [Fintype V] → SimpleGraph V → ℤ → ℤ → ℤ → Prop :=
+fun {V} [Fintype V] G m r d =>
+  (∃ D, Bundle.RankGE G m D r ∧ Bundle.degree D = d) ∧ ∀ (D : V → ℤ), Bundle.RankGE G m D r → d ≤ Bundle.degree D
+def Bundle.quot : {V : Type} → ℤ → (V → ℤ) → V → ℤ :=
+fun {V} m D i => D i / m
+def Bundle.price : {V : Type} → ℤ → (V → ℤ) → V → ℤ :=
+fun {V} m D i => D i % m + 1
+def Bundle.quota : {V : Type} → [Fintype V] → ℤ → (V → ℤ) → ℤ :=
+fun {V} [Fintype V] m D => Bundle.degree (Bundle.quot m D) + 1
+def Bundle.demand : {V : Type} → ℤ → (V → ℤ) → (V → ℤ) → V → ℤ :=
+fun {V} m D E i => Bundle.quot m D i - (D i - E i) / m
+def Bundle.FreeRank : {V : Type} → [Fintype V] → ℤ → (V → ℤ) → ℤ → Prop :=
+fun {V} [Fintype V] m D r =>
+  ∀ (E : V → ℤ), Bundle.Effective E → Bundle.degree E ≤ r → Bundle.degree (Bundle.demand m D E) < Bundle.quota m D
+def Bundle.frequency : {V : Type} → [Fintype V] → (V → ℤ) → ℤ → ℤ :=
+fun {V} [Fintype V] c s => ∑ i, if c i = s then 1 else 0
+def Bundle.minimumCount : ℕ → ℤ → ℤ → ℕ :=
+fun n m r => if r < (↑n - 1) * (m - 1) then Bundle.specialCount n m r else m.toNat ^ (n - 1)
+def Bundle.fee : ℤ → ℤ → ℤ → ℤ :=
+fun m c b => max 0 (m * (b - 1) + c)
+def Bundle.bill : {V : Type} → [Fintype V] → ℤ → (V → ℤ) → (V → ℤ) → ℤ :=
+fun {V} [Fintype V] m c b => ∑ j, Bundle.fee m (c j) (b j)
+def Bundle.unitAt : {V : Type} → [DecidableEq V] → V → V → ℤ :=
+fun {V} [DecidableEq V] i j => if j = i then 1 else 0
+def Bundle.correction : ℤ → ℤ → ℤ → ℤ → ℤ :=
+fun m c z t => (c - 1 + z) / m * t + max 0 (t - c) - max 0 (t - ((c - 1 + z) % m + 1))
+def Bundle.SameSamples : {V : Type} → [Fintype V] → [DecidableEq V] → ℤ → V → (V → ℤ) → (V → ℤ) → Prop :=
+fun {V} [Fintype V] [DecidableEq V] m w D D' =>
+  ∀ (z : ℤ),
+    0 ≤ z →
+      z ≤ 1 →
+        ∀ (k : ℤ),
+          0 ≤ Bundle.degree D + (z + m * k) →
+            Bundle.degree D + (z + m * k) ≤ 2 * (↑(Fintype.card V) - 1) * (m - 1) - 2 →
+              Bundle.rankValue m (Bundle.twist D w (z + m * k)) = Bundle.rankValue m (Bundle.twist D' w (z + m * k))
+def Bundle.Resolves : {V : Type} → [Fintype V] → [DecidableEq V] → SimpleGraph V → ℤ → Set V → Prop :=
+fun {V} [Fintype V] [DecidableEq V] G m S =>
+  ∀ (D D' : V → ℤ),
+    Bundle.degree D = Bundle.degree D' → (∀ w ∈ S, Bundle.SameSamples m w D D') → Bundle.Equivalent G m D D'
+def Bundle.Fits : ℤ → ℤ → ℤ → ℤ → ℤ → Prop :=
+fun n m r p t => 1 ≤ p ∧ p ≤ n ∧ 1 ≤ t ∧ t ≤ m ∧ r + 1 ≤ p * t
+def Bundle.areas : ℤ → ℤ → ℤ → Finset ℤ :=
+fun n m r =>
+  insert 0 (Finset.image (fun x => (n - x.1) * (m - x.2)) ({x ∈ Finset.Icc 1 n ×ˢ Finset.Icc 1 m | r + 1 ≤ x.1 * x.2}))
+def Bundle.gain : ℤ → ℤ → ℤ → ℤ :=
+fun n m r => (Bundle.areas n m r).max' ⋯
+def Bundle.bound : ℤ → ℤ → ℤ → ℤ :=
+fun n m r => (n - 1) * (m - 1) + r - Bundle.gain n m r
+def Bundle.transition : ℤ → ℤ → ℤ :=
+fun n r => n * ((r + 1) / 2) + (r + 1) % 2
+def Bundle.valency : {V : Type} → [Fintype V] → SimpleGraph V → V → ℤ :=
+fun {V} [Fintype V] G i => ↑(G.degree i)
+def Bundle.canonical : {V : Type} → [Fintype V] → SimpleGraph V → ℤ → V → ℤ :=
+fun {V} [Fintype V] G m i => m * Bundle.valency G i - 2
+def Bundle.scores : {V : Type} → [Fintype V] → ℤ → (V → ℤ) → Finset ℤ :=
+fun {V} [Fintype V] m D => insert 0 (Finset.image (Bundle.Score m D) (Finset.Icc 0 m))
+def Bundle.rankValue : {V : Type} → [Fintype V] → ℤ → (V → ℤ) → ℤ :=
+fun {V} [Fintype V] m D => (Bundle.scores m D).max' ⋯ - 1
+@[reducible] def Bundle.Weak : (V : Type) → [Fintype V] → ℤ → Type :=
+fun V [Fintype V] h => { x // (∀ (i : V), 0 ≤ x i) ∧ ∑ i, x i = h }
+def Bundle.weakEquiv : (V : Type) → [inst : Fintype V] → (h : ℤ) → 0 ≤ h → Bundle.Weak V h ≃ Sym V h.toNat :=
+fun V [Fintype V] h hh =>
+  { toFun := fun x => ⟨fun i => (↑x i).toNat, ⋯⟩, invFun := fun y => ⟨fun i => ↑(↑y i), ⋯⟩, left_inv := ⋯,
+        right_inv := ⋯ }.trans
+    (Sym.equivNatSumOfFintype V h.toNat).symm
+theorem Bundle.weakFinite : ∀ (V : Type) [inst : Fintype V] (h : ℤ), Finite (Bundle.Weak V h) :=
+fun V [Fintype V] h =>
+  if hh : 0 ≤ h then Finite.of_equiv (Sym V h.toNat) (Bundle.weakEquiv V h hh).symm
+  else
+    have this := { false := fun x => hh (x.property.right ▸ Finset.sum_nonneg fun i x_1 => x.property.left i) };
+    inferInstance
+def Bundle.shortfall : {V : Type} → [Fintype V] → (V → ℤ) → ℤ → ℤ :=
+fun {V} [Fintype V] c t => ∑ i, max 0 (t - c i)
+def Bundle.Score : {V : Type} → [Fintype V] → ℤ → (V → ℤ) → ℤ → ℤ :=
+fun {V} [Fintype V] m D t => Bundle.quota m D * t - Bundle.shortfall (Bundle.price m D) t
+def Bundle.lap : {V : Type} → [Fintype V] → SimpleGraph V → (V → ℤ) → V → ℤ :=
+fun {V} [Fintype V] G f i => ∑ j, if G.Adj i j then f i - f j else 0
+def Bundle.send : {V : Type} → [DecidableEq V] → V → V → ℤ → V → ℤ :=
+fun {V} [DecidableEq V] a b z i => (if i = a then z else 0) - if i = b then z else 0
+def Bundle.twist : {V : Type} → [DecidableEq V] → (V → ℤ) → V → ℤ → V → ℤ :=
+fun {V} [DecidableEq V] D w z => D + fun i => z * Bundle.unitAt w i
+def Bundle.activeCount : {V : Type} → [Fintype V] → (V → ℤ) → ℤ → ℤ :=
+fun {V} [Fintype V] c t => ∑ i, if c i < t then 1 else 0
+Bundle.tree_lap {V : Type} [Fintype V] {G : SimpleGraph V} (hG : G.IsTree) (z : V → ℤ) (hz : ∑ i, z i = 0) :
+  ∃ f, Bundle.lap G f = z
+Bundle.lap_tree {V : Type} [Fintype V] {G : SimpleGraph V} (hG : G.Connected)
+  (h : ∀ (z : V → ℤ), ∑ i, z i = 0 → ∃ f, Bundle.lap G f = z) : G.IsTree
+Bundle.rank_exact {V : Type} [Fintype V] {m r : ℤ} {D : V → ℤ} {G : SimpleGraph V} [DecidableEq V] [Nonempty V] :
+  Bundle.RankGE G m D r ↔ ∀ (E : V → ℤ), Bundle.Effective E → Bundle.degree E = r → Bundle.Covers G m D E
+Bundle.equivalent_iff {V : Type} [Fintype V] {G : SimpleGraph V} {D D' : V → ℤ} {m : ℤ} (hm : 1 ≤ m) (hG : G.IsTree) :
+  Bundle.Equivalent G m D D' ↔ Bundle.degree D = Bundle.degree D' ∧ Bundle.price m D = Bundle.price m D'
+Bundle.packet_rank {V : Type} [Fintype V] {G : SimpleGraph V} {D : V → ℤ} {m r : ℤ} (hm : 1 ≤ m) :
+  Bundle.RankGE G m D r ↔
+    ∀ (b : V → ℤ),
+      Bundle.Effective b →
+        Bundle.bill m (Bundle.price m D) b ≤ r → ∃ f, ∀ (i : V), b i ≤ Bundle.quot m D i + Bundle.lap G f i
+Bundle.packet_duality {V : Type} [Fintype V] [DecidableEq V] [Nonempty V] {m p : ℤ} {c : V → ℤ} (hm : 1 ≤ m)
+  (hp : 1 ≤ p) (hc : ∀ (i : V), 1 ≤ c i ∧ c i ≤ m) :
+  ∃ b t,
+    (∀ (i : V), 0 ≤ b i) ∧
+      ∑ i, b i = p ∧ 1 ≤ t ∧ t ≤ m ∧ ∑ i, max 0 (m * (b i - 1) + c i) = p * t - ∑ i, max 0 (t - c i)
+Bundle.tree_rank {V : Type} [Fintype V] {G : SimpleGraph V} {D : V → ℤ} {m r : ℤ} [DecidableEq V] [Nonempty V]
+  (hm : 1 ≤ m) (hr : 0 ≤ r) (hG : G.IsTree) : Bundle.RankGE G m D r ↔ ∃ t, 1 ≤ t ∧ t ≤ m ∧ r + 1 ≤ Bundle.Score m D t
+Bundle.rankValue_iff {V : Type} [Fintype V] {G : SimpleGraph V} {m r : ℤ} {D : V → ℤ} (hG : G.IsTree) (hm : 1 ≤ m)
+  (hr : 0 ≤ r) : Bundle.RankGE G m D r ↔ r ≤ Bundle.rankValue m D
+Bundle.degree_gap {V : Type} [Fintype V] (m r t : ℤ) (D : V → ℤ) :
+  Bundle.degree D - Bundle.bound (↑(Fintype.card V)) m r =
+    Bundle.gain (↑(Fintype.card V)) m r - (↑(Fintype.card V) - Bundle.quota m D) * (m - t) +
+        (Bundle.Score m D t - (r + 1)) +
+      Bundle.surplus (Bundle.price m D) t
+Bundle.universal_lower {V : Type} [Fintype V] {G : SimpleGraph V} {D : V → ℤ} {m r : ℤ} [DecidableEq V] [Nonempty V]
+  (hm : 1 ≤ m) (hr : 0 ≤ r) (h : Bundle.RankGE G m D r) : Bundle.bound (↑(Fintype.card V)) m r ≤ Bundle.degree D
+Bundle.tree_gonality {V : Type} [Fintype V] {G : SimpleGraph V} {m r : ℤ} [DecidableEq V] [Nonempty V] (hm : 1 ≤ m)
+  (hr : 0 ≤ r) (hG : G.IsTree) : Bundle.Gonality G m r (Bundle.bound (↑(Fintype.card V)) m r)
+Bundle.equality_iff {V : Type} [Fintype V] {G : SimpleGraph V} {m r : ℤ} [DecidableEq V] [Nonempty V] (hm : 1 ≤ m)
+  (hr : 1 ≤ r) (hn : 2 ≤ Fintype.card V) (hg : G.Connected) :
+  Bundle.Gonality G m r (Bundle.bound (↑(Fintype.card V)) m r) ↔ G.IsTree ∨ Bundle.transition (↑(Fintype.card V)) r ≤ m
+Bundle.constant_unique {V : Type} [Fintype V] {G : SimpleGraph V} {m r : ℤ} {D : V → ℤ} [DecidableEq V] [Nonempty V]
+  (hm : 1 ≤ m) (hr : 1 ≤ r) (hn : 2 ≤ Fintype.card V) (hg : G.Connected) (hnt : ¬G.IsTree)
+  (ht : Bundle.transition (↑(Fintype.card V)) r ≤ m) :
+  Bundle.RankGE G m D r ∧ Bundle.degree D = ↑(Fintype.card V) * r ↔ Bundle.Equivalent G m D fun x => r
+Bundle.sharp_prices {V : Type} [Fintype V] {D : V → ℤ} {m r : ℤ} [DecidableEq V] [Nonempty V] (hm : 1 ≤ m) (hr : 0 ≤ r)
+  (h : Bundle.FreeRank m D r) (hd : Bundle.degree D = Bundle.bound (↑(Fintype.card V)) m r)
+  (hg : 0 < Bundle.gain (↑(Fintype.card V)) m r) :
+  ∃ t,
+    Bundle.Fits (↑(Fintype.card V)) m r (Bundle.quota m D) t ∧
+      (↑(Fintype.card V) - Bundle.quota m D) * (m - t) = Bundle.gain (↑(Fintype.card V)) m r ∧
+        (∀ (i : V), Bundle.price m D i ≤ t) ∧ Bundle.Score m D t = r + 1
+Bundle.winnerEquiv {V : Type} [Fintype V] {G : SimpleGraph V} {m r : ℤ} [DecidableEq V] [Nonempty V] (hm : 1 ≤ m)
+  (hr : 0 ≤ r) (hG : G.IsTree) (hg : 0 < Bundle.gain (↑(Fintype.card V)) m r) :
+  Bundle.Patterns V m r ≃ Bundle.Winners G m r
+Bundle.count_special {V : Type} [Fintype V] {G : SimpleGraph V} {m r : ℤ} [DecidableEq V] [Nonempty V] (hm : 1 ≤ m)
+  (hr : 0 ≤ r) (hG : G.IsTree) (hg : 0 < Bundle.gain (↑(Fintype.card V)) m r) :
+  Nat.card (Bundle.Winners G m r) = Bundle.specialCount (Fintype.card V) m r
+Bundle.count_tail {V : Type} [Fintype V] {G : SimpleGraph V} {m r : ℤ} [DecidableEq V] [Nonempty V] (hm : 1 ≤ m)
+  (hG : G.IsTree) (hg : Bundle.gain (↑(Fintype.card V)) m r = 0) :
+  Nat.card (Bundle.Winners G m r) = m.toNat ^ (Fintype.card V - 1)
+Bundle.minimum_and_count {V : Type} [Fintype V] {G : SimpleGraph V} {m r : ℤ} (hG : G.IsTree) (hm : 1 ≤ m)
+  (hr : 0 ≤ r) :
+  Bundle.Gonality G m r (Bundle.bound (↑(Fintype.card V)) m r) ∧
+    Nat.card (Bundle.Winners G m r) = Bundle.minimumCount (Fintype.card V) m r
+Bundle.counts_order {n m : ℕ} (hn : 1 ≤ n) (hnm : n < m) (r : ℤ) :
+  Bundle.specialCount n (↑m) r ≤ Bundle.specialCount m (↑n) r ∧
+    (Bundle.specialCount n (↑m) r < Bundle.specialCount m (↑n) r ↔
+      ∃ x ∈ Bundle.peaks (↑n) (↑m) r, 0 < Bundle.defect r x)
+Bundle.transpose_sequence {V W : Type} [Fintype V] [Fintype W] {G : SimpleGraph V} {H : SimpleGraph W} {r : ℤ}
+  (hG : G.IsTree) (hH : H.IsTree) (hr : 0 ≤ r) :
+  ∃ d, Bundle.Gonality G (↑(Fintype.card W)) r d ∧ Bundle.Gonality H (↑(Fintype.card V)) r d
+Bundle.rank_two_separation {V W : Type} [Fintype V] [Fintype W] {G : SimpleGraph V} {H : SimpleGraph W} (hG : G.IsTree)
+  (hH : H.IsTree) (hn : 3 ≤ Fintype.card V) (hw : Fintype.card W = Fintype.card V + 1) :
+  Nat.card (Bundle.Winners G (↑(Fintype.card W)) 2) = Fintype.card V + 1 ∧
+    Nat.card (Bundle.Winners H (↑(Fintype.card V)) 2) = Fintype.card V + 2
+Bundle.score_reflection_general {V : Type} [Fintype V] {m : ℤ} (G : SimpleGraph V) (hm : 1 ≤ m) (D : V → ℤ) (t : ℤ)
+  (ht : 0 ≤ t) (htm : t ≤ m) :
+  Bundle.Score m D t - Bundle.Score m (Bundle.canonical G m - D) (m - t) =
+    Bundle.degree D - (↑(Fintype.card V) - 1) * (m - 1) + 1 -
+      2 * (↑(Nat.card ↑G.edgeSet) + 1 - ↑(Fintype.card V)) * (m - t)
+Bundle.reflection_iff_tree {V : Type} [Fintype V] {G : SimpleGraph V} {m : ℤ} (hG : G.Connected) (hm : 1 ≤ m)
+  (D : V → ℤ) (t : ℤ) (ht : 0 ≤ t) (htm : t < m) :
+  Bundle.Score m D t - Bundle.Score m (Bundle.canonical G m - D) (m - t) =
+      Bundle.degree D - (↑(Fintype.card V) - 1) * (m - 1) + 1 ↔
+    G.IsTree
+Bundle.riemann_roch {V : Type} [Fintype V] {G : SimpleGraph V} {m : ℤ} (hG : G.IsTree) (hm : 1 ≤ m) (D : V → ℤ) :
+  Bundle.rankValue m D - Bundle.rankValue m (Bundle.canonical G m - D) =
+    Bundle.degree D - (↑(Fintype.card V) - 1) * (m - 1) + 1
+Bundle.peak_reflection {V : Type} [Fintype V] {G : SimpleGraph V} {m t : ℤ} (hG : G.IsTree) (hm : 1 ≤ m) (D : V → ℤ)
+  (ht : 0 ≤ t) (htm : t ≤ m) :
+  Bundle.Score m D t = Bundle.rankValue m D + 1 ↔
+    Bundle.Score m (Bundle.canonical G m - D) (m - t) = Bundle.rankValue m (Bundle.canonical G m - D) + 1
+Bundle.invert_score {V : Type} [Fintype V] [DecidableEq V] {m t : ℤ} (hm : 1 ≤ m) (D : V → ℤ) (w : V) (ht : 0 ≤ t)
+  (htm : t ≤ m) :
+  ∃ k,
+    -1 ≤ k + Bundle.degree D / m ∧
+      k + Bundle.degree D / m ≤ 2 * ↑(Fintype.card V) - 2 ∧
+        Bundle.rankValue m (Bundle.twist D w (m * k)) + 1 = Bundle.Score m D t + k * t
+Bundle.scores_histogram {V : Type} [Fintype V] {m : ℤ} {D D' : V → ℤ} (hm : 1 ≤ m)
+  (hd : Bundle.degree D = Bundle.degree D') :
+  (∀ (t : ℤ), 0 ≤ t → t ≤ m → Bundle.Score m D t = Bundle.Score m D' t) ↔
+    ∀ (s : ℤ), Bundle.frequency (Bundle.price m D) s = Bundle.frequency (Bundle.price m D') s
+Bundle.pointed_data {V : Type} [Fintype V] [DecidableEq V] {D D' : V → ℤ} {m : ℤ} (hm : 1 ≤ m) (w : V)
+  (hd : Bundle.degree D = Bundle.degree D') :
+  Bundle.SameSamples m w D D' ↔
+    (∀ (s : ℤ), Bundle.frequency (Bundle.price m D) s = Bundle.frequency (Bundle.price m D') s) ∧
+      Bundle.price m D w = Bundle.price m D' w
+Bundle.sample_complete {V : Type} [Fintype V] [DecidableEq V] {D D' : V → ℤ} {m : ℤ} (hm : 1 ≤ m) (w : V)
+  (hd : Bundle.degree D = Bundle.degree D') :
+  Bundle.SameSamples m w D D' ↔
+    ∀ (z : ℤ), Bundle.rankValue m (Bundle.twist D w z) = Bundle.rankValue m (Bundle.twist D' w z)
+Bundle.missed_pair {V : Type} [Fintype V] [DecidableEq V] {G : SimpleGraph V} {m : ℤ} (hm : 2 ≤ m) (hG : G.IsTree)
+  {S : Set V} {i j : V} (hi : i ∉ S) (hj : j ∉ S) (hne : i ≠ j) :
+  Bundle.degree (Bundle.unitAt i) = Bundle.degree (Bundle.unitAt j) ∧
+    (∀ w ∈ S,
+        ∀ (z : ℤ),
+          Bundle.rankValue m (Bundle.twist (Bundle.unitAt i) w z) =
+            Bundle.rankValue m (Bundle.twist (Bundle.unitAt j) w z)) ∧
+      ¬Bundle.Equivalent G m (Bundle.unitAt i) (Bundle.unitAt j)
+Bundle.resolving_iff {V : Type} [Fintype V] [DecidableEq V] {G : SimpleGraph V} {m : ℤ} (hm : 2 ≤ m) (hG : G.IsTree)
+  (S : Set V) : Bundle.Resolves G m S ↔ Sᶜ.Subsingleton
+Bundle.square_example : Bundle.bound 4 4 4 = 11 ∧ Bundle.minimumCount 4 4 4 = 8
+Bundle.large_example : Bundle.bound 3 2 8 = 10 ∧ Bundle.minimumCount 3 2 8 = 4
+Bundle.transition_example : Bundle.transition 4 2 = 5 ∧ Bundle.bound 4 4 2 = 7 ∧ Bundle.bound 4 5 2 = 8
+'Bundle.equivalent_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.rank_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.prices_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.prices_ext' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.forget_bijective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.price_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.mem_peaks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.pattern_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.pattern_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.pattern_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.classify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.count_special' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.count_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.split_price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.surplus_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.degree_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.score_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.score_area' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.free_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.universal_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.sharp_prices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.put_price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.attain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.tree_gonality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.degree_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.degree_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.decompose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.price_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.degree_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.demand_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.demand_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.fee_le_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.covers_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.demand_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.free_of_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.degree_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.unit_eff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.degree_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.rank_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.rank_of_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.frequency_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.score_curvature' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.score_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.score_extension' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.scores_histogram' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.permuted_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.permuted_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.minimum_and_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.transpose_sequence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.rank_two_separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.square_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.large_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.transition_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.packet_selection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.packet_duality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.unit_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.unit_remove_nonneg' depends on axioms: [propext]
+'Bundle.bill_remove' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.bill_remove_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.bill_insert_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.score_update' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.step_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.step_separates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.negative_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.high_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.score_rank_congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.offset_scores' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.pointed_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.sample_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.resolving_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.missed_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.resolving_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.gain_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.le_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.gain_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.gain_swap_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.gain_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.bound_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.gain_pos_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.small_defect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.transition_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.degree_valency' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.price_of_repr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.score_repr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.score_reflection_general' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.score_reflection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.reflection_iff_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.score_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.rankValue_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.score_le_rankValue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.rankValue_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.rankValue_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.riemann_roch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.peak_reflection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.packet_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.constant_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.bill_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.price_of_quota_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.degree_of_quota_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.demand_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.critical_packet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.tree_of_quota' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.rigid_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.non_tree_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.equality_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.constant_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.weak_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.demand_bill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.buy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.packet_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.free_packets' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.quota_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.fee_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.weak_duality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.free_of_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.tree_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.swap_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.transpose_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.more_labels' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.counts_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.rank_two_candidates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.rank_two_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.rank_two_peaks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.rank_two_counts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.lap_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.lap_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.lap_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.lap_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.lap_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.bridge_send' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.walk_send' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.lap_sum_fun' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.lap_of_swaps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.tree_lap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.lap_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.eq_of_energy_nonpos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.lap_send_dot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.bridge_of_send' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.lap_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.twist_add' depends on axioms: [propext, Quot.sound]
+'Bundle.degree_twist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.price_twist' depends on axioms: [propext, Quot.sound]
+'Bundle.quota_twist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.score_twist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.active_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.shortfall_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.quota_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.support_twist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.invert_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.score_le_of_samples' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.scores_of_samples' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.Prices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.forgetPrice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.peaks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.defect' does not depend on any axioms
+'Bundle.Patterns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.Winners' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.patternPrice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.winnerEquiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.specialCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.surplus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.Effective' does not depend on any axioms
+'Bundle.Equivalent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.Covers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.RankGE' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.Gonality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.quot' does not depend on any axioms
+'Bundle.price' does not depend on any axioms
+'Bundle.quota' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.demand' does not depend on any axioms
+'Bundle.FreeRank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.frequency' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.minimumCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.fee' does not depend on any axioms
+'Bundle.bill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.unitAt' does not depend on any axioms
+'Bundle.correction' does not depend on any axioms
+'Bundle.SameSamples' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.Resolves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.Fits' does not depend on any axioms
+'Bundle.areas' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.transition' does not depend on any axioms
+'Bundle.valency' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.canonical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.scores' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.rankValue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.Weak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.weakEquiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.weakFinite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.shortfall' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.Score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.lap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bundle.send' does not depend on any axioms
+'Bundle.twist' does not depend on any axioms
+'Bundle.activeCount' depends on axioms: [propext, Classical.choice, Quot.sound]

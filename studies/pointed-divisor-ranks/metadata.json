@@ -1,0 +1,159 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "pointed-divisor-ranks",
+  "title": "Divisor ranks, extremal classes and marked vertices on uniformly thickened trees",
+  "summary": "A symmetric rectangle minimum gives every gonality of a uniformly thickened tree. The study counts the minimum divisor classes, characterizes equality for connected bases with cycles and determines exactly which sets of marked vertices recover classes from ranks of twists.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "M. Baker and S. Norine, Riemann–Roch and Abel–Jacobi theory on a finite graph, Advances in Mathematics 215 (2007), 766–788. Theorem 1.12.",
+      "url": "https://arxiv.org/pdf/math/0608360#page=7",
+      "note": "Graph divisor theory and Riemann–Roch. We rederive the latter for this family by reflecting thresholds."
+    },
+    {
+      "citation": "I. Aidun, F. Dean, R. Morrison, T. Yu and J. Yuan, Gonality Sequences of Graphs, SIAM Journal on Discrete Mathematics 35 (2021), 814–839. Section 5, preprint pp. 13–14.",
+      "url": "https://arxiv.org/pdf/2002.07753#page=13",
+      "note": "First and second gonalities for paths of constant multiplicity."
+    },
+    {
+      "citation": "A. Fessler, D. Jensen, E. Kelsey and N. Owen, On the Semigroup of Graph Gonality Sequences, §3, Lemmas 3.2–3.3, preprint p. 5.",
+      "url": "https://arxiv.org/pdf/2306.11118#page=5",
+      "note": "Compares the complete bipartite formula with the low-rank path computations."
+    },
+    {
+      "citation": "F. Cools, M. D’Adderio, D. Jensen and M. Panizzut, Brill–Noether theory of curves on ℙ¹ × ℙ¹: tropical and classical approaches, Algebraic Combinatorics 2 (2019), p. 324, Theorems 1.2 and 1.4.",
+      "url": "https://doi.org/10.5802/alco.47",
+      "note": "The same numerical optimization for curves and unit-length metric complete bipartite graphs."
+    },
+    {
+      "citation": "M. Beougher, N. Cibu, K. Ding, S. DiSilvio, K. Heysse, S. Kononova, C. Lee, R. Morrison and K. Singal, Chip-Firing Games on Banana Trees (2025), §2, Lemma 2.2 and §3.",
+      "url": "https://arxiv.org/pdf/2510.03499#page=4",
+      "note": "Adjacency moves and first-gonality computations."
+    },
+    {
+      "citation": "A. Ferudun, Divisorial Gonality of Banana Trees in Quadratic Time, EulerSolve AMR-029-0087 (2026), unrefereed preprint.",
+      "url": "https://eulersolve.org/papers/amr-029-0087/",
+      "note": "Rank-one optimization with arbitrary bunch sizes."
+    },
+    {
+      "citation": "M. Manjunath, Brill-Noether Existence on Graphs via ℝ-Divisors, Polytopes and Lattices, Example 1.9.",
+      "url": "https://arxiv.org/pdf/1911.11514#page=6",
+      "note": "Scaling of graph Laplacians under edge multiplication."
+    },
+    {
+      "citation": "N. Pflueger, Special divisors on marked chains of cycles, Theorem 1.4.",
+      "url": "https://arxiv.org/pdf/1603.07364#page=3",
+      "note": "Related marked-point theory on metric chains of cycles."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Ivan Aidun",
+      "Frances Dean",
+      "Ralph Morrison",
+      "Teresa Yu",
+      "Julie Yuan"
+    ],
+    "venue": "Gonality Sequences of Graphs, SIAM Journal on Discrete Mathematics 35 (2021), 814–839",
+    "reference": "Section 5, the family B_{n,e} before Example 5.1 and Lemmas 5.2–5.4, preprint pp. 13–14. The all-rank, rigidity, enumeration and recovery questions are formulated here.",
+    "url": "https://arxiv.org/pdf/2002.07753#page=13",
+    "doi": "10.1137/20M1323072"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Compared repository metadata, local worktrees, branches and pull requests. Searched arXiv, journal and author pages, citing work and web indexes for banana trees, uniform edge multiplication, gonality sequences, marked rank profiles and Weierstrass gaps. Queries targeting Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had partial or blocked coverage. No prior match for the combined results was identified. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT agents developed the extension and its Lean proofs, checked references and tested small graphs using reduced Laplacians. The tests supply no premise to Lean."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "TreeFiring",
+      "PacketDuality",
+      "Pivot",
+      "Rectangles",
+      "Firing",
+      "Threshold",
+      "Extremal",
+      "Classes",
+      "Rigidity",
+      "StarsBars",
+      "Enumeration",
+      "Transpose",
+      "Reflection",
+      "Histogram",
+      "Twist",
+      "Pointed",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Bundle.tree_lap",
+      "Bundle.lap_tree",
+      "Bundle.rank_exact",
+      "Bundle.equivalent_iff",
+      "Bundle.packet_rank",
+      "Bundle.packet_duality",
+      "Bundle.tree_rank",
+      "Bundle.rankValue_iff",
+      "Bundle.degree_gap",
+      "Bundle.universal_lower",
+      "Bundle.tree_gonality",
+      "Bundle.equality_iff",
+      "Bundle.constant_unique",
+      "Bundle.sharp_prices",
+      "Bundle.count_special",
+      "Bundle.count_tail",
+      "Bundle.minimum_and_count",
+      "Bundle.counts_order",
+      "Bundle.transpose_sequence",
+      "Bundle.rank_two_separation",
+      "Bundle.score_reflection_general",
+      "Bundle.reflection_iff_tree",
+      "Bundle.riemann_roch",
+      "Bundle.peak_reflection",
+      "Bundle.invert_score",
+      "Bundle.scores_histogram",
+      "Bundle.pointed_data",
+      "Bundle.sample_complete",
+      "Bundle.missed_pair",
+      "Bundle.resolving_iff",
+      "Bundle.square_example",
+      "Bundle.large_example",
+      "Bundle.transition_example"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 201,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "graph-theory",
+    "chip-firing",
+    "brill-noether-theory",
+    "divisor-rank",
+    "gonality",
+    "enumeration",
+    "inverse-problems"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
