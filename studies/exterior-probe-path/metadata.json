@@ -1,0 +1,102 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "exterior-probe-path",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "title": "How optimal extrapolation probes move with the divided-difference bound",
+  "summary": "The same ordered subset of a finite grid solves all rightward extrapolation tasks with site-specific deterministic errors and a bounded highest divided difference. As the bound rises every optimal rank moves weakly right. The sharp number of different unique optima is d(N−d)+1 on every N-point grid, realized by positive error bars.",
+  "source": {
+    "authors": [
+      "Jacob S. Christiansen",
+      "Barry Simon",
+      "Maxim Zinchenko"
+    ],
+    "venue": "Bounds for weighted Chebyshev and residual polynomials on subsets of the real line, arXiv:2502.11424 (2025)",
+    "reference": "Theorem 2.1 and Corollary 2.2, pp. 5–6. This study poses the limited-probe path problem and the sharp count with a variable divided-difference budget.",
+    "url": "https://arxiv.org/pdf/2502.11424#page=5"
+  },
+  "prior_art": [
+    {
+      "citation": "J. S. Christiansen, B. Simon and M. Zinchenko. Bounds for weighted Chebyshev and residual polynomials on subsets of the real line, Theorem 2.1 and Corollary 2.2.",
+      "url": "https://arxiv.org/abs/2502.11424",
+      "note": "Alternation and normalization within a gap for a weighted supremum constraint. This explains the polynomial endpoint with positive error bars."
+    },
+    {
+      "citation": "A. A. Trembach. Optimal extrapolation of polynomials given with error. Trudy Inst. Mat. i Mekh. UrO RAN 30(4), 265–275 (2024).",
+      "url": "https://doi.org/10.21538/0134-4889-2024-30-4-265-275",
+      "note": "Studies polynomial extrapolation from information on a compact set and its connection to Chebyshev polynomials."
+    },
+    {
+      "citation": "L. Demanet and A. Townsend. Stable extrapolation of analytic functions, arXiv:1605.09601, Section 1.",
+      "url": "https://arxiv.org/abs/1605.09601",
+      "note": "Stable extrapolation from inaccurate samples under analytic regularity. A different model."
+    }
+  ],
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked the repository catalog, worktrees, primary arXiv texts and references, journal abstracts and citation records. Searched optimal recovery of polynomials, biased-model experimental design, weighted residual polynomials, bounded derivatives, and monotonicity of extrapolation nodes. Queries also targeted Scholar, MathSciNet, zbMATH, OEIS, Erdős Problems and GitHub. Some sources were blocked or unindexed. No matching sharp discrete path theorem was identified. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT proposed the design problem, tested candidate inequalities using exact rational arithmetic, developed the exchange and sharpness arguments, and wrote the Lean files and notes."
+  },
+  "tags": [
+    "approximation-theory",
+    "optimal-recovery",
+    "interpolation",
+    "experimental-design",
+    "parametric-optimization"
+  ],
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Contact",
+      "Exchange",
+      "Path",
+      "Levels",
+      "Tail",
+      "Sharpness",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Exterior.contact_radius",
+      "Exterior.gap",
+      "Exterior.bounded_from",
+      "Exterior.unique_contact",
+      "Exterior.universal",
+      "Exterior.rank_mix",
+      "Exterior.tie_lattice",
+      "Exterior.design_path",
+      "Exterior.count_cap",
+      "Exterior.sharp_path",
+      "Exterior.tree_uses",
+      "Exterior.fixed_bound",
+      "Exterior.local_lower",
+      "Exterior.adaptive_lower",
+      "Exterior.simultaneous",
+      "Exterior.concrete"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 63,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "related_studies": [],
+  "audit_notes": []
+}
