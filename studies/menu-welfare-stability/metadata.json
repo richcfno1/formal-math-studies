@@ -1,0 +1,101 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "menu-welfare-stability",
+  "title": "Stability of finite price menus with weighted revenue and welfare",
+  "summary": "For a single unknown buyer value in a positive interval, optimal finite menus have geometric prices and explicitly unequal probabilities. An exact loss decomposition gives quadratic spacing stability, sharp bounds on interim sale probabilities and a local realization theorem for slack profiles.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Shixin Wang, The Power of Simple Menus in Robust Selling Mechanisms, arXiv:2310.17392v3 (2024), Proposition 2, p. 14.",
+      "url": "https://arxiv.org/pdf/2310.17392#page=14",
+      "note": "Wang obtains geometric prices for robust revenue. This study treats strictly positive weights on both welfare and revenue and develops constrained design, inverse stability and local probability geometry."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Shixin Wang"
+    ],
+    "venue": "arXiv:2310.17392v3, 26 September 2024",
+    "reference": "Proposition 2, p. 14, robust revenue with a support interval. The positive welfare weight, constrained optima and stability questions are introduced in this study.",
+    "url": "https://arxiv.org/pdf/2310.17392#page=14"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Searched repository metadata, worktree and branch names, arXiv and public web results for competitive guarantees in single-buyer pricing, consumer surplus, weighted revenue and welfare, limited support, robust screening, finite menus and work citing Wang. Targeted searches for Scholar, zbMATH, MathSciNet, OEIS, Erdos Problems and formal-conjectures returned no usable matches or were blocked. Bilateral gains from trade with unknown costs and absolute regret is a different problem. Priority for the present combination of results remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the questions in this study, searched for prior results, tested examples, proved the results in Lean and wrote the technical notes."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Offers",
+      "Limits",
+      "Ledger",
+      "Equalizer",
+      "Fixed",
+      "Divergence",
+      "ProductBound",
+      "Optimum",
+      "Prescribed",
+      "Profiles",
+      "Local",
+      "Prefix",
+      "Perturb",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Menu.guarantee_iff",
+      "Menu.fixed_optimum",
+      "Menu.fixed_rigidity",
+      "Menu.optimum",
+      "Menu.optimum_unique",
+      "Menu.all_ceilings",
+      "Menu.more_slots",
+      "Menu.pinned_optimum",
+      "Menu.pinned_unique",
+      "Menu.exact_deficit",
+      "Menu.stability",
+      "Menu.bend_deficit",
+      "Menu.linear_failure",
+      "Menu.profile_necessary",
+      "Menu.profile_realization",
+      "Menu.prefix_defect",
+      "Menu.prefix_range",
+      "Menu.lower_exact",
+      "Menu.upper_exact",
+      "Menu.two_prices"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 98,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "operations-research",
+    "pricing",
+    "mechanism-design",
+    "robust-optimization",
+    "stability"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

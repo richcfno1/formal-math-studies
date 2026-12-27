@@ -1,0 +1,257 @@
+def Menu.Mix : ℝ → Prop :=
+fun b => 0 < b ∧ b < 1
+def Menu.Ladder : (ℕ → ℝ) → Prop :=
+fun r => ∀ (i : ℕ), 1 < r i
+def Menu.price : (ℕ → ℝ) → ℕ → ℝ :=
+fun r k => ∏ i ∈ Finset.range k, r i
+def Menu.mass : (ℕ → ℝ) → ℕ → ℝ :=
+fun w k => ∑ i ∈ Finset.range k, w i
+def Menu.payment : (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun r w k => ∑ i ∈ Finset.range k, w i * Menu.price r i
+def Menu.Feasible : ℕ → ℝ → (ℕ → ℝ) → (ℕ → ℝ) → Prop :=
+fun n V r w => Menu.Ladder r ∧ Menu.price r n = V ∧ (∀ i < n, 0 ≤ w i) ∧ Menu.mass w n = 1
+def Menu.reward : ℕ → ℝ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ → ℝ :=
+fun n b r w v => ∑ i ∈ Finset.range n, if Menu.price r i ≤ v then w i * ((1 - b) * Menu.price r i + b * v) else 0
+def Menu.Guarantees : ℕ → ℝ → ℝ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ → Prop :=
+fun n V b r w R => ∀ v ∈ Set.Icc 1 V, R * v ≤ Menu.reward n b r w v
+def Menu.quote : ℝ → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℝ → ℝ :=
+fun b r w k v => (1 - b) * Menu.payment r w k + b * Menu.mass w k * v
+def Menu.side : ℝ → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun b r w k => b * Menu.mass w k + (1 - b) * Menu.payment r w k / Menu.price r k
+def Menu.factor : ℝ → ℝ → ℝ :=
+fun b x => 1 - b + b * x
+def Menu.scale : ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun b r k => ∏ i ∈ Finset.range k, Menu.factor b (r i)
+def Menu.value : ℝ → ℝ → ℝ :=
+fun b P => b * P / (P - (1 - b))
+def Menu.charge : ℝ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ → ℕ → ℝ :=
+fun b r w R i => (1 - b) * b * Menu.scale b r i * (r i - 1) * (Menu.side b r w (i + 1) - R)
+def Menu.leakage : ℕ → ℝ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ → ℝ :=
+fun n b r w R => b * Menu.scale b r n * (Menu.side b r w n - R) + ∑ i ∈ Finset.range n, Menu.charge b r w R i
+def Menu.weights : ℝ → ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun b R r i => if i = 0 then R * r 0 / Menu.scale b r 1 else (1 - b) * R * (r i - 1) / Menu.scale b r (i + 1)
+def Menu.remLog : ℝ → ℝ :=
+fun x => x - 1 - Real.log x
+def Menu.tangentGap : ℝ → ℝ → ℝ → ℝ :=
+fun b x g =>
+  Menu.factor b g * (Real.log (Menu.factor b x) - Real.log (Menu.factor b g)) - b * g * (Real.log x - Real.log g)
+def Menu.energy : (ℕ → ℝ) → ℝ → ℕ → ℝ :=
+fun r g n => ∑ i ∈ Finset.range n, (r i - g) ^ 2
+def Menu.geometric : ℝ → ℕ → ℝ :=
+fun g _i => g
+def Menu.benchmark : ℕ → ℝ → ℝ → ℝ :=
+fun n b g => Menu.value b (Menu.factor b g ^ n)
+def Menu.Attainable : ℕ → ℝ → ℝ → Set ℝ :=
+fun n V b => {R | ∃ r w, Menu.Feasible n V r w ∧ Menu.Guarantees n V b r w R}
+def Menu.splice : Finset ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun S u r i => if i ∈ S then u i else r i
+def Menu.Pinned : ℕ → Finset ℕ → (ℕ → ℝ) → (ℕ → ℝ) → Prop :=
+fun n S u r => ∀ i < n, i ∈ S → r i = u i
+def Menu.running : ℝ → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun b r y x => Nat.brecOn x (Menu.running._f b r y)
+def Menu.response : ℝ → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun b r y k => Menu.running b r y (k + 1) - Menu.running b r y k
+def Menu.shift : (ℕ → ℝ) → (ℕ → ℝ) → ℝ → ℕ → ℝ :=
+fun w z δ i => w i + δ * z i
+def Menu.coeff : ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun b r k => (1 - b) * b * Menu.scale b r k * (r k - 1)
+def Menu.budget : ℕ → ℝ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ :=
+fun n b r y => b * Menu.scale b r n * y n + ∑ i ∈ Finset.range n, Menu.coeff b r i * y (i + 1)
+def Menu.Direction : ℕ → ℝ → (ℕ → ℝ) → (ℕ → ℝ) → Prop :=
+fun n b r y => (∀ i < n, 0 ≤ y (i + 1)) ∧ Menu.budget n b r y = Menu.scale b r n - (1 - b)
+def Menu.tilt : (ℕ → ℝ) → ℕ → ℝ :=
+fun y i => if i = 0 then 0 else y i - 1
+def Menu.multiplier : ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun b r k => 1 + b * Menu.scale b r (k + 1) / Menu.coeff b r k
+def Menu.spike : ℕ → ℝ → ℕ → ℝ :=
+fun k t i => if i = k + 1 then t else 0
+def Menu.bend : ℝ → ℝ → ℕ → ℝ :=
+fun g t x =>
+  match x with
+  | 0 => g + t
+  | 1 => g ^ 2 / (g + t)
+  | n.succ.succ => g
+def Menu.root : ℝ → ℕ → ℝ :=
+fun V n => Real.exp (Real.log V / ↑n)
+Menu.guarantee_iff {b R : ℝ} {r w : ℕ → ℝ} {n : ℕ} (hb : Menu.Mix b) (hr : Menu.Ladder r) (hn : 0 < n)
+  (hw : ∀ i < n, 0 ≤ w i) : Menu.Guarantees n (Menu.price r n) b r w R ↔ ∀ i < n, R ≤ Menu.side b r w (i + 1)
+Menu.fixed_optimum {b : ℝ} {r : ℕ → ℝ} {n : ℕ} (hb : Menu.Mix b) (hr : Menu.Ladder r) (hn : 0 < n) :
+  IsGreatest {R | ∃ w, Menu.Feasible n (Menu.price r n) r w ∧ Menu.Guarantees n (Menu.price r n) b r w R}
+    (Menu.value b (Menu.scale b r n))
+Menu.fixed_rigidity {b V : ℝ} {r w : ℕ → ℝ} {n k : ℕ} (hb : Menu.Mix b) (hf : Menu.Feasible n V r w)
+  (h : Menu.Guarantees n V b r w (Menu.value b (Menu.scale b r n))) (hk : k < n) :
+  w k = Menu.weights b (Menu.value b (Menu.scale b r n)) r k
+Menu.optimum {b : ℝ} {n : ℕ} {g : ℝ} (hb : Menu.Mix b) (hg : 1 < g) (hn : 0 < n) :
+  IsGreatest (Menu.Attainable n (g ^ n) b) (Menu.benchmark n b g)
+Menu.optimum_unique {b : ℝ} {r w : ℕ → ℝ} {n k : ℕ} {g : ℝ} (hb : Menu.Mix b) (hg : 1 < g) (hn : 0 < n)
+  (hf : Menu.Feasible n (g ^ n) r w) (h : Menu.Guarantees n (g ^ n) b r w (Menu.benchmark n b g)) (hk : k < n) :
+  r k = g ∧ w k = Menu.weights b (Menu.benchmark n b g) (Menu.geometric g) k
+Menu.all_ceilings {b V : ℝ} {n : ℕ} (hb : Menu.Mix b) (hv : 1 < V) (hn : 0 < n) :
+  IsGreatest (Menu.Attainable n V b) (Menu.benchmark n b (Menu.root V n))
+Menu.more_slots {b V : ℝ} {n : ℕ} (hb : Menu.Mix b) (hv : 1 < V) (hn : 0 < n) :
+  Menu.benchmark n b (Menu.root V n) < Menu.benchmark (n + 1) b (Menu.root V (n + 1))
+Menu.pinned_optimum {b : ℝ} {n : ℕ} {g : ℝ} {u : ℕ → ℝ} (hb : Menu.Mix b) (hu : Menu.Ladder u) (hg : 1 < g) (hn : 0 < n)
+  (S : Finset ℕ) :
+  have z := Menu.splice S u (Menu.geometric g);
+  IsGreatest
+    {R | ∃ r w, Menu.Pinned n S u r ∧ Menu.Feasible n (Menu.price z n) r w ∧ Menu.Guarantees n (Menu.price z n) b r w R}
+    (Menu.value b (Menu.scale b z n))
+Menu.pinned_unique {b : ℝ} {r w : ℕ → ℝ} {n k : ℕ} {g : ℝ} {S : Finset ℕ} {u : ℕ → ℝ} (hb : Menu.Mix b)
+  (hu : Menu.Ladder u) (hg : 1 < g) (hn : 0 < n) (hp : Menu.Pinned n S u r)
+  (hf : Menu.Feasible n (Menu.price (Menu.splice S u (Menu.geometric g)) n) r w)
+  (h :
+    Menu.Guarantees n (Menu.price (Menu.splice S u (Menu.geometric g)) n) b r w
+      (Menu.value b (Menu.scale b (Menu.splice S u (Menu.geometric g)) n)))
+  (hk : k < n) : r k = Menu.splice S u (Menu.geometric g) k ∧ w k = Menu.weights b (Menu.value b (Menu.scale b r n)) r k
+Menu.exact_deficit {b : ℝ} {r w : ℕ → ℝ} {n : ℕ} {g : ℝ} (hb : Menu.Mix b) (hg : 1 < g)
+  (hf : Menu.Feasible n (g ^ n) r w) (R : ℝ) :
+  (Menu.scale b r n - (1 - b)) * (Menu.factor b g ^ n - (1 - b)) * (Menu.benchmark n b g - R) =
+    (1 - b) * b * (Menu.scale b r n - Menu.factor b g ^ n) + (Menu.factor b g ^ n - (1 - b)) * Menu.leakage n b r w R
+Menu.stability {b R : ℝ} {r w : ℕ → ℝ} {n : ℕ} {g : ℝ} (hb : Menu.Mix b) (hg : 1 < g) (hn : 0 < n)
+  (hf : Menu.Feasible n (g ^ n) r w) (h : Menu.Guarantees n (g ^ n) b r w R) :
+  Menu.factor b g ^ n * (1 - b) ^ 2 * b ^ 3 * Menu.energy r g n +
+      4 * (g ^ n) ^ 2 * Menu.factor b g * (Menu.factor b g ^ n - (1 - b)) * Menu.leakage n b r w R ≤
+    4 * (g ^ n) ^ 2 * Menu.factor b g * (g ^ n - (1 - b)) * (Menu.factor b g ^ n - (1 - b)) * (Menu.benchmark n b g - R)
+Menu.bend_deficit {b g t : ℝ} (hb : Menu.Mix b) (hg : 1 < g) (ht : 0 < t) (hu : g + t < g ^ 2) (n : ℕ) :
+  have P := Menu.scale b (Menu.bend g t) (n + 2);
+  have Q := Menu.factor b g ^ (n + 2);
+  (g + t) * (P - (1 - b)) * (Q - (1 - b)) * (Menu.benchmark (n + 2) b g - Menu.value b P) =
+    (1 - b) ^ 2 * b ^ 2 * Menu.factor b g ^ n * t ^ 2
+Menu.linear_failure {b g : ℝ} (hb : Menu.Mix b) (hg : 1 < g) (K : ℝ) (hK : 0 ≤ K) (n : ℕ) :
+  ∃ r w R,
+    Menu.Feasible (n + 2) (g ^ (n + 2)) r w ∧
+      Menu.Guarantees (n + 2) (g ^ (n + 2)) b r w R ∧ K * (Menu.benchmark (n + 2) b g - R) < r 0 - g
+Menu.profile_necessary {b V : ℝ} {r w : ℕ → ℝ} {n : ℕ} {y : ℕ → ℝ} (hb : Menu.Mix b) (hn : 0 < n)
+  (hf : Menu.Feasible n V r w) {δ : ℝ} (hδ : 0 < δ)
+  (h : Menu.Guarantees n V b r w (Menu.value b (Menu.scale b r n) - δ))
+  (he : ∀ i < n, Menu.side b r w (i + 1) = Menu.value b (Menu.scale b r n) - δ + δ * y (i + 1)) : Menu.Direction n b r y
+Menu.profile_realization {b : ℝ} {r : ℕ → ℝ} {n : ℕ} {y : ℕ → ℝ} (hb : Menu.Mix b) (hr : Menu.Ladder r) (hn : 0 < n)
+  (hy : Menu.Direction n b r y) :
+  ∀ᶠ (δ : ℝ) in nhds 0,
+    0 ≤ δ →
+      ∃ w,
+        Menu.Feasible n (Menu.price r n) r w ∧
+          Menu.Guarantees n (Menu.price r n) b r w (Menu.value b (Menu.scale b r n) - δ) ∧
+            ∀ i < n, Menu.side b r w (i + 1) = Menu.value b (Menu.scale b r n) - δ + δ * y (i + 1)
+Menu.prefix_defect {r : ℕ → ℝ} (hr : Menu.Ladder r) (b R : ℝ) (w : ℕ → ℝ) (k : ℕ) :
+  b * Menu.scale b r k * Menu.mass w k = (Menu.scale b r k - (1 - b)) * R + Menu.leakage k b r w R
+Menu.prefix_range {b V R : ℝ} {r w : ℕ → ℝ} {n k : ℕ} (hb : Menu.Mix b) (hf : Menu.Feasible n V r w)
+  (h : Menu.Guarantees n V b r w R) (hk : k < n) :
+  0 ≤ Menu.leakage (k + 1) b r w R ∧ Menu.leakage (k + 1) b r w R ≤ Menu.multiplier b r k * Menu.leakage n b r w R
+Menu.lower_exact {b : ℝ} {r : ℕ → ℝ} {n k : ℕ} (hb : Menu.Mix b) (hr : Menu.Ladder r) (hk : k + 1 < n) :
+  ∀ᶠ (δ : ℝ) in nhds 0,
+    0 ≤ δ →
+      have R := Menu.value b (Menu.scale b r n) - δ;
+      ∃ w,
+        Menu.Feasible n (Menu.price r n) r w ∧
+          Menu.Guarantees n (Menu.price r n) b r w R ∧ Menu.leakage (k + 1) b r w R = 0
+Menu.upper_exact {b : ℝ} {r : ℕ → ℝ} {n k : ℕ} (hb : Menu.Mix b) (hr : Menu.Ladder r) (hk : k + 1 < n) :
+  ∀ᶠ (δ : ℝ) in nhds 0,
+    0 ≤ δ →
+      have R := Menu.value b (Menu.scale b r n) - δ;
+      ∃ w,
+        Menu.Feasible n (Menu.price r n) r w ∧
+          Menu.Guarantees n (Menu.price r n) b r w R ∧
+            Menu.leakage (k + 1) b r w R = Menu.multiplier b r k * Menu.leakage n b r w R
+Menu.two_prices :
+  IsGreatest (Menu.Attainable 2 4 (1 / 2)) (9 / 14) ∧
+    Menu.weights (1 / 2) (9 / 14) (Menu.geometric 2) 0 = 6 / 7 ∧
+      Menu.weights (1 / 2) (9 / 14) (Menu.geometric 2) 1 = 1 / 7
+'Menu.price_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.price_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.mass_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.payment_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.ratio_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.price_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.price_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.quote_side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.quote_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.interval_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.payment_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.guarantee_side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.quote_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.guarantee_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.side_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.factor_gt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.side_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.scale_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.scale_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.scale_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.denom_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.value_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.value_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.value_difference' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.value_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.ledger' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.ledger_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.charge_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.leakage_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.weights_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.weights_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.weights_head' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.weights_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.weights_side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.weights_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.weights_opt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.slack_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.leakage_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.fixed_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.zero_leakage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.weights_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.fixed_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.fixed_optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.remLog_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.root_remainder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.log_quadratic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.factor_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.split_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.gap_quadratic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.geometric_ladder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.price_geometric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.scale_geometric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.scale_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.ratio_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.energy_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.gap_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.scale_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.scale_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.scale_rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.base_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.optimum_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.optimum_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.exact_deficit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.splice_ladder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.swap_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.splice_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.pinned_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.pinned_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.pinned_optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.response_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.response_side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.shift_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.shift_payment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.shift_side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.shift_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.prefix_defect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.leakage_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.profile_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.tilt_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.profile_realization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.prefix_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.spike_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.spike_direction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.upper_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.lower_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.bend_ladder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.bend_price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.bend_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.bend_deficit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.bend_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.linear_failure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.root_props' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.all_ceilings' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.split_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.more_slots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Menu.two_prices' depends on axioms: [propext, Classical.choice, Quot.sound]
