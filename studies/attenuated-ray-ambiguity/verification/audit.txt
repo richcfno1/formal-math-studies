@@ -1,0 +1,503 @@
+@[reducible] def RayMask.Point : Type :=
+ℕ × ℤ
+@[reducible] def RayMask.Grid : Type :=
+ℕ → ℤ → ℚ
+@[reducible] def RayMask.Channel : Type :=
+ℤ × ℚ
+def RayMask.diff : RayMask.Channel → RayMask.Grid → RayMask.Grid :=
+fun d F x x_1 =>
+  match x, x_1 with
+  | 0, y => F 0 y
+  | n.succ, y => F (n + 1) y - d.2 * F n (y - d.1)
+def RayMask.scan : RayMask.Channel → RayMask.Grid → RayMask.Grid :=
+fun d F x x_1 => Nat.brecOn (motive := fun x => ℤ → ℚ) x (RayMask.scan._f d F) x_1
+def RayMask.weave : List RayMask.Channel → RayMask.Grid → RayMask.Grid :=
+fun x x_1 => List.brecOn (motive := fun x => RayMask.Grid → RayMask.Grid) x RayMask.weave._f x_1
+def RayMask.sweep : List RayMask.Channel → RayMask.Grid → RayMask.Grid :=
+fun x x_1 => List.brecOn (motive := fun x => RayMask.Grid → RayMask.Grid) x RayMask.sweep._f x_1
+def RayMask.Active : List RayMask.Channel → Prop :=
+fun l => ∀ d ∈ l, d.2 ≠ 0
+def RayMask.Ends : ℕ → RayMask.Grid → Prop :=
+fun N F => ∀ (n : ℕ), N < n → ∀ (y : ℤ), F n y = 0
+def RayMask.RightBounded : RayMask.Grid → Prop :=
+fun F => ∀ (n : ℕ), ∃ c, ∀ (y : ℤ), F n y ≠ 0 → y ≤ c
+def RayMask.Silent : ℕ → List RayMask.Channel → RayMask.Grid → Prop :=
+fun N x x_1 => List.brecOn (motive := fun x => RayMask.Grid → Prop) x (RayMask.Silent._f N) x_1
+@[reducible] def RayMask.Plan : Type :=
+List (List RayMask.Channel)
+def RayMask.Separate : RayMask.Plan → Prop :=
+fun x => List.brecOn x RayMask.Separate._f
+def RayMask.Good : RayMask.Plan → Prop :=
+fun p => RayMask.Active (List.flatten p) ∧ RayMask.Separate p
+def RayMask.Hidden : ℕ → RayMask.Plan → RayMask.Grid → Prop :=
+fun N p F => ∀ l ∈ p, RayMask.Silent N l F
+def RayMask.weighted : RayMask.Channel → RayMask.Grid → ℕ → ℤ → ℚ :=
+fun d F n y => ∑ i ∈ Finset.range (n + 1), d.2 ^ i * F (n - i) (y - ↑i * d.1)
+def RayMask.moment : RayMask.Channel → RayMask.Grid → ℕ → ℕ → ℤ → ℚ :=
+fun d F m n y => ∑ i ∈ Finset.range (n + 1), ↑((i + m).choose m) * d.2 ^ i * F (n - i) (y - ↑i * d.1)
+@[reducible] def RayMask.Mask : Type :=
+Finset RayMask.Point
+def RayMask.On : RayMask.Mask → RayMask.Grid → Prop :=
+fun S F => ∀ (n : ℕ) (y : ℤ), F n y ≠ 0 → (n, y) ∈ S
+def RayMask.Within : RayMask.Mask → ℕ → Prop :=
+fun S N => ∀ p ∈ S, p.1 ≤ N
+def RayMask.next : RayMask.Channel → RayMask.Point → RayMask.Point :=
+fun d p => (p.1 + 1, p.2 + d.1)
+def RayMask.ray : RayMask.Channel → ℤ → ℕ → RayMask.Point :=
+fun d r n => (n, r + ↑n * d.1)
+def RayMask.Solid : RayMask.Mask → RayMask.Channel → Prop :=
+fun S d =>
+  ∀ (r : ℤ) (a b : ℕ), RayMask.ray d r a ∈ S → RayMask.ray d r b ∈ S → ∀ (n : ℕ), a ≤ n → n ≤ b → RayMask.ray d r n ∈ S
+def RayMask.ConvexFor : RayMask.Mask → List RayMask.Channel → Prop :=
+fun S l => ∀ d ∈ l, RayMask.Solid S d
+def RayMask.cut : RayMask.Mask → RayMask.Channel → Finset RayMask.Point :=
+fun S d => {p ∈ S | RayMask.next d p ∈ S}
+def RayMask.core : RayMask.Mask → List RayMask.Channel → RayMask.Mask :=
+fun S x => List.brecOn (motive := fun x => RayMask.Mask → RayMask.Mask) x RayMask.core._f S
+def RayMask.pixel : RayMask.Point → RayMask.Grid →ₗ[ℚ] ℚ :=
+fun a => { toFun := fun F => F a.1 a.2, map_add' := ⋯, map_smul' := ⋯ }
+def RayMask.delta : RayMask.Channel → RayMask.Grid →ₗ[ℚ] RayMask.Grid :=
+fun d => { toFun := RayMask.diff d, map_add' := ⋯, map_smul' := ⋯ }
+def RayMask.productMap : List RayMask.Channel → RayMask.Grid →ₗ[ℚ] RayMask.Grid :=
+fun x => List.brecOn x RayMask.productMap._f
+def RayMask.embed : (S : RayMask.Mask) → (↥S → ℚ) →ₗ[ℚ] RayMask.Grid :=
+fun S => { toFun := fun x n y => if h : (n, y) ∈ S then x ⟨(n, y), h⟩ else 0, map_add' := ⋯, map_smul' := ⋯ }
+def RayMask.synth : (S : RayMask.Mask) → (l : List RayMask.Channel) → (↥(RayMask.core S l) → ℚ) →ₗ[ℚ] RayMask.Grid :=
+fun S l => RayMask.productMap l ∘ₗ RayMask.embed (RayMask.core S l)
+def RayMask.ghosts : RayMask.Mask → List RayMask.Channel → Submodule ℚ RayMask.Grid :=
+fun S l => (RayMask.synth S l).range
+theorem RayMask.finiteGhosts : ∀ (S : RayMask.Mask) (l : List RayMask.Channel),
+  FiniteDimensional ℚ ↥(RayMask.ghosts S l) :=
+fun S l => Module.Finite.range (RayMask.synth S l)
+def RayMask.Agree : ℕ → RayMask.Plan → RayMask.Grid → RayMask.Grid → Prop :=
+fun N p F G =>
+  ∀ l ∈ p,
+    ∀ i < l.length, ∀ (y : ℤ), RayMask.sweep (List.take (i + 1) l) F N y = RayMask.sweep (List.take (i + 1) l) G N y
+def RayMask.restrictCore : (S : RayMask.Mask) →
+  (l : List RayMask.Channel) → ↥(RayMask.ghosts S l) →ₗ[ℚ] ↥(RayMask.core S l) → ℚ :=
+fun S l => { toFun := fun F a => (RayMask.pixel ↑a) ↑F, map_add' := ⋯, map_smul' := ⋯ }
+@[reducible] def RayMask.Probe : Type :=
+RayMask.Grid →ₗ[ℚ] ℚ
+@[reducible] def RayMask.Space : Type :=
+Submodule ℚ RayMask.Grid
+def RayMask.BoundedMask : RayMask.Mask → ℕ → RayMask.Probe → Prop :=
+fun S M P => ∃ c, (∀ a ∈ S, c a ≤ M) ∧ P = ∑ a ∈ S, ↑(c a) • RayMask.pixel a
+def RayMask.Detects : RayMask.Space → RayMask.Probe → Prop :=
+fun U P => ∃ F ∈ U, P F ≠ 0
+def RayMask.residual : RayMask.Space → List RayMask.Probe → RayMask.Space :=
+fun U x => List.brecOn x (RayMask.residual._f U)
+theorem RayMask.residualFinite : ∀ (U : RayMask.Space) [FiniteDimensional ℚ ↥U] (L : List RayMask.Probe),
+  FiniteDimensional ℚ ↥(RayMask.residual U L) :=
+fun U [FiniteDimensional ℚ ↥U] L => Submodule.finiteDimensional_of_le (RayMask.subspace U L)
+@[reducible] def RayMask.Scenarios : Type :=
+List (List RayMask.Channel)
+def RayMask.Full : RayMask.Mask → RayMask.Scenarios → List RayMask.Probe → Prop :=
+fun S A L =>
+  ∀ l ∈ A,
+    ∀ (J : List RayMask.Probe),
+      J.Sublist L →
+        Module.finrank ℚ ↥(RayMask.residual (RayMask.ghosts S l) J) = Finset.card (RayMask.core S l) - J.length
+def RayMask.constraints : RayMask.Mask → RayMask.Scenarios → List RayMask.Probe → List RayMask.Space :=
+fun S A L => List.map (fun p => RayMask.residual (RayMask.ghosts S p.1) p.2) (List.product A L.sublists)
+def RayMask.Fits : RayMask.Grid → List RayMask.Probe → List (Option ℚ) → ℕ → ℕ → Prop :=
+fun F x x_1 x_2 x_3 => List.brecOn (motive := fun x => List (Option ℚ) → ℕ → ℕ → Prop) x (RayMask.Fits._f F) x_1 x_2 x_3
+def RayMask.Confusable : List RayMask.Probe → RayMask.Grid → RayMask.Grid → ℕ → ℕ → ℕ → Prop :=
+fun L F G e f g => ∃ r, RayMask.Fits F L r e f ∧ RayMask.Fits G L r e g
+def RayMask.Corrects : ℕ → RayMask.Mask → RayMask.Plan → List RayMask.Probe → ℕ → ℕ → Prop :=
+fun N S p L e f =>
+  ∀ (F G : RayMask.Grid),
+    RayMask.On S F → RayMask.On S G → RayMask.Agree N p F G → RayMask.Confusable L F G e f f → F = G
+def RayMask.grow : RayMask.Channel → RayMask.Mask → RayMask.Mask :=
+fun d S => S ∪ Finset.image (RayMask.next d) S
+def RayMask.spread : List RayMask.Channel → RayMask.Mask → RayMask.Mask :=
+fun x x_1 => List.brecOn (motive := fun x => RayMask.Mask → RayMask.Mask) x RayMask.spread._f x_1
+def RayMask.zone : RayMask.Mask → List RayMask.Channel → RayMask.Mask :=
+fun S l => RayMask.spread l (RayMask.core S l)
+def RayMask.Positive : List RayMask.Channel → Prop :=
+fun l => ∀ d ∈ l, 0 < d.2
+def RayMask.Alternates : RayMask.Mask → RayMask.Grid → Prop :=
+fun S F => ∀ (n : ℕ) (y : ℤ), 0 ≤ (-1) ^ n * F n y ∧ (0 < (-1) ^ n * F n y ↔ (n, y) ∈ S)
+def RayMask.stripe : RayMask.Mask → ℕ → ℤ → ℚ :=
+fun S n y => if (n, y) ∈ S then (-1) ^ n else 0
+def RayMask.box : ℕ → ℤ → ℤ → RayMask.Mask :=
+fun T a b => Finset.range T ×ˢ Finset.Ico a b
+def RayMask.leftLoss : List RayMask.Channel → ℤ :=
+fun x => List.brecOn x RayMask.leftLoss._f
+def RayMask.rightLoss : List RayMask.Channel → ℤ :=
+fun x => List.brecOn x RayMask.rightLoss._f
+def RayMask.excursion : List RayMask.Channel → ℕ :=
+fun l => (List.map (fun d => d.1.natAbs) l).sum
+def RayMask.mixed : RayMask.Plan :=
+[[(1, 1), (1, 1)], [(1, 2)], [(-1, 1)]]
+def RayMask.splitMask : RayMask.Mask :=
+{(0, 0), (2, 0)}
+def RayMask.gapImage : ℕ → ℤ → ℚ :=
+fun n y => if y = 0 then if n = 0 then 1 else if n = 2 then -4 else 0 else 0
+RayMask.parts {d : RayMask.Channel} {l : List RayMask.Channel} (h : RayMask.Active (d :: l)) :
+  d.2 ≠ 0 ∧ RayMask.Active l
+RayMask.scan_diff (d : RayMask.Channel) (F : RayMask.Grid) : RayMask.scan d (RayMask.diff d F) = F
+RayMask.diff_scan (d : RayMask.Channel) (F : RayMask.Grid) : RayMask.diff d (RayMask.scan d F) = F
+RayMask.sweep_weave (l : List RayMask.Channel) (F : RayMask.Grid) : RayMask.sweep l (RayMask.weave l F) = F
+RayMask.weave_sweep (l : List RayMask.Channel) (F : RayMask.Grid) : RayMask.weave l (RayMask.sweep l F) = F
+RayMask.diff_comm (d e : RayMask.Channel) (F : RayMask.Grid) :
+  RayMask.diff d (RayMask.diff e F) = RayMask.diff e (RayMask.diff d F)
+RayMask.scan_comm (d e : RayMask.Channel) (F : RayMask.Grid) :
+  RayMask.scan d (RayMask.scan e F) = RayMask.scan e (RayMask.scan d F)
+RayMask.pass (d : RayMask.Channel) (l : List RayMask.Channel) (F : RayMask.Grid) :
+  RayMask.scan d (RayMask.sweep l F) = RayMask.sweep l (RayMask.scan d F)
+RayMask.sweep_append (l k : List RayMask.Channel) (F : RayMask.Grid) :
+  RayMask.sweep (l ++ k) F = RayMask.sweep k (RayMask.sweep l F)
+RayMask.scan_bounded {F : RayMask.Grid} (h : RayMask.RightBounded F) (d : RayMask.Channel) :
+  RayMask.RightBounded (RayMask.scan d F)
+RayMask.sweep_bounded {F : RayMask.Grid} (h : RayMask.RightBounded F) (l : List RayMask.Channel) :
+  RayMask.RightBounded (RayMask.sweep l F)
+RayMask.extend_end {N : ℕ} {F : RayMask.Grid} (h : RayMask.Ends N F) (l : List RayMask.Channel) :
+  RayMask.Ends (N + l.length) (RayMask.weave l F)
+RayMask.scan_tail {N : ℕ} {F : RayMask.Grid} {d : RayMask.Channel} (hf : RayMask.Ends N F) (hd : d.2 ≠ 0) (j : ℕ)
+  (h : RayMask.Ends (N + j) (RayMask.scan d F)) :
+  RayMask.Ends N (RayMask.scan d F) ∧ ∀ (y : ℤ), RayMask.scan d F N y = 0
+RayMask.final_end {N : ℕ} {F : RayMask.Grid} {d : RayMask.Channel} (hf : RayMask.Ends N F)
+  (hz : ∀ (y : ℤ), RayMask.scan d F N y = 0) : RayMask.Ends N (RayMask.scan d F)
+RayMask.readings {N : ℕ} {F : RayMask.Grid} {l : List RayMask.Channel} (hf : RayMask.Ends N F) (hl : RayMask.Active l) :
+  RayMask.Silent N l F ↔ RayMask.Ends N (RayMask.sweep l F)
+RayMask.right_shift {F : RayMask.Grid} {d e : RayMask.Channel} (hF : RayMask.RightBounded F) (n : ℕ) (ha : d.1 < e.1)
+  (he : e.2 ≠ 0) (h : ∀ (y : ℤ), d.2 * F n (y - d.1) = e.2 * F n (y - e.1)) (y : ℤ) : F n y = 0
+RayMask.coprime_tail {N : ℕ} {F : RayMask.Grid} {d e : RayMask.Channel} (hF : RayMask.RightBounded F) (hd : d.2 ≠ 0)
+  (he : e.2 ≠ 0) (hne : d ≠ e) (h₁ : RayMask.Ends N (RayMask.diff d F)) (h₂ : RayMask.Ends N (RayMask.diff e F)) :
+  RayMask.Ends N F
+RayMask.join_two {N : ℕ} {F : RayMask.Grid} {d e : RayMask.Channel} (hb : RayMask.RightBounded F) (hd : d.2 ≠ 0)
+  (he : e.2 ≠ 0) (hne : d ≠ e) (h₁ : RayMask.Ends N (RayMask.scan d F)) (h₂ : RayMask.Ends N (RayMask.scan e F)) :
+  RayMask.Ends N (RayMask.scan d (RayMask.scan e F))
+RayMask.join_one {N : ℕ} {F : RayMask.Grid} {d : RayMask.Channel} {l : List RayMask.Channel}
+  (hb : RayMask.RightBounded F) (hf : RayMask.Ends N F) (hd : d.2 ≠ 0) (hl : RayMask.Active l) (hne : d ∉ l)
+  (h₁ : RayMask.Ends N (RayMask.scan d F)) (h₂ : RayMask.Ends N (RayMask.sweep l F)) :
+  RayMask.Ends N (RayMask.scan d (RayMask.sweep l F))
+RayMask.combine {N : ℕ} {F : RayMask.Grid} {l k : List RayMask.Channel} (hb : RayMask.RightBounded F)
+  (hf : RayMask.Ends N F) (hl : RayMask.Active l) (hk : RayMask.Active k) (hne : ∀ d ∈ l, d ∉ k)
+  (h₁ : RayMask.Ends N (RayMask.sweep l F)) (h₂ : RayMask.Ends N (RayMask.sweep k F)) :
+  RayMask.Ends N (RayMask.sweep (l ++ k) F)
+RayMask.active_append {l k : List RayMask.Channel} (hl : RayMask.Active l) (hk : RayMask.Active k) :
+  RayMask.Active (l ++ k)
+RayMask.sweep_swap (l k : List RayMask.Channel) (F : RayMask.Grid) : RayMask.sweep (l ++ k) F = RayMask.sweep (k ++ l) F
+RayMask.silence_append {l k : List RayMask.Channel} {N : ℕ} {F : RayMask.Grid} (h : RayMask.Silent N (l ++ k) F) :
+  RayMask.Silent N l F
+RayMask.packet_iff {N : ℕ} {p : RayMask.Plan} {F : RayMask.Grid} (hF : RayMask.RightBounded F) (hf : RayMask.Ends N F)
+  (hp : RayMask.Good p) : RayMask.Hidden N p F ↔ RayMask.Ends N (RayMask.sweep (List.flatten p) F)
+RayMask.scan_weighted (d : RayMask.Channel) (F : RayMask.Grid) (n : ℕ) (y : ℤ) :
+  RayMask.scan d F n y = RayMask.weighted d F n y
+RayMask.moment_step (d : RayMask.Channel) (F : RayMask.Grid) (m n : ℕ) (y : ℤ) :
+  RayMask.moment d F (m + 1) (n + 1) y = RayMask.moment d F m (n + 1) y + d.2 * RayMask.moment d F (m + 1) n (y - d.1)
+RayMask.moment_register (d : RayMask.Channel) (F : RayMask.Grid) (m : ℕ) :
+  RayMask.sweep (List.replicate (m + 1) d) F = RayMask.moment d F m
+RayMask.readings_stages (N : ℕ) (l : List RayMask.Channel) (F : RayMask.Grid) :
+  RayMask.Silent N l F ↔ ∀ i < l.length, ∀ (y : ℤ), RayMask.sweep (List.take (i + 1) l) F N y = 0
+RayMask.moments_iff (N m : ℕ) (d : RayMask.Channel) (F : RayMask.Grid) :
+  RayMask.Silent N (List.replicate m d) F ↔ ∀ j < m, ∀ (y : ℤ), RayMask.moment d F j N y = 0
+RayMask.bounded_on {S : RayMask.Mask} {F : RayMask.Grid} (h : RayMask.On S F) : RayMask.RightBounded F
+RayMask.ends_on {S : RayMask.Mask} {N : ℕ} {F : RayMask.Grid} (h : RayMask.On S F) (ht : RayMask.Within S N) :
+  RayMask.Ends N F
+RayMask.mem_cut {S : RayMask.Mask} {d : RayMask.Channel} (p : RayMask.Point) :
+  p ∈ RayMask.cut S d ↔ p ∈ S ∧ RayMask.next d p ∈ S
+RayMask.core_sub (S : RayMask.Mask) (l : List RayMask.Channel) : RayMask.core S l ⊆ S
+RayMask.next_ray (d e : RayMask.Channel) (r : ℤ) (n : ℕ) :
+  RayMask.next d (RayMask.ray e r n) = RayMask.ray e (r + d.1 - e.1) (n + 1)
+RayMask.solid_cut {S : RayMask.Mask} {e : RayMask.Channel} (h : RayMask.Solid S e) (d : RayMask.Channel) :
+  RayMask.Solid (RayMask.cut S d) e
+RayMask.diff_on {S : RayMask.Mask} {F : RayMask.Grid} {d : RayMask.Channel} (h : RayMask.On (RayMask.cut S d) F) :
+  RayMask.On S (RayMask.diff d F)
+RayMask.weave_on {S : RayMask.Mask} {F : RayMask.Grid} {l : List RayMask.Channel}
+  (h : RayMask.On (RayMask.core S l) F) : RayMask.On S (RayMask.weave l F)
+RayMask.earlier {S : RayMask.Mask} {F : RayMask.Grid} {d : RayMask.Channel} (h : RayMask.On S (RayMask.diff d F))
+  (r : ℤ) (n : ℕ) (hn : F n (r + ↑n * d.1) ≠ 0) : ∃ a ≤ n, RayMask.ray d r a ∈ S
+RayMask.later {S : RayMask.Mask} {N : ℕ} {F : RayMask.Grid} {d : RayMask.Channel} (h : RayMask.On S (RayMask.diff d F))
+  (hd : d.2 ≠ 0) (ht : RayMask.Ends N F) (r : ℤ) (n : ℕ) (hn : F n (r + ↑n * d.1) ≠ 0) : ∃ b > n, RayMask.ray d r b ∈ S
+RayMask.shrink {S : RayMask.Mask} {N : ℕ} {F : RayMask.Grid} {d : RayMask.Channel} (h : RayMask.On S (RayMask.diff d F))
+  (hd : d.2 ≠ 0) (ht : RayMask.Ends N F) (hs : RayMask.Solid S d) : RayMask.On (RayMask.cut S d) F
+RayMask.shrink_all {S : RayMask.Mask} {N : ℕ} {F : RayMask.Grid} {l : List RayMask.Channel}
+  (h : RayMask.On S (RayMask.weave l F)) (hl : RayMask.Active l) (ht : RayMask.Ends N F) (hs : RayMask.ConvexFor S l) :
+  RayMask.On (RayMask.core S l) F
+RayMask.factorization {S : RayMask.Mask} {N : ℕ} {F : RayMask.Grid} {p : RayMask.Plan} (hp : RayMask.Good p)
+  (ht : RayMask.Within S N) (hs : RayMask.ConvexFor S (List.flatten p)) :
+  RayMask.On S F ∧ RayMask.Hidden N p F ↔
+    ∃ G, RayMask.On (RayMask.core S (List.flatten p)) G ∧ RayMask.weave (List.flatten p) G = F
+RayMask.product_eq (l : List RayMask.Channel) (F : RayMask.Grid) : (RayMask.productMap l) F = RayMask.weave l F
+RayMask.embed_at {S : RayMask.Mask} (x : ↥S → ℚ) (a : ↥S) : (RayMask.pixel ↑a) ((RayMask.embed S) x) = x a
+RayMask.embedded {S : RayMask.Mask} (x : ↥S → ℚ) : RayMask.On S ((RayMask.embed S) x)
+RayMask.coordinates {S : RayMask.Mask} {F : RayMask.Grid} (hf : RayMask.On S F) :
+  ((RayMask.embed S) fun a => (RayMask.pixel ↑a) F) = F
+RayMask.synth_eq {S : RayMask.Mask} {l : List RayMask.Channel} (x : ↥(RayMask.core S l) → ℚ) :
+  (RayMask.synth S l) x = RayMask.weave l ((RayMask.embed (RayMask.core S l)) x)
+RayMask.synth_injective (S : RayMask.Mask) (l : List RayMask.Channel) : Function.Injective ⇑(RayMask.synth S l)
+RayMask.ghosts_iff {S : RayMask.Mask} {N : ℕ} {F : RayMask.Grid} {p : RayMask.Plan} (hp : RayMask.Good p)
+  (ht : RayMask.Within S N) (hs : RayMask.ConvexFor S (List.flatten p)) :
+  F ∈ RayMask.ghosts S (List.flatten p) ↔ RayMask.On S F ∧ RayMask.Hidden N p F
+RayMask.dimension (S : RayMask.Mask) (l : List RayMask.Channel) :
+  Module.finrank ℚ ↥(RayMask.ghosts S l) = Finset.card (RayMask.core S l)
+RayMask.sweep_sub (l : List RayMask.Channel) (F G : RayMask.Grid) :
+  RayMask.sweep l (F - G) = RayMask.sweep l F - RayMask.sweep l G
+RayMask.agree_iff {N : ℕ} {F G : RayMask.Grid} {p : RayMask.Plan} : RayMask.Agree N p F G ↔ RayMask.Hidden N p (F - G)
+RayMask.sub_on {F G : RayMask.Grid} {S : RayMask.Mask} (hf : RayMask.On S F) (hg : RayMask.On S G) :
+  RayMask.On S (F - G)
+RayMask.same_data {N : ℕ} {F G : RayMask.Grid} {p : RayMask.Plan} {S : RayMask.Mask} (hp : RayMask.Good p)
+  (ht : RayMask.Within S N) (hs : RayMask.ConvexFor S (List.flatten p)) (hf : RayMask.On S F) (hg : RayMask.On S G) :
+  RayMask.Agree N p F G ↔ F - G ∈ RayMask.ghosts S (List.flatten p)
+RayMask.leading {F : RayMask.Grid} (l : List RayMask.Channel) (n : ℕ) (h : ∀ i < n, ∀ (y : ℤ), F i y = 0) (y : ℤ) :
+  RayMask.weave l F n y = F n y
+RayMask.core_unique {F : RayMask.Grid} {S : RayMask.Mask} {l : List RayMask.Channel} (h : F ∈ RayMask.ghosts S l)
+  (hp : ∀ a ∈ RayMask.core S l, (RayMask.pixel a) F = 0) : F = 0
+RayMask.core_coordinates (S : RayMask.Mask) (l : List RayMask.Channel) : Function.Bijective ⇑(RayMask.restrictCore S l)
+RayMask.calibrated {N : ℕ} {F : RayMask.Grid} {p : RayMask.Plan} {S : RayMask.Mask} (hp : RayMask.Good p)
+  (ht : RayMask.Within S N) (hs : RayMask.ConvexFor S (List.flatten p)) (hf : RayMask.On S F)
+  (values : ↥(RayMask.core S (List.flatten p)) → ℚ) :
+  ∃! G,
+    RayMask.On S G ∧ RayMask.Agree N p G F ∧ ∀ (a : ↥(RayMask.core S (List.flatten p))), (RayMask.pixel ↑a) G = values a
+RayMask.avoid (f g : RayMask.Grid → ℚ) (W : List RayMask.Grid) : ∃ t ≤ W.length, ∀ x ∈ W, g x ≠ 0 → f x + ↑t * g x ≠ 0
+RayMask.one_mask (S : RayMask.Mask) (W : List RayMask.Grid) :
+  ∃ P, RayMask.BoundedMask S W.length P ∧ ∀ x ∈ W, (∃ a ∈ S, (RayMask.pixel a) x ≠ 0) → P x ≠ 0
+RayMask.witness_row (S : RayMask.Mask) (L : List RayMask.Space) (hs : ∀ U ∈ L, ∀ F ∈ U, RayMask.On S F) :
+  ∃ P, RayMask.BoundedMask S L.length P ∧ ∀ U ∈ L, U ≠ ⊥ → RayMask.Detects U P
+RayMask.residual_iff {U : RayMask.Space} {F : RayMask.Grid} {L : List RayMask.Probe} :
+  F ∈ RayMask.residual U L ↔ F ∈ U ∧ ∀ P ∈ L, P F = 0
+RayMask.subspace (U : RayMask.Space) (L : List RayMask.Probe) : RayMask.residual U L ≤ U
+RayMask.hyperplane {U : RayMask.Space} [FiniteDimensional ℚ ↥U] (P : RayMask.Probe) :
+  Module.finrank ℚ ↥(U ⊓ LinearMap.ker P) + 1 ≥ Module.finrank ℚ ↥U
+RayMask.after_one {U : RayMask.Space} {P : RayMask.Probe} [FiniteDimensional ℚ ↥U] (h : U ≠ ⊥ → RayMask.Detects U P) :
+  Module.finrank ℚ ↥(U ⊓ LinearMap.ker P) = Module.finrank ℚ ↥U - 1
+RayMask.lower_bound {U : RayMask.Space} [FiniteDimensional ℚ ↥U] (L : List RayMask.Probe) :
+  Module.finrank ℚ ↥U - L.length ≤ Module.finrank ℚ ↥(RayMask.residual U L)
+RayMask.count (S : RayMask.Mask) (A : RayMask.Scenarios) (L : List RayMask.Probe) :
+  (RayMask.constraints S A L).length = List.length A * 2 ^ L.length
+RayMask.listed {S : RayMask.Mask} {A : RayMask.Scenarios} {L : List RayMask.Probe} (U : RayMask.Space) :
+  U ∈ RayMask.constraints S A L ↔ ∃ l ∈ A, ∃ J, J.Sublist L ∧ RayMask.residual (RayMask.ghosts S l) J = U
+RayMask.all_on {S : RayMask.Mask} {A : RayMask.Scenarios} {L : List RayMask.Probe} (F : RayMask.Grid)
+  (U : RayMask.Space) (h : U ∈ RayMask.constraints S A L) (hx : F ∈ U) : RayMask.On S F
+RayMask.full_step {S : RayMask.Mask} {A : RayMask.Scenarios} {P : RayMask.Probe} {L : List RayMask.Probe}
+  (hl : RayMask.Full S A L) (hp : ∀ U ∈ RayMask.constraints S A L, U ≠ ⊥ → RayMask.Detects U P) :
+  RayMask.Full S A (P :: L)
+RayMask.universal (S : RayMask.Mask) (A : RayMask.Scenarios) (m : ℕ) :
+  ∃ L, L.length = m ∧ RayMask.Full S A L ∧ ∀ P ∈ L, RayMask.BoundedMask S (List.length A * 2 ^ (m - 1)) P
+RayMask.rank_floor (S : RayMask.Mask) (l : List RayMask.Channel) (J : List RayMask.Probe) :
+  Finset.card (RayMask.core S l) - J.length ≤ Module.finrank ℚ ↥(RayMask.residual (RayMask.ghosts S l) J)
+RayMask.thin {F G : RayMask.Grid} {e f g : ℕ} {L : List RayMask.Probe} (h : RayMask.Confusable L F G e f g) :
+  ∃ J, J.Sublist L ∧ L.length ≤ J.length + e + f + g ∧ ∀ P ∈ J, P F = P G
+RayMask.suffix_collision {F G : RayMask.Grid} {e f g : ℕ} (L : List RayMask.Probe)
+  (hs : ∀ P ∈ List.drop (e + f + g) L, P F = P G) : RayMask.Confusable L F G e f g
+RayMask.dim_zero (U : RayMask.Space) [FiniteDimensional ℚ ↥U] : Module.finrank ℚ ↥U = 0 ↔ ∀ F ∈ U, F = 0
+RayMask.necessary_probes {N e f : ℕ} {S : RayMask.Mask} {p : RayMask.Plan} {L : List RayMask.Probe}
+  (hp : RayMask.Good p) (ht : RayMask.Within S N) (hs : RayMask.ConvexFor S (List.flatten p))
+  (hc : RayMask.Corrects N S p L e f) : Finset.card (RayMask.core S (List.flatten p)) ≤ L.length - (e + 2 * f)
+RayMask.sharp_probes {N e f : ℕ} {S : RayMask.Mask} {p : RayMask.Plan} {A : RayMask.Scenarios} {L : List RayMask.Probe}
+  (hp : RayMask.Good p) (ht : RayMask.Within S N) (hs : RayMask.ConvexFor S (List.flatten p)) (hl : RayMask.Full S A L)
+  (ha : List.flatten p ∈ A) :
+  RayMask.Corrects N S p L e f ↔ Finset.card (RayMask.core S (List.flatten p)) ≤ L.length - (e + 2 * f)
+RayMask.design (S : RayMask.Mask) (N : ℕ) (H : List RayMask.Plan) (ht : RayMask.Within S N)
+  (hh : ∀ p ∈ H, RayMask.Good p ∧ RayMask.ConvexFor S (List.flatten p)) (m e f : ℕ) :
+  (∃ L,
+      L.length = m ∧
+        (∀ P ∈ L, RayMask.BoundedMask S (H.length * 2 ^ (m - 1)) P) ∧ ∀ p ∈ H, RayMask.Corrects N S p L e f) ↔
+    ∀ p ∈ H, Finset.card (RayMask.core S (List.flatten p)) ≤ m - (e + 2 * f)
+RayMask.grow_zero {S : RayMask.Mask} {d : RayMask.Channel} (y : ℤ) : (0, y) ∈ RayMask.grow d S ↔ (0, y) ∈ S
+RayMask.grow_succ {S : RayMask.Mask} {d : RayMask.Channel} (n : ℕ) (y : ℤ) :
+  (n + 1, y) ∈ RayMask.grow d S ↔ (n + 1, y) ∈ S ∨ (n, y - d.1) ∈ S
+RayMask.spread_on {S : RayMask.Mask} {F : RayMask.Grid} (h : RayMask.On S F) (l : List RayMask.Channel) :
+  RayMask.On (RayMask.spread l S) (RayMask.weave l F)
+RayMask.ghost_on {S : RayMask.Mask} {F : RayMask.Grid} {l : List RayMask.Channel} (h : F ∈ RayMask.ghosts S l) :
+  RayMask.On (RayMask.zone S l) F
+RayMask.stripe_sign (S : RayMask.Mask) : RayMask.Alternates S (RayMask.stripe S)
+RayMask.sign_on {S : RayMask.Mask} {F : RayMask.Grid} (h : RayMask.Alternates S F) : RayMask.On S F
+RayMask.sign_step {S : RayMask.Mask} {d : RayMask.Channel} {F : RayMask.Grid} (hd : 0 < d.2)
+  (h : RayMask.Alternates S F) : RayMask.Alternates (RayMask.grow d S) (RayMask.diff d F)
+RayMask.sign_product {S : RayMask.Mask} {F : RayMask.Grid} {l : List RayMask.Channel} (hl : RayMask.Positive l)
+  (h : RayMask.Alternates S F) : RayMask.Alternates (RayMask.spread l S) (RayMask.weave l F)
+RayMask.simultaneous {l : List RayMask.Channel} (S : RayMask.Mask) (hl : RayMask.Positive l) :
+  ∃ F ∈ RayMask.ghosts S l, ∀ (n : ℕ) (y : ℤ), F n y ≠ 0 ↔ (n, y) ∈ RayMask.zone S l
+RayMask.box_mem (n T : ℕ) (y a b : ℤ) : (n, y) ∈ RayMask.box T a b ↔ n < T ∧ a ≤ y ∧ y < b
+RayMask.box_size (T : ℕ) (a b : ℤ) : Finset.card (RayMask.box T a b) = T * (b - a).toNat
+RayMask.box_cut (T : ℕ) (a b : ℤ) (d : RayMask.Channel) :
+  RayMask.cut (RayMask.box T a b) d = RayMask.box (T - 1) (a + max 0 (-d.1)) (b - max 0 d.1)
+RayMask.box_core (T : ℕ) (a b : ℤ) (l : List RayMask.Channel) :
+  RayMask.core (RayMask.box T a b) l = RayMask.box (T - l.length) (a + RayMask.leftLoss l) (b - RayMask.rightLoss l)
+RayMask.losses (l : List RayMask.Channel) : RayMask.leftLoss l + RayMask.rightLoss l = ↑(RayMask.excursion l)
+RayMask.rectangle (T W : ℕ) (l : List RayMask.Channel) :
+  Module.finrank ℚ ↥(RayMask.ghosts (RayMask.box T 0 ↑W) l) = (T - l.length) * (W - RayMask.excursion l)
+RayMask.time_box (T : ℕ) (a b : ℤ) : RayMask.Within (RayMask.box T a b) (T - 1)
+RayMask.solid_box (T : ℕ) (a b : ℤ) (l : List RayMask.Channel) : RayMask.ConvexFor (RayMask.box T a b) l
+RayMask.pixel_ambiguity {S : RayMask.Mask} {p : RayMask.Plan} {N : ℕ} (hp : RayMask.Good p) (ht : RayMask.Within S N)
+  (hs : RayMask.ConvexFor S (List.flatten p)) (hl : RayMask.Positive (List.flatten p)) (n : ℕ) (y : ℤ) :
+  (∃ F G, RayMask.On S F ∧ RayMask.On S G ∧ RayMask.Agree N p F G ∧ F n y ≠ G n y) ↔
+    (n, y) ∈ RayMask.zone S (List.flatten p)
+RayMask.harmless_holes {S : RayMask.Mask} {p : RayMask.Plan} {N : ℕ} (hp : RayMask.Good p) (ht : RayMask.Within S N)
+  (hs : RayMask.ConvexFor S (List.flatten p)) (hl : RayMask.Positive (List.flatten p)) (T : RayMask.Mask) (hT : T ⊆ S) :
+  (∀ (F : RayMask.Grid), RayMask.On T F ∧ RayMask.Hidden N p F ↔ F ∈ RayMask.ghosts S (List.flatten p)) ↔
+    RayMask.zone S (List.flatten p) ⊆ T
+RayMask.rectangular_design (T W : ℕ) (H : List RayMask.Plan) (hh : ∀ p ∈ H, RayMask.Good p) (m e f : ℕ) :
+  (∃ L,
+      L.length = m ∧
+        (∀ P ∈ L, RayMask.BoundedMask (RayMask.box T 0 ↑W) (H.length * 2 ^ (m - 1)) P) ∧
+          ∀ p ∈ H, RayMask.Corrects (T - 1) (RayMask.box T 0 ↑W) p L e f) ↔
+    ∀ p ∈ H, (T - (List.flatten p).length) * (W - RayMask.excursion (List.flatten p)) ≤ m - (e + 2 * f)
+RayMask.mixed_capacity :
+  RayMask.Good RayMask.mixed ∧ Module.finrank ℚ ↥(RayMask.ghosts (RayMask.box 6 0 ↑9) (List.flatten RayMask.mixed)) = 10
+RayMask.missing_middle :
+  RayMask.core RayMask.splitMask [(0, 2)] = ∅ ∧
+    RayMask.On RayMask.splitMask RayMask.gapImage ∧ RayMask.Hidden 2 [[(0, 2)]] RayMask.gapImage ∧ RayMask.gapImage ≠ 0
+'RayMask.Point' does not depend on any axioms
+'RayMask.Grid' does not depend on any axioms
+'RayMask.Channel' does not depend on any axioms
+'RayMask.diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.scan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.weave' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.sweep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.Active' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.Ends' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.RightBounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.Silent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.Plan' does not depend on any axioms
+'RayMask.Separate' does not depend on any axioms
+'RayMask.Good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.Hidden' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.weighted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.Mask' depends on axioms: [propext, Quot.sound]
+'RayMask.On' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.Within' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.next' does not depend on any axioms
+'RayMask.ray' does not depend on any axioms
+'RayMask.Solid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.ConvexFor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.pixel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.delta' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.productMap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.embed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.synth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.ghosts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.finiteGhosts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.Agree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.restrictCore' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.Probe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.Space' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.BoundedMask' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.Detects' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.residualFinite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.Scenarios' does not depend on any axioms
+'RayMask.Full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.constraints' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.Fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.Confusable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.Corrects' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.grow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.spread' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.zone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.Positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.Alternates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.stripe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.leftLoss' does not depend on any axioms
+'RayMask.rightLoss' does not depend on any axioms
+'RayMask.excursion' depends on axioms: [propext]
+'RayMask.mixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.splitMask' depends on axioms: [propext, Quot.sound]
+'RayMask.gapImage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.parts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.scan_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.diff_scan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.sweep_weave' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.weave_sweep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.diff_comm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.scan_comm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.pass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.sweep_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.scan_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.sweep_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.extend_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.scan_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.final_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.readings' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.right_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.coprime_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.join_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.join_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.combine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.active_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.sweep_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.silence_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.packet_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.scan_weighted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.moment_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.moment_register' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.readings_stages' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.moments_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.bounded_on' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.ends_on' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.mem_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.core_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.next_ray' depends on axioms: [propext]
+'RayMask.solid_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.diff_on' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.weave_on' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.earlier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.later' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.shrink' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.shrink_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.factorization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.product_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.embed_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.embedded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.coordinates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.synth_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.synth_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.ghosts_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.dimension' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.sweep_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.agree_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.sub_on' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.same_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.leading' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.core_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.core_coordinates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.calibrated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.avoid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.one_mask' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.witness_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.residual_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.subspace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.hyperplane' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.after_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.listed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.all_on' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.full_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.universal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.rank_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.thin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.suffix_collision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.dim_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.necessary_probes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.sharp_probes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.grow_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.grow_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.spread_on' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.ghost_on' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.stripe_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.sign_on' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.sign_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.sign_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.simultaneous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.box_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.box_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.box_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.box_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.losses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.rectangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.time_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.solid_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.pixel_ambiguity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.harmless_holes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.rectangular_design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.mixed_capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RayMask.missing_middle' depends on axioms: [propext, Classical.choice, Quot.sound]
