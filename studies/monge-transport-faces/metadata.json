@@ -1,0 +1,119 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "monge-transport-faces",
+  "title": "Recovering Monge costs and optimal faces from fixed-margin quotas",
+  "summary": "For positive balanced marginals, one forced cell per interior cut recovers a Monge cost up to row and column terms at any common feasible dose. This query count is optimal even for simultaneous lower quotas, and sufficiently small probes also detect the entire optimal face.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Alberto González-Sanz, Michel Groppe and Axel Munk, Identifiability and Exact Reconstruction of the Optimal Transport Cost on Finite Spaces, Discrete Applied Mathematics 394 (2026), 352–371. Preprint v4, Section 2, equations (5)–(8) and Corollary 2.13.",
+      "url": "https://arxiv.org/pdf/2410.23146v4#page=12",
+      "note": "Monge identifiability through total values at distinct pairs of marginals. We keep the marginals fixed and measure excess values after prescribing lower quotas."
+    },
+    {
+      "citation": "Stefan Nickel, Justo Puerto, Simon Ramoser and Alberto Torrejon, Revisiting transportation problems under Monge costs with applications to the Discrete Ordered Median Problem, arXiv:2602.15151 (2026), Section 2, Algorithm 1 and Proposition 2.2.",
+      "url": "https://arxiv.org/pdf/2602.15151#page=6",
+      "note": "Northwest-corner optimality and the geometry of the staircase through a table. The residual northwest construction is prior technique."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Alberto González-Sanz",
+      "Michel Groppe",
+      "Axel Munk"
+    ],
+    "venue": "Discrete Applied Mathematics 394 (2026), 352–371",
+    "reference": "Preprint arXiv:2410.23146v4, Section 2.2, Corollary 2.13, page 12. The fixed-margin forced-cell inverse problem and the design conjecture are formulated here.",
+    "url": "https://arxiv.org/pdf/2410.23146v4#page=12",
+    "doi": "10.1016/j.dam.2026.08.012"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Checked repository metadata and public preprints, their references, related and citing work on cost identifiability, transportation sensitivity, Fréchet bounds and Monge matrices. Queries covered arXiv, online journals and public search results targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and GitHub formalizations. Some indexes were inaccessible or sparsely covered. No matching fixed-margin finite-dose design with its near-coincidence proof was located. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the fixed-margin question, developed the sparse inverse and weighted maximum principle, formalized all stated results in Lean and wrote the independent enumeration checks."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "MassGrid",
+      "Completion",
+      "Curvature",
+      "GlobalMonge",
+      "QuotaValue",
+      "Probe",
+      "DenseProbe",
+      "Faces",
+      "TwoByTwo",
+      "Orientation",
+      "NearCut",
+      "Maximum",
+      "Compressed",
+      "Information",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Monge.monge_iff_global",
+      "Monge.sameCost_iff",
+      "Monge.cost_gap",
+      "Monge.north_optimal",
+      "Monge.fill_dominates",
+      "Monge.penalty_exact",
+      "Monge.free_quotas",
+      "Monge.signal_exact",
+      "Monge.diagonalizes",
+      "Monge.recover",
+      "Monge.noisy_recovery",
+      "Monge.noise_sharp",
+      "Monge.signal_cost",
+      "Monge.signal_bounds",
+      "Monge.separation_exists",
+      "Monge.face_iff",
+      "Monge.active_atom",
+      "Monge.face_order",
+      "Monge.large_pin_misses",
+      "Monge.near_structure",
+      "Monge.samples_injective",
+      "Monge.compressed_inverse",
+      "Monge.signed_solution",
+      "Monge.query_lower",
+      "Monge.design_size",
+      "Monge.target_injective",
+      "Monge.observed_iff",
+      "Monge.inverse_iff",
+      "Monge.consistency"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 152,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "optimal-transport",
+    "monge-arrays",
+    "inverse-problems",
+    "linear-programming",
+    "identifiability"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
