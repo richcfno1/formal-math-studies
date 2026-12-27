@@ -1,0 +1,311 @@
+@[reducible] def Threshold.Board : Type :=
+List Nat
+inductive Threshold.Drop : Threshold.Board → Threshold.Board → Nat → Prop
+number of parameters: 0
+constructors:
+Threshold.Drop.empty : Threshold.Drop [] [] 0
+Threshold.Drop.skip : ∀ {x y : Threshold.Board} {a : Nat} (h : Nat),
+  Threshold.Drop x y a → Threshold.Drop (h :: x) (h :: y) a
+Threshold.Drop.take : ∀ {x y : Threshold.Board} {a : Nat} (h : Nat),
+  Threshold.Drop x y a → Threshold.Drop ((h + 1) :: x) (h :: y) (a + 1)
+def Threshold.Move : Nat → Threshold.Board → Threshold.Board → Prop :=
+fun k x y => ∃ a, k ≤ a ∧ Threshold.Drop x y a
+def Threshold.tall : Threshold.Board → Nat → Nat :=
+fun x x_1 => List.brecOn (motive := fun x => Nat → Nat) x Threshold.tall._f x_1
+def Threshold.clip : Threshold.Board → Nat → List Nat :=
+fun x t => List.map (fun h => min h t) x
+def Threshold.cap : Threshold.Board → Nat → Nat :=
+fun x t => (Threshold.clip x t).sum
+def Threshold.Fits : Nat → Threshold.Board → Nat → Prop :=
+fun k x t => k * t ≤ Threshold.cap x t
+def Threshold.search : Nat → Threshold.Board → Nat → Nat :=
+fun k x x_1 => Nat.brecOn x_1 (Threshold.search._f k x)
+def Threshold.rank : Nat → Threshold.Board → Nat :=
+fun k x => Threshold.search k x (List.sum x)
+inductive Threshold.Path : Nat → Threshold.Board → Nat → Prop
+number of parameters: 1
+constructors:
+Threshold.Path.stop : ∀ {k : Nat} (x : Threshold.Board), Threshold.Path k x 0
+Threshold.Path.next : ∀ {k : Nat} {x y : Threshold.Board} {t : Nat},
+  Threshold.Move k x y → Threshold.Path k y t → Threshold.Path k x (t + 1)
+structure Threshold.Arena : Type
+number of parameters: 0
+fields:
+  Threshold.Arena.edge : Threshold.Board → Threshold.Board → Prop
+  Threshold.Arena.smaller : ∀ {x y : Threshold.Board}, self.edge x y → List.sum y < List.sum x
+constructor:
+  Threshold.Arena.mk (edge : Threshold.Board → Threshold.Board → Prop)
+    (smaller : ∀ {x y : Threshold.Board}, edge x y → List.sum y < List.sum x) : Threshold.Arena
+def Threshold.play : (k : Nat) → 0 < k → Threshold.Arena :=
+fun k hk => { edge := Threshold.Move k, smaller := ⋯ }
+@[irreducible] def Threshold.Losing : Threshold.Arena → Threshold.Board → Prop :=
+fun G => WellFounded.Nat.fix (fun x => List.sum x) fun x a => ∀ (y : Threshold.Board) (a_1 : G.edge x y), ¬a y ⋯
+def Threshold.Kernel : Threshold.Arena → (Threshold.Board → Prop) → Prop :=
+fun G P => ∀ (x : Threshold.Board), P x ↔ ∀ (y : Threshold.Board), G.edge x y → ¬P y
+def Threshold.Clock : Threshold.Arena → (Threshold.Board → Nat) → Prop :=
+fun G r =>
+  ∀ (x : Threshold.Board),
+    (Threshold.Losing G x →
+        (∀ (y : Threshold.Board), G.edge x y → r y < r x) ∧ (r x = 0 ∨ ∃ y, G.edge x y ∧ r x = r y + 1)) ∧
+      (¬Threshold.Losing G x →
+        (∀ (y : Threshold.Board), G.edge x y → Threshold.Losing G y → r x ≤ r y + 1) ∧
+          ∃ y, G.edge x y ∧ Threshold.Losing G y ∧ r x = r y + 1)
+def Threshold.Reduced : Nat → Threshold.Board → Prop :=
+fun k x => ∀ (a : Nat), a ∈ x → k * a ≤ List.sum x
+def Threshold.prune : Nat → Threshold.Board → List Nat :=
+fun k x => Threshold.clip x (Threshold.rank k x)
+def Threshold.playable : (k : Nat) → 0 < k → Threshold.Arena :=
+fun k hk => { edge := fun x z => ∃ y, Threshold.Move k x y ∧ Threshold.prune k y = z, smaller := ⋯ }
+def Threshold.low : Threshold.Board → List Nat :=
+fun x => List.map (fun a => a / 2) x
+def Threshold.high : Threshold.Board → List Nat :=
+fun x => List.map (fun a => (a + 1) / 2) x
+def Threshold.floorRank : Nat → Threshold.Board → Nat :=
+fun k x => Threshold.rank k (Threshold.low x)
+def Threshold.ceilRank : Nat → Threshold.Board → Nat :=
+fun k x => Threshold.rank k (Threshold.high x)
+inductive Threshold.Kind : Type
+number of parameters: 0
+constructors:
+Threshold.Kind.gain : Threshold.Kind
+Threshold.Kind.free : Threshold.Kind
+Threshold.Kind.cost : Threshold.Kind
+def Threshold.kind : Nat → Nat → Threshold.Kind :=
+fun m h => if 2 * m < h then Threshold.Kind.free else if h % 2 = 0 then Threshold.Kind.gain else Threshold.Kind.cost
+def Threshold.mark : Threshold.Kind → Threshold.Kind → Nat :=
+fun c b => if c = b then 1 else 0
+def Threshold.count : Nat → Threshold.Kind → Threshold.Board → Nat :=
+fun m c x => List.brecOn x (Threshold.count._f m c)
+def Threshold.Effect : Nat → Threshold.Board → Threshold.Board → Nat → Nat → Prop :=
+fun m x y g e =>
+  Threshold.cap (Threshold.low y) m + e = Threshold.cap (Threshold.low x) m ∧
+    Threshold.cap (Threshold.high y) (m + 1) + g = Threshold.cap (Threshold.high x) (m + 1)
+def Threshold.EqualRanks : Nat → Threshold.Board → Prop :=
+fun k x => Threshold.floorRank k x = Threshold.ceilRank k x
+def Threshold.slack : Nat → Threshold.Board → Nat :=
+fun k x => Threshold.cap (Threshold.low x) (Threshold.floorRank k x) - k * Threshold.floorRank k x
+def Threshold.pivot : Nat → Threshold.Board → Nat :=
+fun k x => Threshold.cap (Threshold.high x) (Threshold.floorRank k x + 1) - k * Threshold.floorRank k x
+def Threshold.remote : Nat → Threshold.Board → Nat :=
+fun k x => 2 * Threshold.floorRank k x + if Threshold.floorRank k x = Threshold.ceilRank k x then 0 else 1
+def Threshold.height : Threshold.Board → Nat → Nat :=
+fun x i => x[i]?.getD 0
+inductive Threshold.Finish : Nat → Threshold.Board → Threshold.Board → Nat → Prop
+number of parameters: 1
+constructors:
+Threshold.Finish.stop : ∀ {k : Nat} {x : Threshold.Board},
+  (∀ (y : Threshold.Board), ¬Threshold.Move k x y) → Threshold.Finish k x x 0
+Threshold.Finish.next : ∀ {k : Nat} {x y z : Threshold.Board} {t : Nat},
+  Threshold.Move k x y → Threshold.Finish k y z t → Threshold.Finish k x z (t + 1)
+def Threshold.odds : Threshold.Board → Nat :=
+fun x => (List.map (fun a => a % 2) x).sum
+def Threshold.residue : Nat → Threshold.Board → Nat :=
+fun k x => List.sum x % (2 * k)
+def Threshold.Printed : Nat → Threshold.Board → Prop :=
+fun k x =>
+  have s := Threshold.residue k x;
+  have o := Threshold.odds x;
+  s % 2 = o % 2 ∧ s < k - 1 ∧ o ≤ s ∨
+    s = k - 1 ∧ o % 2 = List.length x % 2 ∧ 1 ≤ o ∧ o ≤ k - 1 ∨
+      s % 2 = o % 2 ∧ k - 1 < s ∧ s < 2 * k - 1 ∧ o ≤ 2 * (k - 1) - s
+def Threshold.Triangle : Nat → Threshold.Board → Prop :=
+fun k x => Threshold.odds x ≤ Threshold.residue k x ∧ Threshold.residue k x + Threshold.odds x ≤ 2 * (k - 1)
+def Threshold.Accurate : (k : Nat) → Nat → 0 < k → Prop :=
+fun k n hk =>
+  ∀ (x : Threshold.Board),
+    List.length x = n → Threshold.Reduced k x → (Threshold.Printed k x ↔ Threshold.Losing (Threshold.playable k hk) x)
+def Threshold.witness : Nat → Nat → Threshold.Board :=
+fun k r => List.replicate r (2 * k) ++ (3 * k - 1) :: List.replicate k (4 * k)
+@[reducible] def Threshold.Policy : Type :=
+Threshold.Board → Nat → Prop
+def Threshold.limited : (k : Nat) → 0 < k → Threshold.Policy → Threshold.Arena :=
+fun k hk A => { edge := fun x y => ∃ a, k ≤ a ∧ A x a ∧ Threshold.Drop x y a, smaller := ⋯ }
+def Threshold.Same : (k : Nat) → Nat → 0 < k → Threshold.Policy → Prop :=
+fun k n hk A =>
+  ∀ (x : Threshold.Board),
+    List.length x = n → (Threshold.Losing (Threshold.limited k hk A) x ↔ Threshold.Losing (Threshold.play k hk) x)
+def Threshold.Covers : Nat → Nat → Threshold.Policy → Prop :=
+fun k n A =>
+  ∀ (x : Threshold.Board),
+    List.length x = n →
+      k ≤ Threshold.pivot k x →
+        ∃ a, A x a ∧ k ≤ a ∧ a ≤ Threshold.tall x 0 ∧ a ≤ Threshold.pivot k x ∧ Threshold.pivot k x < a + k
+def Threshold.forcedBoard : Nat → Nat → Nat → List Nat :=
+fun k n a =>
+  List.replicate (n - a) 0 ++
+    if a = k then List.replicate k 1 else List.replicate (a - k - 1) 1 ++ List.replicate (k + 1) (2 * k - 1)
+Threshold.rank_iff {k t : Nat} (hk : 0 < k) (x : Threshold.Board) : t ≤ Threshold.rank k x ↔ Threshold.Fits k x t
+Threshold.path_iff {k t : Nat} {x : Threshold.Board} (hk : 0 < k) : Threshold.Path k x t ↔ t ≤ Threshold.rank k x
+Threshold.prune_fixed {k : Nat} (hk : 0 < k) (x : Threshold.Board) : Threshold.prune k x = x ↔ Threshold.Reduced k x
+Threshold.project_iff {k : Nat} (hk : 0 < k) (x z : Threshold.Board) :
+  (Threshold.playable k hk).edge (Threshold.prune k x) z ↔ ∃ y, Threshold.Move k x y ∧ Threshold.prune k y = z
+Threshold.unplayable {k : Nat} (hk : 0 < k) (x : Threshold.Board) (i : Nat) :
+  have u := Threshold.height x i - Threshold.height (Threshold.prune k x) i;
+  (∀ (z : Threshold.Board) (m : Nat), Threshold.Finish k x z m → u ≤ Threshold.height z i) ∧
+    ∃ z, Threshold.Finish k x z (Threshold.rank k x) ∧ Threshold.height z i = u
+Threshold.losing_project {k : Nat} (hk : 0 < k) (x : Threshold.Board) :
+  Threshold.Losing (Threshold.playable k hk) (Threshold.prune k x) ↔ Threshold.Losing (Threshold.play k hk) x
+Threshold.losing_iff {k : Nat} (hk : 0 < k) (x : Threshold.Board) :
+  Threshold.Losing (Threshold.play k hk) x ↔ Threshold.floorRank k x = Threshold.ceilRank k x
+Threshold.move_effect {k : Nat} (hk : 0 < k) {x y : Threshold.Board} {g e : Nat} (h : Threshold.Move k x y)
+  (hd : Threshold.Effect (Threshold.floorRank k x) x y g e) :
+  Threshold.EqualRanks k y ↔ e ≤ Threshold.slack k x ∧ Threshold.pivot k x < k + g
+Threshold.winning_sizes {k : Nat} (hk : 0 < k) (x : Threshold.Board) (a : Nat) :
+  (∃ y, k ≤ a ∧ Threshold.Drop x y a ∧ Threshold.Losing (Threshold.play k hk) y) ↔
+    k ≤ a ∧ a ≤ Threshold.tall x 0 ∧ a ≤ Threshold.pivot k x ∧ Threshold.pivot k x < a + k
+Threshold.winning_speed {k : Nat} (hk : 0 < k) {x y : Threshold.Board} (h : Threshold.Move k x y)
+  (hy : Threshold.Losing (Threshold.play k hk) y) : Threshold.remote k x = Threshold.remote k y + 1
+Threshold.clock_correct {k : Nat} (hk : 0 < k) : Threshold.Clock (Threshold.play k hk) (Threshold.remote k)
+Threshold.unique_clock {k : Nat} (hk : 0 < k) (r : Threshold.Board → Nat) :
+  Threshold.Clock (Threshold.play k hk) r ↔ r = Threshold.remote k
+Threshold.prune_remote {k : Nat} (hk : 0 < k) (x : Threshold.Board) :
+  Threshold.remote k (Threshold.prune k x) = Threshold.remote k x
+Threshold.playable_clock {k : Nat} (hk : 0 < k) : Threshold.Clock (Threshold.playable k hk) (Threshold.remote k)
+Threshold.grid {k : Nat} (hk : 0 < k) {x : Threshold.Board} (hx : Threshold.Reduced k x) :
+  Threshold.Losing (Threshold.playable k hk) x ↔ Threshold.Triangle k x
+Threshold.grid_all {k : Nat} (hk : 0 < k) (x : Threshold.Board) :
+  Threshold.Losing (Threshold.play k hk) x ↔ Threshold.Triangle k (Threshold.prune k x)
+Threshold.printed_iff {k : Nat} (hk : 0 < k) {x : Threshold.Board} (hx : Threshold.Reduced k x) :
+  Threshold.Printed k x ↔
+    Threshold.Losing (Threshold.playable k hk) x ∧
+      (Threshold.residue k x = k - 1 → 1 ≤ Threshold.odds x ∧ Threshold.odds x % 2 = List.length x % 2)
+Threshold.accurate_iff {k n : Nat} (hk : 0 < k) (hn : k ≤ n) :
+  Threshold.Accurate k n hk ↔ 1 < k ∧ (n = k ∨ k % 2 = 0 ∧ n % 2 = 1)
+Threshold.witness_failure {k : Nat} (hk : 0 < k) (r : Nat) (hbad : ¬(k % 2 = 0 ∧ (k + 1 + r) % 2 = 1)) :
+  Threshold.Losing (Threshold.playable k hk) (Threshold.witness k r) ∧ ¬Threshold.Printed k (Threshold.witness k r)
+Threshold.residual {k : Nat} (hk : 0 < k) (x : Threshold.Board) (a t : Nat) :
+  (∃ y, Threshold.Drop x y a ∧ t ≤ Threshold.floorRank k y) ↔
+    t ≤ Threshold.floorRank k x ∧ a ≤ Threshold.tall x 0 ∧ k * t + a ≤ Threshold.cap (Threshold.high x) (t + 1)
+Threshold.delay_sizes {k : Nat} (hk : 0 < k) {x : Threshold.Board} (hx : Threshold.Losing (Threshold.play k hk) x)
+  {m : Nat} (hm : Threshold.floorRank k x = m + 1) (a : Nat) :
+  (∃ y, k ≤ a ∧ Threshold.Drop x y a ∧ Threshold.remote k x = Threshold.remote k y + 1) ↔
+    k ≤ a ∧ a ≤ Threshold.tall x 0 ∧ k * m + a ≤ Threshold.cap (Threshold.high x) (m + 1)
+Threshold.same_iff {k n : Nat} (hk : 0 < k) (A : Threshold.Policy) : Threshold.Same k n hk A ↔ Threshold.Covers k n A
+Threshold.indispensable {k n a : Nat} (hk : 0 < k) (ha : k ≤ a) (hn : a ≤ n) (b : Nat) :
+  (∃ y, k ≤ b ∧ Threshold.Drop (Threshold.forcedBoard k n a) y b ∧ Threshold.Losing (Threshold.play k hk) y) ↔ b = a
+Threshold.static_iff {k n : Nat} (hk : 0 < k) (A : Nat → Prop) :
+  (Threshold.Same k n hk fun x a => A a) ↔ ∀ (a : Nat), k ≤ a → a ≤ n → A a
+Threshold.five_stacks :
+  have x := [1, 1, 2, 2, 2];
+  Threshold.Reduced 3 x ∧
+    Threshold.Losing (Threshold.playable 3 ⋯) x ∧ ¬Threshold.Printed 3 x ∧ Threshold.remote 3 x = 2
+Threshold.four_stacks :
+  have x := [2, 2, 2, 2];
+  Threshold.Reduced 3 x ∧ Threshold.Losing (Threshold.playable 3 ⋯) x ∧ ¬Threshold.Printed 3 x
+Threshold.reduction_matters :
+  have x := [1, 1, 2, 4];
+  Threshold.Triangle 3 x ∧ Threshold.prune 3 x = [1, 1, 2, 2] ∧ ¬Threshold.Losing (Threshold.play 3 ⋯) x
+'Threshold.Drop.length' depends on axioms: [propext]
+'Threshold.Drop.mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Drop.id' does not depend on any axioms
+'Threshold.Move.smaller' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.cap_cons' does not depend on any axioms
+'Threshold.cap_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.cap_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.cap_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.tall_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.cap_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.cap_full' does not depend on any axioms
+'Threshold.cap_clip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Drop.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Drop.cap_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.cheap_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.fits_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Fits.down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Fits.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Fits.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Fits.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.search_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.fits_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.rank_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.rank_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.rank_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.rank_compare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Move.rank_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.path_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Kernel.correct' depends on axioms: [propext, Quot.sound]
+'Threshold.Clock.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.prune_length' depends on axioms: [propext]
+'Threshold.prune_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.prune_reduced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.reduced_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.prune_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.prune_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.clip_clip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Drop.copy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.prune_congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Move.transport' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.project_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.losing_project' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.low_le_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.rank_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Drop.interlace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Move.interlace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.count_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.count_caps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Effect.skip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Effect.take' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Drop.account' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.select' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.cut_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.equal_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.move_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.move_effect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.winning_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.move_to_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.equal_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.losing_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.winning_sizes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.lift_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.delay_move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.winning_speed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.clock_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.height_clip' depends on axioms: [propext, Classical.choice]
+'Threshold.Drop.height' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Drop.insert' does not depend on any axioms
+'Threshold.cap_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Fits.marked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Fits.focus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Finish.bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.focused_finish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.unplayable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.cap_halves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.floor_le_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.half_rank_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.prune_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.prune_outcome' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.prune_remote' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.half_sums' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.same_parity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.reduced_half_caps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.reduced_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.grid_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.remote_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.printed_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.sum_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.central_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.witness_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.witness_failure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.accurate_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.delay_sizes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.not_losing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.Covers.correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.same_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.tall_repeat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.cap_repeat' depends on axioms: [propext, Classical.choice]
+'Threshold.tall_append' depends on axioms: [propext]
+'Threshold.cap_append' depends on axioms: [propext]
+'Threshold.forced_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.indispensable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.static_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.perm_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.perm_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.order_independent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.playable_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.playable_clock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.unique_clock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.five_stacks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.four_stacks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Threshold.reduction_matters' depends on axioms: [propext, Classical.choice, Quot.sound]
