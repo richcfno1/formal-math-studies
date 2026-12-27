@@ -6,9 +6,9 @@ Reductions compiled  ac5471873651a316418c1fb1c04e57eed6e19efe9070ea8a7cad7913add
 Comparison compiled  7b8df83adab88e7f4f33a2fb238cf270c7c89a13eb264c8c506f50b30151d653
 Stopping compiled  8c6ddaec9a0eb5f2505465ab863dbf8ca1732e6b2ab876c955c8d2644ff152d2
 Mirror compiled  a5c2cb27d196b417f0c36a0cc51f0400439c75e8fec91cd5382e4cf3141f7a82
-Main compiled  179f1267cb3455c53ff03a6cd4e5e1d26e5c19e1cad4bab3c46ba9eefa1b5e31
-Audit compiled  92ed1f50ce6866de83cbe825f3f450645aacdfb76ab516637023604682620bb9
-79 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Main compiled  c97db2dcf50c418a96934cb8398c5ea04f2ee56f24e9ba250f2cd21e5df73c51
+Audit compiled  f2e523cd4f467171f53a271f3bcb100ed4903d0e1dddfdb3c1e9f635e6c1ac40
+88 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
 Checking all proof modules by kernel replay.
 replaying Main
 replaying Mirror

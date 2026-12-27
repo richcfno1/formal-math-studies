@@ -223,3 +223,26 @@ import Main
 #print axioms Queue.adaptive_pivot
 #print axioms Queue.four_values
 #print axioms Queue.strict_family
+
+/- Direct matrix certificate -/
+#print Queue.tally
+#print Queue.HasCounts
+#print Queue.Serves
+#print Queue.completion
+#print Queue.lengthAt
+#print Queue.queueCase
+#print Queue.order
+#print Queue.AtMost
+#check Queue.scenarios
+#check Queue.matrix_cases
+#check Queue.direct_regret
+#check Queue.matrix_certified
+#print axioms Queue.scenarios
+#print axioms Queue.offline_small
+#print axioms Queue.offline_large
+#print axioms Queue.same_duration
+#print axioms Queue.queue_small
+#print axioms Queue.queue_large
+#print axioms Queue.matrix_cases
+#print axioms Queue.direct_regret
+#print axioms Queue.matrix_certified

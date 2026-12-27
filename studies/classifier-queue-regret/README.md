@@ -18,7 +18,7 @@ Pulling a queue executes its first remaining job. Its duration becomes known on 
 | Min-Cost ABBCC | 34 | 39 | 4 |
 | Fixed alternative ABCBC | 32 | 42 | 3 |
 
-The computed values are in [Main.lean](lean/Main.lean). On this same instance the four exact minimax regrets are
+The [direct certificate](lean/Main.lean) recovers the two scenarios from the matrix. It checks both plans against every interleaving that preserves each queue. On this same instance the four exact minimax regrets are
 
 | Scheduler | Fixed before execution | May use feedback |
 | --- | ---: | ---: |
@@ -44,7 +44,7 @@ The [technical notes](writeup/main.md) describe the models, proofs and their lim
 | [Comparison](lean/Comparison.lean) | `static_exact`, `adaptive_exact`, `midpoint_gap` solve both games |
 | [Stopping](lean/Stopping.lean) | `feedback_iff`, `static_insert`, `half_iff` solve insertion on a hidden chain |
 | [Mirror](lean/Mirror.lean) | `reflected_two` retains the loss at the vector of row means |
-| [Main](lean/Main.lean) | `counterexample`, `four_values`, `strict_family` |
+| [Main](lean/Main.lean) | `matrix_certified`, `direct_regret`, `counterexample`, `four_values`, `strict_family` |
 | [Audit](lean/Audit.lean) | Definitions, types and dependencies |
 
 The conjecture concerns regret against a queue-constrained offline optimum. The separate Min-Max result for absolute cost is unaffected. The randomized results compare expected cost to the offline optimum in each fixed scenario, with the adversary unaware of the random draw. The literature search found no earlier resolution of the stated conjecture. Priority is unverified. These technical notes accompany the Lean code and have not been peer reviewed.

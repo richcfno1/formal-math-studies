@@ -90,7 +90,11 @@
       "Queue.witnesses",
       "Queue.counterexample",
       "Queue.four_values",
-      "Queue.strict_family"
+      "Queue.strict_family",
+      "Queue.scenarios",
+      "Queue.matrix_cases",
+      "Queue.direct_regret",
+      "Queue.matrix_certified"
     ],
     "allowed_axioms": [
       "propext",
@@ -101,7 +105,7 @@
   "verification": {
     "leanchecker_replayed": true,
     "nanoda_checked": true,
-    "nanoda_targets": 79,
+    "nanoda_targets": 88,
     "data_certificates": [],
     "last_verified": "2026-12-27"
   },
