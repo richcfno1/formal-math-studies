@@ -1,0 +1,112 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "bloch-parent-rigidity",
+  "title": "Correlations, uniqueness and stability for triple qubit parents",
+  "summary": "For three binary unbiased readouts on a Euclidean ball, prescribe the three pair correlations at the center. A four-weight quadratic certificate decides feasibility and recovers a parent. Contact geometry classifies uniqueness, including missing outcomes, and gives sharp worst-case fourth-root and square-root rates for parity imbalance.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "S. Yu and C. H. Oh, Quantum contextuality and joint measurement of three observables of a qubit, arXiv:1312.6470, Theorem 4.",
+      "url": "https://arxiv.org/abs/1312.6470",
+      "note": "The triple joint measurement expansion and Fermat–Torricelli criterion with correlations free."
+    },
+    {
+      "citation": "D. Grinko and R. Uola, Compatibility of Binary Qubit Measurements, Physical Review Letters 135, 200201 (2025). See also arXiv:2407.07711, Theorems 1 and 2.",
+      "url": "https://arxiv.org/abs/2407.07711",
+      "note": "Fourier compatibility conditions for arbitrary families, with a complete criterion for unbiased qubit measurements."
+    },
+    {
+      "citation": "T. Heinosaari and Y. Kuramochi, Post-processing minimal joint observables (2019).",
+      "url": "https://arxiv.org/abs/1808.10222",
+      "note": "Minimality in a post-processing order. Here uniqueness means equality of all eight labelled effects."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Sixia Yu",
+      "C. H. Oh"
+    ],
+    "venue": "Quantum contextuality and joint measurement of three observables of a qubit, arXiv:1312.6470 (2013)",
+    "reference": "Theorem 4, p. 4, and Eqs. (s.21)–(s.22) on p. 8. These motivate the fixed-correlation uniqueness and stability questions posed in this study.",
+    "url": "https://arxiv.org/pdf/1312.6470#page=8"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Compared all 178 base records, active worktrees and remote branches. Searched the web, arXiv and literature around Yu–Oh for qubit parents, uniqueness, triple joint observables, fixed correlations, joint outcome complexity, enclosing balls and perturbation rates. Searches aimed at Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had incomplete coverage, including robots restrictions. No matching combined classification and sharp noise examples found. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the calibrated problem, tested the contact and rate conjectures numerically, developed the proofs, implemented Lean and exact rational checks and ran independent replay. No independent human review."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Readout",
+      "Certificate",
+      "Boundary",
+      "Rays",
+      "Rigidity",
+      "Pinned",
+      "Noise",
+      "Rates",
+      "Plane",
+      "Sharp",
+      "Effects",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "JointReadout.test",
+      "JointReadout.unique",
+      "JointReadout.missing",
+      "JointReadout.observed_rate",
+      "JointReadout.effects_iff",
+      "JointReadout.observed_rigidity",
+      "JointReadout.balls",
+      "JointReadout.certificate",
+      "JointReadout.visibility",
+      "JointReadout.maximum",
+      "JointReadout.recover",
+      "JointReadout.zero_contact",
+      "JointReadout.alternative",
+      "JointReadout.radial_iff",
+      "JointReadout.free_t",
+      "JointReadout.rigidity",
+      "JointReadout.pinned_rigidity",
+      "JointReadout.center_drift",
+      "JointReadout.loss_budget",
+      "JointReadout.strict_rate",
+      "JointReadout.fourth_rate",
+      "JointReadout.edge_sharp",
+      "JointReadout.interior_sharp"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 79,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "quantum-measurement",
+    "convex-geometry",
+    "stability",
+    "inner-product-spaces"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

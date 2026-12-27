@@ -1,0 +1,348 @@
+@[reducible] def JointReadout.I : Type :=
+Fin 4
+structure JointReadout.Table (E : Type) : Type
+number of parameters: 1
+fields:
+  JointReadout.Table.t : JointReadout.I → ℝ
+  JointReadout.Table.d : JointReadout.I → E
+  JointReadout.Table.b : JointReadout.I → E
+constructor:
+  JointReadout.Table.mk {E : Type} (t : JointReadout.I → ℝ) (d b : JointReadout.I → E) : JointReadout.Table E
+structure JointReadout.Chart (E : Type) : Type
+number of parameters: 1
+fields:
+  JointReadout.Chart.x : E
+  JointReadout.Chart.t : ℝ
+  JointReadout.Chart.b : JointReadout.I → E
+constructor:
+  JointReadout.Chart.mk {E : Type} (x : E) (t : ℝ) (b : JointReadout.I → E) : JointReadout.Chart E
+def JointReadout.split : {E : Type} → [NormedAddCommGroup E] → ℝ → ℝ → E → E → Prop :=
+fun {E} [NormedAddCommGroup E] r t d b => ‖d + b‖ ≤ r + t ∧ ‖d - b‖ ≤ r - t
+def JointReadout.contrast : {F : Type} → [AddCommGroup F] → (JointReadout.I → F) → Fin 3 → F :=
+fun {F} [AddCommGroup F] u => ![u 0 + u 1 - u 2 - u 3, u 0 - u 1 + u 2 - u 3, u 0 - u 1 - u 2 + u 3]
+def JointReadout.vertices : {E : Type} →
+  [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → (Fin 3 → E) → JointReadout.I → E :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] a =>
+  ![(1 / 4) • (a 0 + a 1 + a 2), (1 / 4) • (a 0 - a 1 - a 2), (1 / 4) • (-a 0 + a 1 - a 2),
+    (1 / 4) • (-a 0 - a 1 + a 2)]
+def JointReadout.Parent : {E : Type} →
+  [NormedAddCommGroup E] → (JointReadout.I → ℝ) → (Fin 3 → E) → JointReadout.Table E → Prop :=
+fun {E} [NormedAddCommGroup E] r a P =>
+  ∑ i, r i = 1 ∧
+    ∑ i, P.b i = 0 ∧
+      JointReadout.contrast P.t = 0 ∧
+        JointReadout.contrast P.d = a ∧ ∀ (i : JointReadout.I), JointReadout.split (r i) (P.t i) (P.d i) (P.b i)
+def JointReadout.Good : {E : Type} →
+  [NormedAddCommGroup E] → (JointReadout.I → ℝ) → (JointReadout.I → E) → JointReadout.Chart E → Prop :=
+fun {E} [NormedAddCommGroup E] r v c =>
+  ∑ i, r i = 1 ∧ ∑ i, c.b i = 0 ∧ ∀ (i : JointReadout.I), JointReadout.split (r i) c.t (v i - c.x) (c.b i)
+def JointReadout.table : {E : Type} →
+  [NormedAddCommGroup E] → (JointReadout.I → E) → JointReadout.Chart E → JointReadout.Table E :=
+fun {E} [NormedAddCommGroup E] v c => { t := fun x => c.t, d := fun i => v i - c.x, b := c.b }
+def JointReadout.symmetric : {E : Type} → [NormedAddCommGroup E] → E → JointReadout.Chart E :=
+fun {E} [NormedAddCommGroup E] x => { x := x, t := 0, b := fun x => 0 }
+def JointReadout.Fits : {E : Type} → [NormedAddCommGroup E] → (JointReadout.I → ℝ) → (JointReadout.I → E) → E → Prop :=
+fun {E} [NormedAddCommGroup E] r v x => ∀ (i : JointReadout.I), ‖v i - x‖ ≤ r i
+def JointReadout.Prob : (JointReadout.I → ℝ) → Prop :=
+fun w => (∀ (i : JointReadout.I), 0 ≤ w i) ∧ ∑ i, w i = 1
+def JointReadout.mean : {E : Type} →
+  [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → (JointReadout.I → E) → (JointReadout.I → ℝ) → E :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] v w => ∑ i, w i • v i
+def JointReadout.score : {E : Type} →
+  [inst : NormedAddCommGroup E] →
+    [InnerProductSpace ℝ E] → (JointReadout.I → ℝ) → (JointReadout.I → E) → (JointReadout.I → ℝ) → ℝ :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] r v w =>
+  ∑ i, w i * (‖v i‖ ^ 2 - r i ^ 2) - ‖JointReadout.mean v w‖ ^ 2
+def JointReadout.Contact : {E : Type} →
+  [inst : NormedAddCommGroup E] →
+    [InnerProductSpace ℝ E] → (JointReadout.I → ℝ) → (JointReadout.I → E) → E → (JointReadout.I → ℝ) → Prop :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] r v x w =>
+  JointReadout.Prob w ∧
+    JointReadout.mean v w = x ∧ JointReadout.Fits r v x ∧ ∀ (i : JointReadout.I), 0 < w i → ‖v i - x‖ = r i
+def JointReadout.cost : (JointReadout.I → ℝ) → (JointReadout.I → ℝ) → ℝ :=
+fun r w => ∑ i, w i * r i ^ 2
+def JointReadout.spread : {E : Type} →
+  [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → (JointReadout.I → E) → (JointReadout.I → ℝ) → ℝ :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] v w => ∑ i, w i * ‖v i‖ ^ 2 - ‖JointReadout.mean v w‖ ^ 2
+def JointReadout.dimmed : {E : Type} →
+  [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → ℝ → (JointReadout.I → E) → JointReadout.I → E :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] s v i => s • v i
+def JointReadout.ray : {E : Type} →
+  [inst : NormedAddCommGroup E] →
+    [InnerProductSpace ℝ E] → (JointReadout.I → ℝ) → (JointReadout.I → E) → E → JointReadout.I → E :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] r v x i => (r i)⁻¹ • (v i - x)
+def JointReadout.Tight : {E : Type} → [NormedAddCommGroup E] → (JointReadout.I → ℝ) → (JointReadout.I → E) → E → Prop :=
+fun {E} [NormedAddCommGroup E] r v x => ∀ (i : JointReadout.I), ‖v i - x‖ = r i
+def JointReadout.loss : {E : Type} →
+  [inst : NormedAddCommGroup E] →
+    [InnerProductSpace ℝ E] →
+      (JointReadout.I → ℝ) → (JointReadout.I → E) → E → ℝ → JointReadout.Chart E → JointReadout.I → ℝ :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] r v x s c i =>
+  r i - inner ℝ (JointReadout.dimmed s v i - c.x) (JointReadout.ray r v x i)
+@[reducible] def JointReadout.Bloch : Type :=
+EuclideanSpace ℝ (Fin 3)
+def JointReadout.e₁ : JointReadout.Bloch :=
+EuclideanSpace.single 0 1
+def JointReadout.e₂ : JointReadout.Bloch :=
+EuclideanSpace.single 1 1
+def JointReadout.pt : ℝ → ℝ → JointReadout.Bloch :=
+fun a b => (a / 4) • JointReadout.e₁ + (b / 4) • JointReadout.e₂
+def JointReadout.equal : JointReadout.I → ℝ :=
+fun x => 1 / 4
+def JointReadout.weak : JointReadout.I → JointReadout.Bloch :=
+![JointReadout.pt 1 0, JointReadout.pt (-1) 0, JointReadout.pt (3 / 5) (4 / 5), JointReadout.pt (-3 / 5) (4 / 5)]
+def JointReadout.strong : JointReadout.I → JointReadout.Bloch :=
+![JointReadout.pt 0 (-1), JointReadout.pt 0 (-1), JointReadout.pt (3 / 5) (4 / 5), JointReadout.pt (-3 / 5) (4 / 5)]
+def JointReadout.edge : JointReadout.I → ℝ :=
+![1 / 2, 1 / 2, 0, 0]
+def JointReadout.full : JointReadout.I → ℝ :=
+![2 / 9, 2 / 9, 5 / 18, 5 / 18]
+def JointReadout.weakMove : ℝ → JointReadout.Chart JointReadout.Bloch :=
+fun z =>
+  { x := JointReadout.pt 0 (z ^ 2), t := z / 2 / 4,
+    b := fun i =>
+      (z / 2) •
+        ![JointReadout.pt 1 0, JointReadout.pt (-1) 0, JointReadout.pt (5 / 3) 0, JointReadout.pt (-5 / 3) 0] i }
+def JointReadout.strongMove : ℝ → JointReadout.Chart JointReadout.Bloch :=
+fun z =>
+  { x := JointReadout.pt 0 0, t := z / 2 / 4,
+    b := fun i =>
+      (z / 2) •
+        ![JointReadout.pt 0 (-1), JointReadout.pt 0 (-1), JointReadout.pt (1 / 3) 1, JointReadout.pt (-1 / 3) 1] i }
+structure JointReadout.Outcomes (E : Type) : Type
+number of parameters: 1
+fields:
+  JointReadout.Outcomes.p : JointReadout.I → ℝ
+  JointReadout.Outcomes.q : JointReadout.I → ℝ
+  JointReadout.Outcomes.y : JointReadout.I → E
+  JointReadout.Outcomes.z : JointReadout.I → E
+constructor:
+  JointReadout.Outcomes.mk {E : Type} (p q : JointReadout.I → ℝ) (y z : JointReadout.I → E) : JointReadout.Outcomes E
+def JointReadout.positiveOnBall : {E : Type} → [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → ℝ → E → Prop :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] a b => ∀ (u : E), ‖u‖ ≤ 1 → 0 ≤ a + inner ℝ b u
+def JointReadout.fold : {E : Type} → [NormedAddCommGroup E] → JointReadout.Outcomes E → JointReadout.Table E :=
+fun {E} [NormedAddCommGroup E] A =>
+  { t := fun i => A.p i - A.q i, d := fun i => A.y i - A.z i, b := fun i => A.y i + A.z i }
+def JointReadout.expand : {E : Type} →
+  [inst : NormedAddCommGroup E] →
+    [InnerProductSpace ℝ E] → (JointReadout.I → ℝ) → JointReadout.Table E → JointReadout.Outcomes E :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] r P =>
+  { p := fun i => (r i + P.t i) / 2, q := fun i => (r i - P.t i) / 2, y := fun i => (1 / 2) • (P.d i + P.b i),
+    z := fun i => (1 / 2) • (P.b i - P.d i) }
+def JointReadout.mass : {E : Type} → JointReadout.Outcomes E → JointReadout.I → ℝ :=
+fun {E} A i => A.p i + A.q i
+def JointReadout.Observes : {E : Type} →
+  [inst : NormedAddCommGroup E] →
+    [InnerProductSpace ℝ E] → (JointReadout.I → ℝ) → (Fin 3 → E) → JointReadout.Outcomes E → Prop :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] r a A =>
+  JointReadout.mass A = r ∧
+    ∑ i, (A.p i + A.q i) = 1 ∧
+      ∑ i, (A.y i + A.z i) = 0 ∧
+        (JointReadout.contrast fun i => A.p i - A.q i) = 0 ∧
+          (JointReadout.contrast fun i => A.y i - A.z i) = a ∧
+            ∀ (i : JointReadout.I),
+              JointReadout.positiveOnBall (A.p i) (A.y i) ∧ JointReadout.positiveOnBall (A.q i) (A.z i)
+def JointReadout.corr : {E : Type} → JointReadout.Outcomes E → Fin 3 → ℝ :=
+fun {E} A => JointReadout.contrast (JointReadout.mass A)
+def JointReadout.Calibrated : {E : Type} →
+  [inst : NormedAddCommGroup E] →
+    [InnerProductSpace ℝ E] → (Fin 3 → E) → (Fin 3 → ℝ) → JointReadout.Outcomes E → Prop :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] a k A =>
+  JointReadout.Observes (JointReadout.mass A) a A ∧ JointReadout.corr A = k
+JointReadout.test {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ}
+  (hr : ∀ (i : JointReadout.I), 0 ≤ r i) (one : ∑ i, r i = 1) (a : Fin 3 → E) :
+  (∃ A, JointReadout.Calibrated a (JointReadout.contrast r) A) ↔
+    ∀ (w : JointReadout.I → ℝ), JointReadout.Prob w → JointReadout.score r (JointReadout.vertices a) w ≤ 0
+JointReadout.unique {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ}
+  (hr : ∀ (i : JointReadout.I), 0 < r i) (one : ∑ i, r i = 1) (a : Fin 3 → E) :
+  (∃! A, JointReadout.Calibrated a (JointReadout.contrast r) A) ↔
+    ∃ x w,
+      JointReadout.Contact r (JointReadout.vertices a) x w ∧
+        JointReadout.Tight r (JointReadout.vertices a) x ∧ ∑ i, JointReadout.ray r (JointReadout.vertices a) x i ≠ 0
+JointReadout.missing {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ} [Nontrivial E]
+  {j : JointReadout.I} (zero : r j = 0) (one : ∑ i, r i = 1) (a : Fin 3 → E) :
+  (∃! A, JointReadout.Calibrated a (JointReadout.contrast r) A) ↔
+    JointReadout.Fits r (JointReadout.vertices a) (JointReadout.vertices a j) ∧
+      ∀ (i k : JointReadout.I),
+        ‖JointReadout.vertices a i - JointReadout.vertices a j‖ < r i →
+          ‖JointReadout.vertices a k - JointReadout.vertices a j‖ < r k → i = k
+JointReadout.observed_rate {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ}
+  {v : JointReadout.I → E} (hr : ∀ (i : JointReadout.I), 0 < r i) (one : ∑ i, r i = 1)
+  (h : ∃! A, JointReadout.Calibrated (JointReadout.contrast v) (JointReadout.contrast r) A) :
+  ∃ x,
+    JointReadout.Tight r v x ∧
+      ∑ i, JointReadout.ray r v x i ≠ 0 ∧
+        ∀ (s : ℝ),
+          0 ≤ s →
+            s ≤ 1 →
+              ∀ (A : JointReadout.Outcomes E),
+                JointReadout.Calibrated (JointReadout.contrast (JointReadout.dimmed s v)) (JointReadout.contrast r) A →
+                  ∀ (j : JointReadout.I), |A.p j - A.q j| ^ 4 * ‖∑ i, JointReadout.ray r v x i‖ ^ 4 ≤ 1536 * (1 - s)
+JointReadout.effects_iff {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ}
+  {P : JointReadout.Table E} {a : Fin 3 → E} :
+  JointReadout.Observes r a (JointReadout.expand r P) ↔ JointReadout.Parent r a P
+JointReadout.observed_rigidity {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (r : JointReadout.I → ℝ)
+  (a : Fin 3 → E) : (∃! A, JointReadout.Observes r a A) ↔ ∃! P, JointReadout.Parent r a P
+JointReadout.balls {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ}
+  {v : JointReadout.I → E} (hr : ∑ i, r i = 1) :
+  (∃ P, JointReadout.Parent r (JointReadout.contrast v) P) ↔ ∃ x, JointReadout.Fits r v x
+JointReadout.certificate {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ}
+  {v : JointReadout.I → E} (hr : ∑ i, r i = 1) (nr : ∀ (i : JointReadout.I), 0 ≤ r i) :
+  (∃ P, JointReadout.Parent r (JointReadout.contrast v) P) ↔
+    ∀ (w : JointReadout.I → ℝ), JointReadout.Prob w → JointReadout.score r v w ≤ 0
+JointReadout.visibility {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ}
+  (v : JointReadout.I → E) (hr : ∀ (i : JointReadout.I), 0 < r i) (one : ∑ i, r i = 1) :
+  ∃ w,
+    JointReadout.Prob w ∧
+      ∀ (s : ℝ),
+        (∃ P, JointReadout.Parent r (JointReadout.contrast (JointReadout.dimmed s v)) P) ↔
+          s ^ 2 * JointReadout.spread v w ≤ JointReadout.cost r w
+JointReadout.maximum {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (r : JointReadout.I → ℝ)
+  (v : JointReadout.I → E) :
+  ∃ w,
+    JointReadout.Prob w ∧
+      ∀ (p : JointReadout.I → ℝ), JointReadout.Prob p → JointReadout.score r v p ≤ JointReadout.score r v w
+JointReadout.recover {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ}
+  {v : JointReadout.I → E} {w : JointReadout.I → ℝ} (h : JointReadout.Prob w)
+  (opt : ∀ (p : JointReadout.I → ℝ), JointReadout.Prob p → JointReadout.score r v p ≤ JointReadout.score r v w)
+  (i : JointReadout.I) : ‖v i - JointReadout.mean v w‖ ^ 2 - r i ^ 2 ≤ JointReadout.score r v w
+JointReadout.zero_contact {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ}
+  {v : JointReadout.I → E} {x : E} {w : JointReadout.I → ℝ} (f : JointReadout.Fits r v x) (h : JointReadout.Prob w)
+  (e : JointReadout.score r v w = 0) : JointReadout.Contact r v x w
+JointReadout.alternative {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ}
+  {v : JointReadout.I → E} {x : E} (f : JointReadout.Fits r v x) :
+  (∃ w, JointReadout.Contact r v x w) ∨ ∃ y, ∀ (i : JointReadout.I), ‖v i - y‖ < r i
+JointReadout.radial_iff {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ}
+  {v : JointReadout.I → E} {x : E} {t : ℝ} (hr : ∀ (i : JointReadout.I), 0 < r i) (one : ∑ i, r i = 1)
+  (h : JointReadout.Tight r v x) {B : JointReadout.I → E} :
+  JointReadout.Good r v { x := x, t := t, b := B } ↔
+    (∀ (i : JointReadout.I), |t| ≤ r i) ∧
+      (B = fun i => t • JointReadout.ray r v x i) ∧ t • ∑ i, JointReadout.ray r v x i = 0
+JointReadout.free_t {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ}
+  {v : JointReadout.I → E} {x : E} (hr : ∀ (i : JointReadout.I), 0 < r i) (one : ∑ i, r i = 1)
+  (f : JointReadout.Fits r v x) (j : JointReadout.I) (hj : ‖v j - x‖ < r j) :
+  ∃ t, 0 < t ∧ ∃ b, JointReadout.Good r v { x := x, t := t, b := b }
+JointReadout.rigidity {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ}
+  {v : JointReadout.I → E} (hr : ∀ (i : JointReadout.I), 0 < r i) (one : ∑ i, r i = 1) :
+  (∃! P, JointReadout.Parent r (JointReadout.contrast v) P) ↔
+    ∃ x w, JointReadout.Contact r v x w ∧ JointReadout.Tight r v x ∧ ∑ i, JointReadout.ray r v x i ≠ 0
+JointReadout.pinned_rigidity {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ}
+  {v : JointReadout.I → E} [Nontrivial E] (one : ∑ i, r i = 1) {j : JointReadout.I} (z : r j = 0) :
+  (∃! P, JointReadout.Parent r (JointReadout.contrast v) P) ↔
+    JointReadout.Fits r v (v j) ∧ ∀ (i k : JointReadout.I), ‖v i - v j‖ < r i → ‖v k - v j‖ < r k → i = k
+JointReadout.center_drift {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ}
+  {v : JointReadout.I → E} {x : E} {s : ℝ} {w : JointReadout.I → ℝ} {c : JointReadout.Chart E}
+  (a : JointReadout.Contact r v x w) (g : JointReadout.Good r (JointReadout.dimmed s v) c) :
+  ‖s • x - c.x‖ ^ 2 ≤ (1 - s ^ 2) * JointReadout.cost r w
+JointReadout.loss_budget {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ}
+  {v : JointReadout.I → E} {x : E} {w : JointReadout.I → ℝ} (hr : ∀ (i : JointReadout.I), 0 < r i)
+  (t : JointReadout.Tight r v x) (a : JointReadout.Contact r v x w) (s : ℝ) (c : JointReadout.Chart E) :
+  ∑ i, w i * (r i * JointReadout.loss r v x s c i) = (1 - s) * JointReadout.cost r w
+JointReadout.strict_rate {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ}
+  {v : JointReadout.I → E} {x : E} {s : ℝ} {w : JointReadout.I → ℝ} {c : JointReadout.Chart E}
+  (hr : ∀ (i : JointReadout.I), 0 < r i) (t : JointReadout.Tight r v x) (a : JointReadout.Contact r v x w)
+  (g : JointReadout.Good r (JointReadout.dimmed s v) c) {m : ℝ} (hm : 0 ≤ m) (hw : ∀ (i : JointReadout.I), m ≤ w i) :
+  m * ‖c.t • ∑ i, JointReadout.ray r v x i‖ ^ 2 ≤ 16 * ((1 - s) * JointReadout.cost r w)
+JointReadout.fourth_rate {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : JointReadout.I → ℝ}
+  {v : JointReadout.I → E} {x : E} {s : ℝ} {w : JointReadout.I → ℝ} {c : JointReadout.Chart E}
+  (hr : ∀ (i : JointReadout.I), 0 < r i) (t : JointReadout.Tight r v x) (a : JointReadout.Contact r v x w)
+  (g : JointReadout.Good r (JointReadout.dimmed s v) c) (s0 : 0 ≤ s) (hs : s ≤ 1) :
+  ‖c.t • ∑ i, JointReadout.ray r v x i‖ ^ 4 ≤ 1536 * (1 - s)
+JointReadout.edge_sharp :
+  (∃! P, JointReadout.Parent JointReadout.equal (JointReadout.contrast JointReadout.weak) P) ∧
+    ∀ (z : ℝ),
+      0 ≤ z →
+        z ≤ 1 / 2 →
+          ∃ P,
+            JointReadout.Parent JointReadout.equal
+                (JointReadout.contrast (JointReadout.dimmed (1 - z ^ 4) JointReadout.weak)) P ∧
+              ∀ (i : JointReadout.I), P.t i = z / 8
+JointReadout.interior_sharp :
+  (∃! P, JointReadout.Parent JointReadout.equal (JointReadout.contrast JointReadout.strong) P) ∧
+    (∀ (i : JointReadout.I), 2 / 9 ≤ JointReadout.full i) ∧
+      ∀ (z : ℝ),
+        0 ≤ z →
+          z ≤ 1 / 2 →
+            ∃ P,
+              JointReadout.Parent JointReadout.equal
+                  (JointReadout.contrast (JointReadout.dimmed (1 - z ^ 2) JointReadout.strong)) P ∧
+                ∀ (i : JointReadout.I), P.t i = z / 8
+'JointReadout.vertices_contrast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.contrast_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.into_parent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.from_parent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.table_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.split_norm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.centered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.balls' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.parallel_axis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.dual_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.prob_compact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.maximum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.move_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.contact_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.single_center' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.zero_contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.alternative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.scale_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.cost_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.visibility' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.projection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.split_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.ray_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.ray_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.ray_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.ray_normal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.along_ray' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.radial_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.small_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.free_t' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.parent_unique_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.no_t' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.pinned' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.zero_on_surface' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.pinned_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.center_drift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.loss_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.loss_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.loss_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.four_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.imbalance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.strict_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.mass_le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.cost_le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.total_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.fourth_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.unique_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.pt_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.pt_norm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.normalized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.disk_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.weak_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.strong_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.weak_contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.strong_contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.weak_unbalanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.strong_unbalanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.weak_proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.strong_proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.edge_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.interior_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.ball_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.fold_expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.expand_fold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.expand_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.effects_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.fold_parent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.observed_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.eq_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.calibrated_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.missing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'JointReadout.observed_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
