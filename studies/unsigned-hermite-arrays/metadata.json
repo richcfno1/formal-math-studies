@@ -1,0 +1,129 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "unsigned-hermite-arrays",
+  "title": "Optimal erasure-resistant Hermite sampling with one unknown sign per station",
+  "summary": "A station reports Taylor data at several sites with one unknown sign for the entire station. For real polynomials of degree below d, the sharp price for any positive effective loss count b is 2d+b−1 scalar readings, where each arbitrary replacement counts twice. All optimal designs are classified, including overlaps. Further tests cover noisy diameter, station limits and installation fees.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "R. Balan, P. G. Casazza and D. Edidin, On signal reconstruction without phase, Applied and Computational Harmonic Analysis 20 (2006), 345–356.",
+      "url": "https://doi.org/10.1016/j.acha.2005.07.001",
+      "note": "The real scalar complement property is prior work."
+    },
+    {
+      "citation": "A. S. Bandeira, J. Cahill, D. G. Mixon and A. A. Nelson, Saving phase: Injectivity and stability for phase retrieval, arXiv:1302.4618, Theorem 3 and Section 3.",
+      "url": "https://arxiv.org/abs/1302.4618",
+      "note": "Sum and difference witness construction, strong complement conditions and quantitative stability."
+    },
+    {
+      "citation": "R. Alaifari and P. Grohs, Phase retrieval in the general setting of continuous frames for Banach spaces.",
+      "url": "https://arxiv.org/abs/1604.03163",
+      "note": "Complement and stability questions in general normed settings."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Afonso S. Bandeira",
+      "Jameson Cahill",
+      "Dustin G. Mixon",
+      "Aaron A. Nelson"
+    ],
+    "venue": "Saving phase, arXiv:1302.4618",
+    "reference": "Saving phase: Injectivity and stability for phase retrieval, Definition 2 and Theorem 3, pp. 2–3. The station design and loss budget questions are posed here.",
+    "url": "https://arxiv.org/pdf/1302.4618#page=3"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Compared with the 178-study catalog, worktrees and open PRs. Searched the web, arXiv and citing literature for the real complement property, Hermite and derivative phase retrieval, unknown signs on groups, erasure resistance, outliers and stable sampling. Targeted Scholar, zbMATH, MathSciNet, OEIS, Erdos Problems and formal-conjectures queries have incomplete coverage. No equivalent classification of optimal coherent station shapes, overlap constraints and capped costs found. Priority unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the design and stability problems, checked related literature, tested finite cases, proved the results in Lean and prepared the technical notes."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Taylor",
+      "Separation",
+      "Budget",
+      "Crossing",
+      "Threshold",
+      "Overlap",
+      "Critical",
+      "Minimum",
+      "Faults",
+      "Correction",
+      "Trim",
+      "Installation",
+      "Resolution",
+      "Diameter",
+      "Outliers",
+      "Channels",
+      "Amplification",
+      "FiniteRadius",
+      "StationLimit",
+      "Baseline",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Herald.vanish",
+      "Herald.interpretation",
+      "Herald.defeat",
+      "Herald.complement",
+      "Herald.saturation",
+      "Herald.lower",
+      "Herald.uniform_size",
+      "Herald.full_iff",
+      "Herald.necessary",
+      "Herald.sufficient",
+      "Herald.rigidity",
+      "Herald.optimum",
+      "Herald.correction",
+      "Herald.tradeoff",
+      "Herald.tariff_optimum",
+      "Herald.diameter",
+      "Herald.stability",
+      "Herald.linear_recovery",
+      "Herald.controlled",
+      "Herald.linear_iff",
+      "Herald.finite_iff",
+      "Herald.limited",
+      "Herald.limited_equality",
+      "Herald.bare_optimum",
+      "Herald.resource_law",
+      "Herald.optimal_design",
+      "Herald.noisy_design",
+      "Herald.fixed_limit"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 103,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "phase-retrieval",
+    "hermite-interpolation",
+    "sampling-theory",
+    "extremal-combinatorics",
+    "robust-design"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

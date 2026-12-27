@@ -1,0 +1,287 @@
+@[reducible] def Herald.Station : Type :=
+Multiset ℝ
+@[reducible] def Herald.Signal : Type :=
+Polynomial ℝ
+def Herald.muted : Herald.Station → Herald.Signal → Prop :=
+fun s p => ∀ (a : ℝ), ∀ k < Multiset.count a s, ((Polynomial.taylor a) p).coeff k = 0
+def Herald.reads : Herald.Station → Herald.Signal → Herald.Signal → Prop :=
+fun s p q => Herald.muted s (p - q) ∨ Herald.muted s (p + q)
+def Herald.orbit : Herald.Signal → Herald.Signal → Prop :=
+fun p q => p = q ∨ p = -q
+def Herald.kernel : Herald.Station → Herald.Signal :=
+fun s => (Multiset.map (fun x => Polynomial.X - Polynomial.C x) s).prod
+def Herald.cover.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → Finset ι → Herald.Station :=
+fun {ι} J S => S.sup J
+def Herald.reach.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → Finset ι → ℕ :=
+fun {ι} J S => Multiset.card (Herald.cover J S)
+def Herald.separates.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → ℕ → Finset ι → Prop :=
+fun {ι} J d S =>
+  ∀ (p q : Herald.Signal),
+    Polynomial.natDegree p < d → Polynomial.natDegree q < d → (∀ i ∈ S, Herald.reads (J i) p q) → Herald.orbit p q
+def Herald.spans.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → ℕ → Finset ι → Prop :=
+fun {ι} J d S => ∀ A ⊆ S, Herald.reach J A < d → d ≤ Herald.reach J (S \ A)
+def Herald.price.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → ι → ℕ :=
+fun {ι} J i => Multiset.card (J i)
+def Herald.spent.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → Finset ι → ℕ :=
+fun {ι} J S => ∑ i ∈ S, Herald.price J i
+def Herald.robust.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → ℕ → Finset ι → ℕ → Prop :=
+fun {ι} J d S r => ∀ D ⊆ S, D.card ≤ r → Herald.separates J d (S \ D)
+def Herald.active.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → Finset ι → Prop :=
+fun {ι} J S => ∀ i ∈ S, 0 < Herald.price J i
+def Herald.fresh.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → Finset ι → Prop :=
+fun {ι} J S => ∀ i ∈ S, ∀ j ∈ S, i ≠ j → Disjoint (J i) (J j)
+def Herald.dense.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → ℕ → Finset ι → ℕ → Prop :=
+fun {ι} J d S k => ∀ A ⊆ S, k ≤ A.card → d ≤ Herald.reach J A
+def Herald.perfect.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → ℕ → Finset ι → ℕ → Prop :=
+fun {ι} J d S r =>
+  ∃ t k,
+    0 < t ∧
+      0 < k ∧
+        d = k * t ∧ S.card = 2 * k + r ∧ (r = 0 ∨ t = 1) ∧ (∀ i ∈ S, Herald.price J i = t) ∧ (k = 1 ∨ Herald.fresh J S)
+def Herald.regular : ℕ → ℕ → Herald.Station :=
+fun t i => Multiset.replicate t ↑i
+@[reducible] def Herald.Reading : Type :=
+ℝ → ℕ → ℝ
+def Herald.display : Herald.Signal → Herald.Reading :=
+fun p a k => ((Polynomial.taylor a) p).coeff k
+def Herald.fits : Herald.Station → Herald.Signal → Herald.Reading → Prop :=
+fun s p y =>
+  (∀ (a : ℝ), ∀ k < Multiset.count a s, Herald.display p a k = y a k) ∨
+    ∀ (a : ℝ), ∀ k < Multiset.count a s, Herald.display p a k = -y a k
+def Herald.recover.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → ℕ → Finset ι → ℕ → ℕ → Prop :=
+fun {ι} J d S r e =>
+  ∀ (U A B : Finset ι),
+    U.card ≤ r →
+      A.card ≤ e →
+        B.card ≤ e →
+          ∀ (p q : Herald.Signal) (y : ι → Herald.Reading),
+            Polynomial.natDegree p < d →
+              Polynomial.natDegree q < d →
+                (∀ i ∈ S \ (U ∪ A), Herald.fits (J i) p (y i)) →
+                  (∀ i ∈ S \ (U ∪ B), Herald.fits (J i) q (y i)) → Herald.orbit p q
+def Herald.peak.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → Finset ι → ℕ → Prop :=
+fun {ι} J S t => (∀ i ∈ S, Herald.price J i ≤ t) ∧ ∃ i ∈ S, Herald.price J i = t
+def Herald.bill.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → Finset ι → ℕ → ℕ :=
+fun {ι} J S c => Herald.spent J S + c * S.card
+def Herald.half : Herald.Signal → Polynomial ℝ :=
+fun u => Polynomial.C (1 / 2) * u
+def Herald.small : Herald.Station → Herald.Signal → ℝ → Prop :=
+fun s u ε => ∀ (a : ℝ), ∀ k < Multiset.count a s, |Herald.display u a k| ≤ ε
+def Herald.close : Herald.Station → Herald.Signal → Herald.Reading → ℝ → Prop :=
+fun s p y ε =>
+  (∀ (a : ℝ), ∀ k < Multiset.count a s, |Herald.display p a k - y a k| ≤ ε) ∨
+    ∀ (a : ℝ), ∀ k < Multiset.count a s, |Herald.display p a k + y a k| ≤ ε
+def Herald.bounded : Herald.Signal → ℝ → Prop :=
+fun u R => ∀ (k : ℕ), |u.coeff k| ≤ R
+def Herald.controls.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → ℕ → Finset ι → (ι → ℝ) → ℝ → Prop :=
+fun {ι} J d S ε R =>
+  ∀ (u : Herald.Signal), Polynomial.natDegree u < d → (∀ i ∈ S, Herald.small (J i) u (ε i)) → Herald.bounded u R
+def Herald.certificate.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → ℕ → Finset ι → (ι → ℝ) → ℝ → Prop :=
+fun {ι} J d S ε R => ∀ T ⊆ S, Herald.controls J d T ε R ∨ Herald.controls J d (S \ T) ε R
+def Herald.resolution.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → ℕ → Finset ι → (ι → ℝ) → ℝ → Prop :=
+fun {ι} J d S ε R =>
+  ∀ (p q : Herald.Signal) (y : ι → Herald.Reading),
+    Polynomial.natDegree p < d →
+      Polynomial.natDegree q < d →
+        (∀ i ∈ S, Herald.close (J i) p (y i) (ε i)) →
+          (∀ i ∈ S, Herald.close (J i) q (y i) (ε i)) → Herald.bounded (p - q) (2 * R) ∨ Herald.bounded (p + q) (2 * R)
+def Herald.stable.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → ℕ → Finset ι → (ι → ℝ) → ℝ → ℕ → ℕ → Prop :=
+fun {ι} J d S ε R r e =>
+  ∀ (U A B : Finset ι),
+    U.card ≤ r →
+      A.card ≤ e →
+        B.card ≤ e →
+          ∀ (p q : Herald.Signal) (y : ι → Herald.Reading),
+            Polynomial.natDegree p < d →
+              Polynomial.natDegree q < d →
+                (∀ i ∈ S \ (U ∪ A), Herald.close (J i) p (y i) (ε i)) →
+                  (∀ i ∈ S \ (U ∪ B), Herald.close (J i) q (y i) (ε i)) →
+                    Herald.bounded (p - q) (2 * R) ∨ Herald.bounded (p + q) (2 * R)
+@[reducible] def Herald.Channel.{u_1} : {ι : Type u_1} → (ι → Herald.Station) → Finset ι → Type (max u_1 0) :=
+fun {ι} J S => (i : ↥S) × (a : ↥(Multiset.toFinset (J ↑i))) × Fin (Multiset.count (↑a) (J ↑i))
+def Herald.observe.{u_1} : {ι : Type u_1} →
+  (J : ι → Herald.Station) → (d : ℕ) → (S : Finset ι) → ↥(Polynomial.degreeLT ℝ d) →ₗ[ℝ] Herald.Channel J S → ℝ :=
+fun {ι} J d S =>
+  LinearMap.pi fun j =>
+    (Polynomial.lcoeff ℝ ↑j.snd.snd ∘ₗ Polynomial.taylor ↑j.snd.fst).domRestrict (Polynomial.degreeLT ℝ d)
+def Herald.column.{u_2} : (α : Type u_2) → α → α → ℝ :=
+fun α i j => if i = j then 1 else 0
+def Herald.minimumBudget : ℕ → ℕ → ℕ → ℕ :=
+fun d r e => if r + 2 * e = 0 then d else 2 * d + (r + 2 * e - 1)
+Herald.vanish (s : Herald.Station) (p : Herald.Signal) (hp : p ≠ 0) : Herald.muted s p ↔ s ≤ Polynomial.roots p
+Herald.interpretation (s : Herald.Station) (p q : Herald.Signal) :
+  Herald.reads s p q ↔
+    (∀ (a : ℝ), ∀ k < Multiset.count a s, ((Polynomial.taylor a) p).coeff k = ((Polynomial.taylor a) q).coeff k) ∨
+      ∀ (a : ℝ), ∀ k < Multiset.count a s, ((Polynomial.taylor a) p).coeff k = -((Polynomial.taylor a) q).coeff k
+Herald.defeat.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι) {A B : Finset ι} (hu : S ⊆ A ∪ B)
+  (ha : Herald.reach J A < d) (hb : Herald.reach J B < d) : ¬Herald.separates J d S
+Herald.complement.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι) :
+  Herald.separates J d S ↔ Herald.spans J d S
+Herald.saturation.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι) {t : ℕ} (hd : 0 < d)
+  (h : Herald.separates J d S) (he : Herald.spent J S + t = 2 * d) (hc : ∀ i ∈ S, Herald.price J i ≤ t)
+  (hp : Herald.active J S) : t ∣ d ∧ ∀ i ∈ S, Herald.price J i = t
+Herald.lower.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι) (hd : 0 < d) (hp : Herald.active J S)
+  (r : ℕ) (h : Herald.robust J d S (r + 1)) : 2 * d + r ≤ Herald.spent J S
+Herald.uniform_size.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι) (hd : 0 < d)
+  (hp : Herald.active J S) (r : ℕ) (h : Herald.robust J d S (r + 1)) (he : Herald.spent J S = 2 * d + r) :
+  ∃ t k, 0 < t ∧ 0 < k ∧ d = k * t ∧ S.card = 2 * k + r ∧ (r = 0 ∨ t = 1) ∧ ∀ i ∈ S, Herald.price J i = t
+Herald.full_iff.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (S : Finset ι) :
+  Herald.reach J S = Herald.spent J S ↔ Herald.fresh J S
+Herald.necessary.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι) {k t r : ℕ} (ht : 0 < t)
+  (he : d = k * t) (hc : S.card + 1 = 2 * k + r) (hu : ∀ i ∈ S, Herald.price J i ≤ t) (h : Herald.robust J d S r)
+  (hk : 2 ≤ k) : Herald.fresh J S
+Herald.sufficient.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι) {k t r : ℕ} (hk : 0 < k)
+  (he : d = k * t) (hc : 2 * k + r ≤ S.card + 1) (hu : ∀ i ∈ S, Herald.price J i = t) (hf : k = 1 ∨ Herald.fresh J S) :
+  Herald.robust J d S r
+Herald.rigidity.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι) (hd : 0 < d)
+  (hp : Herald.active J S) (r : ℕ) : Herald.robust J d S (r + 1) ∧ Herald.spent J S = 2 * d + r ↔ Herald.perfect J d S r
+Herald.optimum (d : ℕ) (hd : 0 < d) (r : ℕ) :
+  IsLeast {n | ∃ J' U, Herald.active J' U ∧ Herald.robust J' d U (r + 1) ∧ Herald.spent J' U = n} (2 * d + r)
+Herald.correction.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι) (r e : ℕ) :
+  Herald.recover J d S r e ↔ Herald.robust J d S (r + 2 * e)
+Herald.tradeoff.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι) {r : ℕ} (hd : 0 < d)
+  (hp : Herald.active J S) (h : Herald.robust J d S (r + 1)) :
+  ∃ t k, 0 < t ∧ 0 < k ∧ d ≤ k * t ∧ 2 * k + r ≤ S.card ∧ 2 * d + r * t ≤ Herald.spent J S
+Herald.tariff_optimum (r c k t : ℕ) (hk : 0 < k) (ht : 0 < t) (lo : 2 * c * (k - 1) ≤ r * t)
+  (hi : r * t ≤ 2 * c * (k + 1)) :
+  IsLeast {b | ∃ J' U, Herald.active J' U ∧ Herald.robust J' (k * t) U (r + 1) ∧ Herald.bill J' U c = b}
+    (2 * (k * t) + r * t + c * (2 * k + r))
+Herald.diameter.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι) (ε : ι → ℝ) (R : ℝ) :
+  Herald.resolution J d S ε R ↔ Herald.certificate J d S ε R
+Herald.stability.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι) (ε : ι → ℝ) (R : ℝ) (r e : ℕ)
+  (he : ∀ i ∈ S, 0 ≤ ε i) :
+  Herald.stable J d S ε R r e ↔ ∀ D ⊆ S, D.card ≤ r + 2 * e → Herald.certificate J d (S \ D) ε R
+Herald.linear_recovery.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι)
+  (hr : d ≤ Herald.reach J S) : ∃ L, ∀ (u : ↥(Polynomial.degreeLT ℝ d)), L ((Herald.observe J d S) u) = u
+Herald.controlled.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι) (ε : ι → ℝ)
+  (hr : d ≤ Herald.reach J S) : ∃ R, 0 ≤ R ∧ Herald.controls J d S ε R
+Herald.linear_iff.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι) (ε : ι → ℝ)
+  (he : ∀ i ∈ S, 0 ≤ ε i) : (∃ R, 0 ≤ R ∧ Herald.controls J d S ε R) ↔ d ≤ Herald.reach J S
+Herald.finite_iff.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι) (ε : ι → ℝ)
+  (he : ∀ i ∈ S, 0 ≤ ε i) (r e : ℕ) : (∃ R, 0 ≤ R ∧ Herald.stable J d S ε R r e) ↔ Herald.recover J d S r e
+Herald.limited.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι) {r k t : ℕ} (hd : 0 < d)
+  (hp : Herald.active J S) (h : Herald.robust J d S (r + 1)) (hc : S.card ≤ 2 * k + r) (ht : k * (t - 1) < d) :
+  2 * d + r * t ≤ Herald.spent J S
+Herald.limited_equality.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (S : Finset ι) {r k t : ℕ} (hk : 0 < k)
+  (ht : 0 < t) (hp : Herald.active J S) (hc : S.card ≤ 2 * k + r + 1) :
+  Herald.robust J (k * t) S (r + 2) ∧ Herald.spent J S = 2 * (k * t) + (r + 1) * t ↔
+    S.card = 2 * k + r + 1 ∧ (∀ i ∈ S, Herald.price J i = t) ∧ (k = 1 ∨ Herald.fresh J S)
+Herald.bare_optimum (d : ℕ) (hd : 0 < d) :
+  IsLeast {n | ∃ J' U, Herald.active J' U ∧ Herald.robust J' d U 0 ∧ Herald.spent J' U = n} d
+Herald.resource_law (d : ℕ) (hd : 0 < d) (r e : ℕ) :
+  IsLeast {n | ∃ J' U, Herald.active J' U ∧ Herald.recover J' d U r e ∧ Herald.spent J' U = n}
+    (Herald.minimumBudget d r e)
+Herald.optimal_design.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι) (hd : 0 < d)
+  (hp : Herald.active J S) {r e : ℕ} (h : 0 < r + 2 * e) :
+  Herald.recover J d S r e ∧ Herald.spent J S = Herald.minimumBudget d r e ↔ Herald.perfect J d S (r + 2 * e - 1)
+Herald.noisy_design.{u_1} {ι : Type u_1} (J : ι → Herald.Station) (d : ℕ) (S : Finset ι) (hd : 0 < d)
+  (hp : Herald.active J S) {r e : ℕ} (h : 0 < r + 2 * e) (ε : ι → ℝ) (he : ∀ i ∈ S, 0 ≤ ε i) :
+  (∃ R, 0 ≤ R ∧ Herald.stable J d S ε R r e) ∧ Herald.spent J S = Herald.minimumBudget d r e ↔
+    Herald.perfect J d S (r + 2 * e - 1)
+Herald.fixed_limit (k t m : ℕ) (hk : 0 < k) (ht : 0 < t) :
+  IsLeast
+    {n | ∃ J' U, U.card ≤ 2 * k + m ∧ Herald.active J' U ∧ Herald.robust J' (k * t) U (m + 1) ∧ Herald.spent J' U = n}
+    (2 * (k * t) + m * t)
+'Herald.transport' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.shifted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.vanish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.interpretation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.exact_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.full_roots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.live' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.two_copies' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.double_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.different' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.cover_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.reach_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.all_muted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.rank_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.defeat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.complement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.reach_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.joined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.singleton' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.price_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.cost_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.cost_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.need' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.price_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.whole' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.enough' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.remove' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.erased' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.survivors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.narrowed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.complement_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.saturation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.subactive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.one_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.equal_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.one_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.uniform_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.fresh_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.member' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.no_overlap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.attained_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.full_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.packing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.minimal_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.regular_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.regular_fresh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.build' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.attain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.shares' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.exact_report' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.self_report' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.split_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.correction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.trimmed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.peak_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.crossing_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.tradeoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.discrete_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.tariff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.quote' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.tariff_optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.half_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.undo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.half_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.half_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.shared_ball' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.exact_close' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.first_ball' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.second_ball' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.resolve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.force' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.diameter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.observed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.nullspace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.linear_recovery' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.embed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.row_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.controlled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.controls_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.must_span' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.linear_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.uniform_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.finite_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.limited' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.individual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.flat_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.limited_equality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.bare_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.indivisible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.bare_optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.resource_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.optimal_design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.noisy_design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Herald.fixed_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
