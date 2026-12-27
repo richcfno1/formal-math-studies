@@ -1,0 +1,114 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "kuramoto-cycle-threshold",
+  "title": "Sharp load radii for phase locking on cycles",
+  "summary": "On a unit cycle, the worst principal-branch closure margin over centered edge loads in a box equals a finite minimum of explicit three-level scores. This yields exact thresholds for every cycle size and prescribed turn, a nonmonotone finite-size example, a single all-sizes test at zero turn and a sharp inverse-length convergence rate.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "F. Dörfler, M. Chertkov and F. Bullo, PNAS 110 (2013), Supporting Information, Lemma 4 and Theorem 3.",
+      "url": "https://doi.org/10.1073/pnas.1212134110",
+      "note": "Cycle feasibility by scalar circulation and the small-cycle versus larger-cycle distinction are known. Our optimization ranges over every centered linear load at a prescribed radius."
+    },
+    {
+      "citation": "S. Jafarpour and F. Bullo, Synchronization of Kuramoto Oscillators via Cutset Projections, arXiv:1711.03711.",
+      "url": "https://arxiv.org/abs/1711.03711",
+      "note": "Provides synchronization criteria using graph projections. The cycle calculation here instead optimizes the closure margin and gives matching obstructions."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Florian Dörfler",
+      "Michael Chertkov",
+      "Francesco Bullo"
+    ],
+    "venue": "Synchronization in complex oscillator networks and smart grids, PNAS 110 (2013), 2005–2010",
+    "reference": "Supporting Information, Lemma 4 and Theorem 3 (PDF pp. 12–13), counterexample on p. 14. The sharp worst-case radius and finite-size questions are posed here.",
+    "url": "https://motion.me.ucsb.edu/pdf/2011v-dcb-pnas.pdf#page=12",
+    "doi": "10.1073/pnas.1212134110"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Compared local metadata, branches and concurrent worktrees. Searched for exact synchronization conditions, sharp cycle bounds, circulation, cycle-flow feasibility, winding and cutset projections, including citing work and arXiv. Queries also targeted Google Scholar, MathSciNet, zbMATH, OEIS, Erdős Problems and formal-conjectures. Index coverage was limited. No equivalent full finite-size and all-sizes calculation was identified. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Developed the reduction by pairwise replacements, tested score bounds on random centered loads, isolated the reversal with rational inputs and formalized the results in Lean."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Arc",
+      "Flatten",
+      "Spectrum",
+      "Closure",
+      "WorstCase",
+      "Threshold",
+      "Relaxation",
+      "Limit",
+      "Cap",
+      "Tangent",
+      "Correction",
+      "Reversal",
+      "RingModel",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "PhaseLock.closure_test",
+      "PhaseLock.state_unique",
+      "PhaseLock.robust_iff",
+      "PhaseLock.margin_gain",
+      "PhaseLock.threshold_unique_exists",
+      "PhaseLock.threshold_rule",
+      "PhaseLock.cap_iff",
+      "PhaseLock.all_sizes_test",
+      "PhaseLock.uniform_exists",
+      "PhaseLock.finite_error",
+      "PhaseLock.threshold_limit",
+      "PhaseLock.universal_test",
+      "PhaseLock.exact_correction",
+      "PhaseLock.finite_lower",
+      "PhaseLock.guarantee_equiv",
+      "PhaseLock.phase_unique",
+      "PhaseLock.exact_guarantee",
+      "PhaseLock.all_rings",
+      "PhaseLock.cardinal_reversal",
+      "PhaseLock.threshold_reversal",
+      "PhaseLock.optimal_order"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 87,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "nonlinear-analysis",
+    "oscillator-networks",
+    "extremal-problems",
+    "trigonometry"
+  ],
+  "related_studies": [],
+  "audit_notes": [
+    {
+      "date": "2026-12-27",
+      "summary": "Static equations on a homogeneous cycle. Node phases are real lifts at zero turn. The edge statements allow a prescribed real turn. The limiting rate lower bound assumes strictly positive capacity below one."
+    }
+  ]
+}

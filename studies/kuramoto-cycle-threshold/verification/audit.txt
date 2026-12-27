@@ -1,0 +1,327 @@
+PhaseLock.mean_angle (x y : ℝ) :
+  -(Real.pi / 2) ≤ (Real.arcsin x + Real.arcsin y) / 2 ∧ (Real.arcsin x + Real.arcsin y) / 2 ≤ Real.pi / 2
+PhaseLock.half_cos (x y : ℝ) : 0 ≤ Real.cos ((Real.arcsin y - Real.arcsin x) / 2)
+PhaseLock.arc_gain {x y : ℝ} (hx : -1 ≤ x) (hy : y ≤ 1) (h : x ≤ y) : y - x ≤ Real.arcsin y - Real.arcsin x
+PhaseLock.average_strict {x y : ℝ} (hx : -1 ≤ x) (hy : y ≤ 1) (h : x < y) (hp : 0 < x + y) :
+  Real.arcsin ((x + y) / 2) + Real.arcsin ((x + y) / 2) < Real.arcsin x + Real.arcsin y
+PhaseLock.spread_weak {l x y : ℝ} (hl : -1 ≤ l) (hx : l < x) (h : x ≤ y) (hn : x + y ≤ 0) :
+  Real.arcsin l + Real.arcsin (x + y - l) ≤ Real.arcsin x + Real.arcsin y
+def PhaseLock.box.{u_1} : {I : Type u_1} → ℝ → ℝ → Finset I → ℝ → Set (I → ℝ) :=
+fun {I} l s S d => (Set.Icc (fun x => l) fun x => s) ∩ {z | d ≤ ∑ i ∈ S, z i}
+def PhaseLock.angle.{u_1} : {I : Type u_1} → Finset I → (I → ℝ) → ℝ :=
+fun {I} S z => ∑ i ∈ S, Real.arcsin (z i)
+def PhaseLock.spread.{u_1} : {I : Type u_1} → Finset I → (I → ℝ) → ℝ :=
+fun {I} S z => ∑ i ∈ S, z i ^ 2
+def PhaseLock.Best.{u_1} : {I : Type u_1} → ℝ → ℝ → Finset I → ℝ → (I → ℝ) → Prop :=
+fun {I} l s S d z =>
+  z ∈ PhaseLock.box l s S d ∧
+    ∀ x ∈ PhaseLock.box l s S d,
+      PhaseLock.angle S z ≤ PhaseLock.angle S x ∧
+        (PhaseLock.angle S x ≤ PhaseLock.angle S z → PhaseLock.spread S x ≤ PhaseLock.spread S z)
+PhaseLock.best_exists.{u_1} {I : Type u_1} {S : Finset I} {s l : ℝ} {y : I → ℝ} {d : ℝ}
+  (hy : y ∈ PhaseLock.box l s S d) : ∃ z, PhaseLock.Best l s S d z
+def PhaseLock.replaceTwo.{u_1} : {I : Type u_1} → (I → ℝ) → I → I → ℝ → ℝ → I → ℝ :=
+fun {I} y i j u v => Function.update (Function.update y i u) j v
+PhaseLock.update_sum.{u_1} {I : Type u_1} {S : Finset I} {i : I} (hi : i ∈ S) (y : I → ℝ) (u : ℝ) (f : ℝ → ℝ) :
+  ∑ k ∈ S, f (Function.update y i u k) = ∑ k ∈ S, f (y k) - f (y i) + f u
+PhaseLock.replace_sum.{u_1} {I : Type u_1} {S : Finset I} {i j : I} (hi : i ∈ S) (hj : j ∈ S) (hne : i ≠ j) (y : I → ℝ)
+  (u v : ℝ) (f : ℝ → ℝ) :
+  ∑ k ∈ S, f (PhaseLock.replaceTwo y i j u v k) = ∑ k ∈ S, f (y k) - (f (y i) + f (y j)) + (f u + f v)
+PhaseLock.replacement.{u_1} {I : Type u_1} {S : Finset I} {s l : ℝ} {y : I → ℝ} {i j : I} {d u v : ℝ}
+  (hy : PhaseLock.Best l s S d y) (hi : i ∈ S) (hj : j ∈ S) (hne : i ≠ j) (hu : l ≤ u) (hu' : u ≤ s) (hv : l ≤ v)
+  (hv' : v ≤ s) (he : u + v = y i + y j) :
+  Real.arcsin (y i) + Real.arcsin (y j) ≤ Real.arcsin u + Real.arcsin v ∧
+    (Real.arcsin u + Real.arcsin v ≤ Real.arcsin (y i) + Real.arcsin (y j) → u ^ 2 + v ^ 2 ≤ y i ^ 2 + y j ^ 2)
+PhaseLock.free_unique.{u_1} {I : Type u_1} {S : Finset I} {s l : ℝ} {y : I → ℝ} {d : ℝ} (hy : PhaseLock.Best l s S d y)
+  (hl : -1 ≤ l) (hs : s ≤ 1) (ha : -l ≤ s) {i j : I} (hi : i ∈ S) (hj : j ∈ S) (hix : l < y i) (hjx : l < y j) :
+  y i = y j
+def PhaseLock.tip : ℝ → ℝ → ℝ :=
+fun s r => s - 2 * r
+def PhaseLock.level : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun n m k s r => s - r * ((n - 2 * k) / (m - k))
+def PhaseLock.value : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun n m k s r =>
+  (n - m) * Real.arcsin s + k * Real.arcsin (PhaseLock.tip s r) + (m - k) * Real.arcsin (PhaseLock.level n m k s r)
+PhaseLock.level_bounds {r n m k : ℝ} (hn : n ≤ 2 * m) (hk : 2 * k ≤ n) (hm : k < m) (hr : 0 ≤ r) (s : ℝ) :
+  PhaseLock.tip s r ≤ PhaseLock.level n m k s r ∧ PhaseLock.level n m k s r ≤ s
+PhaseLock.mass_identity {m k : ℝ} (hm : k < m) (n s r : ℝ) :
+  k * PhaseLock.tip s r + (m - k) * PhaseLock.level n m k s r = m * s - n * r
+PhaseLock.sum_split.{u_1} {I : Type u_1} {S T : Finset I} {y : I → ℝ} [DecidableEq I] (ht : T ⊆ S) {u v : ℝ}
+  (hy : ∀ i ∈ S, y i = if i ∈ T then u else v) (f : ℝ → ℝ) :
+  ∑ i ∈ S, f (y i) = ↑T.card * f u + (↑S.card - ↑T.card) * f v
+PhaseLock.flat_form.{u_1} {I : Type u_1} {S : Finset I} {s l : ℝ} {y : I → ℝ} {d : ℝ} (hy : PhaseLock.Best l s S d y)
+  (hl : -1 ≤ l) (hs : s ≤ 1) (ha : -l ≤ s) (hle : l ≤ s) : ∃ T ⊆ S, ∃ v ≤ s, ∀ i ∈ S, y i = if i ∈ T then l else v
+PhaseLock.flat_estimate {s r n m k : ℝ} (hm : k < m) {v : ℝ}
+  (hd : m * s - n * r ≤ k * PhaseLock.tip s r + (m - k) * v) :
+  PhaseLock.value n m k s r ≤ (n - m) * Real.arcsin s + (k * Real.arcsin (PhaseLock.tip s r) + (m - k) * Real.arcsin v)
+PhaseLock.profile_lower.{u_1} {I : Type u_1} {S : Finset I} {s r : ℝ} {y : I → ℝ} {n : ℝ} (hn₀ : 0 ≤ n)
+  (hn : n < 2 * ↑S.card) (hs : s ≤ 1) (hr : 0 ≤ r) (hrs : r ≤ s) (hb : ∀ (i : I), PhaseLock.tip s r ≤ y i ∧ y i ≤ s)
+  (hd : ↑S.card * s - n * r ≤ ∑ i ∈ S, y i) :
+  ∃ k, 2 * ↑k ≤ n ∧ PhaseLock.value n (↑S.card) (↑k) s r ≤ (n - ↑S.card) * Real.arcsin s + PhaseLock.angle S y
+def PhaseLock.Load : {n : ℕ} → (Fin n → ℝ) → ℝ → Prop :=
+fun {n} x r => ∑ i, x i = 0 ∧ ∀ (i : Fin n), |x i| ≤ r
+def PhaseLock.State : {n : ℕ} → ℝ → (Fin n → ℝ) → ℝ → (Fin n → ℝ) → Prop :=
+fun {n} s x w u => (∀ (i : Fin n), |u i| ≤ Real.arcsin s) ∧ ∑ i, u i = w ∧ ∃ c, ∀ (i : Fin n), Real.sin (u i) = x i + c
+def PhaseLock.Locked : {n : ℕ} → ℝ → (Fin n → ℝ) → ℝ → Prop :=
+fun {n} s x w => ∃ u, PhaseLock.State s x w u
+def PhaseLock.Robust : ℕ → ℝ → ℝ → ℝ → Prop :=
+fun n s r w => ∀ (x : Fin n → ℝ), PhaseLock.Load x r → PhaseLock.Locked s x w
+def PhaseLock.turn : {n : ℕ} → (Fin n → ℝ) → ℝ → ℝ :=
+fun {n} x c => ∑ i, Real.arcsin (x i + c)
+def PhaseLock.upper : {n : ℕ} → ℝ → (Fin n → ℝ) → Fin n → ℝ :=
+fun {n} s x i => PhaseLock.turn x (s - x i)
+PhaseLock.flip_load {n : ℕ} {r : ℝ} {x : Fin n → ℝ} (h : PhaseLock.Load x r) : PhaseLock.Load (-x) r
+PhaseLock.upper_flip {n : ℕ} (s : ℝ) (x : Fin n → ℝ) (i : Fin n) :
+  PhaseLock.upper s (-x) i = -PhaseLock.turn x (-s - x i)
+PhaseLock.bounds_of_state {n : ℕ} {s w : ℝ} {x u : Fin n → ℝ} (hs : 0 ≤ s) (hs' : s ≤ 1) (h : PhaseLock.State s x w u)
+  {c : ℝ} (hc : ∀ (i : Fin n), Real.sin (u i) = x i + c) (i : Fin n) :
+  -s ≤ x i + c ∧ x i + c ≤ s ∧ Real.arcsin (x i + c) = u i
+PhaseLock.state_unique {n : ℕ} {s w : ℝ} {x u v : Fin n → ℝ} (hs : 0 ≤ s) (hs' : s ≤ 1) (hu : PhaseLock.State s x w u)
+  (hv : PhaseLock.State s x w v) : u = v
+PhaseLock.closure_test {n : ℕ} {s r w : ℝ} {x : Fin n → ℝ} (hn : 0 < n) (hs : 0 ≤ s) (hs' : s ≤ 1) (hr : r ≤ s)
+  (hx : PhaseLock.Load x r) :
+  PhaseLock.Locked s x w ↔ ∀ (i : Fin n), w ≤ PhaseLock.upper s x i ∧ -w ≤ PhaseLock.upper s (-x) i
+def PhaseLock.score : ℕ → ℕ → ℝ → ℝ → ℝ :=
+fun n k s r => PhaseLock.value (↑n) (↑n - 1) (↑k) s r
+PhaseLock.size_real {n : ℕ} (hn : 3 ≤ n) : 3 ≤ ↑n
+PhaseLock.pin_size {n : ℕ} (p : Fin n) : ↑(Finset.univ.erase p).card = ↑n - 1
+PhaseLock.card_limit {n k : ℕ} : 2 * k ≤ n ↔ 2 * ↑k ≤ ↑n
+PhaseLock.score_lower {n : ℕ} {s r : ℝ} {x : Fin n → ℝ} (hn : 3 ≤ n) (hs : s ≤ 1) (hr : 0 ≤ r) (hrs : r ≤ s)
+  (hx : PhaseLock.Load x r) (p : Fin n) : ∃ k, 2 * k ≤ n ∧ PhaseLock.score n k s r ≤ PhaseLock.upper s x p
+PhaseLock.score_witness {n k : ℕ} {r : ℝ} (hn : 3 ≤ n) (hk : 2 * k ≤ n) (hr : 0 ≤ r) (s : ℝ) :
+  ∃ x, PhaseLock.Load x r ∧ ∃ p, x p = r ∧ PhaseLock.upper s x p = PhaseLock.score n k s r
+PhaseLock.robust_iff {n : ℕ} {s r w : ℝ} (hn : 3 ≤ n) (hs : s ≤ 1) (hr : 0 ≤ r) (hrs : r ≤ s) :
+  PhaseLock.Robust n s r w ↔ ∀ (k : ℕ), 2 * k ≤ n → |w| ≤ PhaseLock.score n k s r
+def PhaseLock.tests : ℕ → Finset ℕ :=
+fun n => Finset.range (n / 2 + 1)
+PhaseLock.tests_ne (n : ℕ) : (PhaseLock.tests n).Nonempty
+PhaseLock.mem_tests {n k : ℕ} : k ∈ PhaseLock.tests n ↔ 2 * k ≤ n
+def PhaseLock.margin : ℕ → ℝ → ℝ → ℝ :=
+fun n s => (PhaseLock.tests n).inf' ⋯ fun k => PhaseLock.score n k s
+PhaseLock.margin_continuous (n : ℕ) (s : ℝ) : Continuous (PhaseLock.margin n s)
+PhaseLock.margin_test {n : ℕ} {s r t : ℝ} :
+  t ≤ PhaseLock.margin n s r ↔ ∀ (k : ℕ), 2 * k ≤ n → t ≤ PhaseLock.score n k s r
+PhaseLock.margin_attained (n : ℕ) (s r : ℝ) : ∃ k, 2 * k ≤ n ∧ PhaseLock.margin n s r = PhaseLock.score n k s r
+PhaseLock.score_gain {n k : ℕ} {s r : ℝ} (hn : 3 ≤ n) (hk : 2 * k ≤ n) {q : ℝ} (hs : s ≤ 1) (hr : 0 ≤ r) (hrq : r ≤ q)
+  (hq : q ≤ s) : ↑n * (q - r) ≤ PhaseLock.score n k s r - PhaseLock.score n k s q
+PhaseLock.margin_gain {n : ℕ} {s r : ℝ} (hn : 3 ≤ n) {q : ℝ} (hs : s ≤ 1) (hr : 0 ≤ r) (hrq : r ≤ q) (hq : q ≤ s) :
+  ↑n * (q - r) ≤ PhaseLock.margin n s r - PhaseLock.margin n s q
+PhaseLock.zero_load (n : ℕ) (s : ℝ) : PhaseLock.margin n s 0 = ↑n * Real.arcsin s
+PhaseLock.symmetric_test {n : ℕ} (hn : 3 ≤ n) (s : ℝ) : PhaseLock.score n 1 s s = 0
+PhaseLock.robust_cap {n : ℕ} {s r w : ℝ} (hn : 3 ≤ n) (hs : 0 ≤ s) (hs' : s ≤ 1) (hr : 0 ≤ r)
+  (h : PhaseLock.Robust n s r w) : r ≤ s
+def PhaseLock.Threshold : ℕ → ℝ → ℝ → ℝ → Prop :=
+fun n s w R => 0 ≤ R ∧ R ≤ s ∧ PhaseLock.margin n s R = |w|
+PhaseLock.threshold_exists {n : ℕ} {s w : ℝ} (hn : 3 ≤ n) (hs : 0 ≤ s) (hw : |w| ≤ ↑n * Real.arcsin s) :
+  ∃ R, PhaseLock.Threshold n s w R
+PhaseLock.threshold_rule {n : ℕ} {s r w : ℝ} (hn : 3 ≤ n) (hs : s ≤ 1) {R : ℝ} (hR : PhaseLock.Threshold n s w R)
+  (hr : 0 ≤ r) : PhaseLock.Robust n s r w ↔ r ≤ R
+PhaseLock.threshold_unique {n : ℕ} {s w : ℝ} (hn : 3 ≤ n) (hs : s ≤ 1) {R Q : ℝ} (hR : PhaseLock.Threshold n s w R)
+  (hQ : PhaseLock.Threshold n s w Q) : R = Q
+def PhaseLock.mix : ℝ → ℝ → ℝ → ℝ :=
+fun s r p => PhaseLock.value 1 1 p s r
+def PhaseLock.interval : Set ℝ :=
+Set.Icc 0 (1 / 2)
+def PhaseLock.Minimum : ℝ → ℝ → ℝ → Prop :=
+fun s r M => (∀ p ∈ PhaseLock.interval, M ≤ PhaseLock.mix s r p) ∧ ∃ p ∈ PhaseLock.interval, M = PhaseLock.mix s r p
+PhaseLock.mix_continuous (s r : ℝ) : ContinuousOn (PhaseLock.mix s r) PhaseLock.interval
+PhaseLock.mix_minimum (s r : ℝ) : ∃ M, PhaseLock.Minimum s r M
+PhaseLock.unpinned_scale {n k : ℕ} (hn : 3 ≤ n) (hk : 2 * k ≤ n) (s r : ℝ) :
+  PhaseLock.value (↑n) (↑n) (↑k) s r = ↑n * PhaseLock.mix s r (↑k / ↑n)
+PhaseLock.relax_lower {n : ℕ} {s r : ℝ} (hn : 3 ≤ n) (hs : s ≤ 1) (hr : 0 ≤ r) (hrs : r ≤ s) {M : ℝ}
+  (hM : PhaseLock.Minimum s r M) : ↑n * M ≤ PhaseLock.margin n s r
+PhaseLock.floor_test {n : ℕ} {r : ℝ} (hn : 3 ≤ n) (hr : 0 ≤ r) {p : ℝ} (hp : p ∈ PhaseLock.interval) (s : ℝ) :
+  ∃ k,
+    2 * k ≤ n ∧ PhaseLock.score n k s r ≤ ↑n * PhaseLock.mix s r p + (Real.arcsin s - Real.arcsin (PhaseLock.tip s r))
+PhaseLock.relax_bounds {n : ℕ} {s r : ℝ} (hn : 3 ≤ n) (hs : s ≤ 1) (hr : 0 ≤ r) (hrs : r ≤ s) {M : ℝ}
+  (hM : PhaseLock.Minimum s r M) :
+  ↑n * M ≤ PhaseLock.margin n s r ∧ PhaseLock.margin n s r ≤ ↑n * M + (Real.arcsin s - Real.arcsin (PhaseLock.tip s r))
+PhaseLock.angle_budget (s r : ℝ) : Real.arcsin s - Real.arcsin (PhaseLock.tip s r) ≤ Real.pi
+PhaseLock.all_sizes_test {s r : ℝ} (hs : s ≤ 1) (hr : 0 ≤ r) (hrs : r ≤ s) {d : ℝ} :
+  (∀ (n : ℕ), 3 ≤ n → PhaseLock.Robust n s r (↑n * d)) ↔ ∀ p ∈ PhaseLock.interval, |d| ≤ PhaseLock.mix s r p
+def PhaseLock.Uniform : ℝ → ℝ → ℝ → Prop :=
+fun s d R => 0 ≤ R ∧ R ≤ s ∧ ∀ (r : ℝ), 0 ≤ r → ((∀ (n : ℕ), 3 ≤ n → PhaseLock.Robust n s r (↑n * d)) ↔ r ≤ R)
+PhaseLock.uniform_exists {s : ℝ} (hs : 0 ≤ s) (hs' : s ≤ 1) {d : ℝ} (hd : |d| ≤ Real.arcsin s) :
+  ∃ R, PhaseLock.Uniform s d R
+PhaseLock.finite_error {n : ℕ} {s : ℝ} (hn : 3 ≤ n) (hs : s ≤ 1) {R L d : ℝ} (hL : PhaseLock.Uniform s d L)
+  (hR : PhaseLock.Threshold n s (↑n * d) R) : L ≤ R ∧ R ≤ L + Real.pi / ↑n
+PhaseLock.threshold_limit {s : ℝ} (hs : s ≤ 1) {L d : ℝ} (hL : PhaseLock.Uniform s d L) (f : ℕ → ℝ)
+  (hf : ∀ (n : ℕ), 3 ≤ n → PhaseLock.Threshold n s (↑n * d) (f n)) : Filter.Tendsto f Filter.atTop (nhds L)
+PhaseLock.dilute {s a : ℝ} (hs : 0 < s) (hs' : s ≤ 1) (ha : 1 < a) : a * Real.arcsin (s / a) < Real.arcsin s
+PhaseLock.zero_test_pos {n : ℕ} {s : ℝ} (hn : 3 ≤ n) (hs : 0 < s) (hs' : s ≤ 1) : 0 < PhaseLock.score n 0 s s
+PhaseLock.two_test_neg {n : ℕ} {s : ℝ} (hn : 5 ≤ n) (hs : 0 < s) (hs' : s ≤ 1) : PhaseLock.score n 2 s s < 0
+PhaseLock.half_test {n k : ℕ} (hk : 2 * k = n) (s : ℝ) : PhaseLock.score n k s s = 0
+PhaseLock.cap_iff {n : ℕ} {s : ℝ} (hn : 3 ≤ n) (hs : 0 < s) (hs' : s ≤ 1) : PhaseLock.Robust n s s 0 ↔ n ≤ 4
+PhaseLock.large_loss {n : ℕ} {s : ℝ} (hn : 5 ≤ n) (hs : 0 < s) (hs' : s ≤ 1) {R : ℝ} (h : PhaseLock.Threshold n s 0 R) :
+  R < s
+PhaseLock.minimizer_nonzero {n : ℕ} {s : ℝ} (hn : 3 ≤ n) (hs : 0 < s) (hs' : s ≤ 1) {R : ℝ}
+  (h : PhaseLock.Threshold n s 0 R) : ∃ k, 1 ≤ k ∧ 2 * k ≤ n ∧ PhaseLock.score n k s R = 0
+PhaseLock.tangent_sin {x y : ℝ} (hx : x ∈ Set.Icc 0 Real.pi) (hy : y ∈ Set.Icc 0 Real.pi) :
+  Real.sin y ≤ Real.sin x + Real.cos x * (y - x)
+def PhaseLock.chordSafe : ℝ → ℝ → Prop :=
+fun s r => ∀ z ∈ Set.Icc 0 1, Real.sin (z * Real.arcsin (2 * r - s)) ≤ s - r + r * z
+PhaseLock.mix_chord {s r p z : ℝ} (hp : p ∈ PhaseLock.interval) (hz : z ∈ Set.Icc 0 1) (he : (1 - p) * z = p)
+  (hs : s ≤ 1) (hr : 0 ≤ r) (hrs : r ≤ s) :
+  0 ≤ PhaseLock.mix s r p ↔ Real.sin (z * Real.arcsin (2 * r - s)) ≤ s - r + r * z
+PhaseLock.chord_test {s r : ℝ} (hs : s ≤ 1) (hr : 0 ≤ r) (hrs : r ≤ s) :
+  (∀ (n : ℕ), 3 ≤ n → PhaseLock.Robust n s r 0) ↔ PhaseLock.chordSafe s r
+def PhaseLock.peak : ℝ → ℝ → ℝ :=
+fun s r =>
+  if r < Real.arcsin (2 * r - s) then Real.arccos (r / Real.arcsin (2 * r - s)) / Real.arcsin (2 * r - s) else 0
+PhaseLock.peak_extremal {r a : ℝ} (hr : 0 ≤ r) (ha : r < a) (hu : a ≤ Real.pi / 2) (hb : Real.sin a ≤ r) :
+  have z := Real.arccos (r / a) / a;
+  z ∈ Set.Icc 0 1 ∧ ∀ t ∈ Set.Icc 0 1, Real.sin (t * a) - r * t ≤ Real.sin (z * a) - r * z
+PhaseLock.universal_test {s r : ℝ} (hs : s ≤ 1) (hr : 0 ≤ r) (hrs : r ≤ s) :
+  (∀ (n : ℕ), 3 ≤ n → PhaseLock.Robust n s r 0) ↔
+    Real.sin (PhaseLock.peak s r * Real.arcsin (2 * r - s)) ≤ s - r + r * PhaseLock.peak s r
+PhaseLock.arc_control_pos {s x y : ℝ} (hs : s ≤ 1) (hx : 0 ≤ x) (h : x ≤ y) (hy : y ≤ s) :
+  Real.cos (Real.arcsin s) * (Real.arcsin y - Real.arcsin x) ≤ y - x
+PhaseLock.arc_control {s x y : ℝ} (hs : s ≤ 1) (hx : -s ≤ x) (h : x ≤ y) (hy : y ≤ s) :
+  Real.cos (Real.arcsin s) * (Real.arcsin y - Real.arcsin x) ≤ y - x
+PhaseLock.score_control {n k : ℕ} {s r : ℝ} (hn : 3 ≤ n) (hk : 2 * k ≤ n) {q : ℝ} (hs : s ≤ 1) (hr : 0 ≤ r)
+  (hrq : r ≤ q) (hq : q ≤ s) :
+  Real.cos (Real.arcsin s) * (PhaseLock.score n k s r - PhaseLock.score n k s q) ≤ ↑n * (q - r)
+PhaseLock.exact_correction {n k : ℕ} (hn : 3 ≤ n) (hk : 2 * k ≤ n) (s r : ℝ) :
+  PhaseLock.score n k s r =
+    Real.arcsin s + Real.arcsin (PhaseLock.tip s r) + (↑n - 2) * PhaseLock.mix s r ((↑k - 1) / (↑n - 2))
+PhaseLock.finite_lower {n : ℕ} {s : ℝ} (hn : 3 ≤ n) (hs : 0 < s) (hs' : s ≤ 1) {R L : ℝ}
+  (hR : PhaseLock.Threshold n s 0 R) (hL : PhaseLock.Uniform s 0 L) :
+  Real.cos (Real.arcsin s) * (Real.arcsin s - Real.arcsin (2 * L - s)) ≤ ↑n * (R - L)
+def PhaseLock.sample : ℝ :=
+24839 / 50000
+def PhaseLock.turnDiff : ℝ :=
+2 * Real.arcsin (2 * PhaseLock.sample - 1 / 2) - Real.arcsin (1 / 2)
+PhaseLock.small_angle {x : ℝ} (h : 0 ≤ x) (hx : x ≤ 1 / 2) : 0 ≤ Real.arcsin x ∧ Real.arcsin x ≤ Real.pi / 6
+PhaseLock.sample_diff : 48705 / 100000 < Real.sin PhaseLock.turnDiff ∧ Real.sin PhaseLock.turnDiff < 48715 / 100000
+PhaseLock.sample_comparison :
+  2 * Real.arcsin (1 / 2 - PhaseLock.sample / 2) < PhaseLock.turnDiff ∧
+    PhaseLock.turnDiff < 3 * Real.arcsin (1 / 2 - 2 * PhaseLock.sample / 3)
+PhaseLock.five_six : ¬PhaseLock.Robust 5 (1 / 2) PhaseLock.sample 0 ∧ PhaseLock.Robust 6 (1 / 2) PhaseLock.sample 0
+def PhaseLock.edge : {n : ℕ} → (Fin n → ℝ) → Fin n → ℝ :=
+fun {n} z i => z ((finRotate n) i) - z i
+def PhaseLock.net : {n : ℕ} → (Fin n → ℝ) → Fin n → ℝ :=
+fun {n} y i => y ((Equiv.symm (finRotate n)) i) - y i
+def PhaseLock.Primitive : {n : ℕ} → (Fin n → ℝ) → Fin n → ℝ :=
+fun {n} u i => ∑ j ∈ Finset.range ↑i, if h : j < n then u ⟨j, h⟩ else 0
+def PhaseLock.Cohesive : {n : ℕ} → ℝ → (Fin n → ℝ) → Prop :=
+fun {n} s ω =>
+  ∃ θ,
+    (∀ (i : Fin n), |PhaseLock.edge θ i| ≤ Real.arcsin s) ∧ (PhaseLock.net fun i => Real.sin (PhaseLock.edge θ i)) = ω
+def PhaseLock.LinearBox : {n : ℕ} → ℝ → (Fin n → ℝ) → Prop :=
+fun {n} r ω => ∃ θ, (∀ (i : Fin n), |PhaseLock.edge θ i| ≤ r) ∧ PhaseLock.net (PhaseLock.edge θ) = ω
+def PhaseLock.Guaranteed : ℕ → ℝ → ℝ → Prop :=
+fun n s r => ∀ (ω : Fin n → ℝ), PhaseLock.LinearBox r ω → PhaseLock.Cohesive s ω
+PhaseLock.edge_sum {n : ℕ} (θ : Fin n → ℝ) : ∑ i, PhaseLock.edge θ i = 0
+PhaseLock.net_sum {n : ℕ} (x : Fin n → ℝ) : ∑ i, PhaseLock.net x i = 0
+PhaseLock.primitive_edge {n : ℕ} {x : Fin n → ℝ} (h : ∑ i, x i = 0) : PhaseLock.edge (PhaseLock.Primitive x) = x
+PhaseLock.constant_of_step {n : ℕ} (v : Fin n → ℝ) (h : ∀ (i : Fin n), v ((finRotate n) i) = v i) :
+  ∃ c, ∀ (i : Fin n), v i = c
+PhaseLock.net_iff {n : ℕ} (u v : Fin n → ℝ) : PhaseLock.net u = PhaseLock.net v ↔ ∃ c, ∀ (i : Fin n), u i = v i + c
+PhaseLock.zero_mean_unique {n : ℕ} {x y : Fin n → ℝ} (hu : ∑ i, x i = 0) (hv : ∑ i, y i = 0)
+  (he : PhaseLock.net x = PhaseLock.net y) : x = y
+PhaseLock.locked_equiv {n : ℕ} {s : ℝ} {x : Fin n → ℝ} : PhaseLock.Locked s x 0 ↔ PhaseLock.Cohesive s (PhaseLock.net x)
+PhaseLock.guarantee_equiv {n : ℕ} {s r : ℝ} : PhaseLock.Guaranteed n s r ↔ PhaseLock.Robust n s r 0
+PhaseLock.phase_unique {n : ℕ} {s : ℝ} {θ φ : Fin n → ℝ} (hs : 0 ≤ s) (hs' : s ≤ 1)
+  (ha : ∀ (i : Fin n), |PhaseLock.edge θ i| ≤ Real.arcsin s) (hb : ∀ (i : Fin n), |PhaseLock.edge φ i| ≤ Real.arcsin s)
+  (he : (PhaseLock.net fun i => Real.sin (PhaseLock.edge θ i)) = PhaseLock.net fun i => Real.sin (PhaseLock.edge φ i)) :
+  ∃ c, ∀ (i : Fin n), θ i = φ i + c
+PhaseLock.threshold_unique_exists {n : ℕ} {s w : ℝ} (hn : 3 ≤ n) (hs : 0 ≤ s) (hs' : s ≤ 1)
+  (hw : |w| ≤ ↑n * Real.arcsin s) : ∃! R, PhaseLock.Threshold n s w R
+PhaseLock.exact_guarantee {n : ℕ} {s : ℝ} (hn : 3 ≤ n) (hs : 0 ≤ s) (hs' : s ≤ 1) :
+  ∃ R, PhaseLock.Threshold n s 0 R ∧ ∀ (r : ℝ), 0 ≤ r → (PhaseLock.Guaranteed n s r ↔ r ≤ R)
+PhaseLock.all_rings {s r : ℝ} (hs : s ≤ 1) (hr : 0 ≤ r) (hrs : r ≤ s) :
+  (∀ (n : ℕ), 3 ≤ n → PhaseLock.Guaranteed n s r) ↔
+    Real.sin (PhaseLock.peak s r * Real.arcsin (2 * r - s)) ≤ s - r + r * PhaseLock.peak s r
+PhaseLock.cardinal_reversal :
+  ¬PhaseLock.Guaranteed 5 (1 / 2) PhaseLock.sample ∧ PhaseLock.Guaranteed 6 (1 / 2) PhaseLock.sample
+PhaseLock.threshold_reversal {R Q : ℝ} (h : PhaseLock.Threshold 5 (1 / 2) 0 R) (g : PhaseLock.Threshold 6 (1 / 2) 0 Q) :
+  R < PhaseLock.sample ∧ PhaseLock.sample ≤ Q
+PhaseLock.optimal_order {s : ℝ} (hs : 0 < s) (hs' : s < 1) {L : ℝ} (hL : PhaseLock.Uniform s 0 L) :
+  ∃ c > 0, ∀ (n : ℕ), 3 ≤ n → ∀ (R : ℝ), PhaseLock.Threshold n s 0 R → c ≤ ↑n * (R - L) ∧ ↑n * (R - L) ≤ Real.pi
+'PhaseLock.mean_angle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.half_cos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.arc_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.average_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.spread_weak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.best_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.update_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.replace_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.replacement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.free_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.level_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.mass_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.sum_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.flat_form' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.flat_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.profile_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.flip_load' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.upper_flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.bounds_of_state' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.state_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.closure_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.size_real' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.pin_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.card_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.score_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.score_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.robust_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.tests_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.mem_tests' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.margin_continuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.margin_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.margin_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.score_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.margin_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.zero_load' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.symmetric_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.robust_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.threshold_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.threshold_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.threshold_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.mix_continuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.mix_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.unpinned_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.relax_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.floor_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.relax_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.angle_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.all_sizes_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.uniform_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.finite_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.threshold_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.dilute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.zero_test_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.two_test_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.half_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.cap_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.large_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.minimizer_nonzero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.tangent_sin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.mix_chord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.chord_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.peak_extremal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.universal_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.arc_control_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.arc_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.score_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.exact_correction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.finite_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.small_angle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.sample_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.sample_comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.five_six' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.edge_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.net_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.primitive_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.constant_of_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.net_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.zero_mean_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.locked_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.guarantee_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.phase_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.threshold_unique_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.exact_guarantee' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.all_rings' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.cardinal_reversal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.threshold_reversal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PhaseLock.optimal_order' depends on axioms: [propext, Classical.choice, Quot.sound]
