@@ -1,0 +1,598 @@
+structure Trade.Grid (m : ℕ) (x : ℕ → ℝ) : Prop
+number of parameters: 2
+fields:
+  Trade.Grid.zero : x 0 = 0
+  Trade.Grid.one : x m = 1
+  Trade.Grid.mono : ∀ {i j : ℕ}, i ≤ j → j ≤ m → x i ≤ x j
+constructor:
+  Trade.Grid.mk {m : ℕ} {x : ℕ → ℝ} (zero : x 0 = 0) (one : x m = 1) (mono : ∀ {i j : ℕ}, i ≤ j → j ≤ m → x i ≤ x j) :
+    Trade.Grid m x
+def Trade.accepted : ℕ → (ℕ → ℝ) → ℝ → ℝ → Finset ℕ :=
+fun m p c v => {i ∈ Finset.range m | c ≤ p (i + 1) ∧ p (i + 1) ≤ v}
+def Trade.probability : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ → ℝ → ℝ :=
+fun m p q c v => ∑ i ∈ Trade.accepted m p c v, (q (i + 1) - q i)
+def Trade.Cap : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ → Prop :=
+fun m p q R => ∀ (c v : ℝ), 0 ≤ c → c ≤ v → v ≤ 1 → (v - c) * (1 - Trade.probability m p q c v) ≤ R
+def Trade.miss : (ℕ → ℝ) → ℕ → ℕ → ℝ :=
+fun q i j => 1 - q (j - 1) + q i
+def Trade.Cuts : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ → Prop :=
+fun m p q R => ∀ (i j : ℕ), i < j → j ≤ m + 1 → (p j - p i) * Trade.miss q i j ≤ R
+def Trade.step : (ℕ → ℝ) → ℝ → ℕ → ℕ → ℝ :=
+fun q R i j => if 0 < Trade.miss q i j then min 1 (R / Trade.miss q i j) else 1
+inductive Trade.Walk : (ℕ → ℝ) → ℝ → ℕ → ℝ → Prop
+number of parameters: 2
+constructors:
+Trade.Walk.nil : ∀ {q : ℕ → ℝ} {R : ℝ}, Trade.Walk q R 0 0
+Trade.Walk.snoc : ∀ {q : ℕ → ℝ} {R : ℝ} {i j : ℕ} {x : ℝ},
+  Trade.Walk q R i x → i < j → Trade.Walk q R j (x + Trade.step q R i j)
+def Trade.reach : (ℕ → ℝ) → ℝ → ℕ → ℝ :=
+fun q R i => sInf {x | Trade.Walk q R i x}
+def Trade.greatest : (ℕ → ℝ) → ℝ → ℕ → ℝ :=
+fun q R i => min 1 (Trade.reach q R i)
+def Trade.Design : ℕ → (ℕ → ℝ) → ℝ → Prop :=
+fun m q R => ∃ p, Trade.Grid (m + 1) p ∧ Trade.Cap m p q R
+def Trade.Two : ℕ → (ℕ → ℝ) → ℝ → Prop :=
+fun m q R => ∀ i < m, (1 - q i) * q (i + 1) ≤ R * (1 - q i + q (i + 1))
+def Trade.Three : ℕ → (ℕ → ℝ) → ℝ → Prop :=
+fun m q R => ∀ (i j : ℕ), 0 < i → i < j → j ≤ m → 1 ≤ Trade.step q R 0 i + Trade.step q R i j + Trade.step q R j (m + 1)
+def Trade.Light : ℕ → (ℕ → ℝ) → Prop :=
+fun m q => ∀ i < m, q (i + 1) - q i ≤ 1 / 8
+def Trade.pair : (ℕ → ℝ) → ℕ → ℝ :=
+fun q i => (1 - q i) * q (i + 1) / (1 - q i + q (i + 1))
+def Trade.triple : ℝ → ℝ → ℝ → ℝ :=
+fun a b c => a * b * c / (a * b + a * c + b * c)
+def Trade.tripleAt : (ℕ → ℝ) → ℕ × ℕ → ℝ :=
+fun q ij => Trade.triple (1 - q (ij.1 - 1)) (Trade.miss q ij.1 ij.2) (q ij.2)
+def Trade.tests : ℕ → (ℕ → ℝ) → Finset ℝ :=
+fun m q =>
+  insert (1 / 4)
+    (Finset.image (Trade.pair q) (Finset.range m) ∪
+      Finset.image (Trade.tripleAt q) ({ij ∈ Finset.Icc 1 m ×ˢ Finset.Icc 1 m | ij.1 < ij.2}))
+def Trade.value : ℕ → (ℕ → ℝ) → ℝ :=
+fun m q => (Trade.tests m q).max' ⋯
+def Trade.evenGrid : ℕ → ℕ → ℝ :=
+fun m i => ↑i / ↑m
+def Trade.seedValue : ℕ → ℝ :=
+fun m => ↑((m + 1) / 2) * ↑(m + 1 - (m + 1) / 2) / (↑m * (↑m + 1))
+def Trade.level : ℝ → ℝ :=
+fun t => (1 + t ^ 2) / 4
+def Trade.angle : ℝ → ℝ → ℝ :=
+fun t x => Real.arctan ((2 * x - 1) / t)
+def Trade.halfStep : ℕ → ℝ :=
+fun m => Real.pi / (2 * (↑m + 1))
+def Trade.barrier : ℕ → ℝ :=
+fun m => Trade.level (Real.tan (Trade.halfStep m))
+def Trade.scale : ℝ → ℝ → ℝ → ℝ :=
+fun t x y => Real.cos (Real.arctan t) ^ 2 * Real.cos (Trade.angle t y) * Real.cos (Trade.angle t x) * (8 / t)
+def Trade.target : ℕ → ℕ → ℝ :=
+fun m i => (2 * ↑i - ↑m) * Trade.halfStep m
+def Trade.angular : ℕ → ℕ → ℝ :=
+fun m i => (1 + Real.tan (Trade.halfStep m) * Real.tan (Trade.target m i)) / 2
+def Trade.index : (ℕ → ℝ) → ℕ → ℕ :=
+fun q i => i + ⌊8 * q i⌋₊
+def Trade.Segment : ℕ → (ℕ → ℝ) → ℕ → ℕ → Prop :=
+fun m q j i => i < m ∧ Trade.index q i ≤ j ∧ j ≤ Trade.index q (i + 1)
+def Trade.part : (ℕ → ℝ) → ℕ → ℕ → ℝ :=
+fun q j i => min (q (i + 1)) (q i + (↑j - ↑(Trade.index q i)) / 8)
+def Trade.refineLaw : ℕ → (ℕ → ℝ) → ℕ → ℝ :=
+fun m q j => if h : ∃ i, Trade.Segment m q j i then Trade.part q j h.choose else 0
+def Trade.budgets : ℕ → Set ℝ :=
+fun m => {R | ∃ q, Trade.Grid m q ∧ Trade.Design m q R}
+def Trade.best : ℕ → ℝ :=
+fun m => sInf (Trade.budgets m)
+@[reducible] def Trade.Plan : Type :=
+ℝ × (ℕ → ℝ) × (ℕ → ℝ)
+def Trade.closedPlans : ℕ → Set Trade.Plan :=
+fun m => {x | Trade.Grid (m + 1) x.2.1 ∧ Trade.Grid m x.2.2 ∧ Trade.Cuts m x.2.1 x.2.2 x.1}
+def Trade.box : ℕ → Set Trade.Plan :=
+fun m => Set.Icc 0 (Trade.seedValue m, 1, 1) ∩ Trade.closedPlans m
+def Trade.pad : ℕ → (ℕ → ℝ) → ℕ → ℝ :=
+fun m q i => q (min i m)
+def Trade.span : (ℕ → ℝ) → ℕ → ℕ → ℝ :=
+fun p i j => p (j + 1) - p i
+structure Trade.Claim (p : ℕ → ℝ) (R : ℝ) (i j : ℕ) (v : ℝ) : Prop
+number of parameters: 5
+fields:
+  Trade.Claim.lt : i < j
+  Trade.Claim.span_pos : 0 < Trade.span p i j
+  Trade.Claim.pos : 0 < v
+  Trade.Claim.bound : R ≤ (1 - v) * Trade.span p i j
+constructor:
+  Trade.Claim.mk {p : ℕ → ℝ} {R : ℝ} {i j : ℕ} {v : ℝ} (lt : i < j) (span_pos : 0 < Trade.span p i j) (pos : 0 < v)
+    (bound : R ≤ (1 - v) * Trade.span p i j) : Trade.Claim p R i j v
+inductive Trade.Pack : (ℕ → ℝ) → ℝ → ℕ → ℕ → ℝ → Prop
+number of parameters: 2
+constructors:
+Trade.Pack.nil : ∀ {p : ℕ → ℝ} {R : ℝ}, Trade.Pack p R 0 0 0
+Trade.Pack.add : ∀ {p : ℕ → ℝ} {R : ℝ} {i j k t : ℕ} {x y : ℝ},
+  Trade.Pack p R i t x → i ≤ j → Trade.Claim p R j k y → Trade.Pack p R k (t + 1) (x + y)
+def Trade.Short : ℕ → (ℕ → ℝ) → ℝ → ℕ → Prop :=
+fun m p R b => ∀ ⦃i t : ℕ⦄ ⦃x : ℝ⦄, i ≤ m → t ≤ b → Trade.Pack p R i t x → x ≤ 1
+def Trade.AllPacks : ℕ → (ℕ → ℝ) → ℝ → Prop :=
+fun m p R => ∀ ⦃i t : ℕ⦄ ⦃x : ℝ⦄, i ≤ m → Trade.Pack p R i t x → x ≤ 1
+def Trade.Gaps : ℕ → (ℕ → ℝ) → ℝ → Prop :=
+fun m p R => ∀ i ≤ m, p (i + 1) - p i ≤ R
+def Trade.Reweight : ℕ → (ℕ → ℝ) → ℝ → Prop :=
+fun m p R => ∃ q, Trade.Grid m q ∧ Trade.Cap m p q R
+def Trade.asks : (ℕ → ℝ) → ℝ → ℕ → Set ℝ :=
+fun p R i => {x | ∃ j ≤ i, ∃ t, Trade.Pack p R j t x}
+def Trade.requiredMass : ℕ → (ℕ → ℝ) → ℝ → ℕ → ℝ :=
+fun m p R i => if i = m then 1 else sSup (Trade.asks p R i)
+def Trade.Example.loc : ℕ → ℕ :=
+fun x =>
+  match x with
+  | 0 => 0
+  | 1 => 10
+  | 2 => 313
+  | 3 => 500
+  | 4 => 687
+  | 5 => 990
+  | x => 1000
+def Trade.Example.prices : ℕ → ℝ :=
+fun i => ↑(Trade.Example.loc i) / 1000
+def Trade.Example.bound : ℕ → ℕ → ℕ :=
+fun t i =>
+  match t, i with
+  | 0, x => 0
+  | x, 0 => 0
+  | x, 1 => 32
+  | 1, 2 => 394
+  | 1, 3 => 559
+  | 1, 4 => 694
+  | 1, x => 697
+  | x, 2 => 414
+  | 2, 3 => 585
+  | 2, 4 => 947
+  | 2, x => 953
+  | x, 3 => 604
+  | 3, 4 => 967
+  | 3, x => 979
+  | x, 4 => 986
+  | x, x_1 => 999
+def Trade.Small.poly : ℝ → ℝ :=
+fun r => 1 - 7 * r + 16 * r ^ 2 - 14 * r ^ 3 + 5 * r ^ 4
+def Trade.Small.heavy : ℝ → ℝ :=
+fun r => r / (1 - r)
+def Trade.Small.light : ℝ → ℝ :=
+fun r => r / (1 - 2 * r) - Trade.Small.heavy r
+def Trade.Small.Root : ℝ → Prop :=
+fun r => r ∈ Set.Icc (3 / 10) (31 / 100) ∧ Trade.Small.poly r = 0
+structure Trade.Small.Constants (r a b : ℝ) : Prop
+number of parameters: 3
+fields:
+  Trade.Small.Constants.pos : 0 < r
+  Trade.Small.Constants.small : r < 1 / 3
+  Trade.Small.Constants.light_pos : 0 < b
+  Trade.Small.Constants.asym : b < a
+  Trade.Small.Constants.half : a < 1 / 2
+  Trade.Small.Constants.first : (1 - r) * a = r
+  Trade.Small.Constants.middle : (1 - a) * (1 - b) = r * (2 - a - b)
+  Trade.Small.Constants.split : (1 - 2 * r) * (a + b) = r
+constructor:
+  Trade.Small.Constants.mk {r a b : ℝ} (pos : 0 < r) (small : r < 1 / 3) (light_pos : 0 < b) (asym : b < a)
+    (half : a < 1 / 2) (first : (1 - r) * a = r) (middle : (1 - a) * (1 - b) = r * (2 - a - b))
+    (split : (1 - 2 * r) * (a + b) = r) : Trade.Small.Constants r a b
+def Trade.Small.Ends : ℝ → ℝ → ℝ → Prop :=
+fun r x z => x = Trade.Small.heavy r ∧ z = Trade.Small.light r ∨ x = Trade.Small.light r ∧ z = Trade.Small.heavy r
+def Trade.Small.pattern : ℝ → (ℕ → ℝ) → (ℕ → ℝ) → Prop :=
+fun r p q => Trade.Small.Ends r (q 1) (1 - q 2) ∧ p 1 = r ∧ p 3 = 1 - r ∧ p 2 = r / (1 - q 1)
+def Trade.Small.three : ℝ → ℝ → ℝ → ℕ → ℝ :=
+fun a b c x =>
+  match x with
+  | 0 => 0
+  | 1 => a
+  | 2 => b
+  | 3 => c
+  | x => 1
+Trade.Grid.nonneg {m i : ℕ} {q : ℕ → ℝ} (h : Trade.Grid m q) (hi : i ≤ m) : 0 ≤ q i
+Trade.Grid.le_one {m i : ℕ} {q : ℕ → ℝ} (h : Trade.Grid m q) (hi : i ≤ m) : q i ≤ 1
+Trade.Grid.pos {m : ℕ} {q : ℕ → ℝ} (h : Trade.Grid m q) : 0 < m
+Trade.Grid.bounds {m i j : ℕ} {q : ℕ → ℝ} (h : Trade.Grid m q) (hij : i < j) (hj : j ≤ m + 1) :
+  0 ≤ Trade.miss q i j ∧ Trade.miss q i j ≤ 1
+Trade.mass {m : ℕ} {q : ℕ → ℝ} (h : Trade.Grid m q) :
+  (∀ i < m, 0 ≤ q (i + 1) - q i) ∧ ∑ i ∈ Finset.range m, (q (i + 1) - q i) = 1
+Trade.Cap.nonneg {m : ℕ} {p q : ℕ → ℝ} {R : ℝ} (h : Trade.Cap m p q R) : 0 ≤ R
+Trade.Cap.cuts {m : ℕ} {p q : ℕ → ℝ} {R : ℝ} (h : Trade.Cap m p q R) (hp : Trade.Grid (m + 1) p) (hq : Trade.Grid m q) :
+  Trade.Cuts m p q R
+Trade.bracket {m : ℕ} {p : ℕ → ℝ} (hp : Trade.Grid (m + 1) p) {c v : ℝ} (hc : 0 ≤ c) (hv : v ≤ 1) :
+  ∃ i j, i < j ∧ j ≤ m + 1 ∧ p i ≤ c ∧ v ≤ p j ∧ Finset.Ico i (j - 1) ⊆ Trade.accepted m p c v
+Trade.Cuts.cap {m : ℕ} {p q : ℕ → ℝ} {R : ℝ} (h : Trade.Cuts m p q R) (hp : Trade.Grid (m + 1) p)
+  (hq : Trade.Grid m q) : Trade.Cap m p q R
+Trade.cap_iff {m : ℕ} {p q : ℕ → ℝ} {R : ℝ} (hp : Trade.Grid (m + 1) p) (hq : Trade.Grid m q) :
+  Trade.Cap m p q R ↔ Trade.Cuts m p q R
+Trade.Cuts.strict {m : ℕ} {p q : ℕ → ℝ} {R : ℝ} (h : Trade.Cuts m p q R) (hp : Trade.Grid (m + 1) p)
+  (hq : Trade.Grid m q) : 1 / 4 < R
+Trade.le_step {i j : ℕ} {q : ℕ → ℝ} {R x : ℝ} (hr : 0 ≤ R) (hm : 0 ≤ Trade.miss q i j) (hx : x ≤ 1) :
+  x ≤ Trade.step q R i j ↔ x * Trade.miss q i j ≤ R
+Trade.step_le (q : ℕ → ℝ) (R : ℝ) (i j : ℕ) : Trade.step q R i j ≤ 1
+Trade.step_lb {m i j : ℕ} {q : ℕ → ℝ} {R : ℝ} (h : Trade.Grid m q) (hr : 1 / 4 ≤ R) (hij : i < j) (hj : j ≤ m + 1) :
+  1 / 4 ≤ Trade.step q R i j
+Trade.step_mul {m i j : ℕ} {q : ℕ → ℝ} {R : ℝ} (h : Trade.Grid m q) (hr : 0 ≤ R) (hij : i < j) (hj : j ≤ m + 1) :
+  Trade.step q R i j * Trade.miss q i j ≤ R
+Trade.step_mono {m i j k : ℕ} {q : ℕ → ℝ} {R : ℝ} (h : Trade.Grid m q) (hr : 1 / 4 ≤ R) (hij : i < j) (hjk : j ≤ k)
+  (hk : k ≤ m + 1) : Trade.step q R i j ≤ Trade.step q R i k
+Trade.routes (q : ℕ → ℝ) (R : ℝ) (i : ℕ) : {x | Trade.Walk q R i x}.Nonempty
+Trade.Walk.nonneg {m i : ℕ} {q : ℕ → ℝ} {R x : ℝ} (w : Trade.Walk q R i x) (h : Trade.Grid m q) (hr : 1 / 4 ≤ R)
+  (hi : i ≤ m + 1) : 0 ≤ x
+Trade.Cuts.walk {m i : ℕ} {p q : ℕ → ℝ} {R x : ℝ} (c : Trade.Cuts m p q R) (hp : Trade.Grid (m + 1) p)
+  (hq : Trade.Grid m q) (w : Trade.Walk q R i x) (hi : i ≤ m + 1) : p i ≤ x
+Trade.reach_le {m i : ℕ} {q : ℕ → ℝ} {R x : ℝ} (h : Trade.Grid m q) (hr : 1 / 4 ≤ R) (hi : i ≤ m + 1)
+  (w : Trade.Walk q R i x) : Trade.reach q R i ≤ x
+Trade.reach_mono {m i j : ℕ} {q : ℕ → ℝ} {R : ℝ} (h : Trade.Grid m q) (hr : 1 / 4 ≤ R) (hij : i ≤ j) (hj : j ≤ m + 1) :
+  Trade.reach q R i ≤ Trade.reach q R j
+Trade.reach_add {m i j : ℕ} {q : ℕ → ℝ} {R : ℝ} (h : Trade.Grid m q) (hr : 1 / 4 ≤ R) (hij : i < j) (hj : j ≤ m + 1) :
+  Trade.reach q R j - Trade.reach q R i ≤ Trade.step q R i j
+Trade.Cuts.greatest {m i : ℕ} {p q : ℕ → ℝ} {R : ℝ} (c : Trade.Cuts m p q R) (hp : Trade.Grid (m + 1) p)
+  (hq : Trade.Grid m q) (hi : i ≤ m + 1) : p i ≤ Trade.greatest q R i
+Trade.build {m : ℕ} {q : ℕ → ℝ} {R : ℝ} (h : Trade.Grid m q) (hr : 1 / 4 ≤ R)
+  (hw : ∀ (x : ℝ), Trade.Walk q R (m + 1) x → 1 ≤ x) :
+  Trade.Grid (m + 1) (Trade.greatest q R) ∧ Trade.Cap m (Trade.greatest q R) q R
+Trade.path_test {m : ℕ} {q : ℕ → ℝ} {R : ℝ} (hq : Trade.Grid m q) :
+  Trade.Design m q R ↔ 1 / 4 ≤ R ∧ ∀ (x : ℝ), Trade.Walk q R (m + 1) x → 1 ≤ x
+Trade.step_eq {i j : ℕ} {q : ℕ → ℝ} {R : ℝ} (h : Trade.step q R i j < 1) : Trade.step q R i j * Trade.miss q i j = R
+Trade.two_iff {m : ℕ} {q : ℕ → ℝ} {R : ℝ} (hq : Trade.Grid m q) (hr : 1 / 4 ≤ R) :
+  Trade.Two m q R ↔ ∀ (i : ℕ), 0 < i → i ≤ m → 1 ≤ Trade.step q R 0 i + Trade.step q R i (m + 1)
+Trade.design_iff {m : ℕ} {q : ℕ → ℝ} {R : ℝ} (hq : Trade.Grid m q) :
+  Trade.Design m q R ↔ 1 / 4 ≤ R ∧ Trade.Two m q R ∧ Trade.Three m q R
+Trade.step_tangent {m i j : ℕ} {q : ℕ → ℝ} {R : ℝ} (hq : Trade.Grid m q) (hr : 1 / 4 ≤ R) (hij : i < j)
+  (hj : j ≤ m + 1) : 2 / 3 - 4 * Trade.miss q i j / 9 ≤ Trade.step q R i j
+Trade.light_three {m : ℕ} {q : ℕ → ℝ} {R : ℝ} (hq : Trade.Grid m q) (hr : 1 / 4 ≤ R) (hl : Trade.Light m q) :
+  Trade.Three m q R
+Trade.light_design {m : ℕ} {q : ℕ → ℝ} {R : ℝ} (hq : Trade.Grid m q) (hl : Trade.Light m q) (hr : 1 / 4 ≤ R) :
+  Trade.Design m q R ↔ Trade.Two m q R
+Trade.pair_le {m i : ℕ} {q : ℕ → ℝ} {R : ℝ} (hq : Trade.Grid m q) (hi : i < m) :
+  Trade.pair q i ≤ R ↔ (1 - q i) * q (i + 1) ≤ R * (1 - q i + q (i + 1))
+Trade.triple_iff {R a b c X Y Z : ℝ} (hr : 0 ≤ R) (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hx : 0 ≤ X) (hy : 0 ≤ Y)
+  (hz : 0 ≤ Z) (h1 : X * a ≤ R) (h2 : Y * b ≤ R) (h3 : Z * c ≤ R) (e1 : X < 1 → 0 < a ∧ X * a = R)
+  (e2 : Y < 1 → 0 < b ∧ Y * b = R) (e3 : Z < 1 → 0 < c ∧ Z * c = R) : Trade.triple a b c ≤ R ↔ 1 ≤ X + Y + Z
+Trade.triple_le {m i j : ℕ} {q : ℕ → ℝ} {R : ℝ} (hq : Trade.Grid m q) (hr : 1 / 4 ≤ R) (hi : 0 < i) (hij : i < j)
+  (hj : j ≤ m) : Trade.tripleAt q (i, j) ≤ R ↔ 1 ≤ Trade.step q R 0 i + Trade.step q R i j + Trade.step q R j (m + 1)
+Trade.tests_nonempty (m : ℕ) (q : ℕ → ℝ) : (Trade.tests m q).Nonempty
+Trade.value_iff {m : ℕ} {q : ℕ → ℝ} {R : ℝ} (hq : Trade.Grid m q) : Trade.value m q ≤ R ↔ Trade.Design m q R
+Trade.optimum {m : ℕ} {q : ℕ → ℝ} (hq : Trade.Grid m q) :
+  IsLeast {R | Trade.Design m q R} (Trade.value m q) ∧
+    Trade.Grid (m + 1) (Trade.greatest q (Trade.value m q)) ∧
+      Trade.Cap m (Trade.greatest q (Trade.value m q)) q (Trade.value m q)
+Trade.even_grid {m : ℕ} (hm : 0 < m) : Trade.Grid m (Trade.evenGrid m)
+Trade.atom (m i : ℕ) : Trade.evenGrid m (i + 1) - Trade.evenGrid m i = 1 / ↑m
+Trade.center_max (k n : ℕ) : k * (n - k) ≤ n / 2 * (n - n / 2)
+Trade.seed_cap {m : ℕ} (hm : 0 < m) : Trade.Cap m (Trade.evenGrid (m + 1)) (Trade.evenGrid m) (Trade.seedValue m)
+Trade.price_interval {m i : ℕ} {p : ℕ → ℝ} {R : ℝ} (hm : 0 < m) (hp : Trade.Grid (m + 1) p)
+  (h : Trade.Cap m p (Trade.evenGrid m) R) (hi : 1 ≤ i) (him : i ≤ m) :
+  1 - R * ↑m / ↑i ≤ p i ∧ p i ≤ R * ↑m / (↑m + 1 - ↑i)
+Trade.seed_lower {m : ℕ} {R : ℝ} (hm : 0 < m) (h : Trade.Design m (Trade.evenGrid m) R) : Trade.seedValue m ≤ R
+Trade.seed_optimal {m : ℕ} (hm : 0 < m) :
+  IsLeast {R | Trade.Design m (Trade.evenGrid m) R} (Trade.seedValue m) ∧
+    Trade.value m (Trade.evenGrid m) = Trade.seedValue m ∧
+      Trade.Cap m (Trade.evenGrid (m + 1)) (Trade.evenGrid m) (Trade.seedValue m)
+Trade.middle_price {m i : ℕ} {p : ℕ → ℝ} {R : ℝ} (hm : 0 < m) (hp : Trade.Grid (m + 1) p)
+  (h : Trade.Cap m p (Trade.evenGrid m) R) (hi : i = (m + 1) / 2 ∨ i = m + 1 - (m + 1) / 2) :
+  |p i - Trade.evenGrid (m + 1) i| ≤ (R - Trade.seedValue m) * ↑m / ↑((m + 1) / 2)
+Trade.angle_mono {t : ℝ} (ht : 0 < t) : StrictMono (Trade.angle t)
+Trade.angle_zero {t : ℝ} (ht : 0 < t) : Trade.angle t 0 = Real.arctan t - Real.pi / 2
+Trade.angle_one {t : ℝ} (ht : 0 < t) : Trade.angle t 1 = Real.pi / 2 - Real.arctan t
+Trade.scale_pos {t : ℝ} (ht : 0 < t) (x y : ℝ) : 0 < Trade.scale t x y
+Trade.sin_identity {t : ℝ} (ht : 0 < t) (x y : ℝ) :
+  Real.sin (2 * Real.arctan t - (Trade.angle t y - Trade.angle t x)) =
+    Trade.scale t x y * (Trade.level t * (1 - x + y) - (1 - x) * y)
+Trade.angle_step {t x y : ℝ} (ht : 0 < t) (hxy : x ≤ y) :
+  (1 - x) * y ≤ Trade.level t * (1 - x + y) ↔ Trade.angle t y - Trade.angle t x ≤ 2 * Real.arctan t
+Trade.angle_tight {t x y : ℝ} (ht : 0 < t) (he : Trade.angle t y - Trade.angle t x = 2 * Real.arctan t) :
+  (1 - x) * y = Trade.level t * (1 - x + y)
+Trade.half_bounds {m : ℕ} (hm : 0 < m) : 0 < Trade.halfStep m ∧ Trade.halfStep m < Real.pi / 2
+Trade.half_tan_pos {m : ℕ} (hm : 0 < m) : 0 < Real.tan (Trade.halfStep m)
+Trade.half_atan {m : ℕ} (hm : 0 < m) : Real.arctan (Real.tan (Trade.halfStep m)) = Trade.halfStep m
+Trade.half_eq (m : ℕ) : 2 * (↑m + 1) * Trade.halfStep m = Real.pi
+Trade.angular_sum {m i j : ℕ} {q : ℕ → ℝ} {t : ℝ} (h : Trade.Grid m q) (ht : 0 < t) (h2 : Trade.Two m q (Trade.level t))
+  (hij : i ≤ j) (hj : j ≤ m) : Trade.angle t (q j) - Trade.angle t (q i) ≤ (↑j - ↑i) * (2 * Real.arctan t)
+Trade.angular_lower {m : ℕ} {q : ℕ → ℝ} {t : ℝ} (h : Trade.Grid m q) (ht : 0 < t) (h2 : Trade.Two m q (Trade.level t)) :
+  Trade.halfStep m ≤ Real.arctan t
+Trade.price_barrier {m : ℕ} {q : ℕ → ℝ} {R : ℝ} (h : Trade.Grid m q) (hd : Trade.Design m q R) : Trade.barrier m ≤ R
+Trade.target_zero (m : ℕ) : Trade.target m 0 = Trade.halfStep m - Real.pi / 2
+Trade.target_end (m : ℕ) : Trade.target m m = Real.pi / 2 - Trade.halfStep m
+Trade.target_mono {m : ℕ} (hm : 0 < m) : Monotone (Trade.target m)
+Trade.target_diff (m i : ℕ) : Trade.target m (i + 1) - Trade.target m i = 2 * Trade.halfStep m
+Trade.angle_target {m i : ℕ} (hm : 0 < m) (hi : i ≤ m) :
+  Trade.angle (Real.tan (Trade.halfStep m)) (Trade.angular m i) = Trade.target m i
+Trade.angular_grid {m : ℕ} (hm : 0 < m) : Trade.Grid m (Trade.angular m)
+Trade.angular_two {m : ℕ} (hm : 0 < m) : Trade.Two m (Trade.angular m) (Trade.barrier m)
+Trade.angular_stability {m i : ℕ} {q : ℕ → ℝ} {t : ℝ} (h : Trade.Grid m q) (ht : 0 < t)
+  (h2 : Trade.Two m q (Trade.level t)) (hi : i ≤ m) :
+  |Trade.angle t (q i) - (2 * ↑i - ↑m) * Real.arctan t| ≤ (↑m + 1) * (Real.arctan t - Trade.halfStep m)
+Trade.unique_two {m i : ℕ} {q : ℕ → ℝ} (h : Trade.Grid m q) (h2 : Trade.Two m q (Trade.barrier m)) (hi : i ≤ m) :
+  q i = Trade.angular m i
+Trade.barrier_bounds {m : ℕ} (hm : 0 < m) : 1 / 4 < Trade.barrier m ∧ Trade.barrier m ≤ 1 / 2
+Trade.barrier_small {m : ℕ} (hm : 3 ≤ m) : Trade.barrier m < 1 / 3
+Trade.forced_boundary {m : ℕ} {q : ℕ → ℝ} (h : Trade.Grid m q) (h2 : Trade.Two m q (Trade.barrier m)) :
+  (1 - Trade.barrier m) * q 1 = Trade.barrier m ∧ (1 - Trade.barrier m) * (1 - q (m - 1)) = Trade.barrier m
+Trade.strict_barrier {m : ℕ} {q : ℕ → ℝ} {R : ℝ} (hm : 3 ≤ m) (h : Trade.Grid m q) (hd : Trade.Design m q R) :
+  Trade.barrier m < R
+Trade.index_zero {m : ℕ} {q : ℕ → ℝ} (hq : Trade.Grid m q) : Trade.index q 0 = 0
+Trade.index_end {m : ℕ} {q : ℕ → ℝ} (hq : Trade.Grid m q) : Trade.index q m = m + 8
+Trade.index_strict {m i j : ℕ} {q : ℕ → ℝ} (hq : Trade.Grid m q) (hij : i < j) (hj : j ≤ m) :
+  Trade.index q i < Trade.index q j
+Trade.index_step {m i : ℕ} {q : ℕ → ℝ} (hq : Trade.Grid m q) (hi : i < m) :
+  8 * (q (i + 1) - q i) ≤ ↑(Trade.index q (i + 1)) - ↑(Trade.index q i)
+Trade.index_cover {m j : ℕ} {q : ℕ → ℝ} (hq : Trade.Grid m q) (hj : j < m + 8) :
+  ∃ i < m, Trade.index q i ≤ j ∧ j + 1 ≤ Trade.index q (i + 1)
+Trade.part_left {m i : ℕ} {q : ℕ → ℝ} (hq : Trade.Grid m q) (hi : i < m) : Trade.part q (Trade.index q i) i = q i
+Trade.part_right {m i : ℕ} {q : ℕ → ℝ} (hq : Trade.Grid m q) (hi : i < m) :
+  Trade.part q (Trade.index q (i + 1)) i = q (i + 1)
+Trade.segment_match {m i j k : ℕ} {q : ℕ → ℝ} (hq : Trade.Grid m q) (si : Trade.Segment m q j i)
+  (sk : Trade.Segment m q j k) (hik : i < k) : Trade.part q j i = Trade.part q j k
+Trade.refine_eq {m i j : ℕ} {q : ℕ → ℝ} (hq : Trade.Grid m q) (hs : Trade.Segment m q j i) :
+  Trade.refineLaw m q j = Trade.part q j i
+Trade.refine_anchor {m i : ℕ} {q : ℕ → ℝ} (hq : Trade.Grid m q) (hi : i ≤ m) :
+  Trade.refineLaw m q (Trade.index q i) = q i
+Trade.refine_step {m j : ℕ} {q : ℕ → ℝ} (hq : Trade.Grid m q) (hj : j < m + 8) :
+  ∃ i < m,
+    q i ≤ Trade.refineLaw m q j ∧
+      Trade.refineLaw m q j ≤ Trade.refineLaw m q (j + 1) ∧
+        Trade.refineLaw m q (j + 1) ≤ q (i + 1) ∧ Trade.refineLaw m q (j + 1) - Trade.refineLaw m q j ≤ 1 / 8
+Trade.refine_grid {m : ℕ} {q : ℕ → ℝ} (hq : Trade.Grid m q) :
+  Trade.Grid (m + 8) (Trade.refineLaw m q) ∧ Trade.Light (m + 8) (Trade.refineLaw m q)
+Trade.refine_two {m : ℕ} {q : ℕ → ℝ} (hq : Trade.Grid m q) {t : ℝ} (ht : 0 < t) (h : Trade.Two m q (Trade.level t)) :
+  Trade.Two (m + 8) (Trade.refineLaw m q) (Trade.level t)
+Trade.refine_design {m : ℕ} (hm : 0 < m) :
+  Trade.Grid (m + 8) (Trade.refineLaw m (Trade.angular m)) ∧
+    Trade.Design (m + 8) (Trade.refineLaw m (Trade.angular m)) (Trade.barrier m)
+Trade.grid_closed (m : ℕ) {f : Trade.Plan → ℕ → ℝ} (hf : Continuous f) : IsClosed {x | Trade.Grid m (f x)}
+Trade.box_compact (m : ℕ) : IsCompact (Trade.box m)
+Trade.pad_grid {m : ℕ} {q : ℕ → ℝ} (h : Trade.Grid m q) :
+  Trade.Grid m (Trade.pad m q) ∧ 0 ≤ Trade.pad m q ∧ Trade.pad m q ≤ 1
+Trade.into_box {m : ℕ} {R : ℝ} (h : R ∈ Trade.budgets m) (hr : R ≤ Trade.seedValue m) : ∃ p q, (R, p, q) ∈ Trade.box m
+Trade.seeds_member {m : ℕ} (hm : 0 < m) : Trade.seedValue m ∈ Trade.budgets m
+Trade.minimum {m : ℕ} (hm : 0 < m) : IsLeast (Trade.budgets m) (Trade.best m)
+Trade.joint_barrier {m : ℕ} (hm : 0 < m) : Trade.barrier m ≤ Trade.best m
+Trade.joint_strict {m : ℕ} (hm : 3 ≤ m) : Trade.barrier m < Trade.best m
+Trade.joint_upper {m : ℕ} (hm : 0 < m) : Trade.best (m + 8) ≤ Trade.barrier m
+Trade.vanishing_step : Filter.Tendsto Trade.halfStep Filter.atTop (nhdsWithin 0 {0}ᶜ)
+Trade.shifted_barrier (k : ℕ) :
+  Filter.Tendsto (fun i => (↑i + ↑k) ^ 2 * (Trade.barrier i - 1 / 4)) Filter.atTop (nhds (Real.pi ^ 2 / 16))
+Trade.best_limit : Filter.Tendsto (fun m => ↑m ^ 2 * (Trade.best m - 1 / 4)) Filter.atTop (nhds (Real.pi ^ 2 / 16))
+Trade.seed_sandwich {m : ℕ} (hm : 0 < m) :
+  1 / 4 - 1 / (4 * (↑m + 1)) ≤ ↑m * (Trade.seedValue m - 1 / 4) ∧ ↑m * (Trade.seedValue m - 1 / 4) ≤ 1 / 4
+Trade.seed_limit : Filter.Tendsto (fun m => ↑m * (Trade.seedValue m - 1 / 4)) Filter.atTop (nhds (1 / 4))
+Trade.claim_of_large {i j : ℕ} {p : ℕ → ℝ} {R : ℝ} (hij : i < j) (hr : 0 < R) (he : R < Trade.span p i j) :
+  Trade.Claim p R i j (1 - R / Trade.span p i j)
+Trade.Claim.force {m i j : ℕ} {p q : ℕ → ℝ} {R y : ℝ} (c : Trade.Claim p R i j y) (h : Trade.Cuts m p q R)
+  (hj : j ≤ m) : q i + y ≤ q j
+Trade.Pack.le {m i : ℕ} {p q : ℕ → ℝ} {R x : ℝ} {t : ℕ} (w : Trade.Pack p R i t x) (h : Trade.Cuts m p q R)
+  (hq : Trade.Grid m q) (hi : i ≤ m) : x ≤ q i
+Trade.Reweight.test {m : ℕ} {p : ℕ → ℝ} {R : ℝ} (hp : Trade.Grid (m + 1) p) (h : Trade.Reweight m p R) :
+  1 / 4 < R ∧ Trade.Gaps m p R ∧ Trade.AllPacks m p R
+Trade.zero_ask (p : ℕ → ℝ) (R : ℝ) (i : ℕ) : 0 ∈ Trade.asks p R i
+Trade.AllPacks.bdd {m i : ℕ} {p : ℕ → ℝ} {R : ℝ} (h : Trade.AllPacks m p R) (hi : i ≤ m) : BddAbove (Trade.asks p R i)
+Trade.AllPacks.le {m i : ℕ} {p : ℕ → ℝ} {R x : ℝ} (h : Trade.AllPacks m p R) (hi : i ≤ m) (hx : x ∈ Trade.asks p R i) :
+  x ≤ Trade.requiredMass m p R i
+Trade.AllPacks.grid {m : ℕ} {p : ℕ → ℝ} {R : ℝ} (h : Trade.AllPacks m p R) (hm : 0 < m) :
+  Trade.Grid m (Trade.requiredMass m p R)
+Trade.AllPacks.constraint {m i j : ℕ} {p : ℕ → ℝ} {R y : ℝ} (h : Trade.AllPacks m p R) (c : Trade.Claim p R i j y)
+  (hj : j ≤ m) : Trade.requiredMass m p R i + y ≤ Trade.requiredMass m p R j
+Trade.AllPacks.cap {m : ℕ} {p : ℕ → ℝ} {R : ℝ} (h : Trade.AllPacks m p R) (hp : Trade.Grid (m + 1) p) (hm : 0 < m)
+  (hr : 0 < R) (hg : Trade.Gaps m p R) : Trade.Cap m p (Trade.requiredMass m p R) R
+Trade.reweight_iff {m : ℕ} {p : ℕ → ℝ} {R : ℝ} (hm : 0 < m) (hp : Trade.Grid (m + 1) p) :
+  Trade.Reweight m p R ↔ 1 / 4 ≤ R ∧ Trade.Gaps m p R ∧ Trade.AllPacks m p R
+Trade.least_mass {m i : ℕ} {p q : ℕ → ℝ} {R : ℝ} (hp : Trade.Grid (m + 1) p) (hq : Trade.Grid m q)
+  (hc : Trade.Cap m p q R) (hi : i ≤ m) : Trade.requiredMass m p R i ≤ q i
+Trade.Claim.tangent {i j : ℕ} {p : ℕ → ℝ} {R y : ℝ} (h : Trade.Claim p R i j y) (hr : 1 / 4 ≤ R) :
+  16 * y ≤ 49 * Trade.span p i j - 12
+Trade.Pack.linear {m i : ℕ} {p : ℕ → ℝ} {R : ℝ} {t : ℕ} {x : ℝ} (w : Trade.Pack p R i t x) (hp : Trade.Grid (m + 1) p)
+  (hi : i ≤ m) (hr : 1 / 4 ≤ R) : 16 * x ≤ 49 * (p i + p (i + 1)) - 12 * ↑t
+Trade.Claim.residual {i j : ℕ} {p : ℕ → ℝ} {R y : ℝ} (hr : 0 < R) (h : Trade.Claim p R i j y) : 0 < 1 - y
+Trade.claim_pair {i j k : ℕ} {p : ℕ → ℝ} {R : ℝ} {l : ℕ} {x y X : ℝ} (hr : 0 < R) (h1 : Trade.Claim p R i j x)
+  (h2 : Trade.Claim p R k l y) (hs : Trade.span p i j + Trade.span p k l ≤ X) : 4 * R ≤ (2 - x - y) * X
+Trade.pivot {m i : ℕ} {p : ℕ → ℝ} {R : ℝ} (hp : Trade.Grid (m + 1) p) (hr : 0 < R) (ht : Trade.Short m p R 5)
+  (hi : 0 < i) (him : i < m) (ha : 0 < p (i + 1)) (hb : 0 < 1 - p i) : 1 ≤ R / p (i + 1) + R / (1 - p i)
+Trade.six {m i j k : ℕ} {p : ℕ → ℝ} {R : ℝ} {a b c d e f g h l : ℕ} {x y z X Y Z : ℝ} (hp : Trade.Grid (m + 1) p)
+  (hr : 1 / 4 ≤ R) (ht : Trade.Short m p R 5) (h1 : Trade.Claim p R a b x) (h2 : Trade.Claim p R c d y)
+  (h3 : Trade.Claim p R e f z) (h4 : Trade.Claim p R g h X) (h5 : Trade.Claim p R i j Y) (h6 : Trade.Claim p R k l Z)
+  (hbc : b ≤ c) (hde : d ≤ e) (hfg : f ≤ g) (hhi : h ≤ i) (hjk : j ≤ k) (hl : l ≤ m) : x + y + z + X + Y + Z ≤ 1
+Trade.five_suffice {m : ℕ} {p : ℕ → ℝ} {R : ℝ} (hp : Trade.Grid (m + 1) p) (hr : 1 / 4 ≤ R) (ht : Trade.Short m p R 5) :
+  Trade.AllPacks m p R
+Trade.five_test {m : ℕ} {p : ℕ → ℝ} {R : ℝ} (hm : 0 < m) (hp : Trade.Grid (m + 1) p) :
+  Trade.Reweight m p R ↔ 1 / 4 ≤ R ∧ Trade.Gaps m p R ∧ Trade.Short m p R 5
+Trade.Example.location_table :
+  (∀ (i j : Fin 7), i ≤ j → Trade.Example.loc ↑i ≤ Trade.Example.loc ↑j) ∧
+    ∀ (i : Fin 6), Trade.Example.loc (↑i + 1) ≤ 303 + Trade.Example.loc ↑i
+Trade.Example.demand_table :
+  (∀ (t : Fin 5) (i : Fin 6), Trade.Example.bound ↑t ↑i ≤ 1000) ∧
+    ∀ (t : Fin 4) (i j k : Fin 6),
+      i ≤ j →
+        j < k →
+          (1000 + Trade.Example.bound ↑t ↑i) * (Trade.Example.loc (↑k + 1) - Trade.Example.loc ↑j) ≤
+            303000 + Trade.Example.bound (↑t + 1) ↑k * (Trade.Example.loc (↑k + 1) - Trade.Example.loc ↑j)
+Trade.Example.grid : Trade.Grid 6 Trade.Example.prices
+Trade.Example.gaps : Trade.Gaps 5 Trade.Example.prices (303 / 1000)
+Trade.Example.pack_bound {i t : ℕ} {x : ℝ} (hi : i ≤ 5) (ht : t ≤ 4)
+  (w : Trade.Pack Trade.Example.prices (303 / 1000) i t x) : 1000 * x ≤ ↑(Trade.Example.bound t i)
+Trade.Example.four : Trade.Short 5 Trade.Example.prices (303 / 1000) 4
+Trade.Example.need_five : ¬Trade.Reweight 5 Trade.Example.prices (303 / 1000)
+Trade.Small.root_exists : ∃ r, Trade.Small.Root r
+Trade.Small.Root.constants {r : ℝ} (h : Trade.Small.Root r) :
+  Trade.Small.Constants r (Trade.Small.heavy r) (Trade.Small.light r)
+Trade.Small.necessary {r : ℝ} {p q : ℕ → ℝ} (hr : Trade.Small.Root r) (hp : Trade.Grid 4 p) (hq : Trade.Grid 3 q)
+  (hc : Trade.Cap 3 p q r) : Trade.Small.Ends r (q 1) (1 - q 2)
+Trade.Small.Ends.props {r x z : ℝ} (hr : Trade.Small.Root r) (h : Trade.Small.Ends r x z) :
+  0 < x ∧
+    x < 1 / 2 ∧
+      0 < z ∧
+        z < 1 / 2 ∧ (1 - r) * x ≤ r ∧ (1 - r) * z ≤ r ∧ (1 - x) * (1 - z) = r * (2 - x - z) ∧ (1 - 2 * r) * (x + z) = r
+Trade.Small.classification {r : ℝ} {p q : ℕ → ℝ} (hr : Trade.Small.Root r) (hp : Trade.Grid 4 p) (hq : Trade.Grid 3 q) :
+  Trade.Cap 3 p q r ↔ Trade.Small.pattern r p q
+Trade.Small.realize {r x z : ℝ} (hr : Trade.Small.Root r) (he : Trade.Small.Ends r x z) :
+  ∃ p q, Trade.Grid 4 p ∧ Trade.Grid 3 q ∧ q 1 = x ∧ 1 - q 2 = z ∧ Trade.Cap 3 p q r
+Trade.Small.quartic {r : ℝ} (hr : Trade.Small.Root r) : Trade.best 3 = r
+Trade.Small.optimum_root : Trade.Small.Root (Trade.best 3)
+Trade.Small.asymmetric {p q : ℕ → ℝ} (hp : Trade.Grid 4 p) (hq : Trade.Grid 3 q) (hc : Trade.Cap 3 p q (Trade.best 3)) :
+  q 1 ≠ 1 - q 2
+Trade.fixed_probabilities {m : ℕ} {q : ℕ → ℝ} {R : ℝ} (hq : Trade.Grid m q) :
+  (Trade.Design m q R ↔ Trade.value m q ≤ R) ∧
+    IsLeast {r | Trade.Design m q r} (Trade.value m q) ∧
+      Trade.Grid (m + 1) (Trade.greatest q (Trade.value m q)) ∧
+        Trade.Cap m (Trade.greatest q (Trade.value m q)) q (Trade.value m q)
+Trade.fixed_prices {m : ℕ} {p : ℕ → ℝ} {R : ℝ} (hm : 0 < m) (hp : Trade.Grid (m + 1) p) :
+  (Trade.Reweight m p R ↔ 1 / 4 ≤ R ∧ Trade.Gaps m p R ∧ Trade.Short m p R 5) ∧
+    (Trade.Reweight m p R → Trade.Grid m (Trade.requiredMass m p R) ∧ Trade.Cap m p (Trade.requiredMass m p R) R)
+Trade.five_sharp :
+  ∃ p, Trade.Grid 6 p ∧ Trade.Gaps 5 p (303 / 1000) ∧ Trade.Short 5 p (303 / 1000) 4 ∧ ¬Trade.Reweight 5 p (303 / 1000)
+Trade.low_counts : Trade.best 1 = 1 / 2 ∧ Trade.best 2 = 1 / 3
+Trade.three_lotteries :
+  Trade.Small.Root (Trade.best 3) ∧
+    (∀ (r : ℝ), Trade.Small.Root r → r = Trade.best 3) ∧
+      (∀ (p q : ℕ → ℝ),
+          Trade.Grid 4 p → Trade.Grid 3 q → (Trade.Cap 3 p q (Trade.best 3) ↔ Trade.Small.pattern (Trade.best 3) p q)) ∧
+        ∀ (x z : ℝ),
+          Trade.Small.Ends (Trade.best 3) x z →
+            ∃ p q, Trade.Grid 4 p ∧ Trade.Grid 3 q ∧ q 1 = x ∧ 1 - q 2 = z ∧ Trade.Cap 3 p q (Trade.best 3)
+Trade.menu_comparison {m : ℕ} (hm : 0 < m) :
+  IsLeast (Trade.budgets m) (Trade.best m) ∧
+    Trade.barrier m ≤ Trade.best m ∧
+      Trade.best (m + 8) ≤ Trade.barrier m ∧
+        (3 ≤ m → Trade.barrier m < Trade.best m) ∧ IsLeast {R | Trade.Design m (Trade.evenGrid m) R} (Trade.seedValue m)
+Trade.rates :
+  Filter.Tendsto (fun m => ↑m ^ 2 * (Trade.best m - 1 / 4)) Filter.atTop (nhds (Real.pi ^ 2 / 16)) ∧
+    Filter.Tendsto (fun m => ↑m * (Trade.seedValue m - 1 / 4)) Filter.atTop (nhds (1 / 4))
+'Trade.Grid.nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Grid.le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Grid.pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Grid.bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Cap.nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Cap.cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.bracket' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Cuts.cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.cap_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Cuts.strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.le_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.step_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.step_lb' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.step_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.step_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.routes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Walk.nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Cuts.walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.reach_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.reach_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.reach_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Cuts.greatest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.build' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.path_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.step_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.two_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.design_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.step_tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.light_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.light_design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.pair_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.triple_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.triple_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.tests_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.value_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.even_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.atom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.center_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.seed_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.price_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.seed_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.seed_optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.middle_price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.angle_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.angle_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.angle_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.scale_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.sin_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.angle_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.angle_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.half_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.half_tan_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.half_atan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.half_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.angular_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.angular_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.price_barrier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.target_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.target_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.target_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.target_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.angle_target' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.angular_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.angular_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.angular_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.unique_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.barrier_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.barrier_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.forced_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.strict_barrier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.index_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.index_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.index_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.index_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.index_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.part_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.part_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.segment_match' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.refine_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.refine_anchor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.refine_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.refine_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.refine_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.refine_design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.grid_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.box_compact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.pad_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.into_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.seeds_member' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.joint_barrier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.joint_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.joint_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.vanishing_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.shifted_barrier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.best_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.seed_sandwich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.seed_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.claim_of_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Claim.force' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Pack.le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Reweight.test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.zero_ask' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.AllPacks.bdd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.AllPacks.le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.AllPacks.grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.AllPacks.constraint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.AllPacks.cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.reweight_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.least_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Claim.tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Pack.linear' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Claim.residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.claim_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.six' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.five_suffice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.five_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Example.location_table' does not depend on any axioms
+'Trade.Example.demand_table' does not depend on any axioms
+'Trade.Example.grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Example.gaps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Example.pack_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Example.four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Example.need_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Small.root_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Small.Root.constants' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Small.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Small.Ends.props' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Small.classification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Small.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Small.quartic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Small.optimum_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.Small.asymmetric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.fixed_probabilities' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.fixed_prices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.five_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.low_counts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.three_lotteries' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.menu_comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Trade.rates' depends on axioms: [propext, Classical.choice, Quot.sound]
