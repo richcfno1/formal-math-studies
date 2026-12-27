@@ -1,0 +1,110 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "robust-lipschitz-quadrature",
+  "title": "Robust periodic Lipschitz quadrature and sharp arithmetic stability",
+  "summary": "With s hidden corruptions, e flagged erasures and bounded noise, the finite minimax radius depends on d = 2s + e. The grid is optimal. Coprimality of n and d + 1 decides whether the optimal error controls each gap linearly, with sharp constants given by a modular inverse.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Volker Bosserhoff, The Bit-Complexity of Finding Nearly Optimal Quadrature Rules for Weighted Integration, Journal of Universal Computer Science 14(6), 938–955 (2008), Section 1, pp. 938–939.",
+      "url": "https://www.jucs.org/jucs_14_6/the_bit_complexity_of/jucs_14_06_0938_0955_bosserhoff.pdf",
+      "note": "Worst-case Lipschitz integration with linear quadrature and exact samples. The periodic model and sparse uncertainty here are separate questions."
+    },
+    {
+      "citation": "Mahmood Ettehad and Simon Foucart, Instances of Computational Optimal Recovery: Dealing with Observation Errors, arXiv:2004.00192v1 (2020), Section 1, equation (1).",
+      "url": "https://arxiv.org/abs/2004.00192",
+      "note": "Optimal recovery from inaccurate observations with bounded error models. The unbounded sparse corruption union is nonconvex."
+    },
+    {
+      "citation": "Ilya Baran, Erik D. Demaine and Dmitriy A. Katz, Optimally Adaptive Integration of Univariate Lipschitz Functions, Algorithmica 50(2), 255–278 (2008).",
+      "url": "https://erikdemaine.org/papers/Integration_Algorithmica/",
+      "note": "Adaptive sampling for an interval with exact evaluations. We fix a mesh before seeing the data."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Volker Bosserhoff"
+    ],
+    "venue": "Journal of Universal Computer Science 14(6), 938–955 (2008)",
+    "reference": "Section 1, pp. 938–939, minimax Lipschitz quadrature and equation (1). The periodic mixed corruption model, design problem and arithmetic stability question are formulated in this study.",
+    "url": "https://www.jucs.org/jucs_14_6/the_bit_complexity_of/jucs_14_06_0938_0955_bosserhoff.pdf#page=1"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Checked study metadata, active worktrees, branch listings and public web results for optimal Lipschitz integration, noisy optimal recovery, sparse outliers, erasures, fault-tolerant quantization and periodic quadrature. Looked for related results via arXiv and searches targeting Scholar, zbMATH, MathSciNet, OEIS, Erdos Problems and formal-conjectures. Some indexes were restricted or yielded no usable matches. No prior proof of the combined minimax result with the modular inverse coefficients was identified. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the robustness and stability questions, derived the estimates and constructed examples, searched for related work, implemented the Lean proofs and checks, and drafted these technical notes."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Runs",
+      "Arc",
+      "Canopy",
+      "Envelope",
+      "Recovery",
+      "Lower",
+      "Counting",
+      "Windows",
+      "Stability",
+      "Saturation",
+      "LocalLaw",
+      "Resonance",
+      "Inversion",
+      "Sharpness",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Robust.roof_area",
+      "Robust.directed",
+      "Robust.fixed_minimax",
+      "Robust.no_affine",
+      "Robust.finite_iff",
+      "Robust.optimal_design",
+      "Robust.optimal_layout",
+      "Robust.stability",
+      "Robust.ray_law",
+      "Robust.slope_kernel",
+      "Robust.quadratic_law",
+      "Robust.optimal_coefficients",
+      "Robust.failure_of_linear",
+      "Robust.arithmetic_transition",
+      "Robust.sharp_energy",
+      "Robust.five_sites",
+      "Robust.six_sites"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 114,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "approximation-theory",
+    "optimal-recovery",
+    "numerical-integration",
+    "robustness",
+    "stability",
+    "cyclic-groups"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
