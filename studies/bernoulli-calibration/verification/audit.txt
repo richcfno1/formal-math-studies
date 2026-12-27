@@ -1,0 +1,720 @@
+@[reducible] def Risk.VectorR : Type :=
+ℕ → ℝ
+@[reducible] def Risk.Expect : Type :=
+(Finset ℕ → ℝ) → ℝ
+inductive Risk.Law : Finset ℕ → Risk.Expect → Prop
+number of parameters: 1
+constructors:
+Risk.Law.point : ∀ {A S : Finset ℕ}, S ⊆ A → Risk.Law A fun f => f S
+Risk.Law.mix : ∀ {A : Finset ℕ} {P Q : Risk.Expect},
+  Risk.Law A P → Risk.Law A Q → ∀ {t : ℝ}, 0 ≤ t → t ≤ 1 → Risk.Law A fun f => t * P f + (1 - t) * Q f
+def Risk.margin : Risk.Expect → ℕ → ℝ :=
+fun P i => P fun S => if i ∈ S then 1 else 0
+def Risk.hinge : ℕ → ℕ → ℝ :=
+fun k j => max (↑k - ↑j) 0
+def Risk.calls : Risk.Expect → ℕ → ℝ :=
+fun P j => P fun S => Risk.hinge S.card j
+def Risk.tail : Risk.VectorR → ℕ → ℝ :=
+fun C j => C j - C (j + 1)
+def Risk.atom : Risk.VectorR → Risk.VectorR :=
+fun C x =>
+  match x with
+  | 0 => 1 - Risk.tail C 0
+  | j.succ => Risk.tail C j - Risk.tail C (j + 1)
+def Risk.Realizes : Finset ℕ → Risk.VectorR → Risk.VectorR → Prop :=
+fun A p C => ∃ P, Risk.Law A P ∧ (∀ i ∈ A, Risk.margin P i = p i) ∧ Risk.calls P = C
+structure Risk.Valid (A : Finset ℕ) (p C : Risk.VectorR) : Prop
+number of parameters: 3
+fields:
+  Risk.Valid.mean : C 0 = ∑ i ∈ A, p i
+  Risk.Valid.ends : ∀ (j : ℕ), A.card ≤ j → C j = 0
+  Risk.Valid.nn : ∀ (j : ℕ), 0 ≤ Risk.tail C j
+  Risk.Valid.one : ∀ (j : ℕ), Risk.tail C j ≤ 1
+  Risk.Valid.convex : ∀ (j : ℕ), Risk.tail C (j + 1) ≤ Risk.tail C j
+  Risk.Valid.cuts : ∀ B ⊆ A, C B.card + ∑ i ∈ B, p i ≤ C 0
+constructor:
+  Risk.Valid.mk {A : Finset ℕ} {p C : Risk.VectorR} (mean : C 0 = ∑ i ∈ A, p i) (ends : ∀ (j : ℕ), A.card ≤ j → C j = 0)
+    (nn : ∀ (j : ℕ), 0 ≤ Risk.tail C j) (one : ∀ (j : ℕ), Risk.tail C j ≤ 1)
+    (convex : ∀ (j : ℕ), Risk.tail C (j + 1) ≤ Risk.tail C j) (cuts : ∀ B ⊆ A, C B.card + ∑ i ∈ B, p i ≤ C 0) :
+    Risk.Valid A p C
+def Risk.dropCall : Risk.VectorR → ℝ → ℕ → ℝ :=
+fun C x j => max (C (j + 1)) (C j - x)
+def Risk.used : Risk.VectorR → ℝ → ℕ → ℝ :=
+fun C x j => min x (Risk.tail C j)
+def Risk.share : Risk.VectorR → ℝ → ℕ → ℝ :=
+fun C x j => Risk.used C x j - Risk.used C x (j + 1)
+def Risk.augment : Risk.Expect → ℕ → Risk.VectorR → Risk.Expect :=
+fun P i w f => P fun S => w S.card * f (insert i S) + (1 - w S.card) * f S
+structure Risk.Line : Type
+number of parameters: 0
+fields:
+  Risk.Line.a : Risk.VectorR
+  Risk.Line.b : ℝ
+  Risk.Line.d : ℝ
+constructor:
+  Risk.Line.mk (a : Risk.VectorR) (b d : ℝ) : Risk.Line
+@[instance_reducible] def Risk.lineEq : DecidableEq Risk.Line :=
+Classical.decEq Risk.Line
+def Risk.value : ℕ → Risk.VectorR → Risk.VectorR → ℝ :=
+fun n a C => ∑ i ∈ Finset.range n, a i * C i
+def Risk.slack : ℕ → Risk.Line → ℝ → Risk.VectorR → ℝ :=
+fun n r t C => r.b + r.d * t - Risk.value n r.a C
+def Risk.Fits : ℕ → Finset Risk.Line → ℝ → Risk.VectorR → Prop :=
+fun n R t C => ∀ r ∈ R, 0 ≤ Risk.slack n r t C
+def Risk.Boxed : ℕ → Finset Risk.Line → Prop :=
+fun n R => ∀ j < n, ∃ r ∈ R, ∀ i < n, r.a i = if i = j then 1 else 0
+def Risk.upper : ℕ → Finset Risk.Line → Finset Risk.Line :=
+fun n R => {r ∈ R | 0 < r.a n}
+def Risk.lower : ℕ → Finset Risk.Line → Finset Risk.Line :=
+fun n R => {r ∈ R | r.a n < 0}
+def Risk.cancel : ℕ → Risk.Line → Risk.Line → Risk.Line :=
+fun n u l =>
+  { a := fun i => u.a n * l.a i - l.a n * u.a i, b := u.a n * l.b - l.a n * u.b, d := u.a n * l.d - l.a n * u.d }
+def Risk.project : ℕ → Finset Risk.Line → Finset Risk.Line :=
+fun n R => {r ∈ R | r.a n = 0} ∪ Finset.image (fun z => Risk.cancel n z.1 z.2) (Risk.upper n R ×ˢ Risk.lower n R)
+def Risk.peak : ℕ → Finset Risk.Line → ℝ → Risk.VectorR → ℝ :=
+fun n R t C =>
+  have E := Finset.image (fun r => Risk.slack n r t C / r.a n) (Risk.upper n R);
+  if h : E.Nonempty then E.min' h else 0
+def Risk.terminal : ℕ → Finset Risk.Line → Finset Risk.Line :=
+fun x x_1 => Nat.brecOn (motive := fun x => Finset Risk.Line → Finset Risk.Line) x Risk.terminal._f x_1
+def Risk.solve : ℕ → Finset Risk.Line → ℝ → Risk.VectorR :=
+fun x x_1 x_2 => Nat.brecOn (motive := fun x => Finset Risk.Line → ℝ → Risk.VectorR) x Risk.solve._f x_1 x_2
+def Risk.Pass : ℕ → Finset Risk.Line → ℝ → Prop :=
+fun n R t => ∀ r ∈ Risk.terminal n R, 0 ≤ r.b + r.d * t
+def Risk.Single : ℕ → Risk.VectorR → Prop :=
+fun n a => ∀ i < n, ∀ j < n, 0 < a i → 0 < a j → i = j
+def Risk.Directed : ℕ → Finset Risk.Line → Prop :=
+fun n R => ∀ r ∈ R, Risk.Single n r.a
+def Risk.basis : ℕ → ℕ → ℝ :=
+fun i j => if j = i then 1 else 0
+def Risk.cap : ℕ → ℝ → Risk.Line :=
+fun i b => { a := Risk.basis i, b := b, d := 0 }
+def Risk.floorRow : ℕ → ℝ → Risk.Line :=
+fun i b => { a := fun j => -Risk.basis i j, b := -b, d := 0 }
+def Risk.spread : ℕ → ℕ → ℝ → Risk.Line :=
+fun i j b => { a := fun k => Risk.basis i k - Risk.basis j k, b := b, d := 0 }
+def Risk.curvature : ℕ → Risk.Line :=
+fun j => { a := fun k => 2 * Risk.basis (j + 1) k - Risk.basis j k - Risk.basis (j + 2) k, b := 0, d := 0 }
+def Risk.truncate : ℕ → Risk.VectorR → ℕ → ℝ :=
+fun n C j => if j < n then C j else 0
+def Risk.constraints : Finset ℕ → Risk.VectorR → Finset Risk.Line :=
+fun A p =>
+  have n := A.card;
+  have m := ∑ i ∈ A, p i;
+  {Risk.floorRow 0 m, Risk.cap n 0, Risk.floorRow n 0, Risk.cap (n + 1) 0, Risk.floorRow (n + 1) 0} ∪
+            Finset.image (fun j => Risk.cap j m) (Finset.range (n + 2)) ∪
+          Finset.image (fun j => Risk.spread (j + 1) j 0) (Finset.range n) ∪
+        Finset.image (fun j => Risk.spread j (j + 1) 1) (Finset.range n) ∪
+      Finset.image Risk.curvature (Finset.range n) ∪
+    Finset.image (fun B => Risk.cap B.card (m - ∑ i ∈ B, p i)) A.powerset
+def Risk.book : Finset ℕ → Risk.VectorR → Finset Risk.Line → Finset Risk.Line :=
+fun A p R => Risk.constraints A p ∪ R
+def Risk.Feasible : Finset ℕ → Risk.VectorR → Finset Risk.Line → ℝ → Risk.VectorR → Prop :=
+fun A p R t C => Risk.Realizes A p C ∧ Risk.Fits (A.card + 2) R t C
+def Risk.Top : Finset ℕ → Risk.VectorR → Finset Risk.Line → ℝ → Risk.VectorR → Prop :=
+fun A p R t C => Risk.Feasible A p R t C ∧ ∀ (D : Risk.VectorR), Risk.Feasible A p R t D → D ≤ C
+def Risk.envelope : Finset ℕ → Risk.VectorR → Finset Risk.Line → ℝ → ℕ → ℝ :=
+fun A p R t => Risk.truncate (A.card + 2) (Risk.solve (A.card + 2) (Risk.book A p R) t)
+def Risk.ceilingRows : ℕ → Finset Risk.Line → Finset Risk.Line :=
+fun n R => {r ∈ Risk.terminal n R | r.d < 0}
+def Risk.ceiling : ℕ → Finset Risk.Line → ℝ :=
+fun n R =>
+  have E := Finset.image (fun r => r.b / -r.d) (Risk.ceilingRows n R);
+  if h : E.Nonempty then E.min' h else 0
+def Risk.query : Risk.VectorR → Risk.Line :=
+fun a => { a := fun i => -a i, b := 0, d := -1 }
+def Risk.priceBook : Finset ℕ → Risk.VectorR → Finset Risk.Line → Risk.VectorR → Finset Risk.Line :=
+fun A p R a => Risk.book A p (insert (Risk.query a) R)
+def Risk.Static : Finset Risk.Line → Prop :=
+fun R => ∀ r ∈ R, r.d = 0
+def Risk.ask : Finset ℕ → Risk.VectorR → Finset Risk.Line → Risk.VectorR → ℝ :=
+fun A p R a => Risk.ceiling (A.card + 2) (Risk.priceBook A p R a)
+def Risk.quote : Finset ℕ → Risk.VectorR → Finset Risk.Line → Risk.VectorR → ℕ → ℝ :=
+fun A p R a => Risk.envelope A p (insert (Risk.query a) R) (Risk.ask A p R a)
+def Risk.digital : ℕ → ℕ → ℝ :=
+fun j i => Risk.basis j i - Risk.basis (j + 1) i
+def Risk.mass : ℕ → ℕ → ℝ :=
+fun j i => Risk.basis j i - 2 * Risk.basis (j + 1) i + Risk.basis (j + 2) i
+def Risk.slope : Risk.VectorR → ℕ → ℝ :=
+fun f j => f (j + 1) - f j
+def Risk.coef : Risk.VectorR → Risk.VectorR :=
+fun f x =>
+  match x with
+  | 0 => Risk.slope f 0
+  | j.succ => Risk.slope f (j + 1) - Risk.slope f j
+def Risk.Strong : ℕ → Risk.VectorR → ℝ → Prop :=
+fun n f κ => ∀ (j : ℕ), j + 2 ≤ n → κ ≤ Risk.coef f (j + 1)
+def Risk.payoff : Risk.Expect → Risk.VectorR → ℝ :=
+fun P f => P fun S => f S.card
+def Risk.half : Risk.VectorR :=
+fun x => 1 / 2
+def Risk.room : ℕ → ℝ → Risk.VectorR → ℕ → ℝ :=
+fun n δ H j => if j ≤ n then (↑n - ↑j) / 2 - δ * ↑j * (↑n - ↑j) + H j else 0
+structure Risk.Small (n : ℕ) (δ : ℝ) (H : Risk.VectorR) : Prop
+number of parameters: 3
+fields:
+  Risk.Small.zero : H 0 = 0
+  Risk.Small.last : H n = 0
+  Risk.Small.nn : ∀ (j : ℕ), 0 ≤ H j
+  Risk.Small.bound : ∀ (j : ℕ), H j ≤ δ
+constructor:
+  Risk.Small.mk {n : ℕ} {δ : ℝ} {H : Risk.VectorR} (zero : H 0 = 0) (last : H n = 0) (nn : ∀ (j : ℕ), 0 ≤ H j)
+    (bound : ∀ (j : ℕ), H j ≤ δ) : Risk.Small n δ H
+def Risk.bump : ℕ → ℝ → ℕ → ℕ → ℝ :=
+fun n δ i j => Risk.room n δ (fun x => 0) j + δ * Risk.basis i j
+def Risk.Bound : Finset ℕ → Risk.VectorR → Risk.VectorR → Risk.VectorR → ℝ → Risk.VectorR → Prop :=
+fun A p a U b C => Risk.Realizes A p C ∧ (∀ j < A.card + 2, C j ≤ U j) ∧ Risk.value (A.card + 2) a C ≤ b
+def Risk.Safe : Finset ℕ → Risk.VectorR → Prop :=
+fun A a =>
+  ∀ (p U : Risk.VectorR) (b : ℝ),
+    (∃ C, Risk.Bound A p a U b C) → ∃ D, Risk.Bound A p a U b D ∧ ∀ (C : Risk.VectorR), Risk.Bound A p a U b C → C ≤ D
+def Risk.capRows : ℕ → Risk.VectorR → Risk.VectorR → ℝ → Finset Risk.Line :=
+fun n a U b => insert { a := a, b := b, d := 0 } (Finset.image (fun j => Risk.cap j (U j)) (Finset.range n))
+def Risk.base : ℕ → ℝ → ℕ → ℝ :=
+fun n δ => Risk.room n δ fun x => 0
+def Risk.twin : ℕ → ℝ → ℕ → ℕ → ℕ → ℝ :=
+fun n δ i j k => Risk.bump n δ i k + δ * Risk.basis j k
+def Risk.ideal : Finset ℕ → Risk.VectorR → Finset Risk.Line → ℕ → ℝ :=
+fun A p R => Risk.truncate (A.card + 2) fun j => Risk.ask A p R (Risk.basis j)
+def Risk.interior : ℕ → Risk.VectorR → ℕ → ℝ :=
+fun n f j => if 0 < j ∧ j < n then Risk.coef f j else 0
+def Risk.affine : Finset ℕ → Risk.VectorR → Risk.VectorR → ℝ :=
+fun A p f => f 0 + Risk.slope f 0 * ∑ j ∈ A, p j
+def Risk.GoodPayoff : Finset ℕ → Risk.VectorR → Risk.VectorR → Risk.VectorR → ℝ → Risk.VectorR → Prop :=
+fun A p f U b C =>
+  ∃ P,
+    Risk.Law A P ∧
+      (∀ i ∈ A, Risk.margin P i = p i) ∧ Risk.calls P = C ∧ (∀ j < A.card + 2, C j ≤ U j) ∧ Risk.payoff P f ≤ b
+def Risk.SafePayoff : Finset ℕ → Risk.VectorR → Prop :=
+fun A f =>
+  ∀ (p U : Risk.VectorR) (b : ℝ),
+    (∃ C, Risk.GoodPayoff A p f U b C) →
+      ∃ D, Risk.GoodPayoff A p f U b D ∧ ∀ (C : Risk.VectorR), Risk.GoodPayoff A p f U b C → C ≤ D
+def Risk.Selected : Risk.Expect → ℝ → (Finset ℕ → ℝ) → Prop :=
+fun P α w => P w = α ∧ ∀ (S : Finset ℕ), 0 ≤ w S ∧ w S ≤ 1
+def Risk.payout : Risk.Expect → (Finset ℕ → ℝ) → ℝ :=
+fun P w => P fun S => ↑S.card * w S
+def Risk.expense : Risk.Expect → ℝ → ℝ → ℝ :=
+fun P α z => α * z + P fun S => max (↑S.card - z) 0
+def Risk.expectedShortfall : Risk.Expect → ℝ → ℕ → ℝ :=
+fun P α j => Risk.expense P α ↑j / α
+def Risk.selectedAt : ℕ → ℝ → Finset ℕ → ℝ :=
+fun j x S => (if j < S.card then 1 else 0) + x * if S.card = j then 1 else 0
+def Risk.ShortfallValue : Risk.Expect → ℝ → ℝ → Prop :=
+fun P α x =>
+  (∃ w, Risk.Selected P α w ∧ Risk.payout P w / α = x) ∧
+    (∀ (w : Finset ℕ → ℝ), Risk.Selected P α w → Risk.payout P w / α ≤ x) ∧
+      (∃ j, Risk.expectedShortfall P α j = x) ∧ ∀ (z : ℝ), x ≤ Risk.expense P α z / α
+def Risk.Calibrated : Finset ℕ → Risk.VectorR → Finset Risk.Line → ℝ → Risk.Expect → Prop :=
+fun A p R t P => Risk.Law A P ∧ (∀ i ∈ A, Risk.margin P i = p i) ∧ Risk.Fits (A.card + 2) R t (Risk.calls P)
+def Risk.square : ℕ → ℝ :=
+fun j => ↑j ^ 2
+def Risk.three : ℝ → ℝ → Risk.VectorR :=
+fun x y x_1 =>
+  match x_1 with
+  | 0 => 3 / 2
+  | 1 => x
+  | 2 => y
+  | x => 0
+Risk.Law.congr {A : Finset ℕ} {P : Risk.Expect} (h : Risk.Law A P) {f g : Finset ℕ → ℝ} (he : ∀ S ⊆ A, f S = g S) :
+  P f = P g
+Risk.Law.add {A : Finset ℕ} {P : Risk.Expect} (h : Risk.Law A P) (f g : Finset ℕ → ℝ) :
+  (P fun S => f S + g S) = P f + P g
+Risk.Law.mul {A : Finset ℕ} {P : Risk.Expect} (h : Risk.Law A P) (c : ℝ) (f : Finset ℕ → ℝ) :
+  (P fun S => c * f S) = c * P f
+Risk.Law.const {A : Finset ℕ} {P : Risk.Expect} (h : Risk.Law A P) (c : ℝ) : (P fun x => c) = c
+Risk.Law.sum {A : Finset ℕ} {P : Risk.Expect} (h : Risk.Law A P) (B : Finset ℕ) (f : ℕ → Finset ℕ → ℝ) :
+  (P fun S => ∑ i ∈ B, f i S) = ∑ i ∈ B, P (f i)
+Risk.Law.mono {A : Finset ℕ} {P : Risk.Expect} (h : Risk.Law A P) {f g : Finset ℕ → ℝ} (he : ∀ S ⊆ A, f S ≤ g S) :
+  P f ≤ P g
+Risk.hinge_tail (k j : ℕ) : Risk.hinge k j - Risk.hinge k (j + 1) = if j < k then 1 else 0
+Risk.Law.tail {A : Finset ℕ} {P : Risk.Expect} (h : Risk.Law A P) (j : ℕ) :
+  Risk.tail (Risk.calls P) j = P fun S => if j < S.card then 1 else 0
+Risk.Law.atom {A : Finset ℕ} {P : Risk.Expect} (h : Risk.Law A P) (j : ℕ) :
+  Risk.atom (Risk.calls P) j = P fun S => if S.card = j then 1 else 0
+Risk.Law.count {A : Finset ℕ} {P : Risk.Expect} (h : Risk.Law A P) (B : Finset ℕ) :
+  ∑ i ∈ B, Risk.margin P i = P fun S => ↑(B ∩ S).card
+Risk.hinge_zero (k : ℕ) : Risk.hinge k 0 = ↑k
+Risk.hinge_end {i j : ℕ} (h : i ≤ j) : Risk.hinge i j = 0
+Risk.Law.valid {A : Finset ℕ} {P : Risk.Expect} {p : Risk.VectorR} (h : Risk.Law A P)
+  (hm : ∀ i ∈ A, Risk.margin P i = p i) : Risk.Valid A p (Risk.calls P)
+Risk.Valid.nonneg {A : Finset ℕ} {p C : Risk.VectorR} (h : Risk.Valid A p C) (j : ℕ) : 0 ≤ C j
+Risk.Valid.bound {A : Finset ℕ} {p C : Risk.VectorR} (h : Risk.Valid A p C) (j : ℕ) : C j ≤ C 0
+Risk.Valid.rest {A : Finset ℕ} {p C : Risk.VectorR} {i : ℕ} (h : Risk.Valid (insert i A) p C) (hi : i ∉ A) :
+  C A.card ≤ p i
+Risk.Valid.first {A : Finset ℕ} {p C : Risk.VectorR} {i : ℕ} (h : Risk.Valid (insert i A) p C) : p i ≤ Risk.tail C 0
+Risk.drop_zero {A : Finset ℕ} {p C : Risk.VectorR} {i : ℕ} (h : Risk.Valid (insert i A) p C) :
+  Risk.dropCall C (p i) 0 = C 0 - p i
+Risk.drop_eq (C : Risk.VectorR) (x : ℝ) (j : ℕ) : Risk.dropCall C x j = C j - Risk.used C x j
+Risk.share_eq (C : Risk.VectorR) (x : ℝ) (j : ℕ) : Risk.tail (Risk.dropCall C x) j = Risk.tail C j - Risk.share C x j
+Risk.share_nn {A : Finset ℕ} {p C : Risk.VectorR} (h : Risk.Valid A p C) (x : ℝ) (j : ℕ) : 0 ≤ Risk.share C x j
+Risk.share_le {A : Finset ℕ} {p C : Risk.VectorR} (h : Risk.Valid A p C) (x : ℝ) (j : ℕ) :
+  Risk.share C x j ≤ Risk.tail C j - Risk.tail C (j + 1)
+Risk.share_fits {A : Finset ℕ} {p C : Risk.VectorR} (h : Risk.Valid A p C) (x : ℝ) (j : ℕ) :
+  Risk.share C x j ≤ Risk.atom (Risk.dropCall C x) j
+Risk.Valid.drop {A : Finset ℕ} {p C : Risk.VectorR} {i : ℕ} (h : Risk.Valid (insert i A) p C) (hi : i ∉ A) :
+  Risk.Valid A p (Risk.dropCall C (p i))
+Risk.Law.augment_law {A : Finset ℕ} {P : Risk.Expect} (h : Risk.Law A P) (i : ℕ) (w : Risk.VectorR)
+  (hw : ∀ (j : ℕ), 0 ≤ w j ∧ w j ≤ 1) : Risk.Law (insert i A) (Risk.augment P i w)
+Risk.Law.augment_margin {A : Finset ℕ} {P : Risk.Expect} {i j : ℕ} (h : Risk.Law A P) (w : Risk.VectorR) (hij : j ≠ i) :
+  Risk.margin (Risk.augment P i w) j = Risk.margin P j
+Risk.Law.augment_tail {A : Finset ℕ} {P : Risk.Expect} {i : ℕ} (h : Risk.Law A P) (hi : i ∉ A) (w : Risk.VectorR)
+  (hw : ∀ (j : ℕ), 0 ≤ w j ∧ w j ≤ 1) (j : ℕ) :
+  Risk.tail (Risk.calls (Risk.augment P i w)) j = Risk.tail (Risk.calls P) j + w j * Risk.atom (Risk.calls P) j
+Risk.restore_call {A : Finset ℕ} {P : Risk.Expect} {p C : Risk.VectorR} {i : ℕ} (h : Risk.Law A P)
+  (g : Risk.Valid (insert i A) p C) (hi : i ∉ A) (he : Risk.calls P = Risk.dropCall C (p i)) :
+  ∃ Q, Risk.Law (insert i A) Q ∧ Risk.calls Q = C ∧ ∀ j ∈ A, Risk.margin Q j = Risk.margin P j
+Risk.realize {A : Finset ℕ} {p C : Risk.VectorR} (h : Risk.Valid A p C) : Risk.Realizes A p C
+Risk.realization_iff {A : Finset ℕ} {p C : Risk.VectorR} : Risk.Realizes A p C ↔ Risk.Valid A p C
+Risk.slack_succ (n : ℕ) (r : Risk.Line) (t : ℝ) (C : Risk.VectorR) :
+  Risk.slack (n + 1) r t C = Risk.slack n r t C - r.a n * C n
+Risk.slack_cancel (n : ℕ) (u l : Risk.Line) (t : ℝ) (C : Risk.VectorR) :
+  Risk.slack n (Risk.cancel n u l) t C = u.a n * Risk.slack n l t C - l.a n * Risk.slack n u t C
+Risk.value_eq {C D : Risk.VectorR} {n : ℕ} (h : ∀ j < n, C j = D j) (a : Risk.VectorR) :
+  Risk.value n a C = Risk.value n a D
+Risk.slack_set (n : ℕ) (r : Risk.Line) (t x : ℝ) (C : Risk.VectorR) :
+  Risk.slack (n + 1) r t (Function.update C n x) = Risk.slack n r t C - r.a n * x
+Risk.Boxed.upper_ne {n : ℕ} {R : Finset Risk.Line} (h : Risk.Boxed (n + 1) R) : (Risk.upper n R).Nonempty
+Risk.Boxed.project {n : ℕ} {R : Finset Risk.Line} (h : Risk.Boxed (n + 1) R) : Risk.Boxed n (Risk.project n R)
+Risk.Fits.project {C : Risk.VectorR} {n : ℕ} {R : Finset Risk.Line} {t : ℝ} (h : Risk.Fits (n + 1) R t C) :
+  Risk.Fits n (Risk.project n R) t C
+Risk.Fits.zero {C : Risk.VectorR} {n : ℕ} {R : Finset Risk.Line} {r : Risk.Line} {t : ℝ}
+  (h : Risk.Fits n (Risk.project n R) t C) (hr : r ∈ R) (hz : r.a n = 0) : 0 ≤ Risk.slack n r t C
+Risk.Fits.pair {C : Risk.VectorR} {n : ℕ} {R : Finset Risk.Line} {u l : Risk.Line} {t : ℝ}
+  (h : Risk.Fits n (Risk.project n R) t C) (hu : u ∈ Risk.upper n R) (hl : l ∈ Risk.lower n R) :
+  l.a n * Risk.slack n u t C ≤ u.a n * Risk.slack n l t C
+Risk.peak_spec {n : ℕ} {R : Finset Risk.Line} (h : Risk.Boxed (n + 1) R) (t : ℝ) (C : Risk.VectorR) :
+  (∃ r ∈ Risk.upper n R, Risk.peak n R t C = Risk.slack n r t C / r.a n) ∧
+    ∀ r ∈ Risk.upper n R, Risk.peak n R t C ≤ Risk.slack n r t C / r.a n
+Risk.extend {C : Risk.VectorR} {n : ℕ} {R : Finset Risk.Line} {t : ℝ} (h : Risk.Boxed (n + 1) R)
+  (g : Risk.Fits n (Risk.project n R) t C) : Risk.Fits (n + 1) R t (Function.update C n (Risk.peak n R t C))
+Risk.Fits.pass {C : Risk.VectorR} {n : ℕ} {R : Finset Risk.Line} {t : ℝ} (h : Risk.Fits n R t C) : Risk.Pass n R t
+Risk.solve_fits {n : ℕ} {R : Finset Risk.Line} {t : ℝ} (h : Risk.Boxed n R) (hp : Risk.Pass n R t) :
+  Risk.Fits n R t (Risk.solve n R t)
+Risk.pass_iff {n : ℕ} {R : Finset Risk.Line} {t : ℝ} (h : Risk.Boxed n R) : Risk.Pass n R t ↔ ∃ C, Risk.Fits n R t C
+Risk.Single.rest {i n : ℕ} {r : Risk.Line} (h : Risk.Single (n + 1) r.a) (hp : 0 < r.a n) (hi : i < n) : r.a i ≤ 0
+Risk.cancel_sign {i n : ℕ} {u l : Risk.Line} (hu : Risk.Single (n + 1) u.a) (hp : 0 < u.a n) (hl : l.a n < 0)
+  (hi : i < n) (h : 0 < (Risk.cancel n u l).a i) : 0 < l.a i
+Risk.Directed.project {n : ℕ} {R : Finset Risk.Line} (h : Risk.Directed (n + 1) R) : Risk.Directed n (Risk.project n R)
+Risk.peak_bound {C D : Risk.VectorR} {n : ℕ} {R : Finset Risk.Line} {t : ℝ} (h : Risk.Boxed (n + 1) R)
+  (g : Risk.Directed (n + 1) R) (hf : Risk.Fits (n + 1) R t C) (hd : ∀ i < n, C i ≤ D i) : C n ≤ Risk.peak n R t D
+Risk.greatest {C : Risk.VectorR} {n : ℕ} {R : Finset Risk.Line} {t : ℝ} (h : Risk.Boxed n R) (g : Risk.Directed n R)
+  (hf : Risk.Fits n R t C) (i : ℕ) : i < n → C i ≤ Risk.solve n R t i
+Risk.value_basis {C : Risk.VectorR} {i n : ℕ} (hi : i < n) : Risk.value n (Risk.basis i) C = C i
+Risk.value_add {C : Risk.VectorR} {n : ℕ} (a b : Risk.VectorR) :
+  Risk.value n (fun i => a i + b i) C = Risk.value n a C + Risk.value n b C
+Risk.value_sub {C : Risk.VectorR} {n : ℕ} (a b : Risk.VectorR) :
+  Risk.value n (fun i => a i - b i) C = Risk.value n a C - Risk.value n b C
+Risk.value_mul {C : Risk.VectorR} {n : ℕ} (x : ℝ) (a : Risk.VectorR) :
+  Risk.value n (fun i => x * a i) C = x * Risk.value n a C
+Risk.cap_iff {C : Risk.VectorR} {i n : ℕ} {t x : ℝ} (hi : i < n) : 0 ≤ Risk.slack n (Risk.cap i x) t C ↔ C i ≤ x
+Risk.floor_iff {C : Risk.VectorR} {i n : ℕ} {t x : ℝ} (hi : i < n) : 0 ≤ Risk.slack n (Risk.floorRow i x) t C ↔ x ≤ C i
+Risk.spread_iff {C : Risk.VectorR} {i j n : ℕ} {t x : ℝ} (hi : i < n) (hj : j < n) :
+  0 ≤ Risk.slack n (Risk.spread i j x) t C ↔ C i - C j ≤ x
+Risk.curvature_iff {C : Risk.VectorR} {i n : ℕ} {t : ℝ} (hi : i + 2 < n) :
+  0 ≤ Risk.slack n (Risk.curvature i) t C ↔ Risk.tail C (i + 1) ≤ Risk.tail C i
+Risk.Fits.union {C : Risk.VectorR} {n : ℕ} {R S : Finset Risk.Line} {t : ℝ} :
+  Risk.Fits n (R ∪ S) t C ↔ Risk.Fits n R t C ∧ Risk.Fits n S t C
+Risk.Fits.truncate {C : Risk.VectorR} {n : ℕ} {R : Finset Risk.Line} {t : ℝ} (h : Risk.Fits n R t C) :
+  Risk.Fits n R t (Risk.truncate n C)
+Risk.boxed_book (A : Finset ℕ) (p : Risk.VectorR) (R : Finset Risk.Line) : Risk.Boxed (A.card + 2) (Risk.book A p R)
+Risk.Valid.fits {A : Finset ℕ} {p C : Risk.VectorR} (h : Risk.Valid A p C) (t : ℝ) :
+  Risk.Fits (A.card + 2) (Risk.constraints A p) t C
+Risk.valid_of_fits {A : Finset ℕ} {p C : Risk.VectorR} {t : ℝ} (h : Risk.Fits (A.card + 2) (Risk.constraints A p) t C)
+  (hs : ∀ (j : ℕ), A.card + 2 ≤ j → C j = 0) : Risk.Valid A p C
+Risk.truncated_valid {A : Finset ℕ} {p C : Risk.VectorR} {t : ℝ}
+  (h : Risk.Fits (A.card + 2) (Risk.constraints A p) t C) : Risk.Valid A p (Risk.truncate (A.card + 2) C)
+Risk.cap_single (i n : ℕ) (x : ℝ) : Risk.Single n (Risk.cap i x).a
+Risk.floor_single (i n : ℕ) (x : ℝ) : Risk.Single n (Risk.floorRow i x).a
+Risk.spread_single (i j n : ℕ) (x : ℝ) : Risk.Single n (Risk.spread i j x).a
+Risk.curvature_single (j n : ℕ) : Risk.Single n (Risk.curvature j).a
+Risk.directed_book {R : Finset Risk.Line} (A : Finset ℕ) (p : Risk.VectorR) (h : Risk.Directed (A.card + 2) R) :
+  Risk.Directed (A.card + 2) (Risk.book A p R)
+Risk.Feasible.valid {A : Finset ℕ} {p C : Risk.VectorR} {R : Finset Risk.Line} {t : ℝ} (h : Risk.Feasible A p R t C) :
+  Risk.Valid A p C
+Risk.Feasible.book_fits {A : Finset ℕ} {p C : Risk.VectorR} {R : Finset Risk.Line} {t : ℝ}
+  (h : Risk.Feasible A p R t C) : Risk.Fits (A.card + 2) (Risk.book A p R) t C
+Risk.Feasible.pass {A : Finset ℕ} {p C : Risk.VectorR} {R : Finset Risk.Line} {t : ℝ} (h : Risk.Feasible A p R t C) :
+  Risk.Pass (A.card + 2) (Risk.book A p R) t
+Risk.attain {A : Finset ℕ} {p : Risk.VectorR} {R : Finset Risk.Line} {t : ℝ}
+  (h : Risk.Pass (A.card + 2) (Risk.book A p R) t) : Risk.Feasible A p R t (Risk.envelope A p R t)
+Risk.feasible_iff {A : Finset ℕ} {p : Risk.VectorR} {R : Finset Risk.Line} {t : ℝ} :
+  (∃ C, Risk.Feasible A p R t C) ↔ Risk.Pass (A.card + 2) (Risk.book A p R) t
+Risk.universal {A : Finset ℕ} {p : Risk.VectorR} {R : Finset Risk.Line} {t : ℝ} (g : Risk.Directed (A.card + 2) R)
+  (h : Risk.Pass (A.card + 2) (Risk.book A p R) t) : Risk.Top A p R t (Risk.envelope A p R t)
+Risk.top_unique {A : Finset ℕ} {p C D : Risk.VectorR} {R : Finset Risk.Line} {t : ℝ} (h : Risk.Top A p R t C)
+  (g : Risk.Top A p R t D) : C = D
+Risk.ceiling_exists {n : ℕ} {R : Finset Risk.Line} {t : ℝ} (h : Risk.Pass n R t)
+  (hB : ∃ B, ∀ (x : ℝ), Risk.Pass n R x → x ≤ B) : (Risk.ceilingRows n R).Nonempty
+Risk.ceiling_spec {n : ℕ} {R : Finset Risk.Line} (h : (Risk.ceilingRows n R).Nonempty) :
+  (∃ r ∈ Risk.ceilingRows n R, Risk.ceiling n R = r.b / -r.d) ∧
+    ∀ r ∈ Risk.ceilingRows n R, Risk.ceiling n R ≤ r.b / -r.d
+Risk.Pass.bound {n : ℕ} {R : Finset Risk.Line} {t : ℝ} (h : Risk.Pass n R t) (he : (Risk.ceilingRows n R).Nonempty) :
+  t ≤ Risk.ceiling n R
+Risk.Pass.until {n : ℕ} {R : Finset Risk.Line} {t x : ℝ} (h : Risk.Pass n R t) (he : (Risk.ceilingRows n R).Nonempty)
+  (hx : t ≤ x) : Risk.Pass n R x ↔ x ≤ Risk.ceiling n R
+Risk.parametric_top {A : Finset ℕ} {p C : Risk.VectorR} {R : Finset Risk.Line} {t : ℝ}
+  (g : Risk.Directed (A.card + 2) R) (h : Risk.Feasible A p R t C)
+  (hB : ∃ B, ∀ (x : ℝ) (D : Risk.VectorR), Risk.Feasible A p R x D → x ≤ B) :
+  have U := Risk.ceiling (A.card + 2) (Risk.book A p R);
+  Risk.Top A p R U (Risk.envelope A p R U) ∧ ∀ (x : ℝ) (D : Risk.VectorR), Risk.Feasible A p R x D → x ≤ U
+Risk.ask_iff {A : Finset ℕ} {p C : Risk.VectorR} {R : Finset Risk.Line} {t : ℝ} {a : Risk.VectorR}
+  (hs : Risk.Static R) :
+  Risk.Feasible A p (insert (Risk.query a) R) t C ↔ Risk.Feasible A p R 0 C ∧ t ≤ Risk.value (A.card + 2) a C
+Risk.price_iff {A : Finset ℕ} {p : Risk.VectorR} {R : Finset Risk.Line} {t : ℝ} {a : Risk.VectorR}
+  (hs : Risk.Static R) :
+  Risk.Pass (A.card + 2) (Risk.priceBook A p R a) t ↔ ∃ C, Risk.Feasible A p R 0 C ∧ t ≤ Risk.value (A.card + 2) a C
+Risk.Valid.valueBound {A : Finset ℕ} {p C : Risk.VectorR} (h : Risk.Valid A p C) (a : Risk.VectorR) :
+  Risk.value (A.card + 2) a C ≤ ∑ i ∈ Finset.range (A.card + 2), |a i| * ∑ j ∈ A, p j
+Risk.ask_rows {A : Finset ℕ} {p C : Risk.VectorR} {R : Finset Risk.Line} (hs : Risk.Static R)
+  (h : Risk.Feasible A p R 0 C) (a : Risk.VectorR) : (Risk.ceilingRows (A.card + 2) (Risk.priceBook A p R a)).Nonempty
+Risk.price_upper {A : Finset ℕ} {p C : Risk.VectorR} {R : Finset Risk.Line} (hs : Risk.Static R)
+  (h : Risk.Feasible A p R 0 C) (a : Risk.VectorR) : Risk.value (A.card + 2) a C ≤ Risk.ask A p R a
+Risk.price_pass {A : Finset ℕ} {p C : Risk.VectorR} {R : Finset Risk.Line} (hs : Risk.Static R)
+  (h : Risk.Feasible A p R 0 C) (a : Risk.VectorR) : Risk.Pass (A.card + 2) (Risk.priceBook A p R a) (Risk.ask A p R a)
+Risk.exact_price {A : Finset ℕ} {p C : Risk.VectorR} {R : Finset Risk.Line} (hs : Risk.Static R)
+  (h : Risk.Feasible A p R 0 C) (a : Risk.VectorR) :
+  Risk.Feasible A p R 0 (Risk.quote A p R a) ∧ Risk.value (A.card + 2) a (Risk.quote A p R a) = Risk.ask A p R a
+Risk.query_top {A : Finset ℕ} {p C D : Risk.VectorR} {R : Finset Risk.Line} {a : Risk.VectorR} (hs : Risk.Static R)
+  (h : Risk.Feasible A p R 0 C) (hg : Risk.Directed (A.card + 2) R) (ha : Risk.Single (A.card + 2) (Risk.query a).a)
+  (hd : Risk.Feasible A p R 0 D) (he : Risk.value (A.card + 2) a D = Risk.ask A p R a) : D ≤ Risk.quote A p R a
+Risk.digital_tail {A : Finset ℕ} {C : Risk.VectorR} {j : ℕ} (hj : j ≤ A.card) :
+  Risk.value (A.card + 2) (Risk.digital j) C = Risk.tail C j
+Risk.mass_atom {A : Finset ℕ} {C : Risk.VectorR} {j : ℕ} (hj : j < A.card) :
+  Risk.value (A.card + 2) (Risk.mass j) C = Risk.atom C (j + 1)
+Risk.digital_single (n j : ℕ) : Risk.Single n (Risk.query (Risk.digital j)).a
+Risk.mass_single (n j : ℕ) : Risk.Single n (Risk.query (Risk.mass j)).a
+Risk.hinge_up (k j : ℕ) : Risk.hinge (k + 1) j - Risk.hinge k j = if j ≤ k then 1 else 0
+Risk.coef_sum (f : Risk.VectorR) (k : ℕ) : ∑ j ∈ Finset.range (k + 1), Risk.coef f j = Risk.slope f k
+Risk.replicate {n : ℕ} (f : Risk.VectorR) {k : ℕ} (hk : k ≤ n) : f k = f 0 + Risk.value n (Risk.coef f) (Risk.hinge k)
+Risk.Law.replicate {A : Finset ℕ} {P : Risk.Expect} {n : ℕ} (h : Risk.Law A P) (f : Risk.VectorR) (hn : A.card ≤ n) :
+  Risk.payoff P f = f 0 + Risk.value n (Risk.coef f) (Risk.calls P)
+Risk.Law.convex_le {A : Finset ℕ} {P Q : Risk.Expect} {g : Risk.VectorR} (h : Risk.Law A P) (h' : Risk.Law A Q)
+  (he : Risk.calls P 0 = Risk.calls Q 0) (hc : Risk.calls P ≤ Risk.calls Q) (hg : Risk.Strong A.card g 0) :
+  Risk.payoff P g ≤ Risk.payoff Q g
+Risk.hinge_convex (n i : ℕ) : Risk.Strong n (fun k => Risk.hinge k i) 0
+Risk.order_iff {A : Finset ℕ} {P Q : Risk.Expect} (h : Risk.Law A P) (h' : Risk.Law A Q)
+  (he : Risk.calls P 0 = Risk.calls Q 0) :
+  Risk.calls P ≤ Risk.calls Q ↔ ∀ (g : Risk.VectorR), Risk.Strong A.card g 0 → Risk.payoff P g ≤ Risk.payoff Q g
+Risk.stability {A : Finset ℕ} {P Q : Risk.Expect} {f g : Risk.VectorR} {κ : ℝ} (h : Risk.Law A P) (h' : Risk.Law A Q)
+  (he : Risk.calls P 0 = Risk.calls Q 0) (hc : Risk.calls P ≤ Risk.calls Q) (hk : 0 ≤ κ) (hg : Risk.Strong A.card g κ)
+  (hf : ∀ j ≤ A.card, 0 ≤ f j ∧ f j ≤ 1) :
+  κ * (Risk.payoff P f - Risk.payoff Q f) ≤ 2 * (Risk.payoff Q g - Risk.payoff P g)
+Risk.room_end {j n : ℕ} {H : Risk.VectorR} {δ : ℝ} (h : Risk.Small n δ H) (hj : n ≤ j) : Risk.room n δ H j = 0
+Risk.room_mean {n : ℕ} {H : Risk.VectorR} {δ : ℝ} (h : Risk.Small n δ H) : Risk.room n δ H 0 = ↑n / 2
+Risk.room_slope {j n : ℕ} {H : Risk.VectorR} {δ : ℝ} (hj : j < n) :
+  Risk.tail (Risk.room n δ H) j = 1 / 2 + δ * (↑n - 2 * ↑j - 1) + H j - H (j + 1)
+Risk.room_box {n : ℕ} {H : Risk.VectorR} {δ : ℝ} (h : Risk.Small n δ H) (hδ : 0 ≤ δ) (hs : δ * (↑n + 1) ≤ 1 / 2)
+  (j : ℕ) : 0 ≤ Risk.tail (Risk.room n δ H) j ∧ Risk.tail (Risk.room n δ H) j ≤ 1
+Risk.sum_half (B : Finset ℕ) : ∑ i ∈ B, Risk.half i = ↑B.card / 2
+Risk.room_valid {H : Risk.VectorR} {δ : ℝ} (A : Finset ℕ) (h : Risk.Small A.card δ H) (hδ : 0 ≤ δ)
+  (hs : δ * (↑A.card + 1) ≤ 1 / 2) : Risk.Valid A Risk.half (Risk.room A.card δ H)
+Risk.slack_size (n : ℕ) : ∃ δ, 0 < δ ∧ δ * (↑n + 1) ≤ 1 / 2
+Risk.bump_valid {A : Finset ℕ} {i : ℕ} {δ : ℝ} (hδ : 0 ≤ δ) (hs : δ * (↑A.card + 1) ≤ 1 / 2) (hi : 0 < i)
+  (hn : i < A.card) : Risk.Valid A Risk.half (Risk.bump A.card δ i)
+Risk.bounded_iff {A : Finset ℕ} {p C a U : Risk.VectorR} {b : ℝ} :
+  Risk.Bound A p a U b C ↔ Risk.Feasible A p (Risk.capRows (A.card + 2) a U b) 0 C
+Risk.safe_of_single {A : Finset ℕ} {a : Risk.VectorR} (h : Risk.Single (A.card + 2) a) : Risk.Safe A a
+Risk.value_step {i n : ℕ} (a C : Risk.VectorR) (δ : ℝ) (hi : i < n) :
+  (Risk.value n a fun k => C k + δ * Risk.basis i k) = Risk.value n a C + δ * a i
+Risk.bump_step {i n : ℕ} (a : Risk.VectorR) (δ : ℝ) (hi : i < n + 2) :
+  Risk.value (n + 2) a (Risk.bump n δ i) = Risk.value (n + 2) a (Risk.base n δ) + δ * a i
+Risk.twin_max {i j n : ℕ} {δ : ℝ} (hδ : 0 ≤ δ) (hij : i ≠ j) (k : ℕ) :
+  Risk.twin n δ i j k = max (Risk.bump n δ i k) (Risk.bump n δ j k)
+Risk.unsafe_pair {A : Finset ℕ} {i j : ℕ} {a : Risk.VectorR} (hi : 0 < i) (hi' : i < A.card) (hj : 0 < j)
+  (hj' : j < A.card) (hij : i ≠ j) (ha : 0 < a i) (hb : 0 < a j) :
+  ∃ U b C D,
+    Risk.Bound A Risk.half a U b C ∧
+      Risk.Bound A Risk.half a U b D ∧ ¬∃ E, Risk.Bound A Risk.half a U b E ∧ C ≤ E ∧ D ≤ E
+Risk.safe_iff {A : Finset ℕ} {a : Risk.VectorR} (h₀ : a 0 = 0) (h₁ : a A.card = 0) (h₂ : a (A.card + 1) = 0) :
+  Risk.Safe A a ↔ Risk.Single (A.card + 2) a
+Risk.ideal_attained {A : Finset ℕ} {p C : Risk.VectorR} {R : Finset Risk.Line} (hs : Risk.Static R)
+  (h : Risk.Feasible A p R 0 C) (j : ℕ) :
+  Risk.Feasible A p R 0 (Risk.quote A p R (Risk.basis j)) ∧ Risk.quote A p R (Risk.basis j) j = Risk.ideal A p R j
+Risk.ideal_bound {A : Finset ℕ} {p C : Risk.VectorR} {R : Finset Risk.Line} (hs : Risk.Static R)
+  (h : Risk.Feasible A p R 0 C) : C ≤ Risk.ideal A p R
+Risk.greatest_test {A : Finset ℕ} {p : Risk.VectorR} {R : Finset Risk.Line} (hs : Risk.Static R) :
+  (∃ C, Risk.Top A p R 0 C) ↔ Risk.Fits (A.card + 2) (Risk.book A p R) 0 (Risk.ideal A p R)
+Risk.realization_price {A : Finset ℕ} {P : Risk.Expect} {p : Risk.VectorR} (h : Risk.Law A P)
+  (hp : ∀ i ∈ A, Risk.margin P i = p i) (f : Risk.VectorR) :
+  Risk.payoff P f = Risk.affine A p f + Risk.value (A.card + 2) (Risk.interior A.card f) (Risk.calls P)
+Risk.payoff_bound_iff {A : Finset ℕ} {p C f U : Risk.VectorR} {b : ℝ} :
+  Risk.GoodPayoff A p f U b C ↔ Risk.Bound A p (Risk.interior A.card f) U (b - Risk.affine A p f) C
+Risk.payoff_safe_iff {A : Finset ℕ} {f : Risk.VectorR} :
+  Risk.SafePayoff A f ↔ Risk.Single (A.card + 2) (Risk.interior A.card f)
+Risk.integer_expense (P : Risk.Expect) (α : ℝ) (j : ℕ) : Risk.expense P α ↑j = α * ↑j + Risk.calls P j
+Risk.weak_duality {A : Finset ℕ} {P : Risk.Expect} {α : ℝ} {w : Finset ℕ → ℝ} (h : Risk.Law A P)
+  (hw : Risk.Selected P α w) (z : ℝ) : Risk.payout P w ≤ Risk.expense P α z
+Risk.pivot {A : Finset ℕ} {P : Risk.Expect} {α : ℝ} (h : Risk.Law A P) (h₀ : 0 ≤ α) (h₁ : α ≤ 1) :
+  ∃ j ≤ A.card, Risk.tail (Risk.calls P) j ≤ α ∧ α ≤ Risk.tail (Risk.calls P) j + Risk.atom (Risk.calls P) j
+Risk.tie_fraction {α y z : ℝ} (h : y ≤ α) (h' : α ≤ y + z) : ∃ x, 0 ≤ x ∧ x ≤ 1 ∧ y + x * z = α
+Risk.saddle {A : Finset ℕ} {P : Risk.Expect} {α : ℝ} (h : Risk.Law A P) (h₀ : 0 ≤ α) (h₁ : α ≤ 1) :
+  ∃ j ≤ A.card, ∃ w, Risk.Selected P α w ∧ Risk.payout P w = Risk.expense P α ↑j
+Risk.es_exists {A : Finset ℕ} {P : Risk.Expect} {α : ℝ} (h : Risk.Law A P) (h₀ : 0 < α) (h₁ : α ≤ 1) :
+  ∃ x, Risk.ShortfallValue P α x
+Risk.es_mono {P Q : Risk.Expect} {α x y : ℝ} (h : Risk.calls P ≤ Risk.calls Q) (h₀ : 0 < α)
+  (hx : Risk.ShortfallValue P α x) (hy : Risk.ShortfallValue Q α y) : x ≤ y
+Risk.Calibrated.feasible {A : Finset ℕ} {P : Risk.Expect} {p : Risk.VectorR} {R : Finset Risk.Line} {t : ℝ}
+  (h : Risk.Calibrated A p R t P) : Risk.Feasible A p R t (Risk.calls P)
+Risk.simultaneous {A : Finset ℕ} {p : Risk.VectorR} {R : Finset Risk.Line} {t : ℝ} (g : Risk.Directed (A.card + 2) R)
+  (h : Risk.Pass (A.card + 2) (Risk.book A p R) t) :
+  ∃ Q,
+    Risk.Calibrated A p R t Q ∧
+      Risk.calls Q = Risk.envelope A p R t ∧
+        ∀ (P : Risk.Expect),
+          Risk.Calibrated A p R t P →
+            (∀ (f : Risk.VectorR), Risk.Strong A.card f 0 → Risk.payoff P f ≤ Risk.payoff Q f) ∧
+              (∀ (α : ℝ), 0 < α → α ≤ 1 → ∃ x y, Risk.ShortfallValue P α x ∧ Risk.ShortfallValue Q α y ∧ x ≤ y) ∧
+                ∀ (κ : ℝ) (f z : Risk.VectorR),
+                  0 ≤ κ →
+                    Risk.Strong A.card f κ →
+                      (∀ j ≤ A.card, 0 ≤ z j ∧ z j ≤ 1) →
+                        κ * (Risk.payoff P z - Risk.payoff Q z) ≤ 2 * (Risk.payoff Q f - Risk.payoff P f)
+Risk.square_curvature (j : ℕ) : Risk.coef Risk.square (j + 1) = 2
+Risk.square_strong (n : ℕ) : Risk.Strong n Risk.square 2
+Risk.value_bump {i n : ℕ} (a C : Risk.VectorR) (δ : ℝ) (hi : i < n) :
+  (Risk.value n a fun k => C k + δ * Risk.basis i k) - Risk.value n a C = δ * a i
+Risk.sharp_stability {A : Finset ℕ} (hA : 2 ≤ A.card) :
+  ∃ P Q δ,
+    0 < δ ∧
+      Risk.Law A P ∧
+        Risk.Law A Q ∧
+          (∀ i ∈ A, Risk.margin P i = Risk.half i ∧ Risk.margin Q i = Risk.half i) ∧
+            Risk.calls P ≤ Risk.calls Q ∧
+              Risk.payoff Q Risk.square - Risk.payoff P Risk.square = 2 * δ ∧
+                Risk.payoff P (Risk.basis 1) - Risk.payoff Q (Risk.basis 1) = 2 * δ
+Risk.no_variation_improvement {A : Finset ℕ} (hA : 2 ≤ A.card) {K : ℝ} (hk : K < 2) :
+  ∃ P Q,
+    Risk.Law A P ∧
+      Risk.Law A Q ∧
+        (∀ i ∈ A, Risk.margin P i = Risk.half i ∧ Risk.margin Q i = Risk.half i) ∧
+          Risk.calls P ≤ Risk.calls Q ∧
+            K * (Risk.payoff Q Risk.square - Risk.payoff P Risk.square) <
+              2 * (Risk.payoff P (Risk.basis 1) - Risk.payoff Q (Risk.basis 1))
+Risk.three_realize {A : Finset ℕ} {x y : ℝ} (ha : A.card = 3) (hx : 1 / 2 ≤ x) (hy : 0 ≤ y) (hu : 2 * x - y ≤ 3 / 2)
+  (hv : 2 * y ≤ x) : Risk.Realizes A Risk.half (Risk.three x y)
+Risk.competing_caps {A : Finset ℕ} (ha : A.card = 3) :
+  Risk.Realizes A Risk.half (Risk.three (5 / 6) (1 / 6)) ∧
+    Risk.Realizes A Risk.half (Risk.three (2 / 3) (1 / 3)) ∧
+      ∀ (C : Risk.VectorR),
+        Risk.Realizes A Risk.half C → C 1 + C 2 ≤ 1 → C 1 ≤ 5 / 6 ∧ C 2 ≤ 1 / 3 ∧ ¬(C 1 = 5 / 6 ∧ C 2 = 1 / 3)
+Risk.compatible_caps {A : Finset ℕ} (ha : A.card = 3) :
+  Risk.Realizes A Risk.half (Risk.three (7 / 10) (3 / 10)) ∧
+    ∀ (C : Risk.VectorR),
+      Risk.Realizes A Risk.half C → C 1 ≤ 7 / 10 → 2 * C 2 - C 1 ≤ -(1 / 10) → C ≤ Risk.three (7 / 10) (3 / 10)
+'Risk.VectorR' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Expect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.margin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.hinge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.calls' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.atom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Realizes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.dropCall' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.used' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.share' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.augment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.lineEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.slack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Boxed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.project' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.terminal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.solve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Pass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Directed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.basis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.floorRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.spread' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.curvature' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.truncate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.constraints' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.book' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.ceilingRows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.query' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.priceBook' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Static' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.ask' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.quote' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.digital' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.coef' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Strong' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.payoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.room' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.bump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.capRows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.twin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.ideal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.interior' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.affine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.GoodPayoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.SafePayoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Selected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.payout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.expense' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.expectedShortfall' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.selectedAt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.ShortfallValue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Calibrated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Law.congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Law.add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Law.mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Law.const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Law.sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Law.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.hinge_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Law.tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Law.atom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Law.count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.hinge_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.hinge_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Law.valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Valid.nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Valid.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Valid.rest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Valid.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.drop_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.drop_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.share_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.share_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.share_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.share_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Valid.drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Law.augment_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Law.augment_margin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Law.augment_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.restore_call' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.realization_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.slack_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.slack_cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.value_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.slack_set' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Boxed.upper_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Boxed.project' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Fits.project' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Fits.zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Fits.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.peak_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Fits.pass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.solve_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.pass_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Single.rest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.cancel_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Directed.project' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.peak_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.greatest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.value_basis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.value_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.value_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.value_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.cap_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.floor_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.spread_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.curvature_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Fits.union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Fits.truncate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.boxed_book' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Valid.fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.valid_of_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.truncated_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.cap_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.floor_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.spread_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.curvature_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.directed_book' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Feasible.valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Feasible.book_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Feasible.pass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.attain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.feasible_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.universal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.top_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.ceiling_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.ceiling_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Pass.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Pass.until' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.parametric_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.ask_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.price_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Valid.valueBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.ask_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.price_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.price_pass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.exact_price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.query_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.digital_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.mass_atom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.digital_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.mass_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.hinge_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.coef_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.replicate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Law.replicate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Law.convex_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.hinge_convex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.order_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.room_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.room_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.room_slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.room_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.sum_half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.room_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.slack_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.bump_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.bounded_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.safe_of_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.value_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.bump_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.twin_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.unsafe_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.safe_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.ideal_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.ideal_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.greatest_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.realization_price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.payoff_bound_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.payoff_safe_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.integer_expense' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.weak_duality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.tie_fraction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.saddle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.es_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.es_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.Calibrated.feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.simultaneous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.square_curvature' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.square_strong' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.value_bump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.sharp_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.no_variation_improvement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.three_realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.competing_caps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Risk.compatible_caps' depends on axioms: [propext, Classical.choice, Quot.sound]
