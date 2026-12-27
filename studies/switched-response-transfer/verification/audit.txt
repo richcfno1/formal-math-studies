@@ -1,0 +1,541 @@
+structure Response.Record (A P Q : Type) [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] : Type
+number of parameters: 7
+fields:
+  Response.Record.H : P →ₗ[ℝ] Q
+  Response.Record.G : A → P →ₗ[ℝ] Q
+  Response.Record.r : Q
+  Response.Record.l : P →ₗ[ℝ] ℝ
+constructor:
+  Response.Record.mk {A P Q : Type} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] (H : P →ₗ[ℝ] Q)
+    (G : A → P →ₗ[ℝ] Q) (r : Q) (l : P →ₗ[ℝ] ℝ) : Response.Record A P Q
+structure Response.Model (A P Q X : Type) [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X]
+  [Module ℝ X] : Type
+number of parameters: 10
+fields:
+  Response.Model.J : P →ₗ[ℝ] X
+  Response.Model.K : X →ₗ[ℝ] Q
+  Response.Model.T : A → X →ₗ[ℝ] X
+  Response.Model.x : X
+  Response.Model.y : X →ₗ[ℝ] ℝ
+constructor:
+  Response.Model.mk {A P Q X : Type} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X]
+    [Module ℝ X] (J : P →ₗ[ℝ] X) (K : X →ₗ[ℝ] Q) (T : A → X →ₗ[ℝ] X) (x : X) (y : X →ₗ[ℝ] ℝ) : Response.Model A P Q X
+def Response.observe : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          [inst_4 : AddCommGroup X] → [inst_5 : Module ℝ X] → Response.Model A P Q X → Response.Record A P Q :=
+fun {A P Q X} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X] [Module ℝ X] M =>
+  { H := M.K ∘ₗ M.J, G := fun a => M.K ∘ₗ M.T a ∘ₗ M.J, r := M.K M.x, l := M.y ∘ₗ M.J }
+def Response.run : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          [inst_4 : AddCommGroup X] → [inst_5 : Module ℝ X] → Response.Model A P Q X → List A → X →ₗ[ℝ] X :=
+fun {A P Q X} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X] [Module ℝ X] M x =>
+  List.brecOn x (Response.run._f M)
+def Response.answer : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          [inst_4 : AddCommGroup X] → [inst_5 : Module ℝ X] → Response.Model A P Q X → List A → ℝ :=
+fun {A P Q X} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X] [Module ℝ X] M w =>
+  M.y ((Response.run M w) M.x)
+def Response.nullPorts : {A P Q : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] → [inst_2 : AddCommGroup Q] → [inst_3 : Module ℝ Q] → Response.Record A P Q → Submodule ℝ P :=
+fun {A P Q} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] D => (D.H.ker ⊓ ⨅ a, (D.G a).ker) ⊓ D.l.ker
+def Response.outSpace : {A P Q : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] → [inst_2 : AddCommGroup Q] → [inst_3 : Module ℝ Q] → Response.Record A P Q → Submodule ℝ Q :=
+fun {A P Q} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] D => (D.H.range ⊔ ⨆ a, (D.G a).range) ⊔ ℝ ∙ D.r
+def Response.pivot : {A P Q : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] → [inst_2 : AddCommGroup Q] → [inst_3 : Module ℝ Q] → Response.Record A P Q → ℕ :=
+fun {A P Q} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] D => Module.finrank ℝ ↥D.H.range
+def Response.portCost : {A P Q : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] → [inst_2 : AddCommGroup Q] → [inst_3 : Module ℝ Q] → Response.Record A P Q → ℕ :=
+fun {A P Q} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] D =>
+  Module.finrank ℝ (P ⧸ Response.nullPorts D) + Module.finrank ℝ ↥(Response.outSpace D)
+def Response.tight : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] → [inst_4 : AddCommGroup X] → [inst_5 : Module ℝ X] → Response.Model A P Q X → Prop :=
+fun {A P Q X} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X] [Module ℝ X] M =>
+  Module.finrank ℝ X + Response.pivot (Response.observe M) = Response.portCost (Response.observe M)
+def Response.covered : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] → [inst_4 : AddCommGroup X] → [inst_5 : Module ℝ X] → Response.Model A P Q X → Prop :=
+fun {A P Q X} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X] [Module ℝ X] M =>
+  M.K.ker ≤ M.J.range
+def Response.compress : {A P Q : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          (D : Response.Record A P Q) →
+            (F : P →ₗ[ℝ] Q) →
+              Response.nullPorts D ≤ F.ker →
+                F.range ≤ Response.outSpace D → P ⧸ Response.nullPorts D →ₗ[ℝ] ↥(Response.outSpace D) :=
+fun {A P Q} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] D F h k =>
+  (Response.nullPorts D).liftQ (LinearMap.codRestrict (Response.outSpace D) F ⋯) ⋯
+def Response.barH : {A P Q : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] → (D : Response.Record A P Q) → P ⧸ Response.nullPorts D →ₗ[ℝ] ↥(Response.outSpace D) :=
+fun {A P Q} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] D => Response.compress D D.H ⋯ ⋯
+def Response.barG : {A P Q : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          (D : Response.Record A P Q) → A → P ⧸ Response.nullPorts D →ₗ[ℝ] ↥(Response.outSpace D) :=
+fun {A P Q} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] D a => Response.compress D (D.G a) ⋯ ⋯
+def Response.barRow : {A P Q : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] → (D : Response.Record A P Q) → P ⧸ Response.nullPorts D →ₗ[ℝ] ℝ :=
+fun {A P Q} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] D => (Response.nullPorts D).liftQ D.l ⋯
+def Response.barCol : {A P Q : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] → [inst_3 : Module ℝ Q] → (D : Response.Record A P Q) → ↥(Response.outSpace D) :=
+fun {A P Q} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] D => ⟨D.r, ⋯⟩
+@[reducible] def Response.State : {A P Q : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] → (D : Response.Record A P Q) → Submodule ℝ ↥(Response.outSpace D) → Type :=
+fun {A P Q} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] D Y => (P ⧸ Response.nullPorts D) × ↥Y
+def Response.project : {A P Q : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          (D : Response.Record A P Q) →
+            (Y : Submodule ℝ ↥(Response.outSpace D)) → Response.State D Y →ₗ[ℝ] ↥(Response.outSpace D) :=
+fun {A P Q} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] D Y => (Response.barH D).coprod Y.subtype
+def Response.build : {A P Q : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          (D : Response.Record A P Q) →
+            (Y : Submodule ℝ ↥(Response.outSpace D)) →
+              (↥(Response.outSpace D) →ₗ[ℝ] Response.State D Y) → Response.Model A P Q (Response.State D Y) :=
+fun {A P Q} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] D Y σ =>
+  { J := LinearMap.inl ℝ (P ⧸ Response.nullPorts D) ↥Y ∘ₗ (Response.nullPorts D).mkQ,
+    K := (Response.outSpace D).subtype ∘ₗ Response.project D Y,
+    T := fun a => σ ∘ₗ Response.barG D a ∘ₗ LinearMap.fst ℝ (P ⧸ Response.nullPorts D) ↥Y, x := σ (Response.barCol D),
+    y := Response.barRow D ∘ₗ LinearMap.fst ℝ (P ⧸ Response.nullPorts D) ↥Y }
+def Response.grow : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          [inst_4 : AddCommGroup X] → [inst_5 : Module ℝ X] → Response.Model A P Q X → Submodule ℝ X → Submodule ℝ X :=
+fun {A P Q X} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X] [Module ℝ X] M Z =>
+  Z ⊔ ⨆ a, Submodule.map (M.T a) Z
+def Response.tower : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          [inst_4 : AddCommGroup X] →
+            [inst_5 : Module ℝ X] → Response.Model A P Q X → Submodule ℝ X → ℕ → Submodule ℝ X :=
+fun {A P Q X} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X] [Module ℝ X] M B x =>
+  Nat.brecOn x (Response.tower._f M B)
+def Response.possible : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          [inst_4 : AddCommGroup X] → [inst_5 : Module ℝ X] → Response.Model A P Q X → ℕ → Submodule ℝ X :=
+fun {A P Q X} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X] [Module ℝ X] M =>
+  Response.tower M (M.K.ker ⊔ ℝ ∙ M.x)
+def Response.errorSpace : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          [inst_4 : AddCommGroup X] → [inst_5 : Module ℝ X] → Response.Model A P Q X → ℕ → Submodule ℝ X :=
+fun {A P Q X} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X] [Module ℝ X] M =>
+  Response.tower M M.K.ker
+def Response.certified : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] → [inst_4 : AddCommGroup X] → [inst_5 : Module ℝ X] → Response.Model A P Q X → ℕ → Prop :=
+fun {A P Q X} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X] [Module ℝ X] M n =>
+  Response.possible M n ≤ M.J.range ∧ Response.errorSpace M n ≤ M.y.ker
+def Response.identified : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] → [inst_4 : AddCommGroup X] → [inst_5 : Module ℝ X] → Response.Model A P Q X → ℕ → Prop :=
+fun {A P Q X} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X] [Module ℝ X] M n =>
+  ∀ (Z : Type) [inst_6 : AddCommGroup Z] [inst_7 : Module ℝ Z] [FiniteDimensional ℝ Z] (L : Response.Model A P Q Z),
+    Response.observe M = Response.observe L →
+      Response.tight L → ∀ (w : List A), w.length ≤ n → Response.answer M w = Response.answer L w
+def Response.freeWord : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          [inst_4 : AddCommGroup X] → [inst_5 : Module ℝ X] → Response.Model A P Q X → List A → Prop :=
+fun {A P Q X} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X] [Module ℝ X] M w =>
+  ∀ (b : ℝ), ∃ R, Response.observe M = Response.observe R ∧ R.J = M.J ∧ R.K = M.K ∧ R.T = M.T ∧ Response.answer R w = b
+def Response.adjust : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          [inst_4 : AddCommGroup X] →
+            [inst_5 : Module ℝ X] → Response.Model A P Q X → X → (X →ₗ[ℝ] ℝ) → Response.Model A P Q X :=
+fun {A P Q X} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X] [Module ℝ X] M z f =>
+  { J := M.J, K := M.K, T := M.T, x := z, y := f }
+def Response.expand : {A P Q : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] → [inst_3 : Module ℝ Q] → Response.Record A P Q → Submodule ℝ Q → Submodule ℝ Q :=
+fun {A P Q} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] D W =>
+  W ⊔ ⨆ a, Submodule.map (D.G a) (Submodule.comap D.H W)
+def Response.chain : {A P Q : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] → [inst_3 : Module ℝ Q] → Response.Record A P Q → Submodule ℝ Q → ℕ → Submodule ℝ Q :=
+fun {A P Q} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] D B x => Nat.brecOn x (Response.chain._f D B)
+def Response.passes : {A P Q : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] → [inst_2 : AddCommGroup Q] → [inst_3 : Module ℝ Q] → Response.Record A P Q → ℕ → Prop :=
+fun {A P Q} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] D n =>
+  Response.chain D (ℝ ∙ D.r) n ≤ D.H.range ∧ Submodule.comap D.H (Response.chain D ⊥ n) ≤ D.l.ker
+@[reducible] def Response.VectorAt : ℕ → Type :=
+fun h => Fin (h + 1) → ℝ
+def Response.shift : (h : ℕ) → Response.VectorAt h →ₗ[ℝ] Response.VectorAt h :=
+fun h => { toFun := fun v i => if hi : ↑i < h then v ⟨↑i + 1, ⋯⟩ else 0, map_add' := ⋯, map_smul' := ⋯ }
+def Response.levels : (h : ℕ) → ℕ → Submodule ℝ (Response.VectorAt h) :=
+fun h n => { carrier := {v | ∀ (i : Fin (h + 1)), n ≤ ↑i → v i = 0}, add_mem' := ⋯, zero_mem' := ⋯, smul_mem' := ⋯ }
+def Response.dir : (h : ℕ) → Response.VectorAt h :=
+fun h => Pi.single 0 1
+def Response.delayed : (h : ℕ) →
+  Response.VectorAt h → Response.Record Unit (Response.VectorAt h) (Response.VectorAt h) :=
+fun h r => { H := Response.shift h, G := fun x => LinearMap.id, r := r, l := 0 }
+def Response.directError : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          [inst_4 : AddCommGroup X] →
+            [inst_5 : Module ℝ X] →
+              {Y : Type} →
+                [inst_6 : AddCommGroup Y] →
+                  [inst_7 : Module ℝ Y] → Response.Model A P Q X → Response.Model A P Q Y → P → (Q →ₗ[ℝ] ℝ) → ℝ :=
+fun {A P Q X} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X] [Module ℝ X] {Y}
+    [AddCommGroup Y] [Module ℝ Y] M N p q =>
+  q ((Response.observe N).H p) - q ((Response.observe M).H p)
+def Response.shiftError : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          [inst_4 : AddCommGroup X] →
+            [inst_5 : Module ℝ X] →
+              {Y : Type} →
+                [inst_6 : AddCommGroup Y] →
+                  [inst_7 : Module ℝ Y] → Response.Model A P Q X → Response.Model A P Q Y → A → P → (Q →ₗ[ℝ] ℝ) → ℝ :=
+fun {A P Q X} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X] [Module ℝ X] {Y}
+    [AddCommGroup Y] [Module ℝ Y] M N a p q =>
+  q (((Response.observe M).G a) p) - q (((Response.observe N).G a) p)
+def Response.inError : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          [inst_4 : AddCommGroup X] →
+            [inst_5 : Module ℝ X] →
+              {Y : Type} →
+                [inst_6 : AddCommGroup Y] →
+                  [inst_7 : Module ℝ Y] → Response.Model A P Q X → Response.Model A P Q Y → (Q →ₗ[ℝ] ℝ) → ℝ :=
+fun {A P Q X} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X] [Module ℝ X] {Y}
+    [AddCommGroup Y] [Module ℝ Y] M N q =>
+  q (Response.observe M).r - q (Response.observe N).r
+def Response.outError : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          [inst_4 : AddCommGroup X] →
+            [inst_5 : Module ℝ X] →
+              {Y : Type} →
+                [inst_6 : AddCommGroup Y] →
+                  [inst_7 : Module ℝ Y] → Response.Model A P Q X → Response.Model A P Q Y → P → ℝ :=
+fun {A P Q X} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X] [Module ℝ X] {Y}
+    [AddCommGroup Y] [Module ℝ Y] M N p =>
+  (Response.observe M).l p - (Response.observe N).l p
+inductive Response.Trace : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          [inst_4 : AddCommGroup X] →
+            [inst_5 : Module ℝ X] →
+              {Y : Type} →
+                [inst_6 : AddCommGroup Y] →
+                  [inst_7 : Module ℝ Y] →
+                    Response.Model A P Q X → Response.Model A P Q Y → List A → P → (Q →ₗ[ℝ] ℝ) → List ℝ → Prop
+number of parameters: 15
+constructors:
+Response.Trace.start : ∀ {A P Q X : Type} [inst : AddCommGroup P] [inst_1 : Module ℝ P] [inst_2 : AddCommGroup Q]
+  [inst_3 : Module ℝ Q] [inst_4 : AddCommGroup X] [inst_5 : Module ℝ X] {Y : Type} [inst_6 : AddCommGroup Y]
+  [inst_7 : Module ℝ Y] {M : Response.Model A P Q X} {N : Response.Model A P Q Y} (p : P) (q : Q →ₗ[ℝ] ℝ),
+  M.J p = M.x → Response.Trace M N [] p q [Response.directError M N p q, Response.inError M N q]
+Response.Trace.step : ∀ {A P Q X : Type} [inst : AddCommGroup P] [inst_1 : Module ℝ P] [inst_2 : AddCommGroup Q]
+  [inst_3 : Module ℝ Q] [inst_4 : AddCommGroup X] [inst_5 : Module ℝ X] {Y : Type} [inst_6 : AddCommGroup Y]
+  [inst_7 : Module ℝ Y] {M : Response.Model A P Q X} {N : Response.Model A P Q Y} {w : List A} {p : P} {q : Q →ₗ[ℝ] ℝ}
+  {d : List ℝ},
+  Response.Trace M N w p q d →
+    ∀ (a : A) (p' : P) (q' : Q →ₗ[ℝ] ℝ),
+      M.J p' = (M.T a) (M.J p) →
+        q ∘ₗ N.K = q' ∘ₗ N.K ∘ₗ N.T a →
+          Response.Trace M N (a :: w) p' q' (Response.directError M N p' q' :: Response.shiftError M N a p q' :: d)
+def Response.defects : {A P Q X : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] →
+      [inst_2 : AddCommGroup Q] →
+        [inst_3 : Module ℝ Q] →
+          [inst_4 : AddCommGroup X] →
+            [inst_5 : Module ℝ X] →
+              {Y : Type} →
+                [inst_6 : AddCommGroup Y] →
+                  [inst_7 : Module ℝ Y] → Response.Model A P Q X → Response.Model A P Q Y → List A → List ℝ → Prop :=
+fun {A P Q X} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X] [Module ℝ X] {Y}
+    [AddCommGroup Y] [Module ℝ Y] M N w d =>
+  ∃ p q b, Response.Trace M N w p q b ∧ q ∘ₗ N.K = N.y ∧ d = Response.outError M N p :: b
+@[reducible] def Response.Pair : Type :=
+ℝ × ℝ
+@[reducible] def Response.Wire : Type :=
+Response.Model Unit Response.Pair Response.Pair ℝ
+def Response.leftWire : ℝ → ℕ → Response.Wire :=
+fun ε n =>
+  { J := LinearMap.fst ℝ ℝ ℝ, K := LinearMap.inl ℝ ℝ ℝ, T := fun x => LinearMap.id, x := 1,
+    y := ((2 * ↑n + 2) * ε) • LinearMap.id }
+def Response.rightWire : ℝ → Response.Wire :=
+fun ε => { J := LinearMap.snd ℝ ℝ ℝ, K := LinearMap.inr ℝ ℝ ℝ, T := fun x => LinearMap.id, x := -ε, y := LinearMap.id }
+def Response.input : ℝ → ℕ → Response.Pair :=
+fun ε j => (1, (2 * ↑j + 1) * ε)
+def Response.output : ℝ → ℕ → Response.Pair →ₗ[ℝ] ℝ :=
+fun ε j => (2 * ↑j * ε) • LinearMap.fst ℝ ℝ ℝ + LinearMap.snd ℝ ℝ ℝ
+def Response.close : ℝ → ℝ → ℝ → Prop :=
+fun a b t => 0 ≤ a ∧ a ≤ 1 ∧ 0 ≤ b ∧ b ≤ 1 ∧ 0 ≤ t ∧ |a - b| ≤ 1 - t
+structure Response.ScalarData (A : Type) : Type
+number of parameters: 1
+fields:
+  Response.ScalarData.H : ℝ
+  Response.ScalarData.G : A → ℝ
+  Response.ScalarData.r : ℝ
+  Response.ScalarData.l : ℝ
+constructor:
+  Response.ScalarData.mk {A : Type} (H : ℝ) (G : A → ℝ) (r l : ℝ) : Response.ScalarData A
+def Response.scalarModel : {A : Type} → Response.ScalarData A → Response.Model A ℝ ℝ ℝ :=
+fun {A} D =>
+  { J := LinearMap.id, K := D.H • LinearMap.id, T := fun a => (D.G a / D.H) • LinearMap.id, x := D.r / D.H,
+    y := D.l • LinearMap.id }
+def Response.scalarRecord : {A : Type} → Response.ScalarData A → Response.Record A ℝ ℝ :=
+fun {A} D => { H := D.H • LinearMap.id, G := fun a => D.G a • LinearMap.id, r := D.r, l := D.l • LinearMap.id }
+def Response.perturb : {A : Type} → Response.ScalarData A → Response.ScalarData A → ℝ → ℝ → Prop :=
+fun {A} D F s ε =>
+  s ≤ D.H ∧
+    s ≤ F.H ∧
+      |D.H - F.H| ≤ ε ∧
+        Response.close D.r F.r (1 - ε) ∧
+          Response.close D.l F.l (1 - ε) ∧ ∀ (a : A), Response.close (D.G a) (F.G a) (1 - ε)
+def Response.stateValue : {A : Type} → Response.ScalarData A → List A → ℝ :=
+fun {A} D w => (Response.run (Response.scalarModel D) w) (Response.scalarModel D).x
+def Response.extreme : (A : Type) → ℝ → ℝ → Response.ScalarData A :=
+fun A v h => { H := h, G := fun x => v, r := v, l := v }
+def Response.order : {A P Q : Type} →
+  [inst : AddCommGroup P] →
+    [inst_1 : Module ℝ P] → [inst_2 : AddCommGroup Q] → [inst_3 : Module ℝ Q] → Response.Record A P Q → ℕ :=
+fun {A P Q} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] D => Response.portCost D - Response.pivot D
+Response.least_dimension {A P Q : Type} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q]
+  [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q] (D : Response.Record A P Q) :
+  (∃ Y M, Response.observe M = D ∧ Module.finrank ℝ (Response.State D Y) = Response.order D) ∧
+    ∀ (Z : Type) [inst : AddCommGroup Z] [inst_1 : Module ℝ Z] [FiniteDimensional ℝ Z] (L : Response.Model A P Q Z),
+      Response.observe L = D → Response.order D ≤ Module.finrank ℝ Z
+Response.tight_iff {A P Q X : Type} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X]
+  [Module ℝ X] (M : Response.Model A P Q X) [FiniteDimensional ℝ X] [FiniteDimensional ℝ P] :
+  Response.tight M ↔
+    M.J.ker = Response.nullPorts (Response.observe M) ∧
+      M.K.range = Response.outSpace (Response.observe M) ∧ Response.covered M
+Response.order_iff {A P Q X : Type} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X]
+  [Module ℝ X] [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q] (D : Response.Record A P Q) (M : Response.Model A P Q X)
+  (hm : Response.observe M = D) : Module.finrank ℝ X = Response.order D ↔ Response.tight M
+Response.decision {A P Q X : Type} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X]
+  [Module ℝ X] (M : Response.Model A P Q X) (hc : Response.covered M) (n : ℕ) :
+  Response.passes (Response.observe M) n ↔ Response.certified M n
+Response.response_dichotomy {A P Q X : Type} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q]
+  [AddCommGroup X] [Module ℝ X] [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q] [FiniteDimensional ℝ X]
+  (D : Response.Record A P Q) (M : Response.Model A P Q X) (hm : Response.observe M = D)
+  (ht : Module.finrank ℝ X = Response.order D) (n : ℕ) :
+  Response.passes D n ∧ Response.identified M n ∨ ¬Response.passes D n ∧ ∃ w, w.length ≤ n ∧ Response.freeWord M w
+Response.identified_iff {A P Q X : Type} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X]
+  [Module ℝ X] (M : Response.Model A P Q X) [FiniteDimensional ℝ X] [FiniteDimensional ℝ P] (ht : Response.tight M)
+  (n : ℕ) : Response.identified M n ↔ Response.passes (Response.observe M) n
+Response.first_failure {A P Q X : Type} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X]
+  [Module ℝ X] (M : Response.Model A P Q X) [FiniteDimensional ℝ X] [FiniteDimensional ℝ P] (ht : Response.tight M)
+  {n : ℕ} (hn : ¬Response.passes (Response.observe M) n) (he : ∀ i < n, Response.passes (Response.observe M) i) :
+  ∃ w, w.length = n ∧ Response.freeWord M w
+Response.global_decision {A P Q X : Type} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X]
+  [Module ℝ X] (M : Response.Model A P Q X) [FiniteDimensional ℝ X] [FiniteDimensional ℝ P] (ht : Response.tight M) :
+  (∀ (n : ℕ), Response.identified M n) ↔ Response.passes (Response.observe M) (Response.pivot (Response.observe M) + 1)
+Response.shorter_horizon {A P Q X : Type} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X]
+  [Module ℝ X] [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q] [FiniteDimensional ℝ X] (D : Response.Record A P Q)
+  (M : Response.Model A P Q X) (hm : Response.observe M = D) (ht : Module.finrank ℝ X = Response.order D)
+  (hn : D.r ≠ 0 ∨ D.l ≠ 0) : (∀ (n : ℕ), Response.identified M n) ↔ Response.passes D (Response.pivot D)
+Response.flag {A P Q : Type} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] (D : Response.Record A P Q)
+  [FiniteDimensional ℝ Q] {B : Submodule ℝ Q} (hu : Response.chain D B (Response.pivot D) ≤ D.H.range)
+  (hg : Response.chain D B (Response.pivot D) ≠ Response.chain D B (Response.pivot D + 1)) :
+  Response.chain D B (Response.pivot D) = D.H.range ∧
+    B = ⊥ ∧ ∀ i ≤ Response.pivot D, Module.finrank ℝ ↥(Response.chain D B i) = i
+Response.last_step_iff {A P Q : Type} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q]
+  (D : Response.Record A P Q) [FiniteDimensional ℝ Q] :
+  Response.passes D (Response.pivot D) ∧ ¬Response.passes D (Response.pivot D + 1) ↔
+    D.r = 0 ∧ D.l = 0 ∧ Response.chain D ⊥ (Response.pivot D) = D.H.range ∧ ¬∀ (a : A), (D.G a).range ≤ D.H.range
+Response.delay_example (h n : ℕ) :
+  Response.pivot (Response.delayed h 0) = h ∧
+    (Response.passes (Response.delayed h 0) n ↔ n ≤ h) ∧
+      Response.dir h ≠ 0 ∧
+        Response.pivot (Response.delayed h (Response.dir h)) = h ∧
+          (Response.passes (Response.delayed h (Response.dir h)) n ↔ n < h)
+Response.transfer {A P Q X : Type} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X]
+  [Module ℝ X] {Y : Type} [AddCommGroup Y] [Module ℝ Y] (M : Response.Model A P Q X) (N : Response.Model A P Q Y)
+  {w : List A} {d : List ℝ} (hd : Response.defects M N w d) :
+  d.length = 2 * w.length + 3 ∧ d.sum = Response.answer M w - Response.answer N w
+Response.has_defects {A P Q X : Type} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X]
+  [Module ℝ X] {Y : Type} [AddCommGroup Y] [Module ℝ Y] (M : Response.Model A P Q X) (N : Response.Model A P Q Y)
+  (w : List A) (hm : Response.possible M w.length ≤ M.J.range) (hn : Response.errorSpace N w.length ≤ N.y.ker) :
+  ∃ d, Response.defects M N w d
+Response.stability {A P Q X : Type} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X]
+  [Module ℝ X] {Y : Type} [AddCommGroup Y] [Module ℝ Y] (M : Response.Model A P Q X) (N : Response.Model A P Q Y)
+  {w : List A} {d : List ℝ} (hd : Response.defects M N w d) (ε : ℝ) (h : ∀ t ∈ d, |t| ≤ ε) :
+  |Response.answer M w - Response.answer N w| ≤ (2 * ↑w.length + 3) * ε
+Response.comparable {A P Q X : Type} [AddCommGroup P] [Module ℝ P] [AddCommGroup Q] [Module ℝ Q] [AddCommGroup X]
+  [Module ℝ X] [FiniteDimensional ℝ P] [FiniteDimensional ℝ X] {Y : Type} [AddCommGroup Y] [Module ℝ Y]
+  [FiniteDimensional ℝ Y] (M : Response.Model A P Q X) (N : Response.Model A P Q Y) (ht : Response.tight M)
+  (hu : Response.tight N) (w : List A) (hm : Response.passes (Response.observe M) w.length)
+  (hn : Response.passes (Response.observe N) w.length) :
+  ∃ d,
+    Response.defects M N w d ∧
+      d.sum = Response.answer M w - Response.answer N w ∧
+        ∀ (ε : ℝ), (∀ t ∈ d, |t| ≤ ε) → |Response.answer M w - Response.answer N w| ≤ (2 * ↑w.length + 3) * ε
+Response.wire_minima (ε : ℝ) (n : ℕ) :
+  (Response.tight (Response.leftWire ε n) ∧ ∀ (j : ℕ), Response.identified (Response.leftWire ε n) j) ∧
+    Response.tight (Response.rightWire ε) ∧ ∀ (j : ℕ), Response.identified (Response.rightWire ε) j
+Response.wire_defects (ε : ℝ) (n : ℕ) :
+  Response.defects (Response.leftWire ε n) (Response.rightWire ε) (List.replicate n ()) (List.replicate (2 * n + 3) ε)
+Response.exact_error (ε : ℝ) (n : ℕ) :
+  Response.answer (Response.leftWire ε n) (List.replicate n ()) -
+      Response.answer (Response.rightWire ε) (List.replicate n ()) =
+    (2 * ↑n + 3) * ε
+Response.scalar_observed {A : Type} (D : Response.ScalarData A) (h : 0 < D.H) :
+  Response.observe (Response.scalarModel D) = Response.scalarRecord D ∧
+    Response.tight (Response.scalarModel D) ∧ ∀ (n : ℕ), Response.identified (Response.scalarModel D) n
+Response.scalar_bound {A : Type} {D F : Response.ScalarData A} {s ε : ℝ} (hs : 0 < s) (he : 0 ≤ ε)
+  (h : Response.perturb D F s ε) (w : List A) :
+  s ^ (w.length + 1) * |Response.answer (Response.scalarModel D) w - Response.answer (Response.scalarModel F) w| ≤
+    1 - (1 - ε) ^ (w.length + 2) * (s / (s + ε)) ^ (w.length + 1)
+Response.scalar_sharp {A : Type} (w : List A) {s ε : ℝ} (hs : 0 < s) (he : 0 ≤ ε) (he' : ε ≤ 1) :
+  Response.perturb (Response.extreme A 1 s) (Response.extreme A (1 - ε) (s + ε)) s ε ∧
+    s ^ (w.length + 1) *
+        |Response.answer (Response.scalarModel (Response.extreme A 1 s)) w -
+            Response.answer (Response.scalarModel (Response.extreme A (1 - ε) (s + ε))) w| =
+      1 - (1 - ε) ^ (w.length + 2) * (s / (s + ε)) ^ (w.length + 1)
+'Response.input_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.output_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.pivot_decomposition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.covered_dimension' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.dimension_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.tight_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.tight_covered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.project_onto' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.build_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.build_covered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.build_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.attain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.tower_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.grow_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.tower_run' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.tower_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.included' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.possible_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.tower_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.stabilizes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.finite_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.align' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.transport' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.determined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.run_adjust' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.free_output' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.free_input' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.chain_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.pull_back' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.maps_grow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.test_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.data_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.decision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.identified_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.first_failure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.global_decision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.subordinate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.closed_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.step_must_grow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.flag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.last_growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.last_step_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.dir_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.levels_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.levels_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.levels_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.shift_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.delayed_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.delayed_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.delayed_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.delay_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.trace_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.exists_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.has_defects' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.list_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.wire_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.wire_defects' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.exact_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.full_probes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.full_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.wire_minima' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.close_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.one_sided' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.close_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.close_pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.scalar_observed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.state_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.scalar_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.extreme_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.scalar_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.least_dimension' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.order_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.response_dichotomy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.shorter_horizon' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Response.comparable' depends on axioms: [propext, Classical.choice, Quot.sound]

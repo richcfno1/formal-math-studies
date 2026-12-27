@@ -1,0 +1,108 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "switched-response-transfer",
+  "title": "Identifying hidden responses in switched linear systems",
+  "summary": "Four blocks of partial measurements decide uniqueness of a hidden scalar response through every word length at minimal state dimension. Failure gives a word attaining every real value. A sharp rank horizon, an exact test for its last step and two sharp perturbation bounds accompany the decision procedure.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Mihály Petreczky and Jan H. van Schuppen, Partial-realization theory and algorithms for linear switched systems: A formal power series approach, arXiv:1010.5160v1 (2010), Section 6, Definition 18 and Theorem 4.",
+      "url": "https://arxiv.org/pdf/1010.5160#page=29",
+      "note": "Partial realizations from truncated formal series and uniqueness under a Hankel rank condition provide the broader setting."
+    },
+    {
+      "citation": "Hugo J. Woerdeman, A matrix and its inverse: revisiting minimal rank completions, arXiv:math/0608130v1, Theorem 2.2.",
+      "url": "https://arxiv.org/pdf/math/0608130#page=3",
+      "note": "The order formula has the classical two-by-two block completion form after exchanging block rows. This study constructs a realization satisfying the shift factorizations."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Mihály Petreczky",
+      "Jan H. van Schuppen"
+    ],
+    "venue": "Partial-realization theory and algorithms for linear switched systems: A formal power series approach, arXiv:1010.5160v1 (2010)",
+    "reference": "Section 6, Definition 18 and Theorem 4. Section 1 of this study poses a separate problem for four blocks and a hidden pair of ports.",
+    "doi": "10.48550/arXiv.1010.5160",
+    "url": "https://arxiv.org/pdf/1010.5160#page=29"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked 178 base studies, local branches and concurrent worktrees. Searched for partial realizations, switched Markov parameters, generalized Hankel completion, rank completion, scalar identifiability and perturbation bounds. The search included arXiv, citation trails and queries targeting Scholar, zbMATH, MathSciNet, OEIS, GitHub and formal-conjectures. Some restricted indexes were only partly visible. No prior equivalent first-ambiguity characterization or sharp two-sided sensitivity result was found. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the measurement problem, developed the realization, transport, decision, sharpness and stability arguments, wrote Lean proofs, and ran exact finite checks. The optional Nanoda driver follows earlier studies in the repository."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Ports",
+      "Assemble",
+      "Iterates",
+      "Transport",
+      "Decision",
+      "Delay",
+      "SharpDelay",
+      "Sensitivity",
+      "SharpError",
+      "Scalar",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Response.least_dimension",
+      "Response.tight_iff",
+      "Response.order_iff",
+      "Response.decision",
+      "Response.response_dichotomy",
+      "Response.identified_iff",
+      "Response.first_failure",
+      "Response.global_decision",
+      "Response.shorter_horizon",
+      "Response.flag",
+      "Response.last_step_iff",
+      "Response.delay_example",
+      "Response.transfer",
+      "Response.has_defects",
+      "Response.stability",
+      "Response.comparable",
+      "Response.wire_minima",
+      "Response.wire_defects",
+      "Response.exact_error",
+      "Response.scalar_observed",
+      "Response.scalar_bound",
+      "Response.scalar_sharp"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 79,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "partial-realization",
+    "switched-systems",
+    "identifiability",
+    "matrix-completion",
+    "stability",
+    "inverse-problems"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
