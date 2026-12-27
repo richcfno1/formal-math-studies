@@ -1,0 +1,28 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Ports compiled  2a414607f3c7df69029dca44e9426385044b4297889d18e08f33c9a29c1176e2
+Assemble compiled  6b0b6547ff1fe56fb504b70c55f5683bcdb6789522fdf5725d20d311b8a311d6
+Iterates compiled  4bbb2bd7abb4cd940f9f3f22d8853cc5c16cbd15e1de03ebc19f07747aa7c379
+Transport compiled  bf887981d50ff0f40e4b066e4521947386f9b924834248f695ea401b4c5980ad
+Decision compiled  706361d8c97f07fc15df910f6497c175477c38946c6ad4f07b41dddc768fcd74
+Delay compiled  e571719f607eefbd54e1154ba9999e17f43d011ca999f808cca621e01df3b6bb
+SharpDelay compiled  8b345c9c5e7f892bf9de0a119aeff4c8e60450f9f672f6817677a8b85c1631e0
+Sensitivity compiled  e933fcb77b95c6bdd767261f0476bffe7ad5264b1da979458ae8750db092e0a9
+SharpError compiled  9d1341771bac4c39c57bda5729728d03754f63d1b2176accec45ee7fdccffa0b
+Scalar compiled  7ef1d6bfc24e31332757e168c539ca2d162e2ea34d991d57fe3bfe50747ab572
+Main compiled  528bb6b425d831c0291f533742da214d438953dc71838c600fb85b9d5d797438
+Audit compiled  3d754e3a0c87868a95f6fb0d4961538f453ff2b7a85de879ea01503041936013
+79 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Scalar
+replaying SharpError
+replaying Sensitivity
+replaying SharpDelay
+replaying Delay
+replaying Decision
+replaying Transport
+replaying Iterates
+replaying Assemble
+replaying Ports
+PASS: replay exit code 0.
