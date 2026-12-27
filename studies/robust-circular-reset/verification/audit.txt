@@ -1,0 +1,330 @@
+inductive Circular.Cmd : Type
+number of parameters: 0
+constructors:
+Circular.Cmd.a : Circular.Cmd
+Circular.Cmd.b : Circular.Cmd
+@[reducible] def Circular.Word : Type :=
+List Circular.Cmd
+def Circular.step : Nat → Circular.Cmd → Int → Int :=
+fun d c i =>
+  match c with
+  | Circular.Cmd.a => (i + 1) % (↑d + 1)
+  | Circular.Cmd.b => if i % (↑d + 1) = ↑d then 0 else i % (↑d + 1)
+def Circular.run : Nat → Circular.Word → Int → Int :=
+fun d x x_1 => List.brecOn (motive := fun x => Int → Int) x (Circular.run._f d) x_1
+def Circular.Reset : Nat → Circular.Word → Prop :=
+fun d w => ∀ (i : Int), 0 ≤ i → i ≤ ↑d → Circular.run d w i = 0
+def Circular.Robust : Nat → Circular.Word → Prop :=
+fun d w =>
+  Circular.Reset d w ∧
+    ∀ (p : Circular.Word) (c : Circular.Cmd) (q : Circular.Word), w = p ++ c :: q → Circular.Reset d (p ++ q)
+def Circular.liftStep : Nat → Circular.Cmd → Int → Int :=
+fun d c i =>
+  match c with
+  | Circular.Cmd.a => i + 1
+  | Circular.Cmd.b => if i % (↑d + 1) = ↑d then i + 1 else i
+def Circular.forward : Nat → Circular.Word → Int → Int :=
+fun d x x_1 => List.brecOn (motive := fun x => Int → Int) x (Circular.forward._f d) x_1
+def Circular.back : Nat → Circular.Cmd → Nat → Nat :=
+fun d c t =>
+  match c with
+  | Circular.Cmd.a => t + 1
+  | Circular.Cmd.b => if t % (d + 1) = 1 then t + 1 else t
+def Circular.boundary : Nat → Circular.Word → Nat → Nat :=
+fun d x x_1 => List.brecOn (motive := fun x => Nat → Nat) x (Circular.boundary._f d) x_1
+def Circular.turns : Circular.Word → Nat :=
+fun x => List.brecOn x Circular.turns._f
+def Circular.slots : Circular.Word → List Nat :=
+fun x => List.brecOn x Circular.slots._f
+def Circular.Ordered : List Nat → Prop :=
+fun s => List.Pairwise (fun x1 x2 => x1 ≥ x2) s
+def Circular.Bounded : List Nat → Nat → Prop :=
+fun s A => ∀ (t : Nat), t ∈ s → t ≤ A
+def Circular.cut : Nat → Nat → Nat :=
+fun k t => if t < k then t else t - 1
+def Circular.tick : Nat → Nat → Nat → Nat → Nat :=
+fun d phase t j => if (t + j) % (d + 1) = phase then j + 1 else j
+def Circular.hits : Nat → Nat → List Nat → Nat :=
+fun d phase x => List.brecOn x (Circular.hits._f d phase)
+def Circular.Good : Nat → List Nat → Prop :=
+fun d s => d + Circular.hits d 1 s ≤ Circular.hits d 0 s
+def Circular.shadow : Nat → List Nat → Nat :=
+fun d x => List.brecOn x (Circular.shadow._f d)
+def Circular.cost : Nat → List Nat → Nat :=
+fun d s => min d (Circular.hits d 0 s) + min d (Circular.shadow d s)
+def Circular.Core : Nat → List Nat → Prop :=
+fun d s => (∀ (i : Nat), i < d → i * d ∈ s) ∧ ∀ (i : Nat), 1 ≤ i → i ≤ d → i * d + 1 ∈ s
+def Circular.Clean : Nat → List Nat → Prop :=
+fun d s => ∀ (t : Nat), t ∈ s → t % (d + 1) ≠ 1
+def Circular.Pattern : Nat → Circular.Word → Prop :=
+fun d w => Circular.Core d (Circular.slots w) ∧ Circular.Clean d (Circular.slots w)
+inductive Circular.Trace : Nat → List Nat → Nat → Nat → Prop
+number of parameters: 1
+constructors:
+Circular.Trace.empty : ∀ {d : Nat}, Circular.Trace d [] 0 0
+Circular.Trace.up : ∀ {d : Nat} {s : List Nat} {i j t : Nat},
+  Circular.Trace d s i j → i < d → (t + i) % (d + 1) = 0 → Circular.Trace d (t :: s) (i + 1) j
+Circular.Trace.down : ∀ {d : Nat} {s : List Nat} {i j t : Nat},
+  Circular.Trace d s i j → j < i → (t + j) % (d + 1) = 0 → Circular.Trace d (t :: s) i (j + 1)
+def Circular.Lead : Nat → List Nat → Prop :=
+fun d s => ∀ (l r : List Nat) (t : Nat), s = l ++ t :: r → 0 < t → Circular.shadow d r < Circular.hits d 0 r
+def Circular.rungs : Nat → List Nat :=
+fun d => List.map (fun i => i * d) (List.range d) ++ List.map (fun i => (i + 1) * d + 1) (List.range d)
+def Circular.banned : Nat → List Nat :=
+fun d => List.map (fun i => i * (d + 1) + 1) (List.range d)
+def Circular.tally : List Nat → Nat → Nat :=
+fun s A => (List.filter (fun t => decide (t ≤ A)) s).length
+def Circular.base : Nat → Nat → Nat :=
+fun d A => Circular.tally (Circular.rungs d) A
+def Circular.room : Nat → Nat → Nat :=
+fun d A => A - Circular.tally (Circular.banned d) A
+def Circular.Fits : Nat → Nat → Circular.Word → Prop :=
+fun d A w =>
+  Circular.turns w = A ∧
+    Circular.Clean d (Circular.slots w) ∧ ∀ (t : Nat), t ∈ Circular.rungs d → t ≤ A → t ∈ Circular.slots w
+def Circular.Class : Nat → Nat → Nat → Circular.Word → Prop :=
+fun d A e w => Circular.Fits d A w ∧ (Circular.slots w).length = Circular.base d A + e
+def Circular.wrap : Nat → Nat → Circular.Word → Circular.Word :=
+fun d t w => if t ∈ Circular.rungs d then Circular.Cmd.b :: Circular.Cmd.a :: w else Circular.Cmd.a :: w
+@[irreducible] def Circular.build : Nat → Nat → Nat → List Circular.Word :=
+fun d a a_1 => Circular.build._unary d ⟨a, a_1⟩
+def Circular.binom : Nat → Nat → Nat :=
+fun x x_1 => Nat.brecOn (motive := fun x => Nat → Nat) x Circular.binom._f x_1
+def Circular.slice : Nat → Nat → Nat → List Circular.Word :=
+fun d k e => Circular.build d (d * d + 1 + (k - e)) e
+def Circular.through : Nat → Nat → Nat → List Circular.Word :=
+fun d k x => Nat.brecOn x (Circular.through._f d k)
+def Circular.partialRow : Nat → Nat → Nat :=
+fun n x => Nat.brecOn x (Circular.partialRow._f n)
+def Circular.solutions : Nat → Nat → List Circular.Word :=
+fun d k => Circular.through d k k
+def Circular.middle : Nat → Nat → Circular.Word :=
+fun d x => Nat.brecOn x (Circular.middle._f d)
+def Circular.optimum : Nat → Circular.Word :=
+fun d => Circular.Cmd.b :: (List.replicate d Circular.Cmd.a ++ Circular.Cmd.b :: Circular.middle d (d - 2))
+def Circular.label : Nat → Nat → Nat :=
+fun d t => (d + 1 - t % (d + 1)) % (d + 1)
+def Circular.signature : Nat → Circular.Word → List Nat :=
+fun d w => List.map (Circular.label d) (Circular.slots w)
+inductive Circular.Ballot : List Nat → Nat → Nat → Prop
+number of parameters: 0
+constructors:
+Circular.Ballot.start : Circular.Ballot [0] 0 0
+Circular.Ballot.up : ∀ {s : List Nat} {x y : Nat},
+  Circular.Ballot s x y → y ≤ x → Circular.Ballot ((x + 1) :: s) (x + 1) y
+Circular.Ballot.down : ∀ {s : List Nat} {x y : Nat}, Circular.Ballot s x y → y ≤ x → Circular.Ballot (y :: s) x (y + 1)
+@[irreducible] def Circular.paths : Nat → Nat → List (List Nat) :=
+fun a a_1 => Circular.paths._unary ⟨a, a_1⟩
+def Circular.signatures : Nat → List (List Nat) :=
+fun d => List.map (fun x => (d - 1) :: x) (Circular.paths (d - 1) (d - 1))
+Circular.reset_iff {d : Nat} (hd : 2 ≤ d) (w : Circular.Word) : Circular.Reset d w ↔ Circular.Good d (Circular.slots w)
+Circular.Robust.turns_lower {d : Nat} {w : Circular.Word} (h : Circular.Robust d w) (hd : 2 ≤ d) :
+  d * d + 1 ≤ Circular.turns w
+Circular.Robust.slots_lower {d : Nat} {w : Circular.Word} (h : Circular.Robust d w) (hd : 2 ≤ d) :
+  2 * d ≤ (Circular.slots w).length
+Circular.Robust.length_lower {d : Nat} {w : Circular.Word} (h : Circular.Robust d w) (hd : 2 ≤ d) :
+  (d + 1) * (d + 1) ≤ List.length w
+Circular.Robust.core {d : Nat} {w : Circular.Word} (h : Circular.Robust d w) (hd : 2 ≤ d)
+  (ha : Circular.turns w ≤ d * d + d + 1) : Circular.Core d (Circular.slots w)
+Circular.robust_of_pattern {d : Nat} {w : Circular.Word} (hd : 2 ≤ d) (h : Circular.Pattern d w) : Circular.Robust d w
+Circular.window {d : Nat} (hd : 2 ≤ d) {w : Circular.Word} (ha : Circular.turns w ≤ d * d + d) :
+  Circular.Robust d w ↔ Circular.Pattern d w
+Circular.short_window {d : Nat} (hd : 2 ≤ d) {w : Circular.Word} (hw : List.length w ≤ (d + 1) * (d + 1) + d) :
+  Circular.Robust d w ↔ Circular.Pattern d w
+Circular.window_sharp {d : Nat} (hd : 2 ≤ d) :
+  ∃ w,
+    Circular.Robust d w ∧
+      Circular.turns w = d * d + d + 1 ∧
+        List.length w = (d + 1) * (d + 1) + (d + 1) ∧ ¬Circular.Clean d (Circular.slots w)
+Circular.core_sharp {d : Nat} (hd : 2 ≤ d) :
+  ∃ w,
+    Circular.Robust d w ∧
+      Circular.turns w = d * d + d + 2 ∧ (Circular.slots w).length = 2 * d ∧ ¬Circular.Core d (Circular.slots w)
+Circular.optimum_robust {d : Nat} (hd : 2 ≤ d) : Circular.Robust d (Circular.optimum d)
+Circular.optimum_length {d : Nat} (hd : 2 ≤ d) : List.length (Circular.optimum d) = (d + 1) * (d + 1)
+Circular.unique_minimum_states {n : Nat} (hn : 3 ≤ n) (w : Circular.Word) :
+  Circular.Robust (n - 1) w ∧ List.length w ≤ n * n ↔ w = Circular.optimum (n - 1)
+Circular.inflation_iff {d : Nat} {w : Circular.Word} (hd : 2 ≤ d) (hw : List.length w ≤ (d + 1) * (d + 1) + d) :
+  Circular.Robust d w ↔
+    Circular.Clean d (Circular.slots w) ∧
+      ∃ j, Circular.turns w = j + (d * d + 1) ∧ (List.replicate j Circular.Cmd.a ++ Circular.optimum d).Sublist w
+Circular.next_iff {d : Nat} {w : Circular.Word} (hd : 2 ≤ d) (hw : List.length w = (d + 1) * (d + 1) + 1) :
+  Circular.Robust d w ↔
+    w = Circular.Cmd.a :: Circular.optimum d ∨
+      ∃ p q, Circular.optimum d = p ++ q ∧ w = p ++ Circular.Cmd.b :: q ∧ Circular.turns q % (d + 1) ≠ 1
+Circular.exact_count {d k : Nat} (hd : 2 ≤ d) (hk : k ≤ d) :
+  (∀ (w : Circular.Word), w ∈ Circular.solutions d k ↔ Circular.Robust d w ∧ List.length w = (d + 1) * (d + 1) + k) ∧
+    (Circular.solutions d k).Nodup ∧ (Circular.solutions d k).length = Circular.partialRow (d * d + 1 - d + k) k
+Circular.next_count {d : Nat} (hd : 2 ≤ d) : (Circular.solutions d 1).length = (d + 1) * (d + 1) + 5 - 3 * (d + 1)
+Circular.minimal_slots_iff {d : Nat} (hd : 2 ≤ d) (w : Circular.Word) :
+  Circular.Robust d w ∧ (Circular.slots w).length = 2 * d ↔
+    Circular.Trace d (Circular.slots w) d d ∧ Circular.Lead d (Circular.slots w)
+Circular.signature_iff {d : Nat} (hd : 2 ≤ d) (w : Circular.Word) :
+  Circular.Robust d w ∧ (Circular.slots w).length = 2 * d ↔
+    0 ∈ Circular.slots w ∧ Circular.Ballot (Circular.signature d w) (d - 1) d
+Circular.signature_count {d : Nat} (hd : 2 ≤ d) :
+  (∀ (s : List Nat),
+      s ∈ Circular.signatures d ↔
+        ∃ w, Circular.Robust d w ∧ (Circular.slots w).length = 2 * d ∧ Circular.signature d w = s) ∧
+    (Circular.signatures d).Nodup ∧
+      (Circular.signatures d).length + Circular.binom (2 * (d - 1)) d = Circular.binom (2 * (d - 1)) (d - 1)
+'Circular.step_mod' depends on axioms: [propext]
+'Circular.run_mod' depends on axioms: [propext]
+'Circular.last_residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.adjoint_letter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.adjoint_word' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.boundary_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.reset_iff_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.ordered_cons' does not depend on any axioms
+'Circular.slots_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.slots_ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.length_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.word_ext' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.turns_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.cut_slots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.expose_turn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.drop_slot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.expose_slot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.back_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.mod_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.back_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.reset_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Robust.cut_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Robust.drop_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.tick_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.trigger_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.ladder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.first_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.no_hit' does not depend on any axioms
+'Circular.trigger_mod' depends on axioms: [propext]
+'Circular.trigger_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.speed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.speed_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.cut_ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.cut_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.shadow_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.disjoint_triggers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.cost_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.shadow_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Robust.shadow_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Robust.slots_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.residue_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.shift_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.square_residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.terminal_trigger' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.cutting_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Robust.turns_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Robust.length_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.forced_after_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Robust.core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Robust.clean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.incur_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.good_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.shifted_ladder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.clean_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.late_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.cut_success' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.detour' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.robust_of_pattern' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Trace.bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.off_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Trace.values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Trace.clean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.trace_saturated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Robust.trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.tick_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.shadow_le_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.cut_fixed' depends on axioms: [propext, Quot.sound]
+'Circular.Trace.shifted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.robust_of_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.frozen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.diagonal_before' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.frozen_suffix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Robust.lead' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.minimal_slots_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.short_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.rungs_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.rungs_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.rungs_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.core_iff_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.nodup_map_of_inj' depends on axioms: [propext, Quot.sound]
+'Circular.rungs_distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.rungs_clean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.banned_distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.banned_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.banned_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.tally_full' depends on axioms: [propext, Quot.sound]
+'Circular.tally_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.tally_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.base_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.base_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.banned_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.room_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.room_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Fits.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Fits.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Fits.extra' depends on axioms: [propext]
+'Circular.Fits.split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.wrap_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.wrap_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.class_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.replicate_b' depends on axioms: [propext]
+'Circular.class_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.build_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.build_distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.binom_above' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.binom_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.binom_one' does not depend on any axioms
+'Circular.build_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.build_zero_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.class_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.slice_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.slice_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.through_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.through_distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.through_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.exact_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.next_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.middle_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.optimum_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.optimum_robust' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.optimum_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.unique_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.unique_minimum_states' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.sample_three' does not depend on any axioms
+'Circular.sample_four' does not depend on any axioms
+'Circular.label_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Ballot.bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Lead.tail' does not depend on any axioms
+'Circular.Lead.cons' does not depend on any axioms
+'Circular.Trace.ballot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.zero_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.ballot_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.signature_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.realize_label' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Ballot.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.paths_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.paths_distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.pascal' does not depend on any axioms
+'Circular.binom_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.paths_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.signatures_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.signature_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.saturated_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.optimum_slots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.embed_slots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.turns_sublist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.slots_sublist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.inflation_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.one_extra' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.next_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Reset.cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.Robust.cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.window_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.shift_head' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.core_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.ordinary_only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.second_signature' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Circular.four_state_count' depends on axioms: [propext, Classical.choice, Quot.sound]
