@@ -1,0 +1,111 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "inspection-rescue-frontier",
+  "title": "Optimal randomized inspections against dependent hazards",
+  "summary": "Classify both players' optimal laws in the first nontrivial hazard band of a search game with unknown dependence and fixed one-site marginals. Derive two-sided stability tests, realize every circulation as a local pairwise bias and identify all equalizing target tables even without a marginal constraint.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Thomas Lidbetter, Search and Rescue in the Face of Uncertain Threats, arXiv:1902.05432, Section 2 and Theorem 3.",
+      "url": "https://arxiv.org/abs/1902.05432",
+      "note": "Search with survival probabilities at locations and an adversarial rescue site. Here the adversary also controls dependence conditional on the safe target."
+    },
+    {
+      "citation": "Lisa Hellerstein and Thomas Lidbetter, A Game Theoretic Approach to a Problem in Polymatroid Maximization, arXiv:2104.10236.",
+      "url": "https://arxiv.org/abs/2104.10236",
+      "note": "Game formulations of search and testing problems. Our hider can choose a whole conditional law for each site."
+    },
+    {
+      "citation": "Noga Alon, Toshiya Itoh and Tatsuya Nagatani, On (ε, k)-min-wise independent permutations, Section 1.",
+      "url": "https://web.math.princeton.edu/~nalon/PDFS/minwise6.pdf",
+      "note": "Restricted minimum fairness includes every smaller set. Our optimality test after order reversal uses triples and balanced ranks, permitting biased pairs."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Thomas Lidbetter"
+    ],
+    "venue": "Search and Rescue in the Face of Uncertain Threats, arXiv:1902.05432 (2019)",
+    "reference": "Section 2, p. 4, on search and survival. The dependent hazard model and inverse questions in Section 1 of these notes are posed here.",
+    "url": "https://arxiv.org/pdf/1902.05432#page=4"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked 178 study records at the base commit, remote branches and concurrent worktrees. Searched search games, correlated hazards, booby traps, permutation equalizers, random rankings and restricted min-wise independence. Web and arXiv results and queries targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures have incomplete coverage, with some blocked indexes. No matching joint classification found. Priority unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT designed the game, derived the moment and inverse theorems, formalized them in Lean, wrote separate rational checks and ran replay and validation. No human peer review."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Base",
+      "Identities",
+      "Moments",
+      "Floor",
+      "Baseline",
+      "Exchange",
+      "Stability",
+      "Uniform",
+      "Front",
+      "Transport",
+      "Race",
+      "Blocks",
+      "Flat",
+      "Dual",
+      "Support",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Rescue.game_value",
+      "Rescue.searcher_iff",
+      "Rescue.hider_iff",
+      "Rescue.directions",
+      "Rescue.robust_floor",
+      "Rescue.triple_stability",
+      "Rescue.rank_stability",
+      "Rescue.bias_necessary",
+      "Rescue.bias_sufficient",
+      "Rescue.mass_stability",
+      "Rescue.equalizer_iff",
+      "Rescue.adversary_iff",
+      "Rescue.mean_win",
+      "Rescue.loss_identity",
+      "Rescue.payoff_formula",
+      "Rescue.base_sum",
+      "Rescue.base_attack",
+      "Rescue.shift_attack"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 109,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "search-games",
+    "permutations",
+    "minimax",
+    "stability",
+    "finite-probability"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

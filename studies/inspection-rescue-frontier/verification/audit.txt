@@ -1,0 +1,299 @@
+@[reducible] def Rescue.Law : Type → Type :=
+fun X => (X → ℝ) →ₗ[ℝ] ℝ
+structure Rescue.Prob {X : Type} (q : Rescue.Law X) : Prop
+number of parameters: 2
+fields:
+  Rescue.Prob.mass : (q fun x => 1) = 1
+  Rescue.Prob.pos : ∀ (f : X → ℝ), (∀ (x : X), 0 ≤ f x) → 0 ≤ q f
+constructor:
+  Rescue.Prob.mk {X : Type} {q : Rescue.Law X} (mass : (q fun x => 1) = 1)
+    (pos : ∀ (f : X → ℝ), (∀ (x : X), 0 ≤ f x) → 0 ≤ q f) : Rescue.Prob q
+def Rescue.atom : {X : Type} → X → Rescue.Law X :=
+fun {X} x => { toFun := fun f => f x, map_add' := ⋯, map_smul' := ⋯ }
+@[reducible] def Rescue.Search : Type → Type :=
+fun V => Rescue.Law (Equiv.Perm V)
+def Rescue.hit : {V : Type} → [LinearOrder V] → V → Finset V → ℝ :=
+fun {V} [LinearOrder V] j T => if j ∈ T then 1 else 0
+def Rescue.Attack : {V : Type} → [LinearOrder V] → V → ℝ → Rescue.Law (Finset V) → Prop :=
+fun {V} [LinearOrder V] i p q => Rescue.Prob q ∧ ∀ (j : V), j ≠ i → q (Rescue.hit j) = p
+def Rescue.off : {V : Type} → [LinearOrder V] → V → V → ℝ :=
+fun {V} [LinearOrder V] i j => if i = j then 0 else 1
+def Rescue.tri : {V : Type} → [LinearOrder V] → V → V → V → ℝ :=
+fun {V} [LinearOrder V] i j k => Rescue.off i j * Rescue.off i k * Rescue.off j k
+def Rescue.Valid : {V : Type} → V → V → V → Prop :=
+fun {V} i j k => i ≠ j ∧ i ≠ k ∧ j ≠ k
+def Rescue.earlier : {V : Type} → [LinearOrder V] → V → V → Equiv.Perm V → ℝ :=
+fun {V} [LinearOrder V] i j r => if r j < r i then 1 else 0
+def Rescue.last : {V : Type} → [LinearOrder V] → V → V → V → Equiv.Perm V → ℝ :=
+fun {V} [LinearOrder V] i j k r => Rescue.off j k * Rescue.earlier i j r * Rescue.earlier i k r
+def Rescue.rank : {V : Type} → [Fintype V] → [LinearOrder V] → Rescue.Search V → V → ℝ :=
+fun {V} [Fintype V] [LinearOrder V] s i => ∑ j, s (Rescue.earlier i j)
+def Rescue.row : {V : Type} → [Fintype V] → [LinearOrder V] → Rescue.Search V → V → ℝ :=
+fun {V} [Fintype V] [LinearOrder V] s i => ∑ j, ∑ k, s (Rescue.last i j k)
+def Rescue.count : {V : Type} → [LinearOrder V] → V → Finset V → Equiv.Perm V → ℝ :=
+fun {V} [LinearOrder V] i T r => ∑ j ∈ T, Rescue.earlier i j r
+def Rescue.win : {V : Type} → [LinearOrder V] → V → Finset V → Equiv.Perm V → ℝ :=
+fun {V} [LinearOrder V] i T r => if Rescue.count i T r = 0 then 1 else 0
+def Rescue.rebate : {V : Type} → [LinearOrder V] → V → Finset V → Equiv.Perm V → ℝ :=
+fun {V} [LinearOrder V] i T r => Rescue.win i T r - 1 + Rescue.count i T r
+def Rescue.payoff : {V : Type} → [LinearOrder V] → Rescue.Search V → V → Rescue.Law (Finset V) → ℝ :=
+fun {V} [LinearOrder V] s i q => q fun T => s (Rescue.win i T)
+def Rescue.m : (V : Type) → [Fintype V] → ℝ :=
+fun V [Fintype V] => ↑(Fintype.card V) - 1
+def Rescue.u : (V : Type) → [Fintype V] → ℝ → ℝ :=
+fun V [Fintype V] p => Rescue.m V * p - 1
+def Rescue.value : (V : Type) → [Fintype V] → ℝ → ℝ :=
+fun V [Fintype V] p => 1 / 2 - Rescue.u V p / 6
+def Rescue.Guarantees : {V : Type} → [LinearOrder V] → Rescue.Search V → ℝ → ℝ → Prop :=
+fun {V} [LinearOrder V] s p v =>
+  Rescue.Prob s ∧ ∀ (i : V) (q : Rescue.Law (Finset V)), Rescue.Attack i p q → v ≤ Rescue.payoff s i q
+def Rescue.Balanced : {V : Type} → [Fintype V] → [LinearOrder V] → Rescue.Search V → Prop :=
+fun {V} [Fintype V] [LinearOrder V] s =>
+  (∀ (i : V), Rescue.rank s i = Rescue.m V / 2) ∧ ∀ (i j k : V), Rescue.Valid i j k → s (Rescue.last i j k) = 1 / 3
+structure Rescue.Interior (V : Type) [Fintype V] (p : ℝ) : Prop
+number of parameters: 3
+fields:
+  Rescue.Interior.size : 4 ≤ Fintype.card V
+  Rescue.Interior.lo : 0 < Rescue.u V p
+  Rescue.Interior.hi : Rescue.u V p < 1
+constructor:
+  Rescue.Interior.mk {V : Type} [Fintype V] {p : ℝ} (size : 4 ≤ Fintype.card V) (lo : 0 < Rescue.u V p)
+    (hi : Rescue.u V p < 1) : Rescue.Interior V p
+def Rescue.flags : {V : Type} → [Fintype V] → [LinearOrder V] → V → Finset V → ℝ :=
+fun {V} [Fintype V] [LinearOrder V] i T => ∑ j, Rescue.off i j * Rescue.hit j T
+def Rescue.single : (V : Type) → [Fintype V] → ℝ → ℝ :=
+fun V [Fintype V] p => (1 - Rescue.u V p) / Rescue.m V
+def Rescue.double : (V : Type) → [Fintype V] → ℝ → ℝ :=
+fun V [Fintype V] p => Rescue.u V p / (Rescue.m V * (Rescue.m V - 1))
+def Rescue.step : (V : Type) → [Fintype V] → ℝ → ℝ :=
+fun V [Fintype V] p => min (Rescue.single V p / 2) (Rescue.double V p)
+def Rescue.base : {V : Type} → [Fintype V] → [LinearOrder V] → V → ℝ → Rescue.Law (Finset V) :=
+fun {V} [Fintype V] [LinearOrder V] i p =>
+  Rescue.single V p • ∑ j, Rescue.off i j • Rescue.atom {j} +
+    Rescue.double V p • ∑ j, ∑ k, Rescue.tri i j k • Rescue.atom {j, k}
+def Rescue.couple : {V : Type} → [LinearOrder V] → V → V → Rescue.Law (Finset V) :=
+fun {V} [LinearOrder V] j k => Rescue.atom {j, k} - Rescue.atom {j} - Rescue.atom {k}
+def Rescue.shift : {V : Type} → [Fintype V] → [LinearOrder V] → V → V → V → V → V → ℝ → Rescue.Law (Finset V) :=
+fun {V} [Fintype V] [LinearOrder V] i j k a b p =>
+  Rescue.base i p + Rescue.step V p • (Rescue.couple j k - Rescue.couple a b)
+def Rescue.tol : (V : Type) → [Fintype V] → ℝ → ℝ → ℝ :=
+fun V [Fintype V] p ε => ↑(Fintype.card V) * ε / Rescue.step V p
+def Rescue.total : (V : Type) → [Fintype V] → [LinearOrder V] → ℝ :=
+fun V [Fintype V] [LinearOrder V] => ↑(Fintype.card (Equiv.Perm V))
+def Rescue.uniform : (V : Type) → [Fintype V] → [LinearOrder V] → Rescue.Search V :=
+fun V [Fintype V] [LinearOrder V] => (Rescue.total V)⁻¹ • ∑ r, Rescue.atom r
+def Rescue.Front : {V : Type} → [LinearOrder V] → Equiv.Perm V → V → V → Prop :=
+fun {V} [LinearOrder V] r a b => r a < r b ∧ ∀ (c : V), c ≠ a → c ≠ b → r b < r c
+def Rescue.lead : {V : Type} → [Fintype V] → [LinearOrder V] → V → V → Equiv.Perm V :=
+fun {V} [Fintype V] [LinearOrder V] a b => if h : a ≠ b then ⋯.choose else 1
+def Rescue.kick : {V : Type} → [Fintype V] → [LinearOrder V] → V → V → Rescue.Search V :=
+fun {V} [Fintype V] [LinearOrder V] a b =>
+  Rescue.atom (Rescue.lead a b * Equiv.swap a b) - Rescue.atom (Rescue.lead a b)
+def Rescue.transport : {V : Type} → [Fintype V] → [LinearOrder V] → (V → V → ℝ) → Rescue.Search V :=
+fun {V} [Fintype V] [LinearOrder V] D => ∑ a, ∑ b, D a b • Rescue.kick a b
+def Rescue.budget : {V : Type} → [Fintype V] → (V → V → ℝ) → ℝ :=
+fun {V} [Fintype V] D => ∑ a, ∑ b, |D a b|
+def Rescue.perturb : {V : Type} → [Fintype V] → [LinearOrder V] → (V → V → ℝ) → ℝ → Rescue.Search V :=
+fun {V} [Fintype V] [LinearOrder V] D t => Rescue.uniform V + (t / 2) • Rescue.transport D
+def Rescue.Circulation : {V : Type} → [Fintype V] → (V → V → ℝ) → Prop :=
+fun {V} [Fintype V] D => (∀ (i j : V), D i j = -D j i) ∧ ∀ (i : V), ∑ j, D i j = 0
+def Rescue.First : {V : Type} → [LinearOrder V] → Equiv.Perm V → V → Finset V → Prop :=
+fun {V} [LinearOrder V] r i A => ∀ j ∈ A, r i ≤ r j
+@[reducible] def Rescue.Table : Type → Type :=
+fun V => V → Finset V → ℝ
+def Rescue.score : {V : Type} → [LinearOrder V] → Rescue.Table V → Finset V → Equiv.Perm V → ℝ :=
+fun {V} [LinearOrder V] z A r => ∑ i ∈ A, z i A * Rescue.win i A r
+def Rescue.average : {V : Type} → [Fintype V] → [LinearOrder V] → Rescue.Table V → Equiv.Perm V → ℝ :=
+fun {V} [Fintype V] [LinearOrder V] z r => ∑ A, Rescue.score z A r
+def Rescue.marginal : {V : Type} → Rescue.Table V → Finset V → ℝ :=
+fun {V} z A => ∑ i ∈ A, z i A
+structure Rescue.Block {V : Type} [LinearOrder V] (S : Finset V) (a b : V) (r : Equiv.Perm V) : Prop
+number of parameters: 6
+fields:
+  Rescue.Block.ab : r a < r b
+  Rescue.Block.before : ∀ i ∉ S, r i < r a
+  Rescue.Block.after : ∀ i ∈ S, i ≠ a → i ≠ b → r b < r i
+constructor:
+  Rescue.Block.mk {V : Type} [LinearOrder V] {S : Finset V} {a b : V} {r : Equiv.Perm V} (ab : r a < r b)
+    (before : ∀ i ∉ S, r i < r a) (after : ∀ i ∈ S, i ≠ a → i ≠ b → r b < r i) : Rescue.Block S a b r
+def Rescue.Equalizes : {V : Type} → [Fintype V] → [LinearOrder V] → Rescue.Table V → Prop :=
+fun {V} [Fintype V] [LinearOrder V] z => ∀ (r s : Equiv.Perm V), Rescue.average z r = Rescue.average z s
+def Rescue.Anonymous : {V : Type} → Rescue.Table V → Prop :=
+fun {V} z => ∀ (A : Finset V), ∀ i ∈ A, ∀ j ∈ A, z i A = z j A
+def Rescue.loss : ℕ → ℝ :=
+fun n => 1 / ↑n - (5 - ↑n) / 6
+structure Rescue.Budget {V : Type} [Fintype V] (z : Rescue.Table V) (p : ℝ) : Prop
+number of parameters: 4
+fields:
+  Rescue.Budget.pos : ∀ (A : Finset V), ∀ i ∈ A, 0 ≤ z i A
+  Rescue.Budget.mass : ∑ A, Rescue.marginal z A = 1
+  Rescue.Budget.mean : ∑ A, ↑A.card * Rescue.marginal z A = 1 + Rescue.m V * p
+constructor:
+  Rescue.Budget.mk {V : Type} [Fintype V] {z : Rescue.Table V} {p : ℝ} (pos : ∀ (A : Finset V), ∀ i ∈ A, 0 ≤ z i A)
+    (mass : ∑ A, Rescue.marginal z A = 1) (mean : ∑ A, ↑A.card * Rescue.marginal z A = 1 + Rescue.m V * p) :
+    Rescue.Budget z p
+def Rescue.Small : {V : Type} → Rescue.Table V → Prop :=
+fun {V} z => ∀ (A : Finset V), A.card ≠ 2 → A.card ≠ 3 → ∀ i ∈ A, z i A = 0
+def Rescue.Admissible : {V : Type} → [Fintype V] → [LinearOrder V] → Rescue.Table V → ℝ → Prop :=
+fun {V} [Fintype V] [LinearOrder V] z p =>
+  (∀ (i : V) (A : Finset V), 0 ≤ z i A) ∧
+    (∀ (i : V) (A : Finset V), i ∉ A → z i A = 0) ∧
+      ∑ A, Rescue.marginal z A = 1 ∧ ∀ (i j : V), j ≠ i → ∑ A, z i A * Rescue.hit j A = p * ∑ A, z i A
+def Rescue.bias : {V : Type} → [LinearOrder V] → Rescue.Search V → V → V → ℝ :=
+fun {V} [LinearOrder V] s i j => s (Rescue.earlier i j) - Rescue.off i j / 2
+Rescue.game_value {V : Type} [Fintype V] [LinearOrder V] {p : ℝ} (hp : Rescue.Interior V p) :
+  Rescue.Guarantees (Rescue.uniform V) p (Rescue.value V p) ∧
+    ∀ (s : Rescue.Search V) (v : ℝ), Rescue.Guarantees s p v → v ≤ Rescue.value V p
+Rescue.searcher_iff {V : Type} [Fintype V] [LinearOrder V] {p : ℝ} {s : Rescue.Search V} (hp : Rescue.Interior V p) :
+  Rescue.Guarantees s p (Rescue.value V p) ↔ Rescue.Prob s ∧ Rescue.Balanced s
+Rescue.hider_iff {V : Type} [Fintype V] [LinearOrder V] {p : ℝ} {z : Rescue.Table V} (h : Rescue.Admissible z p)
+  (hp : Rescue.Interior V p) :
+  (∀ (r : Equiv.Perm V), Rescue.average z r ≤ Rescue.value V p) ↔
+    Rescue.Small z ∧ Rescue.Anonymous z ∧ ∀ (i : V), ∑ A, z i A = 1 / ↑(Fintype.card V)
+Rescue.directions {V : Type} [Fintype V] [LinearOrder V] {p : ℝ} (hp : Rescue.Interior V p) (D : V → V → ℝ) :
+  Rescue.Circulation D ↔
+    ∃ t, 0 < t ∧ ∃ s, Rescue.Guarantees s p (Rescue.value V p) ∧ Rescue.bias s = fun i j => t * D i j
+Rescue.robust_floor {V : Type} [Fintype V] [LinearOrder V] {s : Rescue.Search V} (hs : Rescue.Prob s) {p c a : ℝ}
+  (hp : 0 ≤ p) (hc : 0 ≤ c) (hr : ∀ (i : V), Rescue.rank s i ≤ Rescue.m V / 2 + a)
+  (ht : ∀ (i j k : V), Rescue.Valid i j k → c ≤ s (Rescue.last i j k)) :
+  Rescue.Guarantees s p (Rescue.value V p - p * a - Rescue.u V p * (1 / 3 - c))
+Rescue.triple_stability {V : Type} [Fintype V] [LinearOrder V] {p ε : ℝ} {s : Rescue.Search V} {i j k : V}
+  (hp : Rescue.Interior V p) (hg : Rescue.Guarantees s p (Rescue.value V p - ε)) (h : Rescue.Valid i j k) :
+  |s (Rescue.last i j k) - 1 / 3| ≤ 8 / 3 * Rescue.tol V p ε
+Rescue.rank_stability {V : Type} [Fintype V] [LinearOrder V] {p ε : ℝ} {s : Rescue.Search V} (hp : Rescue.Interior V p)
+  (he : 0 ≤ ε) (hg : Rescue.Guarantees s p (Rescue.value V p - ε)) (i : V) :
+  p * |Rescue.rank s i - Rescue.m V / 2| ≤ Rescue.m V * ε + Rescue.u V p * (8 / 3 * Rescue.tol V p ε)
+Rescue.bias_necessary {V : Type} [Fintype V] [LinearOrder V] {p : ℝ} {s : Rescue.Search V} (hp : Rescue.Interior V p)
+  (hg : Rescue.Guarantees s p (Rescue.value V p)) : Rescue.Circulation (Rescue.bias s)
+Rescue.bias_sufficient {V : Type} [Fintype V] [LinearOrder V] {p : ℝ} (hp : Rescue.Interior V p) {D : V → V → ℝ}
+  (hd : Rescue.Circulation D) {t : ℝ} (ht : |t| * Rescue.budget D ≤ 2 * (Rescue.total V)⁻¹) :
+  Rescue.Guarantees (Rescue.perturb D t) p (Rescue.value V p) ∧ Rescue.bias (Rescue.perturb D t) = fun i j => t * D i j
+Rescue.mass_stability {V : Type} [Fintype V] [LinearOrder V] {z : Rescue.Table V} {p : ℝ} (h : Rescue.Budget z p)
+  {ε : ℝ} (u : ∀ (r : Equiv.Perm V), Rescue.average z r ≤ Rescue.value V p + ε) :
+  (∑ A, if A.card = 2 ∨ A.card = 3 then 0 else Rescue.marginal z A) ≤ 12 * ε
+Rescue.equalizer_iff {V : Type} [Fintype V] [LinearOrder V] {z : Rescue.Table V} :
+  Rescue.Equalizes z ↔ Rescue.Anonymous z
+Rescue.adversary_iff {V : Type} [Fintype V] [LinearOrder V] {z : Rescue.Table V} {p : ℝ} (h : Rescue.Budget z p) :
+  (∀ (r : Equiv.Perm V), Rescue.average z r ≤ Rescue.value V p) ↔ Rescue.Small z ∧ Rescue.Anonymous z
+Rescue.mean_win {V : Type} [Fintype V] [LinearOrder V] {A : Finset V} {i : V} (hi : i ∈ A) :
+  (Rescue.uniform V) (Rescue.win i A) = 1 / ↑A.card
+Rescue.loss_identity {V : Type} [Fintype V] [LinearOrder V] {z : Rescue.Table V} {p : ℝ} (h : Rescue.Budget z p) :
+  (Rescue.uniform V) (Rescue.average z) - Rescue.value V p = ∑ A, Rescue.loss A.card * Rescue.marginal z A
+Rescue.payoff_formula {V : Type} [Fintype V] [LinearOrder V] {s : Rescue.Search V} (hs : Rescue.Prob s) {i : V} {p : ℝ}
+  {q : Rescue.Law (Finset V)} (hq : Rescue.Attack i p q) :
+  Rescue.payoff s i q = 1 - p * Rescue.rank s i + q fun T => s (Rescue.rebate i T)
+Rescue.base_sum {V : Type} [Fintype V] [LinearOrder V] {p : ℝ} {s : Rescue.Search V} (hs : Rescue.Prob s)
+  (hp : Rescue.Interior V p) : ∑ i, Rescue.payoff s i (Rescue.base i p) = ↑(Fintype.card V) * Rescue.value V p
+Rescue.base_attack {V : Type} [Fintype V] [LinearOrder V] {p : ℝ} (hp : Rescue.Interior V p) (i : V) :
+  Rescue.Attack i p (Rescue.base i p)
+Rescue.shift_attack {V : Type} [Fintype V] [LinearOrder V] {p : ℝ} {i j k a b : V} (hp : Rescue.Interior V p)
+  (x : Rescue.Valid i j k) (y : Rescue.Valid i a b) : Rescue.Attack i p (Rescue.shift i j k a b p)
+'Rescue.Prob.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.expect_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.expect_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.Prob.const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.Interior.large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.Interior.positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.off_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.off_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.tri_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.tri_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.tri_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.total_tri' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.last_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.zero_case' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.compare_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.compare_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.rotate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.rank_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.row_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.count_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.payoff_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.singleton_rebate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.pair_rebate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.factorial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.flags_expectation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.flags_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.count_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.count_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.count_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.rebate_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.packing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.expected_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.rebate_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.robust_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.weights' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.base_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.singles_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.doubles_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.base_attack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.base_pay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.base_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.couple_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.cost_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.shift_attack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.shift_pay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.excess' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.within_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.cycle' does not depend on any axioms
+'Rescue.across_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.triple_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.rows_stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.rank_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.total_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.uniform_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.uniform_prob' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.invariant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.uniform_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.uniform_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.uniform_balanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.front_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.tail_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.front_compare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.front_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.lead_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.kick_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.kick_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.kick_triple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.flow_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.flow_triple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.flow_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.flow_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.perturb_prob' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.realization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.perturb_balanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.first_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.win_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.win_later' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.score_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.win_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.swap_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.same_win' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.mean_win' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.mean_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.number_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.sorting' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.block_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.block_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.block_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.equalizer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.equalizer_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.loss_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.loss_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.loss_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.marginal_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.mean_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.admissible_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.uniform_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.adversary_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.forced_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.strict_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.mass_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.game_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.searcher_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.bias_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.bias_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.directions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rescue.hider_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
