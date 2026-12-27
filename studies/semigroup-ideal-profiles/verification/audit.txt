@@ -1,0 +1,602 @@
+@[reducible] def IdealWidth.Vec : Type → Type :=
+fun ι => ι → ℕ
+def IdealWidth.wt : {ι : Type} → [Fintype ι] → IdealWidth.Vec ι → ℕ :=
+fun {ι} [Fintype ι] x => ∑ i, x i
+def IdealWidth.cube : {ι : Type} → [Fintype ι] → [DecidableEq ι] → IdealWidth.Vec ι → Finset (ι → ℕ) :=
+fun {ι} [Fintype ι] [DecidableEq ι] k => Fintype.piFinset fun i => Finset.range (k i + 1)
+def IdealWidth.layer : {ι : Type} → [Fintype ι] → [DecidableEq ι] → IdealWidth.Vec ι → ℕ → Finset (IdealWidth.Vec ι) :=
+fun {ι} [Fintype ι] [DecidableEq ι] k r => {x ∈ IdealWidth.cube k | IdealWidth.wt x = r}
+def IdealWidth.centre : {ι : Type} → [Fintype ι] → [DecidableEq ι] → IdealWidth.Vec ι → ℕ :=
+fun {ι} [Fintype ι] [DecidableEq ι] k => (IdealWidth.layer k (IdealWidth.wt k / 2)).card
+def IdealWidth.Free : {ι : Type} → Finset (IdealWidth.Vec ι) → Prop :=
+fun {ι} A => ∀ x ∈ A, ∀ y ∈ A, x ≤ y → x = y
+def IdealWidth.dims : {ι : Type} → [Fintype ι] → IdealWidth.Vec ι → ℕ :=
+fun {ι} [Fintype ι] k => {i | 0 < k i}.card
+def IdealWidth.put : {ι : Type} → [DecidableEq ι] → IdealWidth.Vec ι → ι → ι → ℕ → ℕ → ι → ℕ :=
+fun {ι} [DecidableEq ι] x i j a b => Function.update (Function.update x i a) j b
+def IdealWidth.label : {ι : Type} → IdealWidth.Vec ι → ι → ι → IdealWidth.Vec ι → ℕ :=
+fun {ι} k i j x => min (k i - x i) (x j)
+def IdealWidth.pack : {ι : Type} → [DecidableEq ι] → ι → ι → ℕ → IdealWidth.Vec ι → ι → ℕ :=
+fun {ι} [DecidableEq ι] i j c x => IdealWidth.put x i j 0 (x i + x j - c)
+def IdealWidth.fuse : {ι : Type} → [DecidableEq ι] → IdealWidth.Vec ι → ι → ι → ℕ → ι → ℕ :=
+fun {ι} [DecidableEq ι] k i j c => IdealWidth.put k i j 0 (k i + k j - 2 * c)
+def IdealWidth.splitPair : {ι : Type} → [DecidableEq ι] → IdealWidth.Vec ι → ι → ι → ℕ → IdealWidth.Vec ι → ι → ℕ :=
+fun {ι} [DecidableEq ι] k i j c z => IdealWidth.put z i j (min (k i - c) (z j)) (c + (z j - (k i - c)))
+def IdealWidth.band : {ι : Type} →
+  IdealWidth.Vec ι → ι → ι → ℕ → Finset (IdealWidth.Vec ι) → Finset (IdealWidth.Vec ι) :=
+fun {ι} k i j c A => {x ∈ A | IdealWidth.label k i j x = c}
+def IdealWidth.folded : {ι : Type} →
+  [Fintype ι] → [DecidableEq ι] → IdealWidth.Vec ι → ι → ι → ℕ → Finset (IdealWidth.Vec ι) → Finset (ι → ℕ) :=
+fun {ι} [Fintype ι] [DecidableEq ι] k i j c A => Finset.image (IdealWidth.pack i j c) (IdealWidth.band k i j c A)
+def IdealWidth.level : {ι : Type} → [DecidableEq ι] → IdealWidth.Vec ι → ι → ι → ι → ℕ :=
+fun {ι} [DecidableEq ι] k i j => IdealWidth.put k i j (k i + 1) (k j - 1)
+def IdealWidth.liftVec : {ι : Type} → ℕ → IdealWidth.Vec ι → IdealWidth.Vec (Option ι) :=
+fun {ι} h k x =>
+  match x with
+  | none => h
+  | some i => k i
+def IdealWidth.Flat : {ι : Type} → IdealWidth.Vec ι → Prop :=
+fun {ι} k => ∀ (i j : ι), k j ≤ k i + 1
+def IdealWidth.profile : {ι : Type} → [Fintype ι] → [DecidableEq ι] → ℕ → IdealWidth.Vec ι → ℕ :=
+fun {ι} [Fintype ι] [DecidableEq ι] h k => IdealWidth.centre (IdealWidth.liftVec h k)
+def IdealWidth.deficit : {ι : Type} → IdealWidth.Vec ι → IdealWidth.Vec ι → IdealWidth.Vec ι :=
+fun {ι} b k u => b u - k u
+def IdealWidth.Numerical : ℕ → Set ℕ → Prop :=
+fun d S =>
+  0 ∈ S ∧ d + 1 ∈ S ∧ (∀ a ∈ S, ∀ b ∈ S, a + b ∈ S) ∧ (∀ a ∈ S, 0 < a → d + 1 ≤ a) ∧ ∃ C, ∀ (n : ℕ), C ≤ n → n ∈ S
+def IdealWidth.Normal : Set ℕ → Set ℕ → Prop :=
+fun S I => 0 ∈ I ∧ ∀ a ∈ I, ∀ b ∈ S, a + b ∈ I
+def IdealWidth.TailClosed : ℕ → Set ℕ → Prop :=
+fun d I => 0 ∈ I ∧ (∀ a ∈ I, a + (d + 1) ∈ I) ∧ ∃ C, ∀ (n : ℕ), C ≤ n → n ∈ I
+def IdealWidth.genus : Set ℕ → ℕ :=
+fun S => Sᶜ.ncard
+def IdealWidth.code : {d : ℕ} → Fin d → ℕ → ℕ :=
+fun {d} i a => (d + 1) * a + (↑i + 1)
+def IdealWidth.coords : (d : ℕ) → Set ℕ → Fin d → ℕ :=
+fun d I i => if h : ∃ a, IdealWidth.code i a ∈ I then Nat.find h else 0
+def IdealWidth.expand : {d : ℕ} → IdealWidth.Vec (Fin d) → Set ℕ :=
+fun {d} x => {n | d + 1 ∣ n ∨ ∃ i a, x i ≤ a ∧ IdealWidth.code i a = n}
+def IdealWidth.stair : (d : ℕ) → ℕ → ℕ → Fin d → ℕ :=
+fun d q r i => q + if ↑i < r then 1 else 0
+def IdealWidth.ordinary : ℕ → ℕ → ℕ → Set ℕ :=
+fun d q r => {n | d + 1 ∣ n ∨ (d + 1) * q + r < n}
+@[reducible] def IdealWidth.Family : Type :=
+Finset (Set ℕ)
+def IdealWidth.Run : IdealWidth.Family → ℕ → Set ℕ → Prop :=
+fun A x x_1 => Nat.brecOn (motive := fun x => Set ℕ → Prop) x (IdealWidth.Run._f A) x_1
+def IdealWidth.Admissible : Set ℕ → ℕ → IdealWidth.Family → Prop :=
+fun S h A => (∀ I ∈ A, IdealWidth.Normal S I) ∧ ∀ (n : ℕ) (I : Set ℕ), IdealWidth.Run A n I → n ≤ h
+def IdealWidth.Attains : Set ℕ → ℕ → ℕ → Prop :=
+fun S h b => ∃ A, IdealWidth.Admissible S h A ∧ Finset.card A = b
+def IdealWidth.Tagged : IdealWidth.Family → ℕ → (Set ℕ → ℕ) → Prop :=
+fun A h t => (∀ I ∈ A, t I ≤ h) ∧ ∀ I ∈ A, ∀ J ∈ A, I ⊂ J → t I < t J
+def IdealWidth.point : (d : ℕ) → (Set ℕ → ℕ) → Set ℕ → IdealWidth.Vec (Option (Fin d)) :=
+fun d t I => IdealWidth.liftVec (t I) (IdealWidth.coords d I)
+def IdealWidth.points : (d : ℕ) → (Set ℕ → ℕ) → IdealWidth.Family → Finset (IdealWidth.Vec (Option (Fin d))) :=
+fun d t A => Finset.image (IdealWidth.point d t) A
+def IdealWidth.forget : {d : ℕ} → IdealWidth.Vec (Option (Fin d)) → Set ℕ :=
+fun {d} z => IdealWidth.expand fun i => z (some i)
+def IdealWidth.Exact : Set ℕ → ℕ → ℕ → Prop :=
+fun S h b => IdealWidth.Attains S h b ∧ ∀ (A : IdealWidth.Family), IdealWidth.Admissible S h A → Finset.card A ≤ b
+def IdealWidth.cells : (d : ℕ) → Set ℕ → Finset (IdealWidth.Vec (Fin d)) :=
+fun d S => {x ∈ IdealWidth.cube (IdealWidth.coords d S) | IdealWidth.Normal S (IdealWidth.expand x)}
+def IdealWidth.budget : {d : ℕ} → IdealWidth.Vec (Fin d) → ℕ → ℕ :=
+fun {d} k B => ∑ r ∈ Finset.range (IdealWidth.wt k + 1), min B (IdealWidth.layer k r).card
+@[reducible] def IdealWidth.Four : Type :=
+IdealWidth.Vec (Fin 4)
+def IdealWidth.sample : Set ℕ :=
+{n | ∃ a b c d, n = 5 * a + 11 * b + 17 * c + 18 * d}
+def IdealWidth.law : IdealWidth.Four → Prop :=
+fun x =>
+  x 0 ≤ 2 ∧ x 1 ≤ 3 ∧ x 2 ≤ 3 ∧ x 3 ≤ 5 ∧ x 1 ≤ x 0 + 2 ∧ x 3 ≤ x 0 + 3 ∧ x 2 ≤ x 1 + 2 ∧ x 3 ≤ x 1 + 3 ∧ x 3 ≤ x 2 + 2
+def IdealWidth.residue : IdealWidth.Four → ℕ → Prop :=
+fun x n =>
+  n % 5 = 0 ∨
+    n % 5 = 1 ∧ 5 * x 0 + 1 ≤ n ∨
+      n % 5 = 2 ∧ 5 * x 1 + 2 ≤ n ∨ n % 5 = 3 ∧ 5 * x 2 + 3 ≤ n ∨ n % 5 = 4 ∧ 5 * x 3 + 4 ≤ n
+def IdealWidth.heights : Fin 4 → ℕ :=
+fun i => if i = 0 then 2 else if i = 3 then 5 else 3
+@[reducible] def IdealWidth.Quad : Type :=
+ℕ × ℕ × ℕ × ℕ
+def IdealWidth.quad : IdealWidth.Four → IdealWidth.Quad :=
+fun x => (x 0, x 1, x 2, x 3)
+def IdealWidth.vec : IdealWidth.Quad → Fin 4 → ℕ :=
+fun a i => if i = 0 then a.1 else if i = 1 then a.2.1 else if i = 2 then a.2.2.1 else a.2.2.2
+def IdealWidth.valid : IdealWidth.Quad → Bool :=
+fun z =>
+  decide (z.2.1 ≤ z.1 + 2 ∧ z.2.2.2 ≤ z.1 + 3 ∧ z.2.2.1 ≤ z.2.1 + 2 ∧ z.2.2.2 ≤ z.2.1 + 3 ∧ z.2.2.2 ≤ z.2.2.1 + 2)
+def IdealWidth.words : List IdealWidth.Quad :=
+List.filter IdealWidth.valid ((List.range 3).product ((List.range 4).product ((List.range 4).product (List.range 6))))
+def IdealWidth.chains : List (List IdealWidth.Quad) :=
+[[(0, 0, 0, 0), (0, 0, 0, 1), (0, 0, 0, 2), (0, 0, 1, 2), (0, 0, 1, 3), (0, 0, 2, 3), (0, 1, 2, 3), (1, 3, 2, 3)],
+  [(0, 0, 1, 0), (0, 0, 1, 1), (0, 0, 2, 1), (0, 0, 2, 2), (0, 1, 2, 2), (0, 1, 3, 2), (0, 1, 3, 3), (0, 2, 3, 3),
+    (2, 2, 3, 5)],
+  [(0, 1, 0, 0), (0, 1, 0, 1), (0, 1, 0, 2), (0, 1, 1, 2), (0, 1, 1, 3), (1, 1, 1, 3), (1, 1, 2, 3), (1, 1, 3, 3),
+    (2, 1, 3, 3)],
+  [(1, 0, 0, 0), (1, 0, 0, 1), (1, 0, 0, 2), (1, 0, 1, 2), (1, 0, 1, 3), (2, 0, 1, 3), (2, 1, 1, 3), (2, 2, 1, 3),
+    (2, 2, 2, 4)],
+  [(0, 0, 2, 0), (0, 1, 2, 0), (0, 1, 3, 0), (0, 2, 3, 0), (1, 2, 3, 0), (1, 3, 3, 0), (1, 3, 3, 2)],
+  [(0, 1, 1, 0), (0, 1, 1, 1), (0, 1, 2, 1), (0, 1, 3, 1), (0, 2, 3, 1), (0, 2, 3, 2), (1, 2, 3, 3)],
+  [(0, 2, 0, 0), (0, 2, 0, 1), (0, 2, 0, 2), (1, 2, 0, 2), (1, 3, 0, 2), (1, 3, 1, 2), (2, 3, 1, 2), (2, 3, 1, 3)],
+  [(1, 0, 1, 0), (1, 0, 1, 1), (1, 0, 2, 1), (1, 0, 2, 2), (1, 0, 2, 3), (1, 1, 2, 4), (1, 1, 3, 4), (2, 1, 3, 4)],
+  [(1, 1, 0, 0), (1, 1, 0, 1), (1, 1, 0, 2), (1, 1, 1, 2), (1, 1, 2, 2), (1, 1, 3, 2), (1, 2, 3, 2), (1, 3, 3, 3)],
+  [(2, 0, 0, 0), (2, 0, 0, 1), (2, 0, 0, 2), (2, 0, 1, 2), (2, 1, 1, 2), (2, 2, 1, 2), (2, 2, 2, 2), (2, 2, 3, 2)],
+  [(0, 2, 1, 0), (0, 2, 1, 1), (0, 2, 1, 2), (0, 2, 1, 3), (1, 2, 1, 3), (1, 3, 1, 3), (1, 3, 3, 4)],
+  [(1, 0, 2, 0), (1, 1, 2, 0), (1, 1, 3, 0), (2, 1, 3, 0), (2, 1, 3, 1), (2, 2, 3, 1), (2, 3, 3, 1)],
+  [(1, 1, 1, 0), (1, 1, 1, 1), (1, 1, 2, 1), (1, 1, 3, 1), (1, 2, 3, 1), (1, 3, 3, 1), (2, 3, 3, 5)],
+  [(1, 2, 0, 0), (1, 2, 0, 1), (1, 2, 1, 1), (1, 2, 1, 2), (1, 2, 2, 2), (1, 2, 2, 4), (1, 2, 3, 4)],
+  [(2, 0, 1, 0), (2, 0, 1, 1), (2, 0, 2, 1), (2, 0, 2, 2), (2, 0, 2, 3), (2, 1, 2, 3), (2, 1, 2, 4)],
+  [(2, 1, 0, 0), (2, 1, 0, 1), (2, 1, 0, 2), (2, 2, 0, 2), (2, 2, 2, 3)],
+  [(0, 2, 2, 0), (0, 2, 2, 1), (0, 2, 2, 2), (0, 2, 2, 3), (1, 2, 2, 3), (1, 3, 2, 4)],
+  [(1, 2, 1, 0), (1, 2, 2, 0), (1, 2, 2, 1), (1, 3, 2, 2), (2, 3, 3, 3)],
+  [(1, 3, 0, 0), (1, 3, 0, 1), (1, 3, 1, 1), (2, 3, 1, 1), (2, 3, 2, 2)],
+  [(2, 0, 2, 0), (2, 1, 2, 0), (2, 1, 2, 1), (2, 1, 2, 2), (2, 1, 3, 2), (2, 3, 3, 4)],
+  [(2, 1, 1, 0), (2, 1, 1, 1), (2, 2, 1, 1), (2, 2, 2, 1), (2, 2, 3, 3)],
+  [(2, 2, 0, 0), (2, 2, 0, 1), (2, 3, 0, 1), (2, 3, 0, 2), (2, 3, 2, 3)],
+  [(1, 3, 1, 0), (1, 3, 2, 0), (1, 3, 2, 1), (2, 3, 2, 1), (2, 3, 2, 4)],
+  [(2, 2, 1, 0), (2, 2, 2, 0), (2, 2, 3, 0), (2, 2, 3, 4)],
+  [(2, 3, 0, 0), (2, 3, 1, 0), (2, 3, 2, 0), (2, 3, 3, 0), (2, 3, 3, 2)]]
+def IdealWidth.rankFive : List IdealWidth.Quad :=
+List.filter (fun z => z.1 + z.2.1 + z.2.2.1 + z.2.2.2 == 5) IdealWidth.words
+IdealWidth.cube_iff {ι : Type} [Fintype ι] [DecidableEq ι] {x k : IdealWidth.Vec ι} : x ∈ IdealWidth.cube k ↔ x ≤ k
+IdealWidth.layer_iff {ι : Type} [Fintype ι] [DecidableEq ι] {x k : IdealWidth.Vec ι} {r : ℕ} :
+  x ∈ IdealWidth.layer k r ↔ x ≤ k ∧ IdealWidth.wt x = r
+IdealWidth.wt_le {ι : Type} [Fintype ι] {x y : IdealWidth.Vec ι} (h : x ≤ y) : IdealWidth.wt x ≤ IdealWidth.wt y
+IdealWidth.wt_strict {ι : Type} [Fintype ι] {x y : IdealWidth.Vec ι} (h : x ≤ y) (i : ι) (hi : x i < y i) :
+  IdealWidth.wt x < IdealWidth.wt y
+IdealWidth.wt_equal {ι : Type} [Fintype ι] {x y : IdealWidth.Vec ι} (h : x ≤ y)
+  (he : IdealWidth.wt x = IdealWidth.wt y) : x = y
+IdealWidth.free_layer {ι : Type} [Fintype ι] [DecidableEq ι] (k : IdealWidth.Vec ι) (r : ℕ) :
+  IdealWidth.Free (IdealWidth.layer k r)
+IdealWidth.wt_update {ι : Type} [Fintype ι] [DecidableEq ι] (x : IdealWidth.Vec ι) (i : ι) (a : ℕ) :
+  IdealWidth.wt (Function.update x i a) + x i = IdealWidth.wt x + a
+IdealWidth.layer_exists {ι : Type} [Fintype ι] [DecidableEq ι] {r : ℕ} (k : IdealWidth.Vec ι)
+  (hr : r ≤ IdealWidth.wt k) : (IdealWidth.layer k r).Nonempty
+IdealWidth.centre_pos {ι : Type} [Fintype ι] [DecidableEq ι] (k : IdealWidth.Vec ι) : 0 < IdealWidth.centre k
+IdealWidth.put_left {ι : Type} [DecidableEq ι] {i j : ι} (h : i ≠ j) (x : IdealWidth.Vec ι) (a b : ℕ) :
+  IdealWidth.put x i j a b i = a
+IdealWidth.put_right {ι : Type} [DecidableEq ι] (x : IdealWidth.Vec ι) (i j : ι) (a b : ℕ) :
+  IdealWidth.put x i j a b j = b
+IdealWidth.put_other {ι : Type} [DecidableEq ι] {i j u : ι} (hi : u ≠ i) (hj : u ≠ j) (x : IdealWidth.Vec ι) (a b : ℕ) :
+  IdealWidth.put x i j a b u = x u
+IdealWidth.put_le {ι : Type} [DecidableEq ι] {i j : ι} {x y : IdealWidth.Vec ι} {a b u v : ℕ} (ha : a ≤ u) (hb : b ≤ v)
+  (h : ∀ (t : ι), t ≠ i → t ≠ j → x t ≤ y t) : IdealWidth.put x i j a b ≤ IdealWidth.put y i j u v
+IdealWidth.label_bound {ι : Type} {k x : IdealWidth.Vec ι} (hx : x ≤ k) (i j : ι) :
+  IdealWidth.label k i j x ≤ min (k i) (k j)
+IdealWidth.pack_le {ι : Type} [DecidableEq ι] {i j : ι} {k x : IdealWidth.Vec ι} {c : ℕ} (hx : x ≤ k)
+  (hc : IdealWidth.label k i j x = c) : IdealWidth.pack i j c x ≤ IdealWidth.fuse k i j c
+IdealWidth.unpack {ι : Type} [DecidableEq ι] {i j : ι} {k x : IdealWidth.Vec ι} {c : ℕ} (h : i ≠ j) (hx : x ≤ k)
+  (hc : IdealWidth.label k i j x = c) : IdealWidth.splitPair k i j c (IdealWidth.pack i j c x) = x
+IdealWidth.pack_order {ι : Type} [DecidableEq ι] {i j : ι} {k x y : IdealWidth.Vec ι} {c : ℕ} (h : i ≠ j) (hx : x ≤ k)
+  (hy : y ≤ k) (hc : IdealWidth.label k i j x = c) (he : IdealWidth.label k i j y = c)
+  (ha : IdealWidth.pack i j c x ≤ IdealWidth.pack i j c y) : x ≤ y
+IdealWidth.split_spec {ι : Type} [DecidableEq ι] {i j : ι} {k z : IdealWidth.Vec ι} {c : ℕ} (h : i ≠ j)
+  (hc : c ≤ min (k i) (k j)) (hz : z ≤ IdealWidth.fuse k i j c) :
+  IdealWidth.splitPair k i j c z ≤ k ∧
+    IdealWidth.label k i j (IdealWidth.splitPair k i j c z) = c ∧
+      IdealWidth.pack i j c (IdealWidth.splitPair k i j c z) = z
+IdealWidth.wt_put {ι : Type} [DecidableEq ι] {i j : ι} [Fintype ι] (h : i ≠ j) (x : IdealWidth.Vec ι) (a b : ℕ) :
+  IdealWidth.wt (IdealWidth.put x i j a b) + x i + x j = IdealWidth.wt x + a + b
+IdealWidth.wt_pack {ι : Type} [DecidableEq ι] {i j : ι} {k x : IdealWidth.Vec ι} {c : ℕ} [Fintype ι] (h : i ≠ j)
+  (hc : IdealWidth.label k i j x = c) : IdealWidth.wt (IdealWidth.pack i j c x) + c = IdealWidth.wt x
+IdealWidth.wt_fuse {ι : Type} [DecidableEq ι] {i j : ι} {k : IdealWidth.Vec ι} {c : ℕ} [Fintype ι] (h : i ≠ j)
+  (hc : c ≤ min (k i) (k j)) : IdealWidth.wt (IdealWidth.fuse k i j c) + 2 * c = IdealWidth.wt k
+IdealWidth.fewer {ι : Type} [DecidableEq ι] {i j : ι} {k : IdealWidth.Vec ι} [Fintype ι] (h : i ≠ j) (hi : 0 < k i)
+  (hj : 0 < k j) (c : ℕ) : IdealWidth.dims (IdealWidth.fuse k i j c) < IdealWidth.dims k
+IdealWidth.band_mem {ι : Type} {i j : ι} {k : IdealWidth.Vec ι} {A : Finset (IdealWidth.Vec ι)} {c : ℕ}
+  {x : IdealWidth.Vec ι} : x ∈ IdealWidth.band k i j c A ↔ x ∈ A ∧ IdealWidth.label k i j x = c
+IdealWidth.sum_bands {ι : Type} [Fintype ι] [DecidableEq ι] {k : IdealWidth.Vec ι} {A : Finset (IdealWidth.Vec ι)}
+  (ha : A ⊆ IdealWidth.cube k) (i j : ι) :
+  A.card = ∑ c ∈ Finset.range (min (k i) (k j) + 1), (IdealWidth.band k i j c A).card
+IdealWidth.folded_card {ι : Type} [Fintype ι] [DecidableEq ι] {i j : ι} {k : IdealWidth.Vec ι}
+  {A : Finset (IdealWidth.Vec ι)} (h : i ≠ j) (ha : A ⊆ IdealWidth.cube k) (c : ℕ) :
+  (IdealWidth.folded k i j c A).card = (IdealWidth.band k i j c A).card
+IdealWidth.folded_sub {ι : Type} [Fintype ι] [DecidableEq ι] {k : IdealWidth.Vec ι} {A : Finset (IdealWidth.Vec ι)}
+  (ha : A ⊆ IdealWidth.cube k) (i j : ι) (c : ℕ) :
+  IdealWidth.folded k i j c A ⊆ IdealWidth.cube (IdealWidth.fuse k i j c)
+IdealWidth.folded_free {ι : Type} [Fintype ι] [DecidableEq ι] {i j : ι} {k : IdealWidth.Vec ι}
+  {A : Finset (IdealWidth.Vec ι)} (h : i ≠ j) (ha : A ⊆ IdealWidth.cube k) (hf : IdealWidth.Free A) (c : ℕ) :
+  IdealWidth.Free (IdealWidth.folded k i j c A)
+IdealWidth.middle_fold {ι : Type} [Fintype ι] [DecidableEq ι] {i j : ι} {k : IdealWidth.Vec ι} {c : ℕ} (h : i ≠ j)
+  (hc : c ≤ min (k i) (k j)) :
+  IdealWidth.folded k i j c (IdealWidth.layer k (IdealWidth.wt k / 2)) =
+    IdealWidth.layer (IdealWidth.fuse k i j c) (IdealWidth.wt (IdealWidth.fuse k i j c) / 2)
+IdealWidth.layer_sub {ι : Type} [Fintype ι] [DecidableEq ι] (k : IdealWidth.Vec ι) (r : ℕ) :
+  IdealWidth.layer k r ⊆ IdealWidth.cube k
+IdealWidth.centre_rec {ι : Type} [Fintype ι] [DecidableEq ι] {i j : ι} (k : IdealWidth.Vec ι) (h : i ≠ j) :
+  IdealWidth.centre k = ∑ c ∈ Finset.range (min (k i) (k j) + 1), IdealWidth.centre (IdealWidth.fuse k i j c)
+IdealWidth.sperner {ι : Type} [Fintype ι] [DecidableEq ι] {k : IdealWidth.Vec ι} {A : Finset (IdealWidth.Vec ι)}
+  (ha : A ⊆ IdealWidth.cube k) (hf : IdealWidth.Free A) : A.card ≤ IdealWidth.centre k
+IdealWidth.strict_band {ι : Type} [Fintype ι] [DecidableEq ι] {i j : ι} {k : IdealWidth.Vec ι}
+  {A : Finset (IdealWidth.Vec ι)} (ha : A ⊆ IdealWidth.cube k) (hf : IdealWidth.Free A) (h : i ≠ j) (hr : k i ≤ k j)
+  (hs : (IdealWidth.band k i j (k i) A).card < IdealWidth.centre (IdealWidth.fuse k i j (k i))) :
+  A.card < IdealWidth.centre k
+IdealWidth.zero_middle {ι : Type} [Fintype ι] [DecidableEq ι] {k : IdealWidth.Vec ι} {i : ι} (hz : k i = 0)
+  {x : IdealWidth.Vec ι} (hx : x ∈ IdealWidth.layer k (IdealWidth.wt k / 2)) : x i = 0
+IdealWidth.unit_strict {ι : Type} [Fintype ι] [DecidableEq ι] {i : ι} {k : IdealWidth.Vec ι} (hi : k i = 1)
+  (ht : 2 ≤ IdealWidth.wt k) : IdealWidth.centre (Function.update k i 0) < IdealWidth.centre k
+IdealWidth.omit_edge {ι : Type} [Fintype ι] [DecidableEq ι] {i j : ι} {k : IdealWidth.Vec ι}
+  {A : Finset (IdealWidth.Vec ι)} (ha : A ⊆ IdealWidth.cube k) (hf : IdealWidth.Free A) (h : i ≠ j) (hr : k i ≤ k j)
+  (hd : k j ≤ k i + 1) (ht : k i = k j ∨ k i + k j < IdealWidth.wt k) (hm : ∀ x ∈ A, x i = 0 → x j ≠ k j) :
+  A.card < IdealWidth.centre k
+IdealWidth.level_caps {ι : Type} [DecidableEq ι] {i j : ι} {k : IdealWidth.Vec ι} (h : i ≠ j) (hj : k i < k j) (c : ℕ) :
+  IdealWidth.fuse (IdealWidth.level k i j) i j c = IdealWidth.fuse k i j c
+IdealWidth.level_centre {ι : Type} [Fintype ι] [DecidableEq ι] {i j : ι} {k : IdealWidth.Vec ι} (h : i ≠ j)
+  (hj : k i < k j) :
+  IdealWidth.centre (IdealWidth.level k i j) =
+    IdealWidth.centre k + if k i + 1 < k j then IdealWidth.centre (IdealWidth.fuse k i j (k i + 1)) else 0
+IdealWidth.lift_weight {ι : Type} [Fintype ι] (h : ℕ) (k : IdealWidth.Vec ι) :
+  IdealWidth.wt (IdealWidth.liftVec h k) = h + IdealWidth.wt k
+IdealWidth.lift_level {ι : Type} [DecidableEq ι] (h : ℕ) (k : IdealWidth.Vec ι) (i j : ι) :
+  IdealWidth.liftVec h (IdealWidth.level k i j) = IdealWidth.level (IdealWidth.liftVec h k) (some i) (some j)
+IdealWidth.level_sum {ι : Type} [Fintype ι] [DecidableEq ι] {i j : ι} {k : IdealWidth.Vec ι} (hi : k i < k j) :
+  IdealWidth.wt (IdealWidth.level k i j) = IdealWidth.wt k
+IdealWidth.profile_step {ι : Type} [Fintype ι] [DecidableEq ι] {i j : ι} {k : IdealWidth.Vec ι} (h : ℕ)
+  (hi : k i < k j) :
+  IdealWidth.profile h k ≤ IdealWidth.profile h (IdealWidth.level k i j) ∧
+    (k i + 1 < k j → IdealWidth.profile h k < IdealWidth.profile h (IdealWidth.level k i j))
+IdealWidth.improve {ι : Type} [Fintype ι] [DecidableEq ι] {i j : ι} {k b : IdealWidth.Vec ι} (ha : k i < b i)
+  (hb : b j < k j) :
+  IdealWidth.wt (IdealWidth.deficit b (IdealWidth.level k i j)) < IdealWidth.wt (IdealWidth.deficit b k)
+IdealWidth.differences {ι : Type} [Fintype ι] {k b : IdealWidth.Vec ι} (he : IdealWidth.wt k = IdealWidth.wt b)
+  (hne : k ≠ b) : (∃ i, k i < b i) ∧ ∃ j, b j < k j
+IdealWidth.balanced_bound {ι : Type} [Fintype ι] [DecidableEq ι] {k b : IdealWidth.Vec ι} (h : ℕ)
+  (he : IdealWidth.wt k = IdealWidth.wt b) (hb : IdealWidth.Flat b) : IdealWidth.profile h k ≤ IdealWidth.profile h b
+IdealWidth.equality_flat {ι : Type} [Fintype ι] [DecidableEq ι] {k b : IdealWidth.Vec ι} (h : ℕ)
+  (he : IdealWidth.wt k = IdealWidth.wt b) (hb : IdealWidth.Flat b)
+  (hm : IdealWidth.profile h b ≤ IdealWidth.profile h k) : IdealWidth.Flat k
+IdealWidth.contains {S I : Set ℕ} (hi : IdealWidth.Normal S I) : S ⊆ I
+IdealWidth.self_normal {d : ℕ} {S : Set ℕ} (hs : IdealWidth.Numerical d S) : IdealWidth.Normal S S
+IdealWidth.closed {d : ℕ} {S I : Set ℕ} (hs : IdealWidth.Numerical d S) (hi : IdealWidth.Normal S I) :
+  IdealWidth.TailClosed d I
+IdealWidth.code_mod {d : ℕ} (i : Fin d) (a : ℕ) : IdealWidth.code i a % (d + 1) = ↑i + 1
+IdealWidth.code_inj {d : ℕ} {i j : Fin d} {a b : ℕ} (he : IdealWidth.code i a = IdealWidth.code j b) : i = j ∧ a = b
+IdealWidth.decompose (d n : ℕ) : d + 1 ∣ n ∨ ∃ i a, IdealWidth.code i a = n
+IdealWidth.code_succ {d : ℕ} (i : Fin d) (a : ℕ) : IdealWidth.code i (a + 1) = IdealWidth.code i a + (d + 1)
+IdealWidth.code_large {d : ℕ} (i : Fin d) (a : ℕ) : a ≤ IdealWidth.code i a
+IdealWidth.multiple_mem {d : ℕ} {I : Set ℕ} {n : ℕ} (h : IdealWidth.TailClosed d I) (hd : d + 1 ∣ n) : n ∈ I
+IdealWidth.exists_code {d : ℕ} {I : Set ℕ} (hi : IdealWidth.TailClosed d I) (i : Fin d) : ∃ a, IdealWidth.code i a ∈ I
+IdealWidth.at_coord {d : ℕ} {I : Set ℕ} (hi : IdealWidth.TailClosed d I) (i : Fin d) :
+  IdealWidth.code i (IdealWidth.coords d I i) ∈ I
+IdealWidth.mem_code {d : ℕ} {I : Set ℕ} {i : Fin d} {a : ℕ} (hi : IdealWidth.TailClosed d I) :
+  IdealWidth.code i a ∈ I ↔ IdealWidth.coords d I i ≤ a
+IdealWidth.inclusion {d : ℕ} {I J : Set ℕ} (hi : IdealWidth.TailClosed d I) (hj : IdealWidth.TailClosed d J) :
+  I ⊆ J ↔ IdealWidth.coords d J ≤ IdealWidth.coords d I
+IdealWidth.coord_inj {d : ℕ} {I J : Set ℕ} (hi : IdealWidth.TailClosed d I) (hj : IdealWidth.TailClosed d J)
+  (he : IdealWidth.coords d I = IdealWidth.coords d J) : I = J
+IdealWidth.positive_coords {d : ℕ} {S : Set ℕ} (hs : IdealWidth.Numerical d S) (i : Fin d) : 0 < IdealWidth.coords d S i
+IdealWidth.genus_sum {d : ℕ} {I : Set ℕ} (h : IdealWidth.TailClosed d I) :
+  IdealWidth.genus I = IdealWidth.wt (IdealWidth.coords d I)
+IdealWidth.expand_code {d : ℕ} (x : IdealWidth.Vec (Fin d)) (i : Fin d) (a : ℕ) :
+  IdealWidth.code i a ∈ IdealWidth.expand x ↔ x i ≤ a
+IdealWidth.coord_le_sum {d : ℕ} (k : IdealWidth.Vec (Fin d)) (i : Fin d) : k i ≤ IdealWidth.wt k
+IdealWidth.eventually_in {d : ℕ} (x : IdealWidth.Vec (Fin d)) (n : ℕ) (hn : (d + 1) * IdealWidth.wt x ≤ n) :
+  n ∈ IdealWidth.expand x
+IdealWidth.expand_step {d : ℕ} (x : IdealWidth.Vec (Fin d)) {a b : ℕ} (ha : a ∈ IdealWidth.expand x) (hb : d + 1 ∣ b) :
+  a + b ∈ IdealWidth.expand x
+IdealWidth.expand_closed {d : ℕ} (x : IdealWidth.Vec (Fin d)) : IdealWidth.TailClosed d (IdealWidth.expand x)
+IdealWidth.expand_exact {d : ℕ} (x : IdealWidth.Vec (Fin d)) : IdealWidth.coords d (IdealWidth.expand x) = x
+IdealWidth.expand_inverse {d : ℕ} {I : Set ℕ} (h : IdealWidth.TailClosed d I) :
+  IdealWidth.expand (IdealWidth.coords d I) = I
+IdealWidth.stair_sum {d r : ℕ} (q : ℕ) (hr : r ≤ d) : IdealWidth.wt (IdealWidth.stair d q r) = d * q + r
+IdealWidth.stair_flat (d q r : ℕ) : IdealWidth.Flat (IdealWidth.stair d q r)
+IdealWidth.stair_desc (d q r : ℕ) : Antitone (IdealWidth.stair d q r)
+IdealWidth.flat_unique {d : ℕ} {a b : IdealWidth.Vec (Fin d)} (ha : IdealWidth.Flat a) (hb : IdealWidth.Flat b)
+  (hla : Antitone a) (hlb : Antitone b) (he : IdealWidth.wt a = IdealWidth.wt b) : a = b
+IdealWidth.ordinary_numerical {q : ℕ} (hq : 0 < q) (d r : ℕ) : IdealWidth.Numerical d (IdealWidth.ordinary d q r)
+IdealWidth.ordinary_coords {d q r : ℕ} (hq : 0 < q) (hr : r ≤ d) :
+  IdealWidth.coords d (IdealWidth.ordinary d q r) = IdealWidth.stair d q r
+IdealWidth.ordinary_genus {d q r : ℕ} (hq : 0 < q) (hr : r ≤ d) :
+  IdealWidth.genus (IdealWidth.ordinary d q r) = d * q + r
+IdealWidth.full_box {d q r : ℕ} {k : IdealWidth.Vec (Fin d)} (hq : 0 < q) (hr : r ≤ d)
+  (hk : k ≤ IdealWidth.stair d q r) : IdealWidth.Normal (IdealWidth.ordinary d q r) (IdealWidth.expand k)
+IdealWidth.run_mem {I : Set ℕ} {A : IdealWidth.Family} {n : ℕ} (h : IdealWidth.Run A n I) : I ∈ A
+IdealWidth.tagging {h : ℕ} {A : IdealWidth.Family} :
+  (∀ (n : ℕ) (I : Set ℕ), IdealWidth.Run A n I → n ≤ h) ↔ ∃ t, IdealWidth.Tagged A h t
+IdealWidth.ordinary_width {S : Set ℕ} {A : IdealWidth.Family} :
+  IdealWidth.Admissible S 0 A ↔ (∀ I ∈ A, IdealWidth.Normal S I) ∧ ∀ I ∈ A, ∀ J ∈ A, I ⊆ J → I = J
+IdealWidth.point_order {d : ℕ} {S I J : Set ℕ} {t : Set ℕ → ℕ} (hs : IdealWidth.Numerical d S)
+  (hi : IdealWidth.Normal S I) (hj : IdealWidth.Normal S J) (he : IdealWidth.point d t I ≤ IdealWidth.point d t J) :
+  J ⊆ I
+IdealWidth.point_inj {d : ℕ} {S I J : Set ℕ} {t : Set ℕ → ℕ} (hs : IdealWidth.Numerical d S)
+  (hi : IdealWidth.Normal S I) (hj : IdealWidth.Normal S J) (he : IdealWidth.point d t I = IdealWidth.point d t J) :
+  I = J
+IdealWidth.lift_family {d h : ℕ} {S : Set ℕ} {A : IdealWidth.Family} {t : Set ℕ → ℕ} (hs : IdealWidth.Numerical d S)
+  (ha : ∀ I ∈ A, IdealWidth.Normal S I) (ht : IdealWidth.Tagged A h t) :
+  (IdealWidth.points d t A).card = Finset.card A ∧
+    IdealWidth.points d t A ⊆ IdealWidth.cube (IdealWidth.liftVec h (IdealWidth.coords d S)) ∧
+      IdealWidth.Free (IdealWidth.points d t A)
+IdealWidth.profile_bound {d h : ℕ} {S : Set ℕ} {A : IdealWidth.Family} (hs : IdealWidth.Numerical d S)
+  (ha : IdealWidth.Admissible S h A) : Finset.card A ≤ IdealWidth.profile h (IdealWidth.coords d S)
+IdealWidth.forget_coords {d : ℕ} (z : IdealWidth.Vec (Option (Fin d))) :
+  IdealWidth.coords d (IdealWidth.forget z) = fun i => z (some i)
+IdealWidth.decompose_weight {d : ℕ} (z : IdealWidth.Vec (Option (Fin d))) :
+  IdealWidth.wt z = z none + IdealWidth.wt (IdealWidth.coords d (IdealWidth.forget z))
+IdealWidth.forget_inj {d : ℕ} {z w : IdealWidth.Vec (Option (Fin d))} (he : IdealWidth.wt z = IdealWidth.wt w)
+  (ht : IdealWidth.forget z = IdealWidth.forget w) : z = w
+IdealWidth.realize {d h r : ℕ} {S : Set ℕ} (hs : IdealWidth.Numerical d S)
+  (K : Finset (IdealWidth.Vec (Option (Fin d)))) (hr : ∀ z ∈ K, IdealWidth.wt z = r) (hh : ∀ z ∈ K, z none ≤ h)
+  (hv : ∀ z ∈ K, IdealWidth.Normal S (IdealWidth.forget z)) : IdealWidth.Attains S h K.card
+IdealWidth.realize_layer {d : ℕ} {S : Set ℕ} (hs : IdealWidth.Numerical d S) (k : IdealWidth.Vec (Fin d)) (h : ℕ)
+  (hv : ∀ x ≤ k, IdealWidth.Normal S (IdealWidth.expand x)) : IdealWidth.Attains S h (IdealWidth.profile h k)
+IdealWidth.ordinary_attains {d r q : ℕ} (hq : 0 < q) (hr : r ≤ d) (h : ℕ) :
+  IdealWidth.Attains (IdealWidth.ordinary d q r) h (IdealWidth.profile h (IdealWidth.stair d q r))
+IdealWidth.monotone {d : ℕ} {S T : Set ℕ} (hst : S ⊆ T) (ht : IdealWidth.Numerical d T)
+  (hc : ∀ x ≤ IdealWidth.coords d T, IdealWidth.Normal T (IdealWidth.expand x)) (h : ℕ) :
+  IdealWidth.Attains S h (IdealWidth.profile h (IdealWidth.coords d T))
+IdealWidth.forbidden {d : ℕ} {i j u : Fin d} {S I : Set ℕ} (hs : IdealWidth.Numerical d S) (hi : IdealWidth.Normal S I)
+  (he : ↑u + 1 + ↑i = ↑j) (hb : IdealWidth.coords d S i < IdealWidth.coords d S j) (hx : IdealWidth.coords d I u = 0) :
+  IdealWidth.coords d I j ≠ IdealWidth.coords d S j
+IdealWidth.room {d h : ℕ} (k : IdealWidth.Vec (Fin d)) (hk : ∀ (i : Fin d), 0 < k i) (hn : 3 ≤ d + h) (u j : Fin d)
+  (hu : u ≠ j) : k u + k j < IdealWidth.wt (IdealWidth.liftVec h k)
+IdealWidth.inversion_strict {d h : ℕ} {i j : Fin d} {S : Set ℕ} {A : IdealWidth.Family} (hs : IdealWidth.Numerical d S)
+  (ha : IdealWidth.Admissible S h A) (hk : IdealWidth.Flat (IdealWidth.coords d S)) (hn : 3 ≤ d + h) (hj : i < j)
+  (hb : IdealWidth.coords d S i < IdealWidth.coords d S j) :
+  Finset.card A < IdealWidth.profile h (IdealWidth.coords d S)
+IdealWidth.sharp_shape {d h : ℕ} {S : Set ℕ} {A : IdealWidth.Family} (hs : IdealWidth.Numerical d S)
+  (ha : IdealWidth.Admissible S h A) (hk : IdealWidth.Flat (IdealWidth.coords d S)) (hn : 3 ≤ d + h)
+  (he : IdealWidth.profile h (IdealWidth.coords d S) ≤ Finset.card A) : Antitone (IdealWidth.coords d S)
+IdealWidth.inner_stair {d r q : ℕ} {S : Set ℕ} (hs : IdealWidth.Numerical d S) (hq : 0 < q) (hr : r ≤ d)
+  (hk : IdealWidth.stair d q r ≤ IdealWidth.coords d S) (h : ℕ) :
+  IdealWidth.Attains S h (IdealWidth.profile h (IdealWidth.stair d q r))
+IdealWidth.guaranteed {d : ℕ} {S : Set ℕ} (hs : IdealWidth.Numerical d S) (h : ℕ) :
+  IdealWidth.Attains S h (IdealWidth.profile h (IdealWidth.stair d 1 0))
+IdealWidth.two_width (k : IdealWidth.Vec (Fin 2)) : IdealWidth.profile 0 k = min (k 0) (k 1) + 1
+IdealWidth.multiplicity_three {S : Set ℕ} (hs : IdealWidth.Numerical 2 S) :
+  IdealWidth.Exact S 0 (min (IdealWidth.coords 2 S 0) (IdealWidth.coords 2 S 1) + 1)
+IdealWidth.fixed_upper {d h q r : ℕ} {S : Set ℕ} {A : IdealWidth.Family} (hs : IdealWidth.Numerical d S)
+  (hg : IdealWidth.genus S = d * q + r) (hr : r ≤ d) (ha : IdealWidth.Admissible S h A) :
+  Finset.card A ≤ IdealWidth.profile h (IdealWidth.stair d q r)
+IdealWidth.extremal {d q r : ℕ} (hq : 0 < q) (hr : r ≤ d) (h : ℕ) :
+  IdealWidth.Exact (IdealWidth.ordinary d q r) h (IdealWidth.profile h (IdealWidth.stair d q r))
+IdealWidth.full_extremal {d q r : ℕ} {S : Set ℕ} (hs : IdealWidth.Numerical d S) (hg : IdealWidth.genus S = d * q + r)
+  (hq : 0 < q) (hr : r ≤ d) (h : ℕ) :
+  IdealWidth.Attains S h (IdealWidth.profile h (IdealWidth.stair d q r)) ↔
+    S = IdealWidth.ordinary d q r ∨ d = 2 ∧ h = 0 ∧ IdealWidth.Flat (IdealWidth.coords d S)
+IdealWidth.genus_floor {d : ℕ} {S : Set ℕ} (hs : IdealWidth.Numerical d S) : d ≤ IdealWidth.genus S
+IdealWidth.envelope {d : ℕ} {S : Set ℕ} (hs : IdealWidth.Numerical d S) (hd : 0 < d) (h : ℕ) :
+  have q := IdealWidth.genus S / d;
+  have r := IdealWidth.genus S % d;
+  (∀ (A : IdealWidth.Family),
+      IdealWidth.Admissible S h A → Finset.card A ≤ IdealWidth.profile h (IdealWidth.stair d q r)) ∧
+    IdealWidth.Numerical d (IdealWidth.ordinary d q r) ∧
+      IdealWidth.genus (IdealWidth.ordinary d q r) = IdealWidth.genus S ∧
+        IdealWidth.Exact (IdealWidth.ordinary d q r) h (IdealWidth.profile h (IdealWidth.stair d q r)) ∧
+          (IdealWidth.Attains S h (IdealWidth.profile h (IdealWidth.stair d q r)) ↔
+            S = IdealWidth.ordinary d q r ∨ d = 2 ∧ h = 0 ∧ IdealWidth.Flat (IdealWidth.coords d S))
+IdealWidth.cells_iff {d : ℕ} {S : Set ℕ} (hs : IdealWidth.Numerical d S) (x : IdealWidth.Vec (Fin d)) :
+  x ∈ IdealWidth.cells d S ↔ IdealWidth.Normal S (IdealWidth.expand x)
+IdealWidth.all_ideals {d : ℕ} {S : Set ℕ} (hs : IdealWidth.Numerical d S) :
+  {I | IdealWidth.Normal S I}.ncard = (IdealWidth.cells d S).card
+IdealWidth.attainable_layer {d : ℕ} {S : Set ℕ} (hs : IdealWidth.Numerical d S) (r : ℕ) :
+  IdealWidth.Attains S 0 {x ∈ IdealWidth.cells d S | IdealWidth.wt x = r}.card
+IdealWidth.capacity_bound {d B : ℕ} {S : Set ℕ} (hs : IdealWidth.Numerical d S)
+  (hw : ∀ (A : IdealWidth.Family), IdealWidth.Admissible S 0 A → Finset.card A ≤ B) :
+  {I | IdealWidth.Normal S I}.ncard ≤ IdealWidth.budget (IdealWidth.coords d S) B
+IdealWidth.sample_mem (x : IdealWidth.Four) (n : ℕ) : n ∈ IdealWidth.expand x ↔ IdealWidth.residue x n
+IdealWidth.test_generators (I : Set ℕ) (h₀ : 0 ∈ I) :
+  IdealWidth.Normal IdealWidth.sample I ↔ ∀ n ∈ I, n + 5 ∈ I ∧ n + 11 ∈ I ∧ n + 17 ∈ I ∧ n + 18 ∈ I
+IdealWidth.sample_iff (x : IdealWidth.Four) :
+  IdealWidth.Normal IdealWidth.sample (IdealWidth.expand x) ↔ IdealWidth.law x
+IdealWidth.sample_eq : IdealWidth.sample = IdealWidth.expand IdealWidth.heights
+IdealWidth.sample_numerical : IdealWidth.Numerical 4 IdealWidth.sample
+IdealWidth.sample_genus : IdealWidth.genus IdealWidth.sample = 13
+IdealWidth.quad_vec (a : IdealWidth.Quad) : IdealWidth.quad (IdealWidth.vec a) = a
+IdealWidth.vec_quad (x : IdealWidth.Four) : IdealWidth.vec (IdealWidth.quad x) = x
+IdealWidth.vec_le {a b : IdealWidth.Quad} (h : a ≤ b) : IdealWidth.vec a ≤ IdealWidth.vec b
+IdealWidth.word_iff (z : IdealWidth.Quad) : z ∈ IdealWidth.words ↔ IdealWidth.law (IdealWidth.vec z)
+IdealWidth.five_iff (z : IdealWidth.Quad) :
+  z ∈ IdealWidth.rankFive ↔ IdealWidth.law (IdealWidth.vec z) ∧ IdealWidth.wt (IdealWidth.vec z) = 5
+IdealWidth.sizes :
+  IdealWidth.words.length = 167 ∧ IdealWidth.words.Nodup ∧ IdealWidth.rankFive.length = 25 ∧ IdealWidth.rankFive.Nodup
+IdealWidth.covered : (IdealWidth.words.all fun z => IdealWidth.chains.flatten.contains z) = true
+IdealWidth.ordered (L : List IdealWidth.Quad) : L ∈ IdealWidth.chains → List.Pairwise (fun x1 x2 => x1 ≤ x2) L
+IdealWidth.vec_inj : Function.Injective IdealWidth.vec
+IdealWidth.enum_eq : IdealWidth.cells 4 IdealWidth.sample = Finset.image IdealWidth.vec IdealWidth.words.toFinset
+IdealWidth.sample_size : {I | IdealWidth.Normal IdealWidth.sample I}.ncard = 167
+IdealWidth.sample_lower : IdealWidth.Attains IdealWidth.sample 0 25
+IdealWidth.compare_chain {x y : IdealWidth.Quad} {L : List IdealWidth.Quad} (h : List.Pairwise (fun x1 x2 => x1 ≤ x2) L)
+  (hx : x ∈ L) (hy : y ∈ L) : x ≤ y ∨ y ≤ x
+IdealWidth.chains_bound (C : List (List IdealWidth.Quad)) (hc : ∀ L ∈ C, List.Pairwise (fun x1 x2 => x1 ≤ x2) L)
+  (A : Finset IdealWidth.Quad) (ha : ∀ x ∈ A, x ∈ C.flatten) (hf : ∀ x ∈ A, ∀ y ∈ A, x ≤ y → x = y) : A.card ≤ C.length
+IdealWidth.sample_exact : IdealWidth.Exact IdealWidth.sample 0 25
+IdealWidth.width_bounds {S : Set ℕ} {d : ℕ} (hs : IdealWidth.Numerical d S) :
+  (∀ (A : IdealWidth.Family), IdealWidth.Admissible S 0 A → Finset.card A ≤ IdealWidth.centre (IdealWidth.coords d S)) ∧
+    ∀ (B : ℕ),
+      IdealWidth.budget (IdealWidth.coords d S) B < {I | IdealWidth.Normal S I}.ncard →
+        ∃ A, IdealWidth.Admissible S 0 A ∧ B < Finset.card A
+IdealWidth.plain_centre {d : ℕ} (k : IdealWidth.Vec (Fin d)) : IdealWidth.profile 0 k = IdealWidth.centre k
+IdealWidth.width_envelope {S : Set ℕ} {d : ℕ} (hs : IdealWidth.Numerical d S) (hd : 0 < d) :
+  have q := IdealWidth.genus S / d;
+  have r := IdealWidth.genus S % d;
+  (∀ (A : IdealWidth.Family),
+      IdealWidth.Admissible S 0 A → Finset.card A ≤ IdealWidth.centre (IdealWidth.stair d q r)) ∧
+    IdealWidth.Numerical d (IdealWidth.ordinary d q r) ∧
+      IdealWidth.genus (IdealWidth.ordinary d q r) = IdealWidth.genus S ∧
+        IdealWidth.Exact (IdealWidth.ordinary d q r) 0 (IdealWidth.centre (IdealWidth.stair d q r)) ∧
+          (IdealWidth.Attains S 0 (IdealWidth.centre (IdealWidth.stair d q r)) ↔
+            S = IdealWidth.ordinary d q r ∨ d = 2 ∧ IdealWidth.Flat (IdealWidth.coords d S))
+IdealWidth.multiplicity_one {S : Set ℕ} (hs : IdealWidth.Numerical 0 S) (h : ℕ) : IdealWidth.Exact S h 1
+'IdealWidth.Vec' does not depend on any axioms
+'IdealWidth.wt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.cube' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.centre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.Free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.dims' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.put' does not depend on any axioms
+'IdealWidth.label' does not depend on any axioms
+'IdealWidth.pack' does not depend on any axioms
+'IdealWidth.fuse' does not depend on any axioms
+'IdealWidth.splitPair' does not depend on any axioms
+'IdealWidth.band' depends on axioms: [propext, Quot.sound]
+'IdealWidth.folded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.level' does not depend on any axioms
+'IdealWidth.liftVec' does not depend on any axioms
+'IdealWidth.Flat' does not depend on any axioms
+'IdealWidth.profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.deficit' does not depend on any axioms
+'IdealWidth.Numerical' does not depend on any axioms
+'IdealWidth.Normal' does not depend on any axioms
+'IdealWidth.TailClosed' does not depend on any axioms
+'IdealWidth.genus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.code' does not depend on any axioms
+'IdealWidth.coords' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.expand' does not depend on any axioms
+'IdealWidth.stair' does not depend on any axioms
+'IdealWidth.ordinary' does not depend on any axioms
+'IdealWidth.Family' depends on axioms: [propext, Quot.sound]
+'IdealWidth.Run' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.Admissible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.Attains' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.Tagged' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.point' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.points' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.forget' does not depend on any axioms
+'IdealWidth.Exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.cells' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.Four' does not depend on any axioms
+'IdealWidth.sample' does not depend on any axioms
+'IdealWidth.law' depends on axioms: [propext]
+'IdealWidth.residue' depends on axioms: [propext]
+'IdealWidth.heights' depends on axioms: [propext]
+'IdealWidth.Quad' does not depend on any axioms
+'IdealWidth.quad' depends on axioms: [propext]
+'IdealWidth.vec' depends on axioms: [propext]
+'IdealWidth.valid' does not depend on any axioms
+'IdealWidth.words' does not depend on any axioms
+'IdealWidth.chains' does not depend on any axioms
+'IdealWidth.rankFive' does not depend on any axioms
+'IdealWidth.cube_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.layer_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.wt_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.wt_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.wt_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.free_layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.wt_update' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.layer_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.centre_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.put_left' depends on axioms: [propext]
+'IdealWidth.put_right' depends on axioms: [propext]
+'IdealWidth.put_other' depends on axioms: [propext]
+'IdealWidth.put_le' depends on axioms: [propext]
+'IdealWidth.label_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.pack_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.unpack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.pack_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.split_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.wt_put' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.wt_pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.wt_fuse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.fewer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.band_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.sum_bands' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.folded_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.folded_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.folded_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.middle_fold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.layer_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.centre_rec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.sperner' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.strict_band' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.zero_middle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.unit_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.omit_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.level_caps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.level_centre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.lift_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.lift_level' depends on axioms: [propext, Quot.sound]
+'IdealWidth.level_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.profile_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.improve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.differences' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.balanced_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.equality_flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.contains' depends on axioms: [propext]
+'IdealWidth.self_normal' does not depend on any axioms
+'IdealWidth.closed' depends on axioms: [propext]
+'IdealWidth.code_mod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.code_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.decompose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.code_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.code_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.multiple_mem' depends on axioms: [propext]
+'IdealWidth.exists_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.at_coord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.mem_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.inclusion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.coord_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.positive_coords' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.genus_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.expand_code' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.coord_le_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.eventually_in' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.expand_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.expand_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.expand_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.expand_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.stair_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.stair_flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.stair_desc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.flat_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.ordinary_numerical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.ordinary_coords' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.ordinary_genus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.full_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.run_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.tagging' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.ordinary_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.point_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.point_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.lift_family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.profile_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.forget_coords' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.decompose_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.forget_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.realize_layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.ordinary_attains' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.monotone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.forbidden' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.room' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.inversion_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.sharp_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.inner_stair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.guaranteed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.two_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.multiplicity_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.fixed_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.extremal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.full_extremal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.genus_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.cells_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.all_ideals' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.attainable_layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.capacity_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.sample_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.test_generators' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.sample_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.sample_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.sample_numerical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.sample_genus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.quad_vec' depends on axioms: [propext]
+'IdealWidth.vec_quad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.vec_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.word_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.five_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.sizes' does not depend on any axioms
+'IdealWidth.covered' does not depend on any axioms
+'IdealWidth.ordered' does not depend on any axioms
+'IdealWidth.vec_inj' depends on axioms: [propext]
+'IdealWidth.enum_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.sample_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.sample_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.compare_chain' depends on axioms: [propext]
+'IdealWidth.chains_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.sample_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.width_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.plain_centre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.width_envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IdealWidth.multiplicity_one' depends on axioms: [propext, Classical.choice, Quot.sound]

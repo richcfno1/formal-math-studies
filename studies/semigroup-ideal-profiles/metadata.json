@@ -1,0 +1,145 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "semigroup-ideal-profiles",
+  "title": "Extremizers for bounded-chain families of normalized semigroup ideals",
+  "summary": "Classify all semigroups maximizing bounded-chain families of normalized ideals at fixed genus and multiplicity. Prove the sharp profile for every chain length, isolate a multiplicity-three exception for antichains, and improve the average lower bound using rank capacities.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "L. Casabella, M. D’Anna and P. A. García-Sánchez, Apéry Sets and the Ideal Class Monoid of a Numerical Semigroup (2023), Theorem 4.4, Corollary 4.5, Remark 4.19, Question 6.3.",
+      "url": "https://arxiv.org/pdf/2302.09647#page=8",
+      "note": "Kunz coordinates, box bound on total cardinality with equality cases, an average lower bound on width, and a stated width of 25 for the example. The width extremum and the equality problem differ from total cardinality."
+    },
+    {
+      "citation": "The Omega Institute, trureturing, Question 6.3 on the inclusion width of normalized ideals (2026-12-01).",
+      "url": "https://the-omega-institute.github.io/trureturing-mdbook/Problems/casabella-danna-garcia-sanchez-ideal-width.html",
+      "note": "Prior solution of the ordinary inclusion bound with the sharp fixed-parameter maximum and a cutoff maximizer, Boolean lower estimate, and correction of the numerical example. The classification of all maximizers, bounded-chain profiles and rank-capacity estimate are the focus here."
+    },
+    {
+      "citation": "M. K. Srinivasan, Symmetric chains, Gelfand–Tsetlin chains, and the Terwilliger algebra of the binary Hamming scheme (2011).",
+      "url": "https://arxiv.org/abs/1001.0280",
+      "note": "Background on the classical de Bruijn–Tengbergen–Kruyswijk construction for products of finite chains."
+    },
+    {
+      "citation": "S. Bonzio and P. A. García-Sánchez, The poset of normalized ideals of numerical semigroups with multiplicity three.",
+      "url": "https://arxiv.org/abs/2407.21697",
+      "note": "Multiplicity-three order results for the order induced by ideal addition. Here the order is ordinary inclusion."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Laura Casabella",
+      "Marco D'Anna",
+      "Pedro A. García-Sánchez"
+    ],
+    "venue": "Apéry Sets and the Ideal Class Monoid of a Numerical Semigroup, Mediterranean Journal of Mathematics (2023)",
+    "reference": "Question 6.3 in §6, p. 19 and Remark 4.19, arXiv:2302.09647v2. This study poses the equality classification and general chain-length problem beyond the known inclusion bound.",
+    "url": "https://arxiv.org/pdf/2302.09647#page=19",
+    "doi": "10.1007/s00009-023-02550-8"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked study metadata, worktrees, branches and PRs. Read the arXiv text of Question 6.3 and checked journal metadata. Searched for later work on ideal class monoids, multiplicity three, inclusion width, antichains, Sperner products and citing work. Searches targeting Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had limited coverage. Independent review identified the 2026-12-01 trureturing treatment, including the h = 0 formula and the example. No prior classification of this fixed-genus, fixed-multiplicity width profile was found. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT derived and formalized the bounded-chain and equality arguments, wrote an independent proof of the known ordinary width formula and generated a kernel-checked chain cover. The independent Python matching calculation is not a premise."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Layers",
+      "Pair",
+      "Slices",
+      "Sperner",
+      "Omission",
+      "Balance",
+      "Residues",
+      "Genus",
+      "Staircase",
+      "Families",
+      "Realization",
+      "Inversions",
+      "Lower",
+      "Extremizers",
+      "RankBudget",
+      "Example",
+      "Cover",
+      "ExampleWidth",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "IdealWidth.free_layer",
+      "IdealWidth.folded_free",
+      "IdealWidth.centre_rec",
+      "IdealWidth.sperner",
+      "IdealWidth.omit_edge",
+      "IdealWidth.level_centre",
+      "IdealWidth.balanced_bound",
+      "IdealWidth.equality_flat",
+      "IdealWidth.inclusion",
+      "IdealWidth.coord_inj",
+      "IdealWidth.genus_sum",
+      "IdealWidth.ordinary_coords",
+      "IdealWidth.ordinary_genus",
+      "IdealWidth.tagging",
+      "IdealWidth.ordinary_width",
+      "IdealWidth.profile_bound",
+      "IdealWidth.ordinary_attains",
+      "IdealWidth.inversion_strict",
+      "IdealWidth.inner_stair",
+      "IdealWidth.guaranteed",
+      "IdealWidth.multiplicity_three",
+      "IdealWidth.fixed_upper",
+      "IdealWidth.extremal",
+      "IdealWidth.full_extremal",
+      "IdealWidth.envelope",
+      "IdealWidth.all_ideals",
+      "IdealWidth.attainable_layer",
+      "IdealWidth.capacity_bound",
+      "IdealWidth.sample_iff",
+      "IdealWidth.sample_numerical",
+      "IdealWidth.sample_genus",
+      "IdealWidth.sizes",
+      "IdealWidth.covered",
+      "IdealWidth.ordered",
+      "IdealWidth.sample_size",
+      "IdealWidth.sample_exact",
+      "IdealWidth.width_bounds",
+      "IdealWidth.plain_centre",
+      "IdealWidth.width_envelope",
+      "IdealWidth.multiplicity_one"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 183,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "numerical-semigroups",
+    "order-theory",
+    "antichains",
+    "sperner-theory",
+    "apery-sets",
+    "extremal-combinatorics"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
