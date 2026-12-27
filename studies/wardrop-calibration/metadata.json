@@ -1,0 +1,114 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "wardrop-calibration",
+  "title": "Exact Wardrop efficiency and robust calibration across latency powers",
+  "summary": "For a finite catalog of power latencies and uncertain perceived costs, a scalar certificate is necessary and sufficient for a uniform efficiency guarantee. Two parallel links attain the worst case. The analysis yields optimal gains, all maximizers, and sharp equality conditions.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Reshef Meir and David Parkes, Playing the Wrong Game: Bounding Externalities in Diverse Populations of Agents, arXiv:1411.1751v6 (2018), Definition 4.3, equation (4) and Theorem 4.4, p. 10.",
+      "url": "https://arxiv.org/pdf/1411.1751#page=10",
+      "note": "Biased smoothness gives an efficiency bound when users share perceived costs. The study analyzes its converse and calibration with interval uncertainty on resource coefficients."
+    },
+    {
+      "citation": "Philip N. Brown and Jason R. Marden, Optimal Mechanisms for Robust Coordination in Congestion Games, IEEE Transactions on Automatic Control (2018), DOI 10.1109/TAC.2017.2768901.",
+      "url": "https://doi.org/10.1109/TAC.2017.2768901",
+      "note": "Robust toll design under uncertain user sensitivity. This study uses common perceptions with independent disturbance by resource and degree, and a separate uncertainty band for constants."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Reshef Meir",
+      "David Parkes"
+    ],
+    "venue": "arXiv:1411.1751v6, 13 March 2018, full version of AAMAS 2018 paper",
+    "reference": "Definition 4.3 and Theorem 4.4, p. 10. This study formulates the finite catalog converse, equality analysis, and simultaneous gain calibration problem.",
+    "url": "https://arxiv.org/pdf/1411.1751#page=10"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked study metadata and active worktrees. Searched arXiv, public web results and related work on biased smoothness, toll sensitivity, deviation bounds, altruism, network calibration, smoothness tightness and heterogeneous perception. Queries targeting Scholar, zbMATH, MathSciNet, OEIS, Erdos Problems and formal-conjectures returned no usable matches or were blocked. Known smoothness arguments motivate the lower bound on efficiency. Priority of the combined exact and inverse results is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the questions in this study, searched for prior results, tested examples, proved the results in Lean and wrote the technical notes."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Modes",
+      "Envelope",
+      "Routing",
+      "Pairs",
+      "Duality",
+      "Remainder",
+      "Rigidity",
+      "Crossing",
+      "Gain",
+      "Calibration",
+      "Region",
+      "Portfolio",
+      "Bottleneck",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Wardrop.support_safe",
+      "Wardrop.safe_exists",
+      "Wardrop.safe_iff",
+      "Wardrop.two_iff",
+      "Wardrop.multiplier_unique",
+      "Wardrop.edge_stability",
+      "Wardrop.endpoint_control",
+      "Wardrop.total_control",
+      "Wardrop.tight_iff",
+      "Wardrop.power_tight",
+      "Wardrop.constant_tight",
+      "Wardrop.active_extreme",
+      "Wardrop.blend_safe",
+      "Wardrop.cross_exists",
+      "Wardrop.cross_unique",
+      "Wardrop.robust_iff",
+      "Wardrop.minimax",
+      "Wardrop.gain_unique",
+      "Wardrop.plateau",
+      "Wardrop.gain_stability",
+      "Wardrop.robust_interval",
+      "Wardrop.independent_gains",
+      "Wardrop.joint_optimum",
+      "Wardrop.affine_minimax",
+      "Wardrop.affine_gain",
+      "Wardrop.affine_plateau",
+      "Wardrop.quadratic_example"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 97,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "algorithmic-game-theory",
+    "wardrop-equilibrium",
+    "routing",
+    "robust-optimization",
+    "price-of-anarchy"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

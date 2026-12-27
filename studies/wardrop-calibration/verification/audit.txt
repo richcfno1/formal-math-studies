@@ -1,0 +1,292 @@
+def Wardrop.line : ℕ → ℝ → ℝ → ℝ :=
+fun d x t => t ^ (d + 1) + x * (1 - t)
+def Wardrop.touch : ℕ → ℝ → ℝ :=
+fun d x => if d = 0 then 0 else (x / (↑d + 1)) ^ (1 / ↑d)
+def Wardrop.dual : ℕ → ℝ → ℝ :=
+fun d x => Wardrop.line d x (Wardrop.touch d x)
+def Wardrop.defect : ℕ → ℝ → ℝ → ℝ :=
+fun d t z => t ^ (d + 1) - z ^ (d + 1) - (↑d + 1) * z ^ d * (t - z)
+def Wardrop.Catalog.{u_1} : {I : Type u_1} → (I → ℕ) → (I → ℝ) → Prop :=
+fun {I} d θ => (∀ (i : I), 0 < θ i) ∧ (∀ (i : I), d i = 0 → θ i ≤ 1) ∧ ∃ i, d i = 0 ∧ θ i = 1
+def Wardrop.Supports.{u_1} : {I : Type u_1} → (I → ℕ) → (I → ℝ) → ℝ → ℝ → Prop :=
+fun {I} d θ p β => 0 < p ∧ p ≤ 1 ∧ ∀ (i : I), β ≤ Wardrop.dual (d i) (p * θ i)
+def Wardrop.Active.{u_1} : {I : Type u_1} → (I → ℕ) → (I → ℝ) → ℝ → ℝ → I → Prop :=
+fun {I} d θ p β i => Wardrop.dual (d i) (p * θ i) = β
+def Wardrop.Bracket.{u_1} : {I : Type u_1} → (I → ℕ) → (I → ℝ) → ℝ → ℝ → Prop :=
+fun {I} d θ p β =>
+  (∃ i, Wardrop.Active d θ p β i ∧ Wardrop.touch (d i) (p * θ i) ≤ 1) ∧
+    (p = 1 ∨ ∃ j, Wardrop.Active d θ p β j ∧ 1 ≤ Wardrop.touch (d j) (p * θ j))
+def Wardrop.lowest.{u_1} : {I : Type u_1} → (I → ℝ → ℝ) → I → Set ℝ :=
+fun {I} f i => ⋂ j, {p | f i p ≤ f j p}
+def Wardrop.Allowed.{u_1} : {I : Type u_1} → (I → ℕ) → (I → ℝ) → ℕ → ℝ → Prop :=
+fun {I} d θ k q => ∃ i j, d i = k ∧ d j = k ∧ θ i ≤ q ∧ q ≤ θ j
+def Wardrop.Admitted.{u_1, u_2} : {I : Type u_1} →
+  {E : Type u_2} → (I → ℕ) → (I → ℝ) → (E → ℕ) → (E → ℝ) → (E → ℝ) → Prop :=
+fun {I} {E} d θ k q a => ∀ (e : E), Wardrop.Allowed d θ (k e) (q e) ∧ 0 ≤ a e
+def Wardrop.cost.{u_2} : {E : Type u_2} → [Fintype E] → (E → ℕ) → (E → ℝ) → (E → ℝ) → ℝ :=
+fun {E} [Fintype E] k a x => ∑ e, a e * x e ^ (k e + 1)
+def Wardrop.feedback : ℕ → ℝ → ℝ → ℝ → ℝ :=
+fun k q a x => q * a * x ^ k
+def Wardrop.vi.{u_2} : {E : Type u_2} → [Fintype E] → (E → ℕ) → (E → ℝ) → (E → ℝ) → (E → ℝ) → (E → ℝ) → ℝ :=
+fun {E} [Fintype E] k q a x y => ∑ e, Wardrop.feedback (k e) (q e) (a e) (x e) * (y e - x e)
+def Wardrop.Equilibrium.{u_2} : {E : Type u_2} →
+  [Fintype E] → Set (E → ℝ) → (E → ℕ) → (E → ℝ) → (E → ℝ) → (E → ℝ) → Prop :=
+fun {E} [Fintype E] F k q a x => x ∈ F ∧ ∀ y ∈ F, 0 ≤ Wardrop.vi k q a x y
+def Wardrop.Safe.{u_1} : {I : Type u_1} → (I → ℕ) → (I → ℝ) → ℝ → Prop :=
+fun {I} d θ β =>
+  ∀ {E : Type} [inst : Fintype E] (k : E → ℕ) (q a : E → ℝ) (F : Set (E → ℝ)),
+    Wardrop.Admitted d θ k q a →
+      (∀ z ∈ F, ∀ (e : E), 0 ≤ z e) →
+        ∀ (x : E → ℝ), Wardrop.Equilibrium F k q a x → ∀ y ∈ F, β * Wardrop.cost k a x ≤ Wardrop.cost k a y
+def Wardrop.tollGap : ℕ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun m t a x y p β => a * y ^ (m + 1) - β * a * x ^ (m + 1) - p * (Wardrop.feedback m t a x * (y - x))
+def Wardrop.parallel : ℝ → Set (Bool → ℝ) :=
+fun m => {x | (∀ (e : Bool), 0 ≤ x e) ∧ x true + x false = m}
+def Wardrop.pair.{u_2} : {α : Type u_2} → α → α → Bool → α :=
+fun {α} s t e => if e = true then s else t
+def Wardrop.Witness.{u_1} : {I : Type u_1} → (I → ℕ) → (I → ℝ) → ℝ → Prop :=
+fun {I} d θ β =>
+  ∃ m > 0,
+    ∃ k q a x y,
+      Wardrop.Admitted d θ k q a ∧
+        Wardrop.Equilibrium (Wardrop.parallel m) k q a x ∧
+          y ∈ Wardrop.parallel m ∧ 0 < Wardrop.cost k a x ∧ Wardrop.cost k a y = β * Wardrop.cost k a x
+def Wardrop.Ready.{u_1} : {I : Type u_1} → (I → ℕ) → (I → ℝ) → ℝ → ℝ → ℝ → ℝ → Prop :=
+fun {I} d θ p β x y =>
+  ∃ k q a,
+    Wardrop.Allowed d θ k q ∧ 0 < a ∧ 0 ≤ x ∧ 0 ≤ y ∧ Wardrop.feedback k q a x = 1 ∧ Wardrop.tollGap k q a x y p β = 0
+def Wardrop.TwoSafe.{u_1} : {I : Type u_1} → (I → ℕ) → (I → ℝ) → ℝ → Prop :=
+fun {I} d θ β =>
+  ∀ m > 0,
+    ∀ (k : Bool → ℕ) (q a x : Bool → ℝ),
+      Wardrop.Admitted d θ k q a →
+        Wardrop.Equilibrium (Wardrop.parallel m) k q a x →
+          ∀ y ∈ Wardrop.parallel m, β * Wardrop.cost k a x ≤ Wardrop.cost k a y
+def Wardrop.Cross : ℕ → ℝ → ℝ → ℝ → Prop :=
+fun d l u c => 0 < c ∧ 1 + l * c < ↑d + 1 ∧ ↑d + 1 < 1 + u * c ∧ Wardrop.dual d (1 + l * c) = Wardrop.dual d (1 + u * c)
+def Wardrop.Band : ℝ → ℝ → ℝ → Prop :=
+fun h l u => 0 < h ∧ h ≤ 1 ∧ 0 < l ∧ l < u
+def Wardrop.degrees : ℕ → Bool × Bool → ℕ :=
+fun d i => if i.1 = true then d else 0
+def Wardrop.multipliers : ℝ → ℝ → ℝ → ℝ → Bool × Bool → ℝ :=
+fun h l u t i => if i.1 = true then 1 + (if i.2 = true then u else l) * t else if i.2 = true then h else 1
+def Wardrop.Robust : ℕ → ℝ → ℝ → ℝ → ℝ → ℝ → Prop :=
+fun d h l u t β => 0 ≤ t ∧ Wardrop.Safe (Wardrop.degrees d) (Wardrop.multipliers h l u t) β
+def Wardrop.lowSlope : ℕ → ℝ → ℝ → ℝ :=
+fun d l c => 1 - Wardrop.touch d (1 + l * c)
+def Wardrop.highSlope : ℕ → ℝ → ℝ → ℝ :=
+fun d u c => Wardrop.touch d (1 + u * c) - 1
+def Wardrop.blend.{u_1} : {I : Type u_1} → ℝ → (I → ℝ) → (I → ℝ) → I → ℝ :=
+fun {I} t θ η i => (1 - t) * θ i + t * η i
+def Wardrop.harmonic : ℝ → ℝ → ℝ → ℝ :=
+fun t p u => p * u / ((1 - t) * u + t * p)
+def Wardrop.Collection.{u_1} : {J : Type u_1} → (J → ℕ) → ℝ → (J → ℝ) → (J → ℝ) → Prop :=
+fun {J} d h l u => 0 < h ∧ h ≤ 1 ∧ (∀ (j : J), 0 < d j) ∧ ∀ (j : J), 0 < l j ∧ l j < u j
+def Wardrop.allDegrees.{u_1} : {J : Type u_1} → (J → ℕ) → Bool ⊕ J × Bool → ℕ :=
+fun {J} d x =>
+  match x with
+  | Sum.inl val => 0
+  | Sum.inr (j, snd) => d j
+def Wardrop.allMult.{u_1} : {J : Type u_1} → ℝ → (J → ℝ) → (J → ℝ) → (J → ℝ) → Bool ⊕ J × Bool → ℝ :=
+fun {J} h l u t x =>
+  match x with
+  | Sum.inl false => 1
+  | Sum.inl true => h
+  | Sum.inr (j, false) => 1 + l j * t j
+  | Sum.inr (j, true) => 1 + u j * t j
+def Wardrop.Joint.{u_1} : {J : Type u_1} → (J → ℕ) → ℝ → (J → ℝ) → (J → ℝ) → (J → ℝ) → ℝ → Prop :=
+fun {J} d h l u t β => (∀ (j : J), 0 ≤ t j) ∧ Wardrop.Safe (Wardrop.allDegrees d) (Wardrop.allMult h l u t) β
+def Wardrop.Tests.{u_1} : {J : Type u_1} → (J → ℕ) → (J → ℝ) → (J → ℝ) → (J → ℝ) → ℝ → ℝ → Prop :=
+fun {J} d l u t p β =>
+  ∀ (j : J), β ≤ Wardrop.dual (d j) (p * (1 + l j * t j)) ∧ β ≤ Wardrop.dual (d j) (p * (1 + u j * t j))
+def Wardrop.capacities.{u_1} : {J : Type u_1} → (J → ℕ) → ℝ → (J → ℝ) → (J → ℝ) → Option J → ℝ :=
+fun {J} d h l c x =>
+  match x with
+  | none => h
+  | some j => Wardrop.dual (d j) (1 + l j * c j)
+Wardrop.support_safe.{u_1} {I : Type u_1} {d : I → ℕ} {θ : I → ℝ} {β p : ℝ} (hc : Wardrop.Catalog d θ)
+  (hs : Wardrop.Supports d θ p β) : Wardrop.Safe d θ β
+Wardrop.safe_exists.{u_1} {I : Type u_1} {d : I → ℕ} {θ : I → ℝ} [Fintype I] (hc : Wardrop.Catalog d θ) :
+  ∃ p β,
+    0 < β ∧
+      Wardrop.Supports d θ p β ∧ Wardrop.Bracket d θ p β ∧ IsGreatest {γ | Wardrop.Safe d θ γ} β ∧ Wardrop.Witness d θ β
+Wardrop.safe_iff.{u_1} {I : Type u_1} {d : I → ℕ} {θ : I → ℝ} {β : ℝ} [Fintype I] (hc : Wardrop.Catalog d θ) :
+  Wardrop.Safe d θ β ↔ ∃ p, Wardrop.Supports d θ p β
+Wardrop.two_iff.{u_1} {I : Type u_1} {d : I → ℕ} {θ : I → ℝ} {β : ℝ} [Fintype I] (hc : Wardrop.Catalog d θ) :
+  Wardrop.TwoSafe d θ β ↔ Wardrop.Safe d θ β
+Wardrop.multiplier_unique.{u_1} {I : Type u_1} {d : I → ℕ} {θ : I → ℝ} {β p : ℝ} (hc : Wardrop.Catalog d θ)
+  (hs : Wardrop.Supports d θ p β) (h : Wardrop.Bracket d θ p β) {u : ℝ} (hu : Wardrop.Supports d θ u β) : u = p
+Wardrop.edge_stability.{u_1} {I : Type u_1} {d : I → ℕ} {θ : I → ℝ} {β p : ℝ} {m : ℕ} {t A X Y : ℝ}
+  (hc : Wardrop.Catalog d θ) (hs : Wardrop.Supports d θ p β) (ht : Wardrop.Allowed d θ m t) (hm : 0 < m) (ha : 0 ≤ A)
+  (hx : 0 ≤ X) (hy : 0 ≤ Y) :
+  have Z := X * Wardrop.touch m (p * t);
+  A * X ^ (m + 1) * (Wardrop.dual m (p * t) - β) + A * (Y - Z) ^ 2 * max Y Z ^ (m - 1) ≤ Wardrop.tollGap m t A X Y p β
+Wardrop.endpoint_control.{u_1} {I : Type u_1} {d : I → ℕ} {θ : I → ℝ} {β p : ℝ} {m : ℕ} {t : ℝ}
+  (hc : Wardrop.Catalog d θ) (hs : Wardrop.Supports d θ p β) {i : I} (hi : d i = m) (ht : 0 < t) :
+  p * (t - θ i) * (1 - Wardrop.touch m (p * t)) ≤ Wardrop.dual m (p * t) - β
+Wardrop.total_control.{u_1, u_2} {I : Type u_1} {d : I → ℕ} {θ : I → ℝ} {β p : ℝ} {E : Type u_2} [Fintype E] {k : E → ℕ}
+  {q a x y : E → ℝ} {F : Set (E → ℝ)} (hc : Wardrop.Catalog d θ) (hs : Wardrop.Supports d θ p β)
+  (ha : Wardrop.Admitted d θ k q a) (hf : ∀ z ∈ F, ∀ (e : E), 0 ≤ z e) (hx : Wardrop.Equilibrium F k q a x) (hy : y ∈ F)
+  (e : E) :
+  Wardrop.tollGap (k e) (q e) (a e) (x e) (y e) p β + p * Wardrop.vi k q a x y ≤
+    Wardrop.cost k a y - β * Wardrop.cost k a x
+Wardrop.tight_iff.{u_1, u_2} {I : Type u_1} {d : I → ℕ} {θ : I → ℝ} {β p : ℝ} {E : Type u_2} [Fintype E] {k : E → ℕ}
+  {q a x y : E → ℝ} {F : Set (E → ℝ)} (hc : Wardrop.Catalog d θ) (hs : Wardrop.Supports d θ p β)
+  (ha : Wardrop.Admitted d θ k q a) (hf : ∀ z ∈ F, ∀ (e : E), 0 ≤ z e) (hx : Wardrop.Equilibrium F k q a x)
+  (hy : y ∈ F) :
+  Wardrop.cost k a y = β * Wardrop.cost k a x ↔
+    Wardrop.vi k q a x y = 0 ∧ ∀ (e : E), Wardrop.tollGap (k e) (q e) (a e) (x e) (y e) p β = 0
+Wardrop.power_tight.{u_1} {I : Type u_1} {d : I → ℕ} {θ : I → ℝ} {β p : ℝ} {m : ℕ} {t A X Y : ℝ}
+  (hc : Wardrop.Catalog d θ) (hs : Wardrop.Supports d θ p β) (ht : Wardrop.Allowed d θ m t) (hm : 0 < m) (ha : 0 < A)
+  (hx : 0 ≤ X) (hy : 0 ≤ Y) :
+  Wardrop.tollGap m t A X Y p β = 0 ↔ (X = 0 ∨ Wardrop.dual m (p * t) = β) ∧ Y = X * Wardrop.touch m (p * t)
+Wardrop.constant_tight.{u_1} {I : Type u_1} {d : I → ℕ} {θ : I → ℝ} {β p t A X Y : ℝ} (hc : Wardrop.Catalog d θ)
+  (hs : Wardrop.Supports d θ p β) (ht : Wardrop.Allowed d θ 0 t) (ha : 0 < A) (hx : 0 ≤ X) (hy : 0 ≤ Y) :
+  Wardrop.tollGap 0 t A X Y p β = 0 ↔ (X = 0 ∨ p * t = β) ∧ (Y = 0 ∨ p * t = 1)
+Wardrop.active_extreme.{u_1} {I : Type u_1} {d : I → ℕ} {θ : I → ℝ} {β p : ℝ} {m : ℕ} {t : ℝ} (hc : Wardrop.Catalog d θ)
+  (hs : Wardrop.Supports d θ p β) (hb : β < 1) (ht : Wardrop.Allowed d θ m t) (he : Wardrop.dual m (p * t) = β) :
+  (Wardrop.touch m (p * t) < 1 ∧ ∀ (i : I), d i = m → t ≤ θ i) ∨
+    1 < Wardrop.touch m (p * t) ∧ ∀ (i : I), d i = m → θ i ≤ t
+Wardrop.blend_safe.{u_1} {I : Type u_1} {d : I → ℕ} {θ : I → ℝ} {β : ℝ} {η : I → ℝ} {t : ℝ} [Fintype I]
+  (hc : Wardrop.Catalog d θ) (he : Wardrop.Catalog d η) (ht : t ∈ Set.Icc 0 1)
+  (hb : Wardrop.Catalog d (Wardrop.blend t θ η)) (hs : Wardrop.Safe d θ β) (hs' : Wardrop.Safe d η β) :
+  Wardrop.Safe d (Wardrop.blend t θ η) β
+Wardrop.cross_exists {d : ℕ} {l u : ℝ} (hd : 0 < d) (hl : 0 < l) (hu : l < u) : ∃ c, Wardrop.Cross d l u c
+Wardrop.cross_unique {d : ℕ} {l u t c : ℝ} (hd : 0 < d) (hl : 0 < l) (hu : l < u) (hc : Wardrop.Cross d l u c)
+  (ht : Wardrop.Cross d l u t) : c = t
+Wardrop.robust_iff {d : ℕ} {h l u t β : ℝ} (hd : 0 < d) (hb : Wardrop.Band h l u) (ht : 0 ≤ t) :
+  Wardrop.Robust d h l u t β ↔
+    ∃ p, 0 < p ∧ p ≤ 1 ∧ β ≤ p * h ∧ β ≤ Wardrop.dual d (p * (1 + l * t)) ∧ β ≤ Wardrop.dual d (p * (1 + u * t))
+Wardrop.minimax {d : ℕ} {h l u c : ℝ} (hd : 0 < d) (hb : Wardrop.Band h l u) (hc : Wardrop.Cross d l u c) :
+  IsGreatest {β | ∃ t, Wardrop.Robust d h l u t β} (min h (Wardrop.dual d (1 + l * c)))
+Wardrop.gain_unique {d : ℕ} {h l u t c : ℝ} (hd : 0 < d) (hb : Wardrop.Band h l u) (hc : Wardrop.Cross d l u c)
+  (hh : Wardrop.dual d (1 + l * c) ≤ h) : Wardrop.Robust d h l u t (Wardrop.dual d (1 + l * c)) ↔ t = c
+Wardrop.plateau {d : ℕ} {h l u t : ℝ} (hd : 0 < d) (hb : Wardrop.Band h l u) :
+  Wardrop.Robust d h l u t h ↔ 0 ≤ t ∧ h ≤ Wardrop.dual d (1 + l * t) ∧ h ≤ Wardrop.dual d (1 + u * t)
+Wardrop.gain_stability {d : ℕ} {h l u t c β : ℝ} (hd : 0 < d) (hb : Wardrop.Band h l u) (hc : Wardrop.Cross d l u c)
+  (hr : Wardrop.Robust d h l u t β) :
+  have v := Wardrop.lowSlope d l c;
+  have w := Wardrop.highSlope d u c;
+  have Δ := Wardrop.dual d (1 + l * c) - β;
+  v * l * (c - t) ≤ Δ ∧ v * w * (u - l) * (t - c) ≤ (w * (1 + u * t) + v * (1 + l * t)) * Δ
+Wardrop.robust_interval {β t : ℝ} {k : ℕ} (hd : 0 < k) {h l r x y : ℝ} (hb : Wardrop.Band h l r) (ht : t ∈ Set.Icc 0 1)
+  (hx : Wardrop.Robust k h l r x β) (hy : Wardrop.Robust k h l r y β) : Wardrop.Robust k h l r ((1 - t) * x + t * y) β
+Wardrop.independent_gains.{u_1} {J : Type u_1} {d : J → ℕ} {l u c : J → ℝ} {h β : ℝ} [Fintype J]
+  (hc : Wardrop.Collection d h l u) (he : ∀ (j : J), Wardrop.Cross (d j) (l j) (u j) (c j)) :
+  (∃ t, Wardrop.Joint d h l u t β) ↔ β ≤ h ∧ ∀ (j : J), β ≤ Wardrop.dual (d j) (1 + l j * c j)
+Wardrop.joint_optimum.{u_1} {J : Type u_1} {d : J → ℕ} {l u c : J → ℝ} {h : ℝ} [Fintype J]
+  (hc : Wardrop.Collection d h l u) (he : ∀ (j : J), Wardrop.Cross (d j) (l j) (u j) (c j)) :
+  ∃ i,
+    have β := Wardrop.capacities d h l c i;
+    (∀ (j : Option J), β ≤ Wardrop.capacities d h l c j) ∧
+      Wardrop.Joint d h l u c β ∧
+        IsGreatest {γ | ∃ t, Wardrop.Joint d h l u t γ} β ∧
+          ∀ (t : J → ℝ),
+            Wardrop.Joint d h l u t β ↔
+              ∀ (j : J), 0 ≤ t j ∧ β ≤ Wardrop.dual (d j) (1 + l j * t j) ∧ β ≤ Wardrop.dual (d j) (1 + u j * t j)
+Wardrop.affine_minimax {h l u : ℝ} (hb : Wardrop.Band h l u) :
+  IsGreatest {β | ∃ t, Wardrop.Robust 1 h l u t β} (min h (1 - ((u - l) / (l + u)) ^ 2 / 4))
+Wardrop.affine_gain {h l u t : ℝ} (hb : Wardrop.Band h l u) (hh : 1 - ((u - l) / (l + u)) ^ 2 / 4 ≤ h) :
+  Wardrop.Robust 1 h l u t (1 - ((u - l) / (l + u)) ^ 2 / 4) ↔ t = 2 / (l + u)
+Wardrop.affine_plateau {h l u t : ℝ} (hb : Wardrop.Band h l u) :
+  Wardrop.Robust 1 h l u t h ↔ 0 ≤ t ∧ (l * t - 1) ^ 2 ≤ 4 * (1 - h) ∧ (u * t - 1) ^ 2 ≤ 4 * (1 - h)
+Wardrop.quadratic_example :
+  IsGreatest {β | ∃ t, Wardrop.Robust 2 1 (47 / 196) (194 / 49) t β} (243 / 343) ∧
+    ∀ (t : ℝ), Wardrop.Robust 2 1 (47 / 196) (194 / 49) t (243 / 343) ↔ t = 1
+'Wardrop.touch_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.touch_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.dual_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.touch_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.touch_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.touch_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.dual_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.defect_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.defect_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.defect_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.line_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.dual_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.dual_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.dual_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.support_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.active_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.lowest_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.lowest_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.cross_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.bracket_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.allowed_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.allowed_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.allowed_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.interval_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.gap_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.gap_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.gap_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.support_safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.active_ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.anchor_ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.two_ready' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.boundary_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.interior_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.bracket_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.safe_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.witness_ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.support_weaken' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.bracket_optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.safe_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.two_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.safe_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.two_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.active_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.multiplier_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.dual_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.constant_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.power_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.secant_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.defect_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.edge_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.endpoint_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.total_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.tight_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.constant_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.power_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.active_extreme' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.touch_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.touch_gt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.ideal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.away_ideal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.dual_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.dual_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.cross_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.band_catalog' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.three_tests' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.robust_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.fixed_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.plateau' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.balance_works' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.effective_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.cross_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.away_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.gain_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.minimax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.slopes_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.gain_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.harmonic_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.blend_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.blend_safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.robust_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.member_band' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.joint_catalog' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.common_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.common_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.independent_gains' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.binding_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.bottleneck_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.joint_optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.collection_cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.affine_dual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.affine_cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.affine_minimax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.affine_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.affine_plateau' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.quadratic_touch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wardrop.quadratic_example' depends on axioms: [propext, Classical.choice, Quot.sound]
