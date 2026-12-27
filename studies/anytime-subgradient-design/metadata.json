@@ -1,0 +1,113 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "anytime-subgradient-design",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "title": "Exact last-iterate design for projected subgradients on the line",
+  "summary": "For every predetermined step sequence, a finite family of scalar quadratics gives the exact worst-case error, even for unconstrained objectives with clipped affine gradients. This determines the unique steps minimizing the worst time-weighted error through a deadline, with quantitative stability and a three-term expansion. It also determines the exact minimax error for a single stopping time, both with constant and with variable steps.",
+  "source": {
+    "authors": [
+      "Guglielmo Beretta",
+      "Tommaso Cesari",
+      "Roberto Colomboni",
+      "Andrea Paudice"
+    ],
+    "venue": "A Minimax Analysis of the Last Iterate of the SubGradient Method in Finite Dimension, arXiv:2607.15980v3 (3 November 2026)",
+    "reference": "Section 3.1, equation (3), and Section 6, p. 12, open numerical constants. This study treats d = 1 and formulates additional variable-step and simultaneous finite-prefix design questions.",
+    "url": "https://arxiv.org/pdf/2607.15980v3#page=12"
+  },
+  "prior_art": [
+    {
+      "citation": "G. Beretta, T. Cesari, R. Colomboni and A. Paudice. A Minimax Analysis of the Last Iterate of the SubGradient Method in Finite Dimension, arXiv:2607.15980v3, Theorems 3 and 4.",
+      "url": "https://arxiv.org/abs/2607.15980v3",
+      "note": "Constant-step bounds up to universal factors in finite dimension, with the distance to the minimizer set as the initial condition."
+    },
+    {
+      "citation": "M. Zamani and F. Glineur. Exact Convergence Rate of the Last Iterate in Subgradient Methods. SIAM Journal on Optimization (2025).",
+      "url": "https://doi.org/10.1137/24M1717762",
+      "note": "Exact dimension-independent results for constant steps and a decreasing schedule optimal across dimensions."
+    },
+    {
+      "citation": "P. Dewasurendra. Anytime Last Iterates in Fixed Dimension, PDF, Sections 1–3.",
+      "url": "https://andotheror.github.io/p/anytime-last-iterates-in-fixed-dimension.pdf",
+      "note": "Suffix-based guarantees for horizon-free schedules in fixed dimension. The present criterion permits dependence on a deadline and measures the largest error multiplied by time."
+    },
+    {
+      "citation": "A. Zoll and B. Grimmer. A Complete Characterization of Optimal Subgradient Methods for Lipschitz Convex Minimization, arXiv:2607.19240.",
+      "url": "https://arxiv.org/abs/2607.19240",
+      "note": "A characterization of dimension-independent optimal methods in a broader fixed-step class."
+    }
+  ],
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked repository studies, worktrees, arXiv articles, cited literature and author pages. Queried one-dimensional projected subgradient methods, exact last-iterate errors, fixed-dimensional minimax constants, anytime steps, finite stopping windows, and stepsize design. Targeted searches also covered Scholar, MathSciNet, zbMATH, GitHub, OEIS and Erdős Problems. Some interfaces were blocked or unindexed. No matching exact finite schedule or three-term prefix expansion was located. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the finite-prefix problem and developed the scalar reduction, matching witnesses, backward designs, quantitative bounds, Lean proofs, tests and notes."
+  },
+  "tags": [
+    "convex-optimization",
+    "subgradient-methods",
+    "minimax",
+    "last-iterate",
+    "stepsize-design"
+  ],
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Excursion",
+      "Witness",
+      "Shape",
+      "Design",
+      "Envelope",
+      "Terminal",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Last.upper",
+      "Last.reduction",
+      "Last.exact_cap",
+      "Last.grid_shape",
+      "Last.cross_chord",
+      "Last.design",
+      "Last.step_dominance",
+      "Last.optimal_grid",
+      "Last.attainable",
+      "Last.stability",
+      "Last.rigidity",
+      "Last.step_sandwich",
+      "Last.three_terms",
+      "Last.constant_exact",
+      "Last.tight_constant",
+      "Last.best_constant",
+      "Last.final_design",
+      "Last.final_attainable",
+      "Last.final_rigidity",
+      "Last.terminal_scale",
+      "Last.two_steps"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 98,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "related_studies": [],
+  "audit_notes": []
+}

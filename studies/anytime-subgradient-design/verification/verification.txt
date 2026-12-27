@@ -1,0 +1,20 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Excursion compiled  c804ad4cb2cee96f5a9e7cf0fb781d4c2f90d181c590872c3a9ccb967d39bac4
+Witness compiled  98969ffe68740b3ed0732ac6193173c07f0edb776de288357c771697d8bf9710
+Shape compiled  d6f52ab1969aa13f4f1e0d20819ef080f23585b36d3caf8b40cc15153b2cc759
+Design compiled  8e3661ea9a62ebfff56edb9068167edfcecca40b040e95e12502772c73fc6b0d
+Envelope compiled  ff83fab335453c9a84cf1fe1670890a3b1c02f0ba47dcfa1e785175dec796f24
+Terminal compiled  ff96d79182e345a8cae8ded634b3a8528a54a033b36aadfa7a52894b61584977
+Main compiled  e52dd83f1ca1a92dc735415f0a97d945a3ecddeeabe0014553ad8ddfcdf428b6
+Audit compiled  6afd8cd845bc843f2faca11e6322b9ba1b5b691736c1dc64339165977a023fe3
+98 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Terminal
+replaying Envelope
+replaying Design
+replaying Shape
+replaying Witness
+replaying Excursion
+PASS: replay exit code 0.
