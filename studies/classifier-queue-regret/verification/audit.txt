@@ -1,0 +1,434 @@
+@[reducible] def Queue.Risk : Type :=
+ℝ × ℝ
+def Queue.worst : Queue.Risk → ℝ :=
+fun r => max r.1 r.2
+def Queue.mix : ℝ → Queue.Risk → Queue.Risk → Queue.Risk :=
+fun a r s => ((1 - a) * r.1 + a * s.1, (1 - a) * r.2 + a * s.2)
+inductive Queue.Lottery : (Queue.Risk → Prop) → Queue.Risk → Prop
+number of parameters: 1
+constructors:
+Queue.Lottery.pure : ∀ {F : Queue.Risk → Prop} {r : Queue.Risk}, F r → Queue.Lottery F r
+Queue.Lottery.blend : ∀ {F : Queue.Risk → Prop} {r s : Queue.Risk} (a : ℝ),
+  0 ≤ a → a ≤ 1 → Queue.Lottery F r → Queue.Lottery F s → Queue.Lottery F (Queue.mix a r s)
+def Queue.Exact : (Queue.Risk → Prop) → ℝ → Prop :=
+fun F v => (∀ (r : Queue.Risk), F r → v ≤ Queue.worst r) ∧ ∃ r, F r ∧ Queue.worst r = v
+def Queue.bill : {I : Type} → [Fintype I] → [DecidableEq I] → (I → ℝ) → (I → ℝ) → Finset I → Queue.Risk :=
+fun {I} [Fintype I] [DecidableEq I] p q S => (∑ i ∈ S, p i, ∑ i ∈ Sᶜ, q i)
+def Queue.Cut : {I : Type} → (I → ℝ) → Finset I → Prop :=
+fun {I} p S => ∀ i ∈ S, ∀ j ∉ S, p i ≤ p j
+structure Queue.Opposed {I : Type} (p q : I → ℝ) : Prop
+number of parameters: 3
+fields:
+  Queue.Opposed.lo : ∀ (i : I), 0 ≤ p i
+  Queue.Opposed.hi : ∀ (i : I), 0 ≤ q i
+  Queue.Opposed.anti : ∀ (i j : I), p i ≤ p j → q j ≤ q i
+constructor:
+  Queue.Opposed.mk {I : Type} {p q : I → ℝ} (lo : ∀ (i : I), 0 ≤ p i) (hi : ∀ (i : I), 0 ≤ q i)
+    (anti : ∀ (i j : I), p i ≤ p j → q j ≤ q i) : Queue.Opposed p q
+structure Queue.Model {I : Type} [Fintype I] [DecidableEq I] (p q : I → ℝ) (F : Queue.Risk → Prop) : Prop
+number of parameters: 6
+fields:
+  Queue.Model.costs : Queue.Opposed p q
+  Queue.Model.lower : ∀ (r : Queue.Risk), F r → ∃ S, (Queue.bill p q S).1 ≤ r.1 ∧ (Queue.bill p q S).2 ≤ r.2
+  Queue.Model.upper : ∀ (S : Finset I), Queue.Cut p S → F (Queue.bill p q S)
+constructor:
+  Queue.Model.mk {I : Type} [Fintype I] [DecidableEq I] {p q : I → ℝ} {F : Queue.Risk → Prop}
+    (costs : Queue.Opposed p q)
+    (lower : ∀ (r : Queue.Risk), F r → ∃ S, (Queue.bill p q S).1 ≤ r.1 ∧ (Queue.bill p q S).2 ≤ r.2)
+    (upper : ∀ (S : Finset I), Queue.Cut p S → F (Queue.bill p q S)) : Queue.Model p q F
+structure Queue.Pivot {I : Type} [Fintype I] [DecidableEq I] (p q : I → ℝ) (S : Finset I) (i : I) : Prop
+number of parameters: 7
+fields:
+  Queue.Pivot.fresh : i ∉ S
+  Queue.Pivot.before : ∀ j ∈ S, p j ≤ p i
+  Queue.Pivot.after : ∀ j ∉ S, p i ≤ p j
+  Queue.Pivot.below : (Queue.bill p q S).1 ≤ (Queue.bill p q S).2
+  Queue.Pivot.above : (Queue.bill p q (insert i S)).2 ≤ (Queue.bill p q (insert i S)).1
+constructor:
+  Queue.Pivot.mk {I : Type} [Fintype I] [DecidableEq I] {p q : I → ℝ} {S : Finset I} {i : I} (fresh : i ∉ S)
+    (before : ∀ j ∈ S, p j ≤ p i) (after : ∀ j ∉ S, p i ≤ p j) (below : (Queue.bill p q S).1 ≤ (Queue.bill p q S).2)
+    (above : (Queue.bill p q (insert i S)).2 ≤ (Queue.bill p q (insert i S)).1) : Queue.Pivot p q S i
+def Queue.price : ℝ → ℝ → Queue.Risk → ℝ :=
+fun P Q r => Q * r.1 + P * r.2
+def Queue.randomizedValue : {I : Type} → [Fintype I] → [DecidableEq I] → (I → ℝ) → (I → ℝ) → Finset I → I → ℝ :=
+fun {I} [Fintype I] [DecidableEq I] p q S i => Queue.price (p i) (q i) (Queue.bill p q S) / (p i + q i)
+def Queue.Up : (Queue.Risk → Prop) → Queue.Risk → Prop :=
+fun F s => ∃ r, F r ∧ r.1 ≤ s.1 ∧ r.2 ≤ s.2
+structure Queue.Times {I : Type} (a c : ℝ) (b : I → ℝ) : Prop
+number of parameters: 4
+fields:
+  Queue.Times.positive : 0 < a
+  Queue.Times.distinct : a < c
+  Queue.Times.left : ∀ (i : I), a ≤ b i
+  Queue.Times.right : ∀ (i : I), b i ≤ c
+constructor:
+  Queue.Times.mk {I : Type} {a c : ℝ} {b : I → ℝ} (positive : 0 < a) (distinct : a < c) (left : ∀ (i : I), a ≤ b i)
+    (right : ∀ (i : I), b i ≤ c) : Queue.Times a c b
+structure Queue.Plan (I : Type) : Type
+number of parameters: 1
+fields:
+  Queue.Plan.slot : I → Fin 3
+  Queue.Plan.key : I → ℝ
+constructor:
+  Queue.Plan.mk {I : Type} (slot : I → Fin 3) (key : I → ℝ) : Queue.Plan I
+def Queue.earlier : {I : Type} → [LinearOrder I] → Queue.Plan I → I → I → Prop :=
+fun {I} [LinearOrder I] P i j =>
+  P.slot i < P.slot j ∨ P.slot i = P.slot j ∧ (P.key i < P.key j ∨ P.key i = P.key j ∧ i < j)
+def Queue.pair : {I : Type} → [LinearOrder I] → Queue.Plan I → (I → ℝ) → I → I → ℝ :=
+fun {I} [LinearOrder I] P b i j => if Queue.earlier P i j then b i else 0
+def Queue.ideal : {I : Type} → [LinearOrder I] → (I → ℝ) → I → I → ℝ :=
+fun {I} [LinearOrder I] b i j => if i = j then 0 else min (b i) (b j)
+def Queue.internal : {I : Type} → [Fintype I] → [LinearOrder I] → Queue.Plan I → (I → ℝ) → ℝ :=
+fun {I} [Fintype I] [LinearOrder I] P b => ∑ i, b i + ∑ i, ∑ j, Queue.pair P b i j
+def Queue.sortedCost : {I : Type} → [Fintype I] → [LinearOrder I] → (I → ℝ) → ℝ :=
+fun {I} [Fintype I] [LinearOrder I] b => ∑ i, b i + (∑ i, ∑ j, Queue.ideal b i j) / 2
+def Queue.cross : ℝ → ℝ → ℝ → Fin 3 → ℝ :=
+fun x u v s => if s = 0 then 2 * x else if s = 1 then u + x else u + v
+def Queue.flow : {I : Type} → [Fintype I] → [LinearOrder I] → Queue.Plan I → (I → ℝ) → ℝ → ℝ → ℝ :=
+fun {I} [Fintype I] [LinearOrder I] P b u v => Queue.internal P b + 2 * u + v + ∑ i, Queue.cross (b i) u v (P.slot i)
+def Queue.offInc : {I : Type} → [Fintype I] → [LinearOrder I] → ℝ → ℝ → (I → ℝ) → ℝ :=
+fun {I} [Fintype I] [LinearOrder I] a c b => Queue.sortedCost b + 2 * a + c + ∑ i, (a + b i)
+def Queue.offDec : {I : Type} → [Fintype I] → [LinearOrder I] → ℝ → ℝ → (I → ℝ) → ℝ :=
+fun {I} [Fintype I] [LinearOrder I] a c b => Queue.sortedCost b + 2 * c + a + ∑ i, min (2 * b i) (a + c)
+def Queue.Sorted : {I : Type} → [LinearOrder I] → Queue.Plan I → (I → ℝ) → Prop :=
+fun {I} [LinearOrder I] P b => ∀ (i j : I), Queue.earlier P i j → b i ≤ b j
+def Queue.liftInc : ℝ → ℝ → ℝ → Fin 3 → ℝ :=
+fun a c x s => Queue.cross x a c s - (a + x)
+def Queue.liftDec : ℝ → ℝ → ℝ → Fin 3 → ℝ :=
+fun a c x s => Queue.cross x c a s - min (2 * x) (a + c)
+def Queue.block : ℝ → ℝ → ℝ → Fin 3 :=
+fun a c x => if 2 * x ≤ a + c then 0 else 2
+def Queue.risks : {I : Type} →
+  [Fintype I] → [LinearOrder I] → ℝ → ℝ → (I → ℝ) → Queue.Plan I → Queue.Plan I → Queue.Risk :=
+fun {I} [Fintype I] [LinearOrder I] a c b P Q =>
+  (Queue.flow P b a c - Queue.offInc a c b, Queue.flow Q b c a - Queue.offDec a c b)
+def Queue.Static : {I : Type} → [Fintype I] → [LinearOrder I] → ℝ → ℝ → (I → ℝ) → Queue.Risk → Prop :=
+fun {I} [Fintype I] [LinearOrder I] a c b r => ∃ P, Queue.risks a c b P P = r
+def Queue.Compatible : {I : Type} → Queue.Plan I → Queue.Plan I → Prop :=
+fun {I} P Q => (∀ (i : I), P.slot i = 0 ↔ Q.slot i = 0) ∧ ∀ (i : I), P.slot i = 0 → P.key i = Q.key i
+def Queue.Adaptive : {I : Type} → [Fintype I] → [LinearOrder I] → ℝ → ℝ → (I → ℝ) → Queue.Risk → Prop :=
+fun {I} [Fintype I] [LinearOrder I] a c b r => ∃ P Q, Queue.Compatible P Q ∧ Queue.risks a c b P Q = r
+def Queue.edge : {I : Type} → ℝ → ℝ → (I → ℝ) → I → ℝ :=
+fun {I} a c b i => min (b i - a) (c - b i)
+def Queue.core : {I : Type} → ℝ → ℝ → (I → ℝ) → I → ℝ :=
+fun {I} a c b i => c - a - Queue.edge a c b i
+def Queue.wait : {I : Type} → ℝ → (I → ℝ) → I → ℝ :=
+fun {I} a b i => b i - a
+def Queue.delay : {I : Type} → ℝ → ℝ → (I → ℝ) → I → ℝ :=
+fun {I} a c b i => max (a + c - 2 * b i) 0
+def Queue.place : {I : Type} → [LinearOrder I] → ℝ → ℝ → (I → ℝ) → Finset I → I → Fin 3 :=
+fun {I} [LinearOrder I] a c b S i => if i ∈ S then Queue.block a c (b i) else 1
+def Queue.minCost : {I : Type} → ℝ → ℝ → (I → ℝ) → Queue.Plan I :=
+fun {I} a c b => { slot := fun i => Queue.block a c (b i), key := b }
+def Queue.Solve : {I : Type} → [Fintype I] → [LinearOrder I] → (I → ℝ) → (I → ℝ) → (Queue.Risk → Prop) → Prop :=
+fun {I} [Fintype I] [LinearOrder I] p q F =>
+  (∑ i, p i = 0 → Queue.Exact F 0 ∧ Queue.Exact (Queue.Lottery F) 0) ∧
+    ∀ (S : Finset I) (i : I),
+      Queue.Pivot p q S i →
+        Queue.Exact F (min (Queue.bill p q S).2 (Queue.bill p q (insert i S)).1) ∧
+          Queue.Exact (Queue.Lottery F) (Queue.randomizedValue p q S i)
+def Queue.rise : List ℝ → ℝ :=
+fun x => (List.map (fun t => max t 0) x).sum
+def Queue.loss : List ℝ → ℝ :=
+fun x => (List.map (fun t => max (-t) 0) x).sum
+def Queue.early : List ℝ → List ℝ :=
+fun x => List.filter (fun t => decide (t < 0)) x
+def Queue.late : List ℝ → List ℝ :=
+fun x => List.filter (fun t => !decide (t < 0)) x
+def Queue.score : List ℝ → ℕ → ℝ :=
+fun x k => (List.take k x).sum
+def Queue.insertCost : ℝ → List ℝ → ℕ → ℝ :=
+fun b x k => (List.map (fun t => b + t) (List.take k x)).sum + ↑(List.drop k x).length * b
+def Queue.Causal : List ℝ → (List ℝ → ℕ) → Prop :=
+fun x f =>
+  (∀ (y : List ℝ), y.Perm x → f y ≤ y.length) ∧
+    ∀ (y z : List ℝ), y.Perm x → z.Perm x → List.take (f y) z = List.take (f y) y → f z = f y
+def Queue.Caps : List ℝ → (List ℝ → ℕ) → ℝ → Prop :=
+fun x f r => ∀ (y : List ℝ), y.Perm x → ∀ (j : ℕ), Queue.score y (f y) - Queue.score y j ≤ r
+def Queue.Safe : List ℝ → ℝ → ℕ → Prop :=
+fun x r k => k ≤ x.length ∧ Queue.loss (List.drop k x) ≤ r ∧ ∀ j ≤ k, Queue.score x k - Queue.score x j ≤ r
+def Queue.Covers : List ℝ → ℝ → Prop :=
+fun x r => 0 ≤ r ∧ ∀ (u v : List ℝ), (u ++ v).Perm x → min (Queue.loss v) (Queue.rise x - Queue.loss v) ≤ r
+def Queue.firstSafe : ℝ → List ℝ → ℕ :=
+fun r x => if h : ∃ i, Queue.Safe x r i then Nat.find h else x.length
+def Queue.orderMC : {I : Type} → [LinearOrder I] → (I → ℕ) → I → I → Prop :=
+fun {I} [LinearOrder I] g i j => g i < g j ∨ g i = g j ∧ i ≤ j
+def Queue.permutationOrder : {I : Type} → (I → ℕ) → I → I → Prop :=
+fun {I} rank i j => rank i ≤ rank j
+def Queue.Margins : {I : Type} → (I → I → ℝ) → Prop :=
+fun {I} w => (∀ (i j : I), 0 ≤ w i j) ∧ (∀ (i : I), w i i = 1) ∧ ∀ (i j : I), i ≠ j → w i j + w j i = 1
+def Queue.finish : {I : Type} → [Fintype I] → (I → I → ℝ) → (I → ℝ) → ℝ :=
+fun {I} [Fintype I] w t => ∑ i, ∑ j, w i j * t i
+def Queue.blockOrder : {I : Type} → [LinearOrder I] → (I → ℕ) → I → I → ℝ :=
+fun {I} [LinearOrder I] g i j => if Queue.orderMC g i j then 1 else 0
+def Queue.Arrangement : {I : Type} → (I → ℕ) → (I → ℝ) → (I → ℝ) → Prop :=
+fun {I} g b t => ∃ e, (∀ (i : I), g (e i) = g i) ∧ ∀ (i : I), t i = b (e i)
+def Queue.Mirrored : {I : Type} → (I → ℕ) → (I → ℝ) → (I → ℝ) → Prop :=
+fun {I} g b μ =>
+  (∀ (i j : I), g i ≤ g j → μ i ≤ μ j) ∧ ∃ e, (∀ (i : I), g (e i) = g i) ∧ ∀ (i : I), b (e i) + b i = 2 * μ i
+def Queue.confusion : Fin 3 → Fin 3 → ℕ :=
+![![1, 0, 0], ![0, 2, 0], ![1, 0, 1]]
+def Queue.durations : Fin 3 → ℝ :=
+![1, 3, 6]
+def Queue.rowMean : Fin 3 → ℝ :=
+fun k => (∑ i, ↑(Queue.confusion k i) * Queue.durations i) / ∑ i, ↑(Queue.confusion k i)
+def Queue.known : Fin 3 → ℝ :=
+![1, 3, 3]
+def Queue.mc : Queue.Plan (Fin 3) :=
+Queue.minCost 1 6 Queue.known
+def Queue.alternative : Queue.Plan (Fin 3) :=
+{ slot := ![0, 0, 1], key := Queue.known }
+Queue.Pivot.left {I : Type} [Fintype I] [DecidableEq I] {p q : I → ℝ} {S : Finset I} {i : I} (h : Queue.Pivot p q S i) :
+  Queue.Cut p S
+Queue.Pivot.right {I : Type} [Fintype I] [DecidableEq I] {p q : I → ℝ} {S : Finset I} {i : I}
+  (h : Queue.Pivot p q S i) : Queue.Cut p (insert i S)
+Queue.has_pivot {I : Type} [Fintype I] [DecidableEq I] {p q : I → ℝ} (hp : Queue.Opposed p q) :
+  ∑ j, p j = 0 ∨ ∃ S i, Queue.Pivot p q S i
+Queue.sum_small {I : Type} [DecidableEq I] {S T : Finset I} (p : I → ℝ) (a : ℝ) (ha : 0 ≤ a) (hc : S.card ≤ T.card)
+  (hl : ∀ i ∈ S, p i ≤ a) (hr : ∀ j ∉ S, a ≤ p j) : ∑ i ∈ S, p i ≤ ∑ i ∈ T, p i
+Queue.deterministic {I : Type} [Fintype I] [DecidableEq I] {p q : I → ℝ} {S : Finset I} {i : I} {F : Queue.Risk → Prop}
+  (hm : Queue.Model p q F) (hp : Queue.Pivot p q S i) :
+  Queue.Exact F (min (Queue.bill p q S).2 (Queue.bill p q (insert i S)).1)
+Queue.pivot_change {I : Type} [Fintype I] [DecidableEq I] {p q : I → ℝ} {S : Finset I} {i : I}
+  (hp : Queue.Pivot p q S i) :
+  (Queue.bill p q (insert i S)).1 = (Queue.bill p q S).1 + p i ∧
+    (Queue.bill p q (insert i S)).2 = (Queue.bill p q S).2 - q i
+Queue.pivot_floor {I : Type} [Fintype I] [DecidableEq I] {p q : I → ℝ} {S : Finset I} {i : I} {F : Queue.Risk → Prop}
+  (hm : Queue.Model p q F) (hp : Queue.Pivot p q S i) {r : Queue.Risk} (hr : Queue.Lottery F r) :
+  Queue.price (p i) (q i) (Queue.bill p q S) ≤ Queue.price (p i) (q i) r
+Queue.randomized {I : Type} [Fintype I] [DecidableEq I] {p q : I → ℝ} {S : Finset I} {i : I} {F : Queue.Risk → Prop}
+  (hm : Queue.Model p q F) (hp : Queue.Pivot p q S i) (hi : 0 < p i + q i) :
+  Queue.Exact (Queue.Lottery F) (Queue.randomizedValue p q S i)
+Queue.zero_case {I : Type} [Fintype I] [DecidableEq I] {p q : I → ℝ} {F : Queue.Risk → Prop} (hm : Queue.Model p q F)
+  (h : ∑ j, p j = 0) : Queue.Exact F 0 ∧ Queue.Exact (Queue.Lottery F) 0
+Queue.strip {F : Queue.Risk → Prop} {v : ℝ} (h : Queue.Exact (Queue.Up F) v) : Queue.Exact F v
+Queue.strip_lottery {F : Queue.Risk → Prop} {v : ℝ} (h : Queue.Exact (Queue.Lottery (Queue.Up F)) v) :
+  Queue.Exact (Queue.Lottery F) v
+Queue.exclusive {I : Type} [LinearOrder I] (P : Queue.Plan I) (i j : I) (h : i ≠ j) :
+  Queue.earlier P i j ∧ ¬Queue.earlier P j i ∨ Queue.earlier P j i ∧ ¬Queue.earlier P i j
+Queue.internal_eq {I : Type} [Fintype I] [LinearOrder I] (P : Queue.Plan I) (b : I → ℝ) :
+  2 * (Queue.internal P b - Queue.sortedCost b) =
+    ∑ i, ∑ j, (Queue.pair P b i j + Queue.pair P b j i - Queue.ideal b i j)
+Queue.internal_min {I : Type} [Fintype I] [LinearOrder I] (P : Queue.Plan I) (b : I → ℝ) :
+  Queue.sortedCost b ≤ Queue.internal P b
+Queue.internal_sorted {I : Type} [Fintype I] [LinearOrder I] {b : I → ℝ} {P : Queue.Plan I} (hs : Queue.Sorted P b) :
+  Queue.internal P b = Queue.sortedCost b
+Queue.sorted_slots {I : Type} [LinearOrder I] {b : I → ℝ} (s : I → Fin 3) (hm : ∀ (i j : I), s i < s j → b i ≤ b j) :
+  Queue.Sorted { slot := s, key := b } b
+Queue.splitInc {I : Type} [Fintype I] [LinearOrder I] (P : Queue.Plan I) (a c : ℝ) (b : I → ℝ) :
+  Queue.flow P b a c - Queue.offInc a c b =
+    Queue.internal P b - Queue.sortedCost b + ∑ i, Queue.liftInc a c (b i) (P.slot i)
+Queue.splitDec {I : Type} [Fintype I] [LinearOrder I] (P : Queue.Plan I) (a c : ℝ) (b : I → ℝ) :
+  Queue.flow P b c a - Queue.offDec a c b =
+    Queue.internal P b - Queue.sortedCost b + ∑ i, Queue.liftDec a c (b i) (P.slot i)
+Queue.offline_inc {I : Type} [Fintype I] [LinearOrder I] {b : I → ℝ} {a c : ℝ} (ht : Queue.Times a c b) :
+  (∀ (P : Queue.Plan I), Queue.offInc a c b ≤ Queue.flow P b a c) ∧ ∃ P, Queue.flow P b a c = Queue.offInc a c b
+Queue.block_dec (a c x : ℝ) : Queue.liftDec a c x (Queue.block a c x) = 0
+Queue.offline_dec {I : Type} [Fintype I] [LinearOrder I] {b : I → ℝ} {a c : ℝ} (ht : Queue.Times a c b) :
+  (∀ (P : Queue.Plan I), Queue.offDec a c b ≤ Queue.flow P b c a) ∧ ∃ P, Queue.flow P b c a = Queue.offDec a c b
+Queue.combine {I : Type} [Fintype I] [LinearOrder I] {b : I → ℝ} {a c : ℝ} {S : Finset I} {P Q : Queue.Plan I}
+  {p q : I → ℝ} (hf : ∀ (i : I), (if i ∈ S then p i else 0) ≤ Queue.liftInc a c (b i) (P.slot i))
+  (hg : ∀ (i : I), (if i ∈ S then 0 else q i) ≤ Queue.liftDec a c (b i) (Q.slot i)) :
+  (Queue.bill p q S).1 ≤ (Queue.risks a c b P Q).1 ∧ (Queue.bill p q S).2 ≤ (Queue.risks a c b P Q).2
+Queue.realize {I : Type} [Fintype I] [LinearOrder I] {b : I → ℝ} {a c : ℝ} {S : Finset I} {P Q : Queue.Plan I}
+  {p q : I → ℝ} (hp : Queue.Sorted P b) (hq : Queue.Sorted Q b)
+  (hf : ∀ (i : I), Queue.liftInc a c (b i) (P.slot i) = if i ∈ S then p i else 0)
+  (hg : ∀ (i : I), Queue.liftDec a c (b i) (Q.slot i) = if i ∈ S then 0 else q i) :
+  Queue.risks a c b P Q = Queue.bill p q S
+Queue.block_inc (a c x : ℝ) : Queue.liftInc a c x (Queue.block a c x) = min (x - a) (c - x)
+Queue.middle_dec (a c x : ℝ) : Queue.liftDec a c x 1 = c - a - min (x - a) (c - x)
+Queue.static_charges {I : Type} {b : I → ℝ} {a c : ℝ} (ht : Queue.Times a c b) :
+  Queue.Opposed (Queue.edge a c b) (Queue.core a c b)
+Queue.adaptive_charges {I : Type} {b : I → ℝ} {a c : ℝ} (ht : Queue.Times a c b) :
+  Queue.Opposed (Queue.wait a b) (Queue.delay a c b)
+Queue.place_sorted {I : Type} [LinearOrder I] {b : I → ℝ} {a c : ℝ} {S : Finset I}
+  (hs : Queue.Cut (Queue.edge a c b) S) : Queue.Sorted { slot := Queue.place a c b S, key := b } b
+Queue.static_model {I : Type} [Fintype I] [LinearOrder I] {b : I → ℝ} {a c : ℝ} (ht : Queue.Times a c b) :
+  Queue.Model (Queue.edge a c b) (Queue.core a c b) (Queue.Static a c b)
+Queue.adaptive_cut {I : Type} [Fintype I] [LinearOrder I] {b : I → ℝ} {a c : ℝ} {S : Finset I}
+  (hs : Queue.Cut (Queue.wait a b) S) (hl : ∀ i ∈ S, 2 * b i ≤ a + c) :
+  Queue.Adaptive a c b (Queue.bill (Queue.wait a b) (Queue.delay a c b) S)
+Queue.adaptive_model {I : Type} [Fintype I] [LinearOrder I] {b : I → ℝ} {a c : ℝ} (ht : Queue.Times a c b) :
+  Queue.Model (Queue.wait a b) (Queue.delay a c b) (Queue.Up (Queue.Adaptive a c b))
+Queue.mc_risks {I : Type} [Fintype I] [LinearOrder I] (a c : ℝ) (b : I → ℝ) :
+  Queue.risks a c b (Queue.minCost a c b) (Queue.minCost a c b) = (∑ i, Queue.edge a c b i, 0)
+Queue.static_ratio {I : Type} [Fintype I] [LinearOrder I] {b : I → ℝ} {a c : ℝ} (ht : Queue.Times a c b)
+  {r : Queue.Risk} (hr : Queue.Lottery (Queue.Static a c b) r) :
+  Queue.worst (Queue.risks a c b (Queue.minCost a c b) (Queue.minCost a c b)) ≤ 2 * Queue.worst r
+Queue.static_exact {I : Type} [Fintype I] [LinearOrder I] {b : I → ℝ} {a c : ℝ} (ht : Queue.Times a c b) :
+  Queue.Solve (Queue.edge a c b) (Queue.core a c b) (Queue.Static a c b)
+Queue.adaptive_exact {I : Type} [Fintype I] [LinearOrder I] {b : I → ℝ} {a c : ℝ} (ht : Queue.Times a c b) :
+  Queue.Solve (Queue.wait a b) (Queue.delay a c b) (Queue.Adaptive a c b)
+Queue.midpoint_gap {a c m : ℝ} (ha : 0 < a) (hac : a < c) (hm : 2 * m = a + c) (I : Type) [Fintype I] [LinearOrder I] :
+  Queue.Exact (Queue.Adaptive a c fun x => m) 0 ∧
+    Queue.Exact (Queue.Lottery (Queue.Static a c fun x => m)) (↑(Fintype.card I) * (m - a) / 2)
+Queue.insert_score (b : ℝ) (x : List ℝ) (k : ℕ) : Queue.insertCost b x k = ↑x.length * b + Queue.score x k
+Queue.mass_sum (x : List ℝ) : x.sum = Queue.rise x - Queue.loss x
+Queue.portions (x : List ℝ) :
+  (Queue.early x ++ Queue.late x).Perm x ∧
+    (Queue.early x).sum = -Queue.loss x ∧
+      (Queue.late x).sum = Queue.rise x ∧ (∀ a ∈ Queue.early x, a ≤ 0) ∧ ∀ a ∈ Queue.late x, 0 ≤ a
+Queue.loss_perm {x y : List ℝ} (h : x.Perm y) : Queue.loss x = Queue.loss y
+Queue.rise_perm {x y : List ℝ} (h : x.Perm y) : Queue.rise x = Queue.rise y
+Queue.loss_append (x y : List ℝ) : Queue.loss (x ++ y) = Queue.loss x + Queue.loss y
+Queue.loss_nn (x : List ℝ) : 0 ≤ Queue.loss x
+Queue.rise_nn (x : List ℝ) : 0 ≤ Queue.rise x
+Queue.loss_take (x : List ℝ) (k : ℕ) : Queue.loss (List.take k x) + Queue.loss (List.drop k x) = Queue.loss x
+Queue.forward_score {k j : ℕ} (x : List ℝ) (h : k ≤ j) : Queue.score x k - Queue.score x j ≤ Queue.loss (List.drop k x)
+Queue.past_identical {x y : List ℝ} {k j : ℕ} (he : List.take k y = List.take k x) (hj : j ≤ k) :
+  Queue.score y j = Queue.score x j
+Queue.safe_transfer {x y : List ℝ} {r : ℝ} {k j : ℕ} (hp : y.Perm x) (he : List.take k y = List.take k x) (hj : j ≤ k)
+  (hs : Queue.Safe x r j) : Queue.Safe y r j
+Queue.safe_exists {x y : List ℝ} {r : ℝ} (hc : Queue.Covers x r) (hp : y.Perm x) : ∃ k, Queue.Safe y r k
+Queue.safe_min {x y : List ℝ} {r : ℝ} (hc : Queue.Covers x r) (hp : y.Perm x) :
+  Queue.Safe y r (Queue.firstSafe r y) ∧ ∀ (i : ℕ), Queue.Safe y r i → Queue.firstSafe r y ≤ i
+Queue.safe_upper {x : List ℝ} {r : ℝ} (hc : Queue.Covers x r) :
+  Queue.Causal x (Queue.firstSafe r) ∧ Queue.Caps x (Queue.firstSafe r) r
+Queue.necessary_future {x y : List ℝ} {r : ℝ} {f : List ℝ → ℕ} (hf : Queue.Causal x f) (hr : Queue.Caps x f r)
+  (hp : y.Perm x) : Queue.loss (List.drop (f y) y) ≤ r
+Queue.loss_down (x : List ℝ) (h : ∀ i ∈ x, i ≤ 0) : Queue.loss x = -x.sum
+Queue.partition_lower {x : List ℝ} {r : ℝ} {f : List ℝ → ℕ} (hf : Queue.Causal x f) (hr : Queue.Caps x f r) :
+  Queue.Covers x r
+Queue.feedback_iff {x : List ℝ} {r : ℝ} : (∃ f, Queue.Causal x f ∧ Queue.Caps x f r) ↔ Queue.Covers x r
+Queue.static_insert {x : List ℝ} {r : ℝ} :
+  (∃ k ≤ x.length, Queue.Caps x (fun x => k) r) ↔ min (Queue.loss x) (Queue.rise x) ≤ r
+Queue.half_threshold (x : List ℝ) : ∃ f, Queue.Causal x f ∧ Queue.Caps x f (Queue.rise x / 2)
+Queue.partition_test (x : List ℝ) :
+  (∃ u v, (u ++ v).Perm x ∧ 2 * Queue.loss v = Queue.rise x) →
+    ∀ (f : List ℝ → ℕ), Queue.Causal x f → ∀ (r : ℝ), Queue.Caps x f r → Queue.rise x / 2 ≤ r
+Queue.attained_split (x : List ℝ) :
+  ∃ u v, (u ++ v).Perm x ∧ Queue.Covers x (min (Queue.loss v) (Queue.rise x - Queue.loss v))
+Queue.half_iff (x : List ℝ) :
+  (∀ (f : List ℝ → ℕ), Queue.Causal x f → ∀ (r : ℝ), Queue.Caps x f r → Queue.rise x / 2 ≤ r) ↔
+    ∃ u v, (u ++ v).Perm x ∧ 2 * Queue.loss v = Queue.rise x
+Queue.deterministic_margins {I : Type} (rank : I → ℕ) (hr : Function.Injective rank) :
+  Queue.Margins fun i j => if Queue.permutationOrder rank i j then 1 else 0
+Queue.mixed_margins {I : Type} {v w : I → I → ℝ} (hv : Queue.Margins v) (hw : Queue.Margins w) {p : ℝ} (hp : 0 ≤ p)
+  (hu : p ≤ 1) : Queue.Margins fun i j => p * v i j + (1 - p) * w i j
+Queue.mc_margins {I : Type} [LinearOrder I] (g : I → ℕ) : Queue.Margins (Queue.blockOrder g)
+Queue.central_best {I : Type} [LinearOrder I] [Fintype I] {g : I → ℕ} {b μ : I → ℝ} {w : I → I → ℝ}
+  (hw : Queue.Margins w) (hm : Queue.Mirrored g b μ) : Queue.finish (Queue.blockOrder g) μ ≤ Queue.finish w μ
+Queue.reflected {I : Type} {g : I → ℕ} {b μ : I → ℝ} (hm : Queue.Mirrored g b μ) {t : I → ℝ}
+  (ht : Queue.Arrangement g b t) : Queue.Arrangement g b fun i => 2 * μ i - t i
+Queue.two_costs {I : Type} [Fintype I] (μ t : I → ℝ) (w : I → I → ℝ) :
+  (Queue.finish w fun i => 2 * μ i - t i) = 2 * Queue.finish w μ - Queue.finish w t
+Queue.reflected_two {I : Type} [LinearOrder I] [Fintype I] {g : I → ℕ} {b μ : I → ℝ} (hm : Queue.Mirrored g b μ)
+  {t : I → ℝ} (ht : Queue.Arrangement g b t) {w : I → I → ℝ} (hw : Queue.Margins w) (u : I → I → ℝ) {R : ℝ}
+  (h₁ : Queue.finish w t - Queue.finish u t ≤ R)
+  (h₂ : ∀ (s : I → ℝ), Queue.Arrangement g b s → Queue.finish w s - Queue.finish (Queue.blockOrder g) s ≤ R) :
+  Queue.finish (Queue.blockOrder g) t - Queue.finish u t +
+        2 * (Queue.finish w μ - Queue.finish (Queue.blockOrder g) μ) ≤
+      2 * R ∧
+    Queue.finish (Queue.blockOrder g) t - Queue.finish u t ≤ 2 * R
+Queue.rows : Queue.rowMean 0 = 1 ∧ Queue.rowMean 1 = 3 ∧ Queue.rowMean 2 = 7 / 2
+Queue.admissible : Queue.Times 1 6 Queue.known
+Queue.witnesses :
+  Queue.mc.slot = ![0, 0, 0] ∧
+    Queue.mc.key = Queue.known ∧
+      Queue.offInc 1 6 Queue.known = 30 ∧
+        Queue.offDec 1 6 Queue.known = 39 ∧
+          Queue.flow Queue.mc Queue.known 1 6 = 34 ∧
+            Queue.flow Queue.mc Queue.known 6 1 = 39 ∧
+              Queue.flow Queue.alternative Queue.known 1 6 = 32 ∧ Queue.flow Queue.alternative Queue.known 6 1 = 42
+Queue.counterexample :
+  (∀ (P : Queue.Plan (Fin 3)), 30 ≤ Queue.flow P Queue.known 1 6 ∧ 39 ≤ Queue.flow P Queue.known 6 1) ∧
+    (∃ P, Queue.flow P Queue.known 1 6 = 30) ∧
+      (∃ P, Queue.flow P Queue.known 6 1 = 39) ∧
+        Queue.worst (Queue.risks 1 6 Queue.known Queue.alternative Queue.alternative) <
+          Queue.worst (Queue.risks 1 6 Queue.known Queue.mc Queue.mc)
+Queue.complement_pair : {0, 1}ᶜ = {2}
+Queue.complement_reverse : {1, 0}ᶜ = {2}
+Queue.complement_all : {2, 0, 1}ᶜ = ∅
+Queue.complement_one : {0}ᶜ = {1, 2}
+Queue.static_pivot : Queue.Pivot (Queue.edge 1 6 Queue.known) (Queue.core 1 6 Queue.known) {0, 1} 2
+Queue.adaptive_pivot : Queue.Pivot (Queue.wait 1 Queue.known) (Queue.delay 1 6 Queue.known) {0} 1
+Queue.four_values :
+  Queue.Exact (Queue.Static 1 6 Queue.known) 3 ∧
+    Queue.Exact (Queue.Lottery (Queue.Static 1 6 Queue.known)) (12 / 5) ∧
+      Queue.Exact (Queue.Adaptive 1 6 Queue.known) 2 ∧
+        Queue.Exact (Queue.Lottery (Queue.Adaptive 1 6 Queue.known)) (4 / 3)
+Queue.strict_family {e : ℝ} (he : 0 < e) (hu : e ≤ 1 / 2) :
+  have b := ![1, 2, 2];
+  have c := 3 + e;
+  have P := Queue.minCost 1 c b;
+  Queue.worst (Queue.risks 1 c b P P) = 2 ∧
+    Queue.Exact (Queue.Static 1 c b) (1 + e) ∧ Queue.Exact (Queue.Adaptive 1 c b) (2 * e)
+'Queue.Pivot.left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.Pivot.right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.has_pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.sum_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.deterministic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.pivot_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.pivot_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.randomized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.zero_case' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.strip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.strip_lottery' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.exclusive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.internal_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.internal_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.internal_sorted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.sorted_slots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.splitInc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.splitDec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.offline_inc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.block_dec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.offline_dec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.combine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.block_inc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.middle_dec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.static_charges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.adaptive_charges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.place_sorted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.static_model' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.adaptive_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.adaptive_model' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.mc_risks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.static_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.static_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.adaptive_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.midpoint_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.insert_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.mass_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.portions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.loss_perm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.rise_perm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.loss_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.loss_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.rise_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.loss_take' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.forward_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.past_identical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.safe_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.safe_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.safe_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.safe_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.necessary_future' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.loss_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.partition_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.feedback_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.static_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.half_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.partition_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.attained_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.half_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.deterministic_margins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.mixed_margins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.mc_margins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.central_best' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.reflected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.two_costs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.reflected_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.admissible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.witnesses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.complement_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.complement_reverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.complement_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.complement_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.static_pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.adaptive_pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.four_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Queue.strict_family' depends on axioms: [propext, Classical.choice, Quot.sound]
