@@ -1,0 +1,467 @@
+def Traffic.Cyclic : (ℤ → ℝ) → ℕ → Prop :=
+fun s n => ∀ (i : ℤ), s (i + ↑n) = s i
+def Traffic.drift : (ℤ → ℝ) → ℝ → ℤ → ℕ → ℝ :=
+fun s c i x => Nat.brecOn x (Traffic.drift._f s c i)
+def Traffic.Loop : (ℤ → ℝ) → ℝ → ℕ → ℝ → Prop :=
+fun s c n δ => ∀ (i : ℤ), Traffic.drift s c i n = δ
+def Traffic.FloorSpeed : (ℤ → ℝ) → ℝ → ℕ → Prop :=
+fun v c n => (∀ (i : ℤ), c ≤ v i) ∧ ∀ (i : ℤ), ∃ j < n, v (i + ↑j) = c
+def Traffic.work : (ℤ → ℝ) → (ℤ → ℝ) → ℝ → ℕ → ℤ → ℝ :=
+fun s v c x x_1 => Nat.brecOn (motive := fun x => ℤ → ℝ) x (Traffic.work._f s v c) x_1
+def Traffic.gap : (ℤ → ℝ) → (ℤ → ℝ) → ℝ → ℕ → ℤ → ℝ :=
+fun s v c t i => s i + Traffic.work s v c t (i + 1) - Traffic.work s v c t i
+def Traffic.cost : (ℤ → ℝ) → (ℤ → ℝ) → ℝ → ℤ → ℕ → ℕ → ℕ → ℝ :=
+fun s v c i t d j => Traffic.drift s c i d + (↑t - ↑d) * (v (i + ↑j) - c)
+def Traffic.block : (ℤ → ℝ) → ℝ → ℤ → ℕ → ℝ :=
+fun s c y k => Traffic.drift s c (y - ↑k) k
+def Traffic.peak : (ℤ → ℝ) → ℝ → ℕ → ℤ → ℝ :=
+fun s c n y => (Finset.range (n - 1 + 1)).sup' ⋯ (Traffic.block s c y)
+def Traffic.age : (ℤ → ℝ) → ℝ → ℕ → ℤ → ℕ :=
+fun s c n y => Nat.find ⋯
+def Traffic.back : (ℤ → ℝ) → ℝ → ℤ → ℕ :=
+fun v c z => if h : ∃ b, v (z - ↑b) = c then Nat.find h else 0
+def Traffic.clock : (ℤ → ℝ) → (ℤ → ℝ) → ℝ → ℕ → ℤ → ℕ :=
+fun s v c n y =>
+  if Traffic.age s c n y = 0 then 0 else Traffic.age s c n y + Traffic.back v c (y - ↑(Traffic.age s c n y))
+def Traffic.wave : (ℤ → ℝ) → ℝ → ℕ → ℕ → ℤ → ℝ :=
+fun s c n t i => Traffic.drift s c i t - Traffic.peak s c n (i + ↑t)
+def Traffic.phase : (ℤ → ℝ) → ℝ → ℕ → ℤ → ℝ :=
+fun s c n i => s i + Traffic.peak s c n i - Traffic.peak s c n (i + 1)
+def Traffic.Reflection : (ℤ → ℝ) → ℝ → (ℤ → ℝ) → Prop :=
+fun s c p => ∀ (i : ℤ), p (i + 1) = max 0 (p i + (s i - c))
+def Traffic.Anchored : (ℤ → ℝ) → ℕ → Prop :=
+fun p n => ∀ (y : ℤ), ∃ k ≤ n - 1, p (y - ↑k) = 0
+def Traffic.Transfer : (ℤ → ℝ) → (ℤ → ℝ) → ℝ → (ℤ → ℝ) → Prop :=
+fun s r c p => ∀ (i : ℤ), 0 ≤ p i ∧ r i ≤ c ∧ s i = r i - p i + p (i + 1) ∧ (0 < p (i + 1) → r i = c)
+def Traffic.marker : ℕ → ℤ → ℝ :=
+fun n i => if i % ↑n = 0 then 0 else 1 / 2
+def Traffic.profile : ℕ → ℝ → ℤ → ℝ :=
+fun n x i => (if (i + 1) % ↑n = 0 then 1 - x else 1) - Traffic.marker n i + Traffic.marker n (i + 1)
+def Traffic.oneSlow : ℕ → ℤ → ℝ :=
+fun n i => if (i - 1) % ↑n = 0 then 1 else 2
+def Traffic.Touch : (ℤ → ℝ) → ℝ → ℤ → ℕ → Prop :=
+fun v c i d => ∃ j ≤ d, v (i + ↑j) = c
+def Traffic.visits : (ℤ → ℝ) → ℝ → ℕ → ℤ → Finset ℕ :=
+fun v c n i => Finset.filter (Traffic.Touch v c i) (Finset.range (2 * (n - 1) + 1))
+def Traffic.contact : (ℤ → ℝ) → (ℤ → ℝ) → ℝ → ℕ → ℤ → ℝ :=
+fun s v c n i =>
+  if h : (Traffic.visits v c n i).Nonempty then (Traffic.visits v c n i).inf' h (Traffic.drift s c i) else 0
+def Traffic.Tests : (ℤ → ℝ) → (ℤ → ℝ) → ℝ → ℕ → ℕ → ℤ → Prop :=
+fun s v c n t i => ∀ (d j : ℕ), j ≤ d → d < n - 1 → Traffic.contact s v c n i ≤ Traffic.cost s v c i t d j
+def Traffic.Separated : (ℤ → ℝ) → ℝ → ℝ → Prop :=
+fun v c ε => ∀ (i : ℤ), v i = c ∨ ε ≤ v i - c
+def Traffic.terminal : (ℤ → ℝ) → (ℤ → ℝ) → ℝ → ℕ → ℤ → ℝ :=
+fun s v c n i => s i + Traffic.contact s v c n (i + 1) - Traffic.contact s v c n i
+def Traffic.spike : ℕ → ℝ → ℤ → ℝ :=
+fun n δ i => if (i + 1) % ↑n = 0 then 1 + δ else 1
+def Traffic.bottleneck : ℕ → ℝ → ℤ → ℝ :=
+fun n ε i => if i % ↑n = 0 then 1 else 1 + ε
+def Traffic.base : (ℤ → ℝ) → ℝ → ℕ → ℤ → ℝ :=
+fun s c n i => Traffic.contact s (fun x => c) c n i
+def Traffic.MaskRules : (ℤ → ℝ) → (ℤ → ℝ) → ℝ → ℕ → (ℤ → ℝ) → Prop :=
+fun s w c n p => ∀ (i : ℤ), (w i = c → p i = Traffic.base s c n i) ∧ (w i ≠ c → p i = s i - c + p (i + 1))
+def Traffic.charge : (ℤ → ℝ) → (ℤ → ℝ) → ℝ → ℕ → ℤ → ℝ :=
+fun s v c n i => s i - c + Traffic.contact s v c n (i + 1) - Traffic.base s c n i
+def Traffic.oneFast : ℕ → ℝ → ℤ → ℤ → ℝ :=
+fun n c z i => if (i - z) % ↑n = 0 then c + 1 else c
+def Traffic.Identifies : (ℤ → ℝ) → ℝ → ℕ → Prop :=
+fun s c n =>
+  ∀ (v w : ℤ → ℝ),
+    Traffic.FloorSpeed v c n →
+      Traffic.Cyclic v n →
+        Traffic.FloorSpeed w c n →
+          Traffic.Cyclic w n → Traffic.terminal s v c n = Traffic.terminal s w c n → ∀ (i : ℤ), v i = c ↔ w i = c
+Traffic.floor_periodic {v : ℤ → ℝ} {c : ℝ} {n : ℕ} (hv : Traffic.Cyclic v n) (h : ∀ (i : ℤ), c ≤ v i) {z : ℤ}
+  (hz : v z = c) (hn : 0 < n) : Traffic.FloorSpeed v c n
+Traffic.drift_add (s : ℤ → ℝ) (c : ℝ) (i : ℤ) (d k : ℕ) :
+  Traffic.drift s c i (d + k) = Traffic.drift s c i d + Traffic.drift s c (i + ↑d) k
+Traffic.drift_step (s : ℤ → ℝ) (c : ℝ) (i : ℤ) (k : ℕ) :
+  Traffic.drift s c i (k + 1) = Traffic.drift s c (i + 1) k + (s i - c)
+Traffic.loop_iff (s : ℤ → ℝ) (c : ℝ) (n : ℕ) (δ : ℝ) :
+  Traffic.Loop s c n δ ↔ Traffic.Cyclic s n ∧ Traffic.drift s c 0 n = δ
+Traffic.gap_zero (s v : ℤ → ℝ) (c : ℝ) (i : ℤ) : Traffic.gap s v c 0 i = s i
+Traffic.movement (s v : ℤ → ℝ) (c : ℝ) (t : ℕ) (i : ℤ) :
+  Traffic.work s v c (t + 1) i = Traffic.work s v c t i + (min (v i) (Traffic.gap s v c t i) - c)
+Traffic.parallel (s v : ℤ → ℝ) (c : ℝ) (t : ℕ) (i : ℤ) :
+  Traffic.gap s v c (t + 1) i =
+    Traffic.gap s v c t i - min (v i) (Traffic.gap s v c t i) + min (v (i + 1)) (Traffic.gap s v c t (i + 1))
+Traffic.gap_nonneg {s v : ℤ → ℝ} (hs : ∀ (i : ℤ), 0 ≤ s i) (hv : ∀ (i : ℤ), 0 ≤ v i) (c : ℝ) (t : ℕ) (i : ℤ) :
+  0 ≤ Traffic.gap s v c t i
+Traffic.gap_cyclic {s v : ℤ → ℝ} {n : ℕ} (hs : Traffic.Cyclic s n) (hv : Traffic.Cyclic v n) (c : ℝ) (t : ℕ) :
+  Traffic.Cyclic (Traffic.gap s v c t) n
+Traffic.work_le_drift (s v : ℤ → ℝ) (c : ℝ) (i : ℤ) (t : ℕ) : Traffic.work s v c t i ≤ Traffic.drift s c i t
+Traffic.moved (s v : ℤ → ℝ) (c : ℝ) (i : ℤ) (t d j : ℕ) :
+  Traffic.cost s v c i (t + 1) (d + 1) (j + 1) = Traffic.cost s v c (i + 1) t d j + (s i - c)
+Traffic.work_le {t d j : ℕ} (s v : ℤ → ℝ) (c : ℝ) (i : ℤ) (hj : j ≤ d) (hd : d ≤ t) :
+  Traffic.work s v c t i ≤ Traffic.cost s v c i t d j
+Traffic.work_attains (s v : ℤ → ℝ) (c : ℝ) (i : ℤ) (t : ℕ) :
+  ∃ d, ∃ j ≤ d, d ≤ t ∧ Traffic.work s v c t i = Traffic.cost s v c i t d j
+Traffic.work_eq_iff (s v : ℤ → ℝ) (c : ℝ) (i : ℤ) (t : ℕ) (x : ℝ) :
+  Traffic.work s v c t i = x ↔
+    (∀ (d j : ℕ), j ≤ d → d ≤ t → x ≤ Traffic.cost s v c i t d j) ∧ ∃ d, ∃ j ≤ d, d ≤ t ∧ Traffic.cost s v c i t d j ≤ x
+Traffic.block_add (s : ℤ → ℝ) (c : ℝ) (y : ℤ) (k l : ℕ) :
+  Traffic.block s c y (k + l) = Traffic.block s c y k + Traffic.block s c (y - ↑k) l
+Traffic.block_step (s : ℤ → ℝ) (c : ℝ) (i : ℤ) (k : ℕ) :
+  Traffic.block s c (i + 1) (k + 1) = Traffic.block s c i k + (s i - c)
+Traffic.peak_hit (s : ℤ → ℝ) (c : ℝ) (n : ℕ) (y : ℤ) : ∃ k ≤ n - 1, Traffic.block s c y k = Traffic.peak s c n y
+Traffic.age_spec (s : ℤ → ℝ) (c : ℝ) (n : ℕ) (y : ℤ) :
+  Traffic.age s c n y ≤ n - 1 ∧ Traffic.block s c y (Traffic.age s c n y) = Traffic.peak s c n y
+Traffic.age_min {s : ℤ → ℝ} {c : ℝ} {n : ℕ} {y : ℤ} {k : ℕ} (h : Traffic.block s c y k = Traffic.peak s c n y) :
+  Traffic.age s c n y ≤ k
+Traffic.short_le_peak (s : ℤ → ℝ) (c : ℝ) (n : ℕ) (y : ℤ) {k : ℕ} (h : k ≤ n - 1) :
+  Traffic.block s c y k ≤ Traffic.peak s c n y
+Traffic.peak_nonneg (s : ℤ → ℝ) (c : ℝ) (n : ℕ) (y : ℤ) : 0 ≤ Traffic.peak s c n y
+Traffic.age_zero (s : ℤ → ℝ) (c : ℝ) (n : ℕ) (y : ℤ) : Traffic.age s c n y = 0 ↔ Traffic.peak s c n y = 0
+Traffic.block_le {s : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ ≤ 0) (y : ℤ) (k : ℕ) :
+  Traffic.block s c y k ≤ Traffic.peak s c n y
+Traffic.peak_reset {s : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ ≤ 0) (y : ℤ) :
+  Traffic.peak s c n (y - ↑(Traffic.age s c n y)) = 0
+Traffic.peak_step {s : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ ≤ 0) (i : ℤ) :
+  Traffic.peak s c n (i + 1) = max 0 (Traffic.peak s c n i + (s i - c))
+Traffic.peak_cyclic {s : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ ≤ 0) :
+  Traffic.Cyclic (Traffic.peak s c n) n
+Traffic.back_min {v : ℤ → ℝ} {c : ℝ} {z : ℤ} {b : ℕ} (h : v (z - ↑b) = c) : Traffic.back v c z ≤ b
+Traffic.back_spec {v : ℤ → ℝ} {c : ℝ} {n : ℕ} (hv : Traffic.FloorSpeed v c n) (z : ℤ) :
+  Traffic.back v c z < n ∧ v (z - ↑(Traffic.back v c z)) = c
+Traffic.clock_bound {v : ℤ → ℝ} {c : ℝ} {n : ℕ} (s : ℤ → ℝ) (hv : Traffic.FloorSpeed v c n) (y : ℤ) :
+  Traffic.clock s v c n y ≤ 2 * (n - 1)
+Traffic.tail_split (s : ℤ → ℝ) (c : ℝ) (i : ℤ) {d t : ℕ} (hd : d ≤ t) :
+  Traffic.drift s c i t = Traffic.drift s c i d + Traffic.block s c (i + ↑t) (t - d)
+Traffic.drift_floor {s : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ ≤ 0) (i : ℤ)
+  {d t : ℕ} (hd : d ≤ t) : Traffic.wave s c n t i ≤ Traffic.drift s c i d
+Traffic.wave_le {s v : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ ≤ 0)
+  (hv : Traffic.FloorSpeed v c n) (i : ℤ) (t : ℕ) : Traffic.wave s c n t i ≤ Traffic.work s v c t i
+Traffic.must_wait {s v : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ ≤ 0)
+  (hv : Traffic.FloorSpeed v c n) (i : ℤ) (t : ℕ) (h : Traffic.work s v c t i = Traffic.wave s c n t i) :
+  Traffic.clock s v c n (i + ↑t) ≤ t
+Traffic.can_wait (s v : ℤ → ℝ) (c : ℝ) (n : ℕ) (i : ℤ) (t : ℕ) (h : Traffic.clock s v c n (i + ↑t) ≤ t)
+  (hv : Traffic.FloorSpeed v c n) : Traffic.work s v c t i ≤ Traffic.wave s c n t i
+Traffic.arrival {s v : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ ≤ 0)
+  (hv : Traffic.FloorSpeed v c n) (i : ℤ) (t : ℕ) :
+  Traffic.work s v c t i = Traffic.wave s c n t i ↔ Traffic.clock s v c n (i + ↑t) ≤ t
+Traffic.phase_eq {s : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ ≤ 0) (i : ℤ) :
+  Traffic.phase s c n i = min c (s i + Traffic.peak s c n i)
+Traffic.phase_cyclic {s : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ ≤ 0) :
+  Traffic.Cyclic (Traffic.phase s c n) n
+Traffic.peak_anchored {s : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ ≤ 0) :
+  Traffic.Anchored (Traffic.peak s c n) n
+Traffic.reflection_nonneg {s p : ℤ → ℝ} {c : ℝ} (h : Traffic.Reflection s c p) (i : ℤ) : 0 ≤ p i
+Traffic.reflection_lower {s p : ℤ → ℝ} {c : ℝ} (h : Traffic.Reflection s c p) (y : ℤ) (k : ℕ) :
+  Traffic.block s c y k + p (y - ↑k) ≤ p y
+Traffic.reflection_trace {s p : ℤ → ℝ} {c : ℝ} (h : Traffic.Reflection s c p) (y : ℤ) (k : ℕ) :
+  (∃ j < k, p y = Traffic.block s c y j ∧ p (y - ↑j) = 0) ∨ p y = Traffic.block s c y k + p (y - ↑k)
+Traffic.automatic_anchor {s p : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ < 0)
+  (hp : Traffic.Cyclic p n) (h : Traffic.Reflection s c p) : Traffic.Anchored p n
+Traffic.reflect_hit {s p : ℤ → ℝ} {c : ℝ} (h : Traffic.Reflection s c p) (y : ℤ) {k : ℕ} (a : p (y - ↑k) = 0) :
+  ∃ j ≤ k, p y = Traffic.block s c y j
+Traffic.age_nearest {s : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ ≤ 0) (y : ℤ) {k : ℕ}
+  (a : Traffic.peak s c n (y - ↑k) = 0) : Traffic.age s c n y ≤ k
+Traffic.reflection_unique {s p : ℤ → ℝ} {c : ℝ} {n : ℕ} (h : Traffic.Reflection s c p) (ha : Traffic.Anchored p n) :
+  p = Traffic.peak s c n
+Traffic.transfer_reflect {s r p : ℤ → ℝ} {c : ℝ} (h : Traffic.Transfer s r c p) : Traffic.Reflection s c p
+Traffic.phase_transfer {s : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ ≤ 0) :
+  Traffic.Transfer s (Traffic.phase s c n) c (Traffic.peak s c n)
+Traffic.basin_iff {s r : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ ≤ 0) :
+  Traffic.phase s c n = r ↔ ∃ p, Traffic.Transfer s r c p ∧ Traffic.Anchored p n
+Traffic.strict_basin {s r : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ < 0) :
+  Traffic.phase s c n = r ↔ ∃ p, Traffic.Transfer s r c p ∧ Traffic.Cyclic p n
+Traffic.wave_gap (s : ℤ → ℝ) (c : ℝ) (n t : ℕ) (i : ℤ) :
+  s i + Traffic.wave s c n t (i + 1) - Traffic.wave s c n t i = Traffic.phase s c n (i + ↑t)
+Traffic.error_flat {s v : ℤ → ℝ} {c : ℝ} {n t : ℕ} (h : ∀ (i : ℤ), Traffic.gap s v c t i = Traffic.phase s c n (i + ↑t))
+  (i : ℤ) (k : ℕ) :
+  Traffic.work s v c t i - Traffic.wave s c n t i = Traffic.work s v c t (i - ↑k) - Traffic.wave s c n t (i - ↑k)
+Traffic.phase_iff {s v : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ ≤ 0)
+  (hv : Traffic.FloorSpeed v c n) (t : ℕ) :
+  (∀ (i : ℤ), Traffic.gap s v c t i = Traffic.phase s c n (i + ↑t)) ↔ ∀ (y : ℤ), Traffic.clock s v c n y ≤ t
+Traffic.rotates {s v : ℤ → ℝ} {c : ℝ} {t : ℕ} (hv : ∀ (i : ℤ), c ≤ v i) (h : ∀ (i : ℤ), Traffic.gap s v c t i ≤ c)
+  (k : ℕ) (i : ℤ) : Traffic.gap s v c (t + k) i = Traffic.gap s v c t (i + ↑k)
+Traffic.rotation_iff {s v : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ ≤ 0)
+  (hv : Traffic.FloorSpeed v c n) (t : ℕ) :
+  (∀ (i : ℤ), Traffic.gap s v c t i ≤ c) ↔ ∀ (y : ℤ), Traffic.clock s v c n y ≤ t
+Traffic.rotating_by {s v : ℤ → ℝ} {c δ : ℝ} {n t : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ ≤ 0)
+  (hv : Traffic.FloorSpeed v c n) (ht : 2 * (n - 1) ≤ t) (i : ℤ) : Traffic.gap s v c t i = Traffic.phase s c n (i + ↑t)
+Traffic.rotation_basin {s v : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : δ ≤ 0)
+  (hv : Traffic.FloorSpeed v c n) (r : ℤ → ℝ) :
+  (∃ T, ∀ t ≥ T, ∀ (i : ℤ), Traffic.gap s v c t i = r (i + ↑t)) ↔ ∃ p, Traffic.Transfer s r c p ∧ Traffic.Anchored p n
+Traffic.wrap_mod (a n : ℤ) : (a + n) % n = a % n
+Traffic.slow_cyclic (n : ℕ) : Traffic.Cyclic (Traffic.oneSlow n) n
+Traffic.slow_floor {n : ℕ} (hn : 0 < n) : Traffic.FloorSpeed (Traffic.oneSlow n) 1 n
+Traffic.slow_back {n : ℕ} (hn : 0 < n) : Traffic.back (Traffic.oneSlow n) 1 0 = n - 1
+Traffic.profile_cyclic (n : ℕ) (x : ℝ) : Traffic.Cyclic (Traffic.profile n x) n
+Traffic.profile_valid {x : ℝ} (n : ℕ) (hx : x ≤ 1 / 2) (i : ℤ) : 0 ≤ Traffic.profile n x i
+Traffic.profile_drift {n : ℕ} (x : ℝ) {k : ℕ} (hk : k < n) :
+  Traffic.drift (Traffic.profile n x) 1 0 k = Traffic.marker n ↑k
+Traffic.profile_loop {n : ℕ} (hn : 0 < n) (x : ℝ) : Traffic.Loop (Traffic.profile n x) 1 n (-x)
+Traffic.profile_transfer {x : ℝ} (n : ℕ) (hx : 0 ≤ x) :
+  Traffic.Transfer (Traffic.profile n x) (fun i => if (i + 1) % ↑n = 0 then 1 - x else 1) 1 (Traffic.marker n)
+Traffic.marker_anchor {n : ℕ} (hn : 0 < n) : Traffic.Anchored (Traffic.marker n) n
+Traffic.profile_age {n : ℕ} {x : ℝ} (hn : 0 < n) (hx : 0 ≤ x) : Traffic.age (Traffic.profile n x) 1 n (↑n - 1) = n - 1
+Traffic.sharp_rotation {n : ℕ} {x : ℝ} (hn : 0 < n) (hx : 0 ≤ x) (u : x ≤ 1 / 2) (t : ℕ) :
+  (∀ (i : ℤ), 0 ≤ Traffic.profile n x i) ∧
+    Traffic.Loop (Traffic.profile n x) 1 n (-x) ∧
+      Traffic.Cyclic (Traffic.oneSlow n) n ∧
+        Traffic.FloorSpeed (Traffic.oneSlow n) 1 n ∧
+          ((∀ (i : ℤ), Traffic.gap (Traffic.profile n x) (Traffic.oneSlow n) 1 t i ≤ 1) ↔ 2 * (n - 1) ≤ t)
+Traffic.long_touch {v : ℤ → ℝ} {c : ℝ} {n d : ℕ} (hv : Traffic.FloorSpeed v c n) (i : ℤ) (h : n - 1 ≤ d) :
+  Traffic.Touch v c i d
+Traffic.contact_exists {v : ℤ → ℝ} {c : ℝ} {n : ℕ} (hv : Traffic.FloorSpeed v c n) (i : ℤ) :
+  (Traffic.visits v c n i).Nonempty
+Traffic.contact_hit {v : ℤ → ℝ} {c : ℝ} {n : ℕ} (s : ℤ → ℝ) (hv : Traffic.FloorSpeed v c n) (i : ℤ) :
+  ∃ d ≤ 2 * (n - 1), Traffic.Touch v c i d ∧ Traffic.drift s c i d = Traffic.contact s v c n i
+Traffic.short_contact {v : ℤ → ℝ} {c : ℝ} {n d : ℕ} {i : ℤ} (s : ℤ → ℝ) (hv : Traffic.FloorSpeed v c n)
+  (hd : d ≤ 2 * (n - 1)) (h : Traffic.Touch v c i d) : Traffic.contact s v c n i ≤ Traffic.drift s c i d
+Traffic.contact_le {s v : ℤ → ℝ} {c δ : ℝ} {n d : ℕ} {i : ℤ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (hv : Traffic.FloorSpeed v c n) (h : Traffic.Touch v c i d) : Traffic.contact s v c n i ≤ Traffic.drift s c i d
+Traffic.contact_extra {s v : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (hv : Traffic.FloorSpeed v c n) (i : ℤ) (d : ℕ) : Traffic.contact s v c n i ≤ Traffic.drift s c i d + δ
+Traffic.work_under {v : ℤ → ℝ} {c : ℝ} {n t : ℕ} (s : ℤ → ℝ) (hv : Traffic.FloorSpeed v c n) (ht : 2 * (n - 1) ≤ t)
+  (i : ℤ) : Traffic.work s v c t i ≤ Traffic.contact s v c n i
+Traffic.contact_iff {s v : ℤ → ℝ} {c δ : ℝ} {n t : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (hv : Traffic.FloorSpeed v c n) (ht : 2 * (n - 1) ≤ t) (i : ℤ) :
+  Traffic.work s v c t i = Traffic.contact s v c n i ↔ Traffic.Tests s v c n t i
+Traffic.contact_by {s v : ℤ → ℝ} {c δ : ℝ} {n t : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (hv : Traffic.FloorSpeed v c n) {ε : ℝ} (he : 0 ≤ ε) (sep : Traffic.Separated v c ε) (ht : 2 * (n - 1) ≤ t)
+  (h : δ ≤ (↑t - ↑(n - 2)) * ε) (i : ℤ) : Traffic.work s v c t i = Traffic.contact s v c n i
+Traffic.finite_separation {v : ℤ → ℝ} {c : ℝ} (h : ∀ (i : ℤ), c ≤ v i) (n : ℕ) :
+  ∃ ε, 0 < ε ∧ ∀ j < n, v ↑j = c ∨ ε ≤ v ↑j - c
+Traffic.positive_separation {v : ℤ → ℝ} {c : ℝ} {n : ℕ} (hn : 0 < n) (hv : Traffic.FloorSpeed v c n)
+  (hc : Traffic.Cyclic v n) : ∃ ε, 0 < ε ∧ Traffic.Separated v c ε
+Traffic.contact_eventually {s v : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (hv : Traffic.FloorSpeed v c n) (hc : Traffic.Cyclic v n) :
+  ∃ T, ∀ t ≥ T, ∀ (i : ℤ), Traffic.work s v c t i = Traffic.contact s v c n i
+Traffic.terminal_flow {s v : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (hv : Traffic.FloorSpeed v c n) (hc : Traffic.Cyclic v n) (i : ℤ) : min (v i) (Traffic.terminal s v c n i) = c
+Traffic.stays {s v : ℤ → ℝ} {c : ℝ} {t : ℕ} (h : ∀ (i : ℤ), Traffic.gap s v c (t + 1) i = Traffic.gap s v c t i) (k : ℕ)
+  (i : ℤ) : Traffic.gap s v c (t + k) i = Traffic.gap s v c t i
+Traffic.fixed_iff {s v : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (hv : Traffic.FloorSpeed v c n) (hc : Traffic.Cyclic v n) (t : ℕ) :
+  (∀ (i : ℤ), Traffic.gap s v c (t + 1) i = Traffic.gap s v c t i) ↔
+    ∀ (i : ℤ), Traffic.gap s v c t i = Traffic.terminal s v c n i
+Traffic.terminal_iff {s v : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (hv : Traffic.FloorSpeed v c n) (hc : Traffic.Cyclic v n) (t : ℕ) :
+  (∀ (i : ℤ), Traffic.gap s v c t i = Traffic.terminal s v c n i) ↔
+    ∀ (i : ℤ), Traffic.work s v c t i = Traffic.contact s v c n i
+Traffic.early_stationary_iff {s v : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (hv : Traffic.FloorSpeed v c n) (hc : Traffic.Cyclic v n) (t : ℕ) :
+  (∀ (i : ℤ), Traffic.gap s v c (t + 1) i = Traffic.gap s v c t i) ↔
+    ∀ (i : ℤ),
+      (∀ (d j : ℕ), j ≤ d → d ≤ t → Traffic.contact s v c n i ≤ Traffic.cost s v c i t d j) ∧
+        ∃ d, ∃ j ≤ d, d ≤ t ∧ Traffic.cost s v c i t d j ≤ Traffic.contact s v c n i
+Traffic.late_stationary_iff {s v : ℤ → ℝ} {c δ : ℝ} {n t : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (hv : Traffic.FloorSpeed v c n) (hc : Traffic.Cyclic v n) (ht : 2 * (n - 1) ≤ t) :
+  (∀ (i : ℤ), Traffic.gap s v c (t + 1) i = Traffic.gap s v c t i) ↔ ∀ (i : ℤ), Traffic.Tests s v c n t i
+Traffic.fixed_by {s v : ℤ → ℝ} {c δ ε : ℝ} {n t : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (hv : Traffic.FloorSpeed v c n) (hc : Traffic.Cyclic v n) (he : 0 ≤ ε) (sep : Traffic.Separated v c ε)
+  (ht : 2 * (n - 1) ≤ t) (h : δ ≤ (↑t - ↑(n - 2)) * ε) (i : ℤ) : Traffic.gap s v c (t + 1) i = Traffic.gap s v c t i
+Traffic.spike_cyclic (n : ℕ) (δ : ℝ) : Traffic.Cyclic (Traffic.spike n δ) n
+Traffic.spike_nonneg {δ : ℝ} (h : 0 ≤ δ) (n : ℕ) (i : ℤ) : 1 ≤ Traffic.spike n δ i
+Traffic.bottle_cyclic (n : ℕ) (ε : ℝ) : Traffic.Cyclic (Traffic.bottleneck n ε) n
+Traffic.bottle_floor {n : ℕ} {ε : ℝ} (hn : 0 < n) (he : 0 ≤ ε) : Traffic.FloorSpeed (Traffic.bottleneck n ε) 1 n
+Traffic.bottle_sep (n : ℕ) (ε : ℝ) : Traffic.Separated (Traffic.bottleneck n ε) 1 ε
+Traffic.before_spike {n : ℕ} (δ : ℝ) {d : ℕ} (h : d + 1 < n) : Traffic.drift (Traffic.spike n δ) 1 1 d = 0
+Traffic.at_spike {n : ℕ} (hn : 2 ≤ n) (δ : ℝ) : Traffic.drift (Traffic.spike n δ) 1 1 (n - 1) = δ
+Traffic.spike_loop {n : ℕ} (hn : 2 ≤ n) (δ : ℝ) : Traffic.Loop (Traffic.spike n δ) 1 n δ
+Traffic.spike_cost {n : ℕ} {δ ε : ℝ} (hn : 2 ≤ n) (hδ : 0 ≤ δ) (he : 0 < ε) :
+  δ ≤ Traffic.contact (Traffic.spike n δ) (Traffic.bottleneck n ε) 1 n 1
+Traffic.spike_delay {n t : ℕ} {δ ε : ℝ} (hn : 2 ≤ n) (hδ : 0 < δ) (he : 0 < ε)
+  (h :
+    ∀ (i : ℤ),
+      Traffic.gap (Traffic.spike n δ) (Traffic.bottleneck n ε) 1 (t + 1) i =
+        Traffic.gap (Traffic.spike n δ) (Traffic.bottleneck n ε) 1 t i) :
+  δ ≤ (↑t - ↑(n - 2)) * ε
+Traffic.sharp_delay {n : ℕ} {δ ε : ℝ} (hn : 2 ≤ n) (hδ : 0 < δ) (he : 0 < ε) (h : ↑n * ε ≤ δ) (t : ℕ) :
+  (∀ (i : ℤ),
+      Traffic.gap (Traffic.spike n δ) (Traffic.bottleneck n ε) 1 (t + 1) i =
+        Traffic.gap (Traffic.spike n δ) (Traffic.bottleneck n ε) 1 t i) ↔
+    δ ≤ (↑t - ↑(n - 2)) * ε
+Traffic.constant_floor {n : ℕ} (hn : 0 < n) (c : ℝ) : Traffic.FloorSpeed (fun x => c) c n
+Traffic.base_le {s v : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (hv : Traffic.FloorSpeed v c n) (i : ℤ) : Traffic.base s c n i ≤ Traffic.contact s v c n i
+Traffic.slow_contact {s v : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (hv : Traffic.FloorSpeed v c n) {i : ℤ} (a : v i = c) : Traffic.contact s v c n i = Traffic.base s c n i
+Traffic.fast_terminal {s v : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (hv : Traffic.FloorSpeed v c n) (hc : Traffic.Cyclic v n) {i : ℤ} (a : v i ≠ c) : Traffic.terminal s v c n i = c
+Traffic.equal_offsets {s v w : ℤ → ℝ} {c : ℝ} {n : ℕ} (h : Traffic.terminal s v c n = Traffic.terminal s w c n) (i : ℤ)
+  (k : ℕ) :
+  Traffic.contact s v c n i - Traffic.contact s w c n i =
+    Traffic.contact s v c n (i + ↑k) - Traffic.contact s w c n (i + ↑k)
+Traffic.equal_le {s v w : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (hv : Traffic.FloorSpeed v c n) (hw : Traffic.FloorSpeed w c n)
+  (h : Traffic.terminal s v c n = Traffic.terminal s w c n) (i : ℤ) :
+  Traffic.contact s v c n i ≤ Traffic.contact s w c n i
+Traffic.terminal_identifies_contact {s v w : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ)
+  (hδ : 0 ≤ δ) (hv : Traffic.FloorSpeed v c n) (hw : Traffic.FloorSpeed w c n) :
+  Traffic.terminal s v c n = Traffic.terminal s w c n ↔ Traffic.contact s v c n = Traffic.contact s w c n
+Traffic.contact_rules {s v : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (hv : Traffic.FloorSpeed v c n) (hc : Traffic.Cyclic v n) : Traffic.MaskRules s v c n (Traffic.contact s v c n)
+Traffic.rules_unique {s w : ℤ → ℝ} {c : ℝ} {n : ℕ} (hw : Traffic.FloorSpeed w c n) {p q : ℤ → ℝ}
+  (a : Traffic.MaskRules s w c n p) (b : Traffic.MaskRules s w c n q) : p = q
+Traffic.charge_parts (s v : ℤ → ℝ) (c : ℝ) (n : ℕ) (i : ℤ) :
+  Traffic.charge s v c n i = Traffic.terminal s v c n i - c + (Traffic.contact s v c n i - Traffic.base s c n i)
+Traffic.charge_nonneg {s v : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (hv : Traffic.FloorSpeed v c n) (hc : Traffic.Cyclic v n) (i : ℤ) : 0 ≤ Traffic.charge s v c n i
+Traffic.mask_iff {s v w : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (hv : Traffic.FloorSpeed v c n) (hc : Traffic.Cyclic v n) (hw : Traffic.FloorSpeed w c n) (hd : Traffic.Cyclic w n) :
+  Traffic.terminal s v c n = Traffic.terminal s w c n ↔ ∀ (i : ℤ), 0 < Traffic.charge s v c n i → (v i = c ↔ w i = c)
+Traffic.base_nonpos {s : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ) (i : ℤ) :
+  Traffic.base s c n i ≤ 0
+Traffic.base_step {s : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ) (i : ℤ) :
+  Traffic.base s c n i = min 0 (s i - c + Traffic.base s c n (i + 1))
+Traffic.zero_signal {s : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ) {i : ℤ}
+  (a : s i ≤ c) : Traffic.charge s (fun x => c) c n i = 0
+Traffic.base_flat {s : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 0 < n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ)
+  (h : ∀ (i : ℤ), c ≤ s i) (i : ℤ) : Traffic.base s c n i = 0
+Traffic.fast_period (n : ℕ) (c : ℝ) (z : ℤ) : Traffic.Cyclic (Traffic.oneFast n c z) n
+Traffic.fast_floor {n : ℕ} (hn : 2 ≤ n) (c : ℝ) (z : ℤ) : Traffic.FloorSpeed (Traffic.oneFast n c z) c n
+Traffic.identifies_iff {s : ℤ → ℝ} {c δ : ℝ} {n : ℕ} (hn : 2 ≤ n) (hs : Traffic.Loop s c n δ) (hδ : 0 ≤ δ) :
+  Traffic.Identifies s c n ↔ ∀ (i : ℤ), c < s i
+'Traffic.Cyclic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.drift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.Loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.FloorSpeed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.floor_periodic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.drift_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.drift_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.loop_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.work' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.gap_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.movement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.parallel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.gap_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.gap_cyclic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.work_le_drift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.moved' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.work_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.work_attains' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.work_eq_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.block_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.block_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.peak_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.age' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.age_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.age_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.short_le_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.peak_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.age_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.block_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.peak_reset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.peak_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.peak_cyclic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.back' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.back_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.back_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.clock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.clock_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.wave' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.tail_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.drift_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.wave_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.must_wait' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.can_wait' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.arrival' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.phase_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.phase_cyclic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.Reflection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.Anchored' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.peak_anchored' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.reflection_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.reflection_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.reflection_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.automatic_anchor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.reflect_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.age_nearest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.reflection_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.Transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.transfer_reflect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.phase_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.basin_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.strict_basin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.wave_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.error_flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.phase_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.rotates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.rotation_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.rotating_by' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.rotation_basin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.marker' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.oneSlow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.wrap_mod' depends on axioms: [propext]
+'Traffic.slow_cyclic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.slow_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.slow_back' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.profile_cyclic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.profile_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.profile_drift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.profile_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.profile_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.marker_anchor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.profile_age' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.sharp_rotation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.Touch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.visits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.long_touch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.contact_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.contact_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.short_contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.contact_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.contact_extra' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.work_under' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.Tests' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.contact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.Separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.contact_by' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.finite_separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.positive_separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.contact_eventually' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.terminal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.terminal_flow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.stays' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.fixed_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.terminal_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.early_stationary_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.late_stationary_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.fixed_by' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.spike' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.bottleneck' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.spike_cyclic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.spike_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.bottle_cyclic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.bottle_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.bottle_sep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.before_spike' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.at_spike' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.spike_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.spike_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.spike_delay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.sharp_delay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.constant_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.base_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.slow_contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.fast_terminal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.equal_offsets' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.equal_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.terminal_identifies_contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.MaskRules' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.contact_rules' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.rules_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.charge_parts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.charge_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.mask_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.base_nonpos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.base_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.zero_signal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.base_flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.oneFast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.fast_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.fast_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.Identifies' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Traffic.identifies_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
