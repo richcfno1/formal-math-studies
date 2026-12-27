@@ -1,0 +1,265 @@
+@[reducible] def Drift.Profile : Type :=
+ℕ → ℝ
+@[reducible] def Drift.Plan : Type :=
+ℕ → ℕ
+def Drift.increment : Drift.Profile → ℕ → ℝ :=
+fun a x => Nat.brecOn x (Drift.increment._f a)
+def Drift.cost : Drift.Profile → ℕ → ℝ :=
+fun a x => Nat.brecOn x (Drift.cost._f a)
+def Drift.remaining : Drift.Profile → ℕ → ℕ → ℝ :=
+fun a N i => Drift.cost a N - Drift.cost a i
+def Drift.update : Drift.Profile → ℕ → Drift.Profile → ℕ → ℝ :=
+fun a N v i => if i < N then if i = 0 then 1 + v 1 else 1 + (v (i + 1) + a i * v (i - 1)) / (1 + a i) else 0
+def Drift.capped : Drift.Profile → ℕ → ℕ → Drift.Profile :=
+fun a N x => Nat.brecOn x (Drift.capped._f a N)
+def Drift.expected : Drift.Profile → ℕ → ℕ → ℝ :=
+fun a N i => ⨆ t, Drift.capped a N t i
+Drift.cap_limit (a : Drift.Profile) (N : ℕ) (ha : ∀ (n : ℕ), 0 ≤ a n) (i : ℕ) (hi : i ≤ N) :
+  Filter.Tendsto (fun t => Drift.capped a N t i) Filter.atTop (nhds (Drift.expected a N i))
+Drift.expected_cost (a : Drift.Profile) (N : ℕ) (ha : ∀ (n : ℕ), 0 ≤ a n) : Drift.expected a N 0 = Drift.cost a N
+'Drift.increment_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.cost_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.update_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.bellman' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.cap_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.cap_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.cap_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.expected_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.expected_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.expected_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Drift.Layout : ℕ → ℕ → Drift.Plan → Prop :=
+fun K N x => x 0 = 0 ∧ x (K + 1) = N ∧ ∀ (i j : ℕ), i < j → j ≤ K + 1 → x i < x j
+structure Drift.Field : Type
+number of parameters: 0
+fields:
+  Drift.Field.base : ℝ
+  Drift.Field.ratio : Drift.Profile
+  Drift.Field.pos : 0 < self.base
+  Drift.Field.lo : ∀ (i : ℕ), 0 ≤ self.ratio i
+  Drift.Field.hi : ∀ (i : ℕ), self.ratio i ≤ 1
+constructor:
+  Drift.Field.mk (base : ℝ) (ratio : Drift.Profile) (pos : 0 < base) (lo : ∀ (i : ℕ), 0 ≤ ratio i)
+    (hi : ∀ (i : ℕ), ratio i ≤ 1) : Drift.Field
+def Drift.Strict : Drift.Field → Prop :=
+fun D => ∀ (i : ℕ), 0 < D.ratio i ∧ D.ratio i < 1
+def Drift.odds : Drift.Field → Drift.Plan → ℕ → Drift.Profile :=
+fun D x x_1 => Nat.brecOn x_1 (Drift.odds._f D x)
+def Drift.pureTime : Drift.Field → ℕ → ℝ :=
+fun D => Drift.cost fun x => D.base
+def Drift.traverse : Drift.Field → Drift.Plan → ℕ → ℕ → ℝ :=
+fun D x K N => Drift.expected (Drift.odds D x K) N 0
+def Drift.blend : Drift.Field → (ℕ → ℕ → ℝ) → ℕ → ℕ → ℝ :=
+fun D f x x_1 => Nat.brecOn (motive := fun x => ℕ → ℝ) x (Drift.blend._f D f) x_1
+def Drift.lengthAt : Drift.Plan → ℕ → ℕ → ℕ :=
+fun x i j => x j - x i
+def Drift.total : Drift.Field → Drift.Plan → ℕ → ℝ :=
+fun D x K => Drift.blend D (fun i j => Drift.pureTime D (Drift.lengthAt x i j)) K (K + 1)
+Drift.mixed_cost (D : Drift.Field) {K N : ℕ} {x : Drift.Plan} (hx : Drift.Layout K N x) (k d : ℕ) (hk : k < K) :
+  Drift.cost (Drift.odds D x (k + 1)) (x (k + 1) + d) =
+    D.ratio (k + 1) * Drift.cost (Drift.odds D x k) (x (k + 1) + d) +
+      (1 - D.ratio (k + 1)) * (Drift.cost (Drift.odds D x k) (x (k + 1)) + Drift.pureTime D d)
+Drift.representation (D : Drift.Field) {K N : ℕ} {x : Drift.Plan} (hx : Drift.Layout K N x) :
+  Drift.traverse D x K N = Drift.total D x K
+'Drift.layout_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.length_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.odds_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.before_marker' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.before_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.after_odds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.mixed_increment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.mixed_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.prefix_blend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.representation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.blend_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.blend_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.blend_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.blend_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.blend_rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Drift.dist : ℕ → ℕ → ℕ :=
+fun a b => a - b + (b - a)
+def Drift.Shift : ℕ → ℕ → ℕ → ℕ → Prop :=
+fun a b u v => u = a ∧ v = b ∨ u = a + 1 ∧ b = v + 1 ∧ a < b ∨ a = u + 1 ∧ v = b + 1 ∧ b < a
+def Drift.floorRate : Drift.Field → ℕ → ℝ :=
+fun D N => min D.base 1 ^ N
+def Drift.penalty : Drift.Field → ℕ → ℕ → ℕ → ℝ :=
+fun D N a b => Drift.floorRate D N * ↑(Drift.dist a b) * (↑(Drift.dist a b) - 1)
+def Drift.slope : Drift.Field → ℕ → ℝ :=
+fun D => Drift.increment fun x => D.base
+def Drift.loss : Drift.Field → ℕ → ℕ → Drift.Plan → Drift.Plan → ℝ :=
+fun D K N x y => Drift.blend D (fun i j => Drift.penalty D N (Drift.lengthAt x i j) (Drift.lengthAt y i j)) K (K + 1)
+def Drift.SpanShift : ℕ → Drift.Plan → Drift.Plan → Drift.Plan → Drift.Plan → Prop :=
+fun K x y u v =>
+  ∀ (i j : ℕ),
+    i < j →
+      j ≤ K + 1 →
+        Drift.Shift (Drift.lengthAt x i j) (Drift.lengthAt y i j) (Drift.lengthAt u i j) (Drift.lengthAt v i j)
+Drift.slope_step (D : Drift.Field) (n : ℕ) : Drift.slope D (n + 1) = Drift.slope D n + 2 * D.base ^ (n + 1)
+Drift.span_shift (D : Drift.Field) {N a b u v : ℕ} (h : Drift.Shift a b u v) (ha : a ≤ N) (hb : b ≤ N) :
+  Drift.penalty D N a b - Drift.penalty D N a v ≤
+    Drift.pureTime D a + Drift.pureTime D b - (Drift.pureTime D u + Drift.pureTime D v)
+Drift.shift_total (D : Drift.Field) {K N : ℕ} {x y u v : Drift.Plan} (hx : Drift.Layout K N x) (hy : Drift.Layout K N y)
+  (h : Drift.SpanShift K x y u v) :
+  Drift.loss D K N x y - Drift.loss D K N x v ≤
+    Drift.total D x K + Drift.total D y K - (Drift.total D u K + Drift.total D v K)
+Drift.shift_rigid (D : Drift.Field) (hs : Drift.Strict D) {K : ℕ} {x y u v : Drift.Plan} (h : Drift.SpanShift K x y u v)
+  (he : Drift.total D x K + Drift.total D y K ≤ Drift.total D u K + Drift.total D v K) {i j : ℕ} (hi : i < j)
+  (hj : j ≤ K + 1) (hm : Drift.lengthAt x i j ≠ Drift.lengthAt u i j) :
+  Drift.dist (Drift.lengthAt x i j) (Drift.lengthAt y i j) ≤ 1
+'Drift.slope_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.step_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.rate_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.rate_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.slope_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.penalty_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.penalty_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.penalty_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.span_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.loss_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.loss_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.loss_rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.shift_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.shift_weak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.shift_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.shift_rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Drift.up : Drift.Plan → Drift.Plan → ℕ → ℕ → ℕ :=
+fun x y h i => if x i + h < y i then x i + 1 else x i
+def Drift.down : Drift.Plan → Drift.Plan → ℕ → ℕ → ℕ :=
+fun x y h i => if x i + h < y i then y i - 1 else y i
+def Drift.Unit : ℕ → Drift.Plan → Drift.Plan → Prop :=
+fun K x u => ∀ i ≤ K + 1, u i = x i ∨ u i = x i + 1
+def Drift.distance : ℕ → Drift.Plan → Drift.Plan → ℕ :=
+fun K x y => ∑ i ∈ Finset.range (K + 2), Drift.dist (x i) (y i)
+def Drift.Local : Drift.Field → ℕ → ℕ → Drift.Plan → Prop :=
+fun D K N x =>
+  Drift.Layout K N x ∧
+    ∀ (u : Drift.Plan),
+      Drift.Layout K N u → Drift.Unit K x u ∨ Drift.Unit K u x → Drift.traverse D x K N ≤ Drift.traverse D u K N
+def Drift.Best : Drift.Field → ℕ → ℕ → Drift.Plan → Prop :=
+fun D K N x =>
+  Drift.Layout K N x ∧ ∀ (y : Drift.Plan), Drift.Layout K N y → Drift.traverse D x K N ≤ Drift.traverse D y K N
+Drift.local_iff {K N : ℕ} {x : Drift.Plan} (D : Drift.Field) : Drift.Local D K N x ↔ Drift.Best D K N x
+Drift.stability {K N : ℕ} {x y : Drift.Plan} (D : Drift.Field) (hx : Drift.Best D K N x) (hy : Drift.Layout K N y) :
+  Drift.loss D K N x y ≤ Drift.traverse D y K N - Drift.traverse D x K N
+'Drift.up_layout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.down_layout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.transfers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.reverse_transfers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.transfer_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.distance_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.distance_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.blend_congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.local_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.local_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.local_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+@[reducible] def Drift.Code : ℕ → ℕ → Type :=
+fun K N => Fin (K + 2) → Fin (N + 1)
+def Drift.readCode : {K N : ℕ} → Drift.Code K N → ℕ → ℕ :=
+fun {K N} c i => if h : i < K + 2 then ↑(c ⟨i, h⟩) else 0
+def Drift.encode : {K N : ℕ} → {x : Drift.Plan} → Drift.Layout K N x → Drift.Code K N :=
+fun {K N} {x} hx i => ⟨x ↑i, ⋯⟩
+def Drift.optima : Drift.Field → (K N : ℕ) → Finset (Drift.Code K N) :=
+fun D K N => {c | Drift.Best D K N (Drift.readCode c)}
+def Drift.weight : ℕ → Drift.Plan → ℕ :=
+fun K x => ∑ i ∈ Finset.range K, x (i + 1)
+Drift.existence {K N : ℕ} (D : Drift.Field) (h : K < N) : (Drift.optima D K N).Nonempty
+Drift.rigid_spans {K N : ℕ} {x y : Drift.Plan} (D : Drift.Field) (hs : Drift.Strict D) (hx : Drift.Best D K N x)
+  (hy : Drift.Best D K N y) {i j : ℕ} (hi : i < j) (hj : j ≤ K + 1) :
+  Drift.dist (Drift.lengthAt x i j) (Drift.lengthAt y i j) ≤ 1
+Drift.chain {K N : ℕ} {x y : Drift.Plan} (D : Drift.Field) (hs : Drift.Strict D) (hx : Drift.Best D K N x)
+  (hy : Drift.Best D K N y) : Drift.Unit K x y ∨ Drift.Unit K y x
+Drift.count_optima (D : Drift.Field) (hs : Drift.Strict D) (K N : ℕ) : (Drift.optima D K N).card ≤ K + 1
+'Drift.encoded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.encoded_layout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.encoded_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.mem_optima' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.existence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.best_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.rigid_spans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.rigid_point' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.weight_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.weight_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.count_optima' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Drift.medium : ℕ → Drift.Field :=
+fun b => { base := 1, ratio := fun x => ↑b / (↑b + 1), pos := Drift.medium._proof_1, lo := ⋯, hi := ⋯ }
+def Drift.anchor : ℕ → ℕ → ℕ → ℕ :=
+fun b K i => if i = 0 then 0 else if i = K + 1 then i + 2 * b else i + b
+def Drift.avgLast : ℕ → Drift.Plan → ℕ → ℝ :=
+fun b x x_1 => Nat.brecOn x_1 (Drift.avgLast._f b x)
+def Drift.shifted : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ :=
+fun b K t r i => t * Drift.anchor b K i + if r < i then 1 else 0
+def Drift.error : ℕ → ℕ → ℕ → Drift.Plan → ℕ → ℕ → ℝ :=
+fun b K t x i j =>
+  have d := ↑(Drift.lengthAt x i j) - ↑t * ↑(Drift.lengthAt (Drift.anchor b K) i j);
+  d * (d - 1)
+def Drift.supportLine : ℕ → ℕ → ℕ → ℕ → ℝ :=
+fun b K t N => (2 * ↑t * (2 * ↑b + 1) + 1) * ↑N - (↑t ^ 2 * (2 * ↑b + 1) + ↑t) * (↑K + 1 + 2 * ↑b)
+Drift.product_moment (b K : ℕ) {x : Drift.Plan} {N : ℕ} (hx : Drift.Layout K N x) :
+  Drift.blend (Drift.medium b) (fun i j => ↑(Drift.lengthAt (Drift.anchor b K) i j) * ↑(Drift.lengthAt x i j)) K
+      (K + 1) =
+    (2 * ↑b + 1) * ↑N
+Drift.residual (b K : ℕ) {N : ℕ} {x : Drift.Plan} (t : ℕ) (hx : Drift.Layout K N x) :
+  Drift.traverse (Drift.medium b) x K N =
+    Drift.supportLine b K t N + Drift.blend (Drift.medium b) (Drift.error b K t x) K (K + 1)
+Drift.universal_line (b K : ℕ) {N : ℕ} {x : Drift.Plan} (t : ℕ) (hx : Drift.Layout K N x) :
+  Drift.supportLine b K t N ≤ Drift.traverse (Drift.medium b) x K N
+Drift.shifted_best (b K t r : ℕ) (ht : 0 < t) (hr : r ≤ K) :
+  Drift.Best (Drift.medium b) K (t * (K + 1 + 2 * b) + 1) (Drift.shifted b K t r)
+Drift.count_sharp (b K : ℕ) (hb : 0 < b) (t : ℕ) (ht : 0 < t) :
+  (Drift.optima (Drift.medium b) K (t * (K + 1 + 2 * b) + 1)).card = K + 1
+'Drift.strict_medium' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.square_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.anchor_layout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.product_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.sum_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.shifted_layout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.linear_blend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.universal_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.shifted_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.shifted_best' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.count_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Drift.edgeCost : Drift.Field → ℕ → ℝ → ℝ :=
+fun D d e => Drift.slope D (d - 1) * e + 2 * D.base ^ d * max 0 e
+def Drift.moves : Drift.Plan → Drift.Plan → ℕ → ℝ :=
+fun x y i => ↑(y i) - ↑(x i)
+def Drift.cutCost : Drift.Field → Drift.Plan → Drift.Plan → ℕ → ℝ :=
+fun D x y K =>
+  Drift.blend D (fun i j => Drift.edgeCost D (Drift.lengthAt x i j) (Drift.moves x y j - Drift.moves x y i)) K (K + 1)
+Drift.at_marker (D : Drift.Field) {K N : ℕ} {x : Drift.Plan} (hx : Drift.Layout K N x) (i : ℕ) (hi : 1 ≤ i)
+  (hk : i ≤ K) : Drift.odds D x K (x i) = D.base * D.ratio i
+Drift.background (D : Drift.Field) {K : ℕ} (x : Drift.Plan) (n : ℕ) (h : ∀ (i : ℕ), 1 ≤ i → i ≤ K → n ≠ x i) :
+  Drift.odds D x K n = D.base
+Drift.interlacing (D : Drift.Field) {K N M : ℕ} {x y : Drift.Plan} (hs : Drift.Strict D) (hx : Drift.Best D K N x)
+  (hy : Drift.Best D K M y) (hn : N < M) (i : ℕ) : i ≤ K + 1 → x i ≤ y i ∧ y i ≤ x i + (M - N)
+Drift.extend_iff (D : Drift.Field) {K N : ℕ} {x y : Drift.Plan} (hs : Drift.Strict D) (hx : Drift.Best D K N x)
+  (hy : Drift.Layout K (N + 1) y) :
+  Drift.Best D K (N + 1) y ↔
+    Drift.Unit K x y ∧
+      ∀ (z : Drift.Plan),
+        Drift.Layout K (N + 1) z → Drift.Unit K x z → Drift.traverse D y K (N + 1) ≤ Drift.traverse D z K (N + 1)
+Drift.growth (D : Drift.Field) {K N : ℕ} {x y u : Drift.Plan} (hx : Drift.Best D K N x) (hy : Drift.Best D K (N + 2) y)
+  (hu : Drift.Best D K (N + 1) u) :
+  (∏ i ∈ Finset.range K, D.ratio (i + 1)) * (2 * D.base ^ (N + 1)) ≤
+    Drift.traverse D x K N + Drift.traverse D y K (N + 2) - 2 * Drift.traverse D u K (N + 1)
+Drift.strict_growth (D : Drift.Field) {K N : ℕ} {x y : Drift.Plan} (hs : Drift.Strict D) {u : Drift.Plan}
+  (hx : Drift.Best D K N x) (hy : Drift.Best D K (N + 2) y) (hu : Drift.Best D K (N + 1) u) :
+  Drift.traverse D u K (N + 1) - Drift.traverse D x K N < Drift.traverse D y K (N + 2) - Drift.traverse D u K (N + 1)
+Drift.cut_identity (D : Drift.Field) {K N : ℕ} {x y : Drift.Plan} (hx : Drift.Layout K N x) (hy : Drift.Layout K N y)
+  (h : Drift.Unit K x y ∨ Drift.Unit K y x) : Drift.traverse D y K N - Drift.traverse D x K N = Drift.cutCost D x y K
+Drift.cut_criterion (D : Drift.Field) {K N : ℕ} {x : Drift.Plan} (hx : Drift.Layout K N x) :
+  Drift.Best D K N x ↔
+    ∀ (y : Drift.Plan), Drift.Layout K N y → Drift.Unit K x y ∨ Drift.Unit K y x → 0 ≤ Drift.cutCost D x y K
+'Drift.at_marker' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.background' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.no_reverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.no_overshoot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.interlacing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.extend_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.strict_growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.edge_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.cut_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.cut_criterion' depends on axioms: [propext, Classical.choice, Quot.sound]

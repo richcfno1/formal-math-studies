@@ -1,0 +1,124 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "walk-drift-placement",
+  "title": "Exact finite placement of drifts to minimize random walk traversal time",
+  "kind": "open-problem",
+  "verdict": "partial",
+  "novelty_status": "unverified-novel",
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT investigated the cited question, developed the proofs and constructions, formalized them in Lean, and wrote the technical exposition and independent exact checks."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Passage",
+      "Blend",
+      "Curvature",
+      "Layers",
+      "Rigidity",
+      "Attainment",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Drift.cap_limit",
+      "Drift.expected_cost",
+      "Drift.mixed_cost",
+      "Drift.representation",
+      "Drift.slope_step",
+      "Drift.span_shift",
+      "Drift.shift_total",
+      "Drift.shift_rigid",
+      "Drift.local_iff",
+      "Drift.stability",
+      "Drift.existence",
+      "Drift.rigid_spans",
+      "Drift.chain",
+      "Drift.count_optima",
+      "Drift.product_moment",
+      "Drift.residual",
+      "Drift.universal_line",
+      "Drift.shifted_best",
+      "Drift.count_sharp",
+      "Drift.at_marker",
+      "Drift.background",
+      "Drift.interlacing",
+      "Drift.extend_iff",
+      "Drift.growth",
+      "Drift.strict_growth",
+      "Drift.cut_identity",
+      "Drift.cut_criterion"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 89,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "related_studies": [],
+  "audit_notes": [],
+  "summary": "For reflected nearest-neighbor walks, exact finite minimization over two site types and over fixed-order heterogeneous drifts reduces to unit cut tests. Lean proves a weighted stability gap, interlacing in path length, strict growth of optimal costs and an attainable K+1 bound on the number of minimizers.",
+  "source": {
+    "authors": [
+      "Asaf Cassel",
+      "Shie Mannor",
+      "Guy Tennenholtz"
+    ],
+    "venue": "arXiv:2007.13232v2 (28 July 2020)",
+    "reference": "The Pendulum Arrangement: Maximizing the Escape Time of Heterogeneous Random Walks, Section 6.3, p. 11, minimizing expected escape time for the model of Section 2. The result here is for two values or a fixed left-to-right sequence of exceptional sites.",
+    "url": "https://arxiv.org/pdf/2007.13232#page=11"
+  },
+  "prior_art": [
+    {
+      "citation": "A. Cassel, S. Mannor, G. Tennenholtz, The Pendulum Arrangement, Sections 2 and 6.3.",
+      "url": "https://arxiv.org/abs/2007.13232",
+      "note": "Proves maximal expected escape by the pendulum arrangement, discusses minimization separately. The unrestricted order of three or more site types remains outside this result."
+    },
+    {
+      "citation": "E. B. Procaccia and R. Rosenthal, The need for speed, Proposition 2.2.",
+      "url": "https://arxiv.org/pdf/1109.0832#page=4",
+      "note": "Quadratic cost and continuous minimizer with integral alignment cases on neutral background. Our finite integer characterization also covers nonneutral backgrounds. The sharp multiplicity construction uses a neutral-background alignment plus one extra unit."
+    },
+    {
+      "citation": "A. Lampert and A. Shapira, On maximizing the speed of a random walk in fixed environments, Theorem 3.",
+      "url": "https://arxiv.org/pdf/1210.6846#page=2",
+      "note": "Asymptotic placement of identical stronger drifts in a right-biased background. Our results concern exact finite minimizers at any positive background odds."
+    },
+    {
+      "citation": "K. Murota, Discrete Convex Analysis, SIAM, 2003, Chapter 7.",
+      "url": "https://epubs.siam.org/doi/10.1137/1.9780898718508.ch7",
+      "note": "The local optimality principle for discrete convex functions has a general theory. We derive the walk-specific span representation, quantitative inequalities and sharp chain examples directly."
+    },
+    {
+      "citation": "G. Raposo, Circular Rearrangement Inequality and Optimal Cyclic Birth and Death Chains.",
+      "url": "https://arxiv.org/abs/2609.11774",
+      "note": "A related extremal arrangement result for cyclic chains. The present boundary conditions are reflection and absorption."
+    }
+  ],
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked repository studies, branches and active worktrees. Read the primary minimization discussion, the quadratic and asymptotic fixed-environment results, and nearby cyclic rearrangement and discrete convexity literature. Searched arXiv and web for finite drift placement, minimum hitting time, optimal permutations, speed and pendulum follow-ups. Targeted zbMATH, Google Scholar, MathSciNet, Erdős Problems, OEIS and GitHub queries were incomplete including robots exclusions. No matching finite classification with interlacing and sharp multiplicity located. Priority unverified."
+  },
+  "tags": [
+    "probability",
+    "random-walk",
+    "hitting-time",
+    "birth-death-chains",
+    "discrete-convexity",
+    "stability"
+  ]
+}
