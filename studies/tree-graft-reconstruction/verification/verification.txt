@@ -1,0 +1,32 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Backbone compiled  e7d00364b11a53fafaefe4148e7d75410d95464af35fb27638d964d8245632ae
+Perturb compiled  51cbdd9cf557e49c35b9818774bf9ab64f009a00fb6dfe76b509a4606634e6e9
+Certificates compiled  7d61b1227f01f27ff3476c15525a426840994c7635c292423a9d888ad7762b53
+Separation compiled  21fd5d5421e4c0ebd537ae73447164852912e992f69eb230e888ee9bac24231d
+Prices compiled  63bd7c691bbfcf3730fefc7e5ecd0b4916f2fea92fef33de0bbc81241f46c48e
+Routes compiled  f11c297226acf5bf88b93247eeccd12478fbc1390c49bedfc137c953f6b2ec92
+Eliminate compiled  bf5a94a60e444085dc68fffb943dd68ec5ae0606af2d473730c3f6f031f06108
+Proximity compiled  d390d48de32ef6d72886ef6c6bc59fced382ac92b99cff60bf0beb799fa6b7b7
+RoutePrice compiled  ccfc6b5c07650455f6dd8e79742029431f8af6f92f7b5d32ff8a2c976399bfc4
+Five compiled  477e4663d5ba394f59f038d380db4fbaffa70313f243d381a5e1dcf9ad5f39f7
+Chain compiled  cde26f6ecb063793c1862f732b08c269ff2f3cee355910655027c6c33956c7be
+Prescribe compiled  8ae20bf7cb1e91b9958e6bf9b374200de52c87ef9044aa27e2569a72f3320c51
+Main compiled  84904748c52fc7514e42856daec872945b9f4fd18115fe58a6be6e560bc99649
+Audit compiled  24dcabfc1936e1efbb0bcc5c0f1fc0348ab54e22eb15e2ba48dc2388285cac0b
+120 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Prescribe
+replaying Chain
+replaying Five
+replaying RoutePrice
+replaying Proximity
+replaying Eliminate
+replaying Routes
+replaying Prices
+replaying Separation
+replaying Certificates
+replaying Perturb
+replaying Backbone
+PASS: replay exit code 0.
