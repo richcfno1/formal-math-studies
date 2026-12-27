@@ -1,0 +1,118 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "experiment-deficiency",
+  "title": "Exact simulation deficiency and the posterior collision frontier",
+  "summary": "For any finite experiment with uniform prior, the mean ordered posterior gives the exact cost of simulation from no data. A finite phase rule describes every possible pair of simulation cost and posterior collision probability, with inverse stability, both equality tests and an n(n+1)-signal construction.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "B. van Rooyen and R. C. Williamson, Le Cam meets LeCun: Deficiency and Generic Feature Learning, arXiv:1402.4884v2 (2014), Sections 4 and 4.1.",
+      "url": "https://arxiv.org/abs/1402.4884",
+      "note": "Weighted deficiency and the connection to decision problems."
+    },
+    {
+      "citation": "Y. Sakai, Generalizations of Fano’s Inequality for Conditional Information Measures via Majorization Theory, Entropy 22 (2020), 288, Theorem 1.",
+      "url": "https://doi.org/10.3390/e22030288",
+      "note": "List-constrained entropy optimization and realization with a specified marginal. The two-level shape at a fixed list size is classical."
+    },
+    {
+      "citation": "I. Sason and S. Verdú, Arimoto–Rényi Conditional Entropy and Bayesian M-ary Hypothesis Testing, IEEE Transactions on Information Theory 64 (2018), 4–25.",
+      "url": "https://arxiv.org/abs/1701.01974",
+      "note": "Fano inequalities with lists. The order-two Arimoto functional differs from the mean collision probability used here."
+    },
+    {
+      "citation": "M. S. Alvim, K. Chatzikokolakis, A. McIver, C. Morgan, C. Palamidessi and G. Smith, Additive and Multiplicative Notions of Leakage, and Their Capacities, CSF 2014, Theorem 17.",
+      "url": "https://homepages.dcc.ufmg.br/~msalvim/publications/2014-CSF.pdf",
+      "note": "An adjacent notion allowing action-specific shifts in the gain. Here all rewards must lie in the same unit interval."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Brendan van Rooyen",
+      "Robert C. Williamson"
+    ],
+    "venue": "Le Cam meets LeCun: Deficiency and Generic Feature Learning, arXiv:1402.4884v2 (2014)",
+    "reference": "Section 4, p. 7, weighted directed deficiency. This study uses half the L1 distance and formulates its own inverse question for a one-output source and uniform prior.",
+    "url": "https://arxiv.org/pdf/1402.4884#page=7"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Checked the base collection of 148 studies, active branches and worktrees, plus web and arXiv searches on weighted directed deficiency, guessing advantage, list decoding, rank profiles, collision probability and additive leakage. Targeted queries for formal-conjectures, GitHub, Google Scholar, zbMATH, MathSciNet, OEIS and Erdős Problems had limited coverage. No exact combined simulation and collision region was identified. This does not establish priority."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT developed the rank threshold and complete interval construction, checked rational examples, wrote Lean proofs and compared the formulations with prior work. No independent human review."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Experiment",
+      "Simulation",
+      "Threshold",
+      "Layers",
+      "Realize",
+      "Collision",
+      "Split",
+      "Faces",
+      "Frontier",
+      "Decisions",
+      "Phases",
+      "RankEquality",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "RankRisk.table_frontier",
+      "RankRisk.attainable_interval",
+      "RankRisk.phase_exists",
+      "RankRisk.phase_nonempty",
+      "RankRisk.finite_signals",
+      "RankRisk.simulator_formula",
+      "RankRisk.table_region",
+      "RankRisk.represent",
+      "RankRisk.sim_eq",
+      "RankRisk.exact_simulator",
+      "RankRisk.duality",
+      "RankRisk.convex_bounds",
+      "RankRisk.convex_range",
+      "RankRisk.realize_profile",
+      "RankRisk.realize_cost",
+      "RankRisk.collision_range",
+      "RankRisk.collision_frontier",
+      "RankRisk.split_identity",
+      "RankRisk.inverse_bound",
+      "RankRisk.floor_eq",
+      "RankRisk.ceiling_eq",
+      "RankRisk.phase_criterion"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 93,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "statistics",
+    "decision-theory",
+    "information-theory",
+    "convexity",
+    "finite-experiments"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

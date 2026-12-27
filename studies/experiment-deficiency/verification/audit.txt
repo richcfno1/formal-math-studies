@@ -1,0 +1,279 @@
+def RankRisk.Prob : {I : Type} → [Fintype I] → (I → ℝ) → Prop :=
+fun {I} [Fintype I] w => (∀ (i : I), 0 ≤ w i) ∧ ∑ i, w i = 1
+def RankRisk.Ranked : {n : ℕ} → (Fin n → ℝ) → Prop :=
+fun {n} m => RankRisk.Prob m ∧ Antitone m
+def RankRisk.u : ℕ → ℝ :=
+fun n => 1 / ↑n
+def RankRisk.Joint : {n : ℕ} → {Y : Type} → [Fintype Y] → (Fin n → Y → ℝ) → Prop :=
+fun {n} {Y} [Fintype Y] J => (∀ (i : Fin n) (y : Y), 0 ≤ J i y) ∧ ∀ (i : Fin n), ∑ y, J i y = RankRisk.u n
+structure RankRisk.Experiment (n : ℕ) (Y : Type) [Fintype Y] : Type
+number of parameters: 3
+fields:
+  RankRisk.Experiment.w : Y → ℝ
+  RankRisk.Experiment.p : Y → Fin n → ℝ
+  RankRisk.Experiment.rank : Y → Equiv.Perm (Fin n)
+  RankRisk.Experiment.mass : RankRisk.Prob self.w
+  RankRisk.Experiment.ordered : ∀ (y : Y), RankRisk.Ranked (self.p y)
+  RankRisk.Experiment.prior : ∀ (i : Fin n), ∑ y, self.w y * self.p y ((self.rank y) i) = RankRisk.u n
+constructor:
+  RankRisk.Experiment.mk {n : ℕ} {Y : Type} [Fintype Y] (w : Y → ℝ) (p : Y → Fin n → ℝ) (rank : Y → Equiv.Perm (Fin n))
+    (mass : RankRisk.Prob w) (ordered : ∀ (y : Y), RankRisk.Ranked (p y))
+    (prior : ∀ (i : Fin n), ∑ y, w y * p y ((rank y) i) = RankRisk.u n) : RankRisk.Experiment n Y
+def RankRisk.joint : {n : ℕ} → {Y : Type} → [inst : Fintype Y] → RankRisk.Experiment n Y → Fin n → Y → ℝ :=
+fun {n} {Y} [Fintype Y] E i y => E.w y * E.p y ((E.rank y) i)
+def RankRisk.col : {n : ℕ} → {Y : Type} → [inst : Fintype Y] → RankRisk.Experiment n Y → Y → Fin n → ℝ :=
+fun {n} {Y} [Fintype Y] E y i => E.w y * E.p y i
+def RankRisk.profile : {n : ℕ} → {Y : Type} → [inst : Fintype Y] → RankRisk.Experiment n Y → Fin n → ℝ :=
+fun {n} {Y} [Fintype Y] E i => ∑ y, RankRisk.col E y i
+def RankRisk.cost : {n : ℕ} → {Y : Type} → [inst : Fintype Y] → RankRisk.Experiment n Y → ((Fin n → ℝ) → ℝ) → ℝ :=
+fun {n} {Y} [Fintype Y] E F => ∑ y, E.w y * F (E.p y)
+def RankRisk.loss : {n : ℕ} → {Y : Type} → [Fintype Y] → (Fin n → Y → ℝ) → (Y → ℝ) → ℝ :=
+fun {n} {Y} [Fintype Y] J q => (∑ i, ∑ y, |J i y - RankRisk.u n * q y|) / 2
+def RankRisk.deficiency : {n : ℕ} → (Fin n → ℝ) → ℝ :=
+fun {n} m => ∑ i, max (m i - RankRisk.u n) 0
+def RankRisk.Bracket : {n : ℕ} → {Y : Type} → [inst : Fintype Y] → RankRisk.Experiment n Y → (Y → ℝ) → Prop :=
+fun {n} {Y} [Fintype Y] E q =>
+  ∀ (i : Fin n) (y : Y),
+    (RankRisk.u n ≤ RankRisk.profile E i → RankRisk.u n * q y ≤ RankRisk.col E y i) ∧
+      (RankRisk.profile E i ≤ RankRisk.u n → RankRisk.col E y i ≤ RankRisk.u n * q y)
+def RankRisk.above : {n : ℕ} → (Fin n → ℝ) → Finset (Fin n) :=
+fun {n} m => {i | RankRisk.u n < m i}
+def RankRisk.nextVal : {n : ℕ} → (Fin n → ℝ) → Fin n → ℝ :=
+fun {n} m j => if h : ↑j + 1 < n then m ⟨↑j + 1, h⟩ else 0
+def RankRisk.size : {n : ℕ} → Fin n → ℝ :=
+fun {n} j => ↑(↑j + 1)
+def RankRisk.layer : {n : ℕ} → (Fin n → ℝ) → Fin n → ℝ :=
+fun {n} m j => RankRisk.size j * (m j - RankRisk.nextVal m j)
+def RankRisk.vertex : {n : ℕ} → Fin n → Fin n → ℝ :=
+fun {n} j i => if i ≤ j then 1 / RankRisk.size j else 0
+def RankRisk.ceiling : {n : ℕ} → ((Fin n → ℝ) → ℝ) → (Fin n → ℝ) → ℝ :=
+fun {n} F m => ∑ j, RankRisk.layer m j * F (RankRisk.vertex j)
+def RankRisk.orbit : {n : ℕ} →
+  [NeZero n] →
+    {Y : Type} →
+      [inst : Fintype Y] →
+        (w : Y → ℝ) →
+          (p : Y → Fin n → ℝ) →
+            RankRisk.Prob w → (∀ (y : Y), RankRisk.Ranked (p y)) → RankRisk.Experiment n (Y × Fin n) :=
+fun {n} [NeZero n] {Y} [Fintype Y] w p hw hp =>
+  { w := fun z => w z.1 * RankRisk.u n, p := fun z => p z.1, rank := fun z => Equiv.addLeft z.2, mass := ⋯,
+    ordered := ⋯, prior := ⋯ }
+def RankRisk.weights : {n : ℕ} → (Fin n → ℝ) → ℝ → Option (Fin n) → ℝ :=
+fun {n} m t x =>
+  match x with
+  | none => 1 - t
+  | some j => t * RankRisk.layer m j
+def RankRisk.shapes : {n : ℕ} → (Fin n → ℝ) → Option (Fin n) → Fin n → ℝ :=
+fun {n} m x =>
+  match (motive := Option (Fin n) → Fin n → ℝ) x with
+  | none => m
+  | some j => RankRisk.vertex j
+def RankRisk.realize : {n : ℕ} →
+  [NeZero n] →
+    {m : Fin n → ℝ} → {t : ℝ} → RankRisk.Ranked m → 0 ≤ t → t ≤ 1 → RankRisk.Experiment n (Option (Fin n) × Fin n) :=
+fun {n} [NeZero n] {m} {t} hm ht hu => RankRisk.orbit (RankRisk.weights m t) (RankRisk.shapes m) ⋯ ⋯
+def RankRisk.energy : {n : ℕ} → (Fin n → ℝ) → ℝ :=
+fun {n} p => ∑ i, p i ^ 2
+def RankRisk.variance : {n : ℕ} → {Y : Type} → [inst : Fintype Y] → RankRisk.Experiment n Y → (Fin n → ℝ) → ℝ :=
+fun {n} {Y} [Fintype Y] E a => ∑ y, E.w y * ∑ i, (E.p y i - a i) ^ 2
+def RankRisk.gain : {n : ℕ} → (Fin n → ℝ) → Finset (Fin n) → ℝ :=
+fun {n} m S => ∑ i ∈ S, (m i - RankRisk.u n)
+def RankRisk.score : ℕ → ℕ → ℝ → ℝ :=
+fun n k d => RankRisk.u n + d ^ 2 / ↑k + d ^ 2 / ↑(n - k)
+def RankRisk.ideal : {n : ℕ} → Finset (Fin n) → ℝ → Fin n → ℝ :=
+fun {n} S d i => if i ∈ S then RankRisk.u n + d / ↑S.card else RankRisk.u n - d / ↑Sᶜ.card
+def RankRisk.Prefix : {n : ℕ} → Finset (Fin n) → Prop :=
+fun {n} S => S.Nonempty ∧ Sᶜ.Nonempty ∧ ∀ (i j : Fin n), i ≤ j → j ∈ S → i ∈ S
+def RankRisk.Face : {n : ℕ} → Finset (Fin n) → ℝ → (Fin n → ℝ) → Prop :=
+fun {n} S d m =>
+  RankRisk.Ranked m ∧ RankRisk.gain m S = d ∧ (∀ i ∈ S, RankRisk.u n ≤ m i) ∧ ∀ i ∈ Sᶜ, m i ≤ RankRisk.u n
+def RankRisk.spike : {n : ℕ} → [NeZero n] → Finset (Fin n) → ℝ → Fin n → ℝ :=
+fun {n} [NeZero n] S d i => if i ∈ S then RankRisk.u n + if i = 0 then d else 0 else RankRisk.u n - d / ↑Sᶜ.card
+def RankRisk.blend : {n : ℕ} → (Fin n → ℝ) → (Fin n → ℝ) → ℝ → Fin n → ℝ :=
+fun {n} a b t i => (1 - t) * a i + t * b i
+def RankRisk.Feasible : ℕ → ℝ → ℝ → Prop :=
+fun n d c => 0 ≤ d ∧ c ≤ RankRisk.u n + d ∧ ∃ k, 0 < k ∧ k < n ∧ d ≤ ↑(n - k) * RankRisk.u n ∧ RankRisk.score n k d ≤ c
+def RankRisk.MinLoss : {n : ℕ} → {Y : Type} → [Fintype Y] → (Fin n → Y → ℝ) → ℝ → Prop :=
+fun {n} {Y} [Fintype Y] J d =>
+  (∃ q, RankRisk.Prob q ∧ RankRisk.loss J q = d) ∧ ∀ (q : Y → ℝ), RankRisk.Prob q → d ≤ RankRisk.loss J q
+def RankRisk.reward : {n : ℕ} → {Y : Type} → [Fintype Y] → (Fin n → Y → ℝ) → (Fin n → Y → ℝ) → ℝ :=
+fun {n} {Y} [Fintype Y] J G => ∑ i, ∑ y, J i y * G i y
+def RankRisk.Game : {n : ℕ} → {Y : Type} → (Fin n → Y → ℝ) → ℝ → Prop :=
+fun {n} {Y} G b => (∀ (i : Fin n) (y : Y), 0 ≤ G i y ∧ G i y ≤ 1) ∧ ∀ (y : Y), ∑ i, RankRisk.u n * G i y ≤ b
+def RankRisk.listReward : {n : ℕ} →
+  {Y : Type} → [inst : Fintype Y] → RankRisk.Experiment n Y → Finset (Fin n) → Fin n → Y → ℝ :=
+fun {n} {Y} [Fintype Y] E S i y => if (E.rank y) i ∈ S then 1 else 0
+def RankRisk.Admissible : ℕ → ℝ → ℕ → Prop :=
+fun n d k => 0 < k ∧ k < n ∧ d ≤ ↑(n - k) * RankRisk.u n
+def RankRisk.Phase : ℕ → ℝ → ℕ → Prop :=
+fun n d k => RankRisk.Admissible n d k ∧ k ≤ n / 2 ∧ (k = n / 2 ∨ ↑(n - (k + 1)) * RankRisk.u n < d)
+def RankRisk.collision : {n : ℕ} → {Y : Type} → [Fintype Y] → (Fin n → Y → ℝ) → ℝ :=
+fun {n} {Y} [Fintype Y] J => ∑ y, (∑ i, J i y ^ 2) / ∑ i, J i y
+def RankRisk.orderedCol : {n : ℕ} → {Y : Type} → (Fin n → Y → ℝ) → Y → Fin n → ℝ :=
+fun {n} {Y} J y =>
+  have a := fun i => J i y;
+  a ∘ ⇑(Tuple.sortDesc a)
+def RankRisk.meanRank : {n : ℕ} → {Y : Type} → [Fintype Y] → (Fin n → Y → ℝ) → Fin n → ℝ :=
+fun {n} {Y} [Fintype Y] J i => ∑ y, RankRisk.orderedCol J y i
+RankRisk.table_frontier {n : ℕ} [NeZero n] (hn : 2 ≤ n) (d c : ℝ) :
+  (∃ Y x J, RankRisk.Joint J ∧ RankRisk.MinLoss J d ∧ RankRisk.collision J = c) ↔ RankRisk.Feasible n d c
+RankRisk.attainable_interval {n k : ℕ} {d : ℝ} (hn : 2 ≤ n) (hd : 0 ≤ d) (hk : RankRisk.Phase n d k) (c : ℝ) :
+  (∃ Y x E, RankRisk.MinLoss (RankRisk.joint E) d ∧ RankRisk.cost E RankRisk.energy = c) ↔
+    RankRisk.score n k d ≤ c ∧ c ≤ RankRisk.u n + d
+RankRisk.phase_exists {n : ℕ} {d : ℝ} (hn : 2 ≤ n) (hu : d ≤ ↑(n - 1) * RankRisk.u n) : ∃ k, RankRisk.Phase n d k
+RankRisk.phase_nonempty {n : ℕ} [NeZero n] {k : ℕ} {d : ℝ} (hd : 0 ≤ d) (hk : RankRisk.Phase n d k) :
+  RankRisk.score n k d ≤ RankRisk.u n + d
+RankRisk.finite_signals {n : ℕ} [NeZero n] {d c : ℝ} (h : RankRisk.Feasible n d c) :
+  ∃ J, RankRisk.Joint J ∧ RankRisk.MinLoss J d ∧ RankRisk.collision J = c
+RankRisk.simulator_formula {n : ℕ} {Y : Type} [Fintype Y] [NeZero n] {J : Fin n → Y → ℝ} (h : RankRisk.Joint J)
+  (d : ℝ) : RankRisk.MinLoss J d ↔ d = ∑ i, max (RankRisk.meanRank J i - RankRisk.u n) 0
+RankRisk.table_region {n : ℕ} [NeZero n] (m : Fin n → ℝ) (d c : ℝ) :
+  (∃ Y x J, RankRisk.Joint J ∧ RankRisk.meanRank J = m ∧ RankRisk.MinLoss J d ∧ RankRisk.collision J = c) ↔
+    RankRisk.Ranked m ∧ d = RankRisk.deficiency m ∧ RankRisk.energy m ≤ c ∧ c ≤ m 0
+RankRisk.represent {n : ℕ} {Y : Type} [Fintype Y] [NeZero n] {J : Fin n → Y → ℝ} (h : RankRisk.Joint J) :
+  ∃ E, RankRisk.joint E = J
+RankRisk.sim_eq {n : ℕ} {Y : Type} [Fintype Y] (E : RankRisk.Experiment n Y) {q : Y → ℝ} (hq : RankRisk.Prob q) :
+  RankRisk.loss (RankRisk.joint E) q = RankRisk.deficiency (RankRisk.profile E) ↔ RankRisk.Bracket E q
+RankRisk.exact_simulator {n : ℕ} {Y : Type} [Fintype Y] [NeZero n] (E : RankRisk.Experiment n Y) :
+  (∃ q, RankRisk.Prob q ∧ RankRisk.loss (RankRisk.joint E) q = RankRisk.deficiency (RankRisk.profile E)) ∧
+    ∀ (q : Y → ℝ), RankRisk.Prob q → RankRisk.deficiency (RankRisk.profile E) ≤ RankRisk.loss (RankRisk.joint E) q
+RankRisk.duality {n : ℕ} [NeZero n] {Y : Type} [Fintype Y] (E : RankRisk.Experiment n Y) :
+  (∀ (G : Fin n → Y → ℝ) (b : ℝ),
+      RankRisk.Game G b → RankRisk.reward (RankRisk.joint E) G - b ≤ RankRisk.deficiency (RankRisk.profile E)) ∧
+    ∃ S,
+      RankRisk.Game (RankRisk.listReward E S) (↑S.card * RankRisk.u n) ∧
+        RankRisk.reward (RankRisk.joint E) (RankRisk.listReward E S) - ↑S.card * RankRisk.u n =
+          RankRisk.deficiency (RankRisk.profile E)
+RankRisk.convex_bounds {n : ℕ} {Y : Type} [Fintype Y] (E : RankRisk.Experiment n Y) {F : (Fin n → ℝ) → ℝ}
+  (hf : ConvexOn ℝ {m | RankRisk.Ranked m} F) :
+  F (RankRisk.profile E) ≤ RankRisk.cost E F ∧ RankRisk.cost E F ≤ RankRisk.ceiling F (RankRisk.profile E)
+RankRisk.convex_range {n : ℕ} [NeZero n] {m : Fin n → ℝ} {F : (Fin n → ℝ) → ℝ}
+  (hf : ConvexOn ℝ {p | RankRisk.Ranked p} F) (c : ℝ) :
+  (∃ E, RankRisk.profile E = m ∧ RankRisk.cost E F = c) ↔ RankRisk.Ranked m ∧ F m ≤ c ∧ c ≤ RankRisk.ceiling F m
+RankRisk.realize_profile {n : ℕ} [NeZero n] {m : Fin n → ℝ} {t : ℝ} (hm : RankRisk.Ranked m) (ht : 0 ≤ t) (hu : t ≤ 1) :
+  RankRisk.profile (RankRisk.realize hm ht hu) = m
+RankRisk.realize_cost {n : ℕ} [NeZero n] {m : Fin n → ℝ} {t : ℝ} (hm : RankRisk.Ranked m) (ht : 0 ≤ t) (hu : t ≤ 1)
+  (F : (Fin n → ℝ) → ℝ) : RankRisk.cost (RankRisk.realize hm ht hu) F = (1 - t) * F m + t * RankRisk.ceiling F m
+RankRisk.collision_range {n : ℕ} [NeZero n] {m : Fin n → ℝ} (c : ℝ) :
+  (∃ E, RankRisk.profile E = m ∧ RankRisk.cost E RankRisk.energy = c) ↔
+    RankRisk.Ranked m ∧ RankRisk.energy m ≤ c ∧ c ≤ m 0
+RankRisk.collision_frontier {n : ℕ} [NeZero n] (hn : 2 ≤ n) (d c : ℝ) :
+  (∃ Y x E, RankRisk.MinLoss (RankRisk.joint E) d ∧ RankRisk.cost E RankRisk.energy = c) ↔ RankRisk.Feasible n d c
+RankRisk.split_identity {n : ℕ} [NeZero n] {Y : Type} [Fintype Y] {S : Finset (Fin n)} {d : ℝ}
+  (E : RankRisk.Experiment n Y) (hs : RankRisk.Prefix S) (he : RankRisk.gain (RankRisk.profile E) S = d) :
+  RankRisk.cost E RankRisk.energy = RankRisk.score n S.card d + RankRisk.variance E (RankRisk.ideal S d)
+RankRisk.inverse_bound {n : ℕ} [NeZero n] {k : ℕ} {d : ℝ} {Y : Type} [Fintype Y] (hn : 2 ≤ n)
+  (E : RankRisk.Experiment n Y) (he : RankRisk.MinLoss (RankRisk.joint E) d) (hk : RankRisk.Phase n d k) :
+  ∃ S,
+    RankRisk.Prefix S ∧
+      RankRisk.Face S d (RankRisk.profile E) ∧
+        RankRisk.cost E RankRisk.energy - RankRisk.score n k d =
+            RankRisk.score n S.card d - RankRisk.score n k d + RankRisk.variance E (RankRisk.ideal S d) ∧
+          0 ≤ RankRisk.score n S.card d - RankRisk.score n k d ∧
+            RankRisk.variance E (RankRisk.ideal S d) ≤ RankRisk.cost E RankRisk.energy - RankRisk.score n k d
+RankRisk.floor_eq {n : ℕ} [NeZero n] {k : ℕ} {d : ℝ} {Y : Type} [Fintype Y] (hn : 2 ≤ n) (E : RankRisk.Experiment n Y)
+  (he : RankRisk.MinLoss (RankRisk.joint E) d) (hk : RankRisk.Phase n d k) :
+  RankRisk.cost E RankRisk.energy = RankRisk.score n k d ↔
+    ∃ S,
+      RankRisk.Prefix S ∧
+        RankRisk.Face S d (RankRisk.profile E) ∧
+          RankRisk.score n S.card d = RankRisk.score n k d ∧ ∀ (y : Y), 0 < E.w y → E.p y = RankRisk.ideal S d
+RankRisk.ceiling_eq {n : ℕ} [NeZero n] {Y : Type} [Fintype Y] (E : RankRisk.Experiment n Y) :
+  RankRisk.cost E RankRisk.energy = RankRisk.u n + RankRisk.deficiency (RankRisk.profile E) ↔
+    (∀ (y : Y), 0 < E.w y → ∀ (i : Fin n), E.p y i = 0 ∨ E.p y i = E.p y 0) ∧
+      ∀ (i : Fin n), i ≠ 0 → RankRisk.profile E i ≤ RankRisk.u n
+RankRisk.phase_criterion {n k : ℕ} {d c : ℝ} (hk : RankRisk.Phase n d k) :
+  RankRisk.Feasible n d c ↔ 0 ≤ d ∧ RankRisk.score n k d ≤ c ∧ c ≤ RankRisk.u n + d
+'RankRisk.valid_joint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.col_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.profile_ranked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.flat_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.flat_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.flat_ranked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.represent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.pos_balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.pos_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.ranked_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.rank_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.sim_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.sim_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.interpolate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.deficiency_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.subset_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.flat_case' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.exact_simulator' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.size_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.layer_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.vertex_ranked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.telescope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.mixture' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.layer_prob' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.layer_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.jensen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.vertex_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.convex_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.orbit_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.weights_prob' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.shapes_ranked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.realize_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.realize_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.segment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.convex_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.variance_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.variance_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.variance_expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.collision_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.energy_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.energy_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.collision_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.collision_upper_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.vertex_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.collision_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.flat_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.card_id' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.gain_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.gain_masses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.gain_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.split_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.part_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.ideal_masses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.ideal_ranked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.ideal_dot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.energy_ideal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.split_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.face_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.first_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.ideal_face' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.spike_face' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.blend_face' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.face_fill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.minLoss_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.cut_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.lower_frontier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.collision_frontier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.sharp_face' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.gain_le_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.list_game' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.list_payoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.duality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.phase_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.score_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.phase_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.phase_criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.attainable_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.profile_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.surplus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.ceiling_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.inverse_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.floor_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.phase_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.rank_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.collision_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.simulator_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.table_region' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.table_frontier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RankRisk.finite_signals' depends on axioms: [propext, Classical.choice, Quot.sound]

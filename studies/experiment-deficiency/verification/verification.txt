@@ -1,0 +1,32 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Experiment compiled  4adf892fc657499d8e2fb51624bdd25de0c369769c87357fdb1103879e385f28
+Simulation compiled  c0cbb819fc7cc5314c69e9414a493ac62589d06f9d40c76e22a8a4ce5ad754eb
+Threshold compiled  075e11db1b92a5d0dcbe9ba2109c55fed785a84b7593f1dd8dcae128226c02d3
+Layers compiled  e4b278914dfc24c04a6f664ee0405fda6177fd3499cfacb968e79b468f394ef1
+Realize compiled  9a9cfd5536bce93b8fec72e69817eba7620fc49970e47c675ebff99f6eddae71
+Collision compiled  88ecd191ffe0024fb9f3b9b82f1d0112369b608e748b6c201be9776cbe01edc7
+Split compiled  8807f84e01664827a0bf5b768fed45baaa15878712d86214016e96561f363115
+Faces compiled  127dc000c531af50b60efbb2fcf1d54b023e542a193177bce1ced42d227ace74
+Frontier compiled  52a8a7a1fc582427cae1b4730829fea8998aa7b52337ff5a2dd85bd13a1ac329
+Decisions compiled  7b13d2a41c9de23b373af4e4d951a2a9bd502187aeaafabdfb9522515bcddbf3
+Phases compiled  9f5f3d124705956edbee18c2cf747aabbf30c7db9d9fb2c4b98872bc729f9a7f
+RankEquality compiled  a31814783ca0207e86c4031e0797c0a06705c1a83f5237bce4bf58cb95aa999a
+Main compiled  eaba1709f15e226f2b7651c46789821bbc6764e96b448818d023867c0b2625d8
+Audit compiled  42a7f5cb50d36a76fb56531eecb7befd893f3ad2013fac5f49731e832219b5f3
+93 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying RankEquality
+replaying Phases
+replaying Decisions
+replaying Frontier
+replaying Faces
+replaying Split
+replaying Collision
+replaying Realize
+replaying Layers
+replaying Threshold
+replaying Simulation
+replaying Experiment
+PASS: replay exit code 0.
