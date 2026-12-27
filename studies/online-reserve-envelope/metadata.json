@@ -1,0 +1,126 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "online-reserve-envelope",
+  "title": "The exact reserve envelope for online fractional scheduling",
+  "summary": "For arbitrary machine reserves and an anonymous offline load quota, a finite recursion gives every minimax lower-tail sum and every worst overload threshold against finite randomized schedulers. The results include a harmonic cost defect, a universal box-constrained provisioning rule, an inverse test for the quota and an exact interval of non-identifiability from single-machine observations.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "source": {
+    "authors": [
+      "Siddhartha Banerjee",
+      "Ramiro N. Deo-Campo Vuong",
+      "Robert Kleinberg"
+    ],
+    "venue": "Water-Filling is Universally Minimax Optimal, arXiv:2603.26893 (2026)",
+    "reference": "Theorem 1 and Lemma 2, p. 9, and Theorem 3, pp. 10–11. Starting points for the nested adversary. This study poses the extension with separate heterogeneous reserves and an anonymous quota on new work, including its design and identification problems.",
+    "url": "https://arxiv.org/pdf/2603.26893#page=9"
+  },
+  "prior_art": [
+    {
+      "citation": "S. Banerjee, R. N. Deo-Campo Vuong and R. Kleinberg, Water-Filling is Universally Minimax Optimal, arXiv:2603.26893 (2026), Theorems 1 and 3.",
+      "url": "https://arxiv.org/abs/2603.26893",
+      "note": "Established majorization optimality, nested adversaries, nondecreasing quantities and the harmonic load transformation from a common baseline."
+    },
+    {
+      "citation": "S. Banerjee, R. N. Deo-Campo Vuong and R. Kleinberg, Majorization Minimax Optimality: A New Analysis Paradigm for Online Resource Allocation, arXiv:2612.04735 (2026), Theorem 1, Algorithm 1 and Lemma 6.",
+      "url": "https://arxiv.org/pdf/2612.04735#page=18",
+      "note": "Polymatroid formulation and a stepwise majorization comparison. Lemma 6 itself allows general load vectors, while Algorithm 1 initializes loads at zero."
+    },
+    {
+      "citation": "A. Goel, A. Meyerson and S. Plotkin, Approximate Majorization and Fair Online Load Balancing.",
+      "url": "https://web.stanford.edu/~ashishg/papers/scheduling_fair.pdf",
+      "note": "Majorization perspective on greedy online balancing and fairness."
+    }
+  ],
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Reviewed all repository metadata at base 8280f0f and concurrent worktree topics. Searched arXiv, indexed references, related and citing work for water filling, majorization minimax, preloads, heterogeneous starting vectors, restricted-assignment scheduling, offline quotas and inverse provisioning. Targeted Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures via search engines. Some sites blocked access and coverage is incomplete. Prior work establishes the symmetric starting case and strong general comparison tools. No prior statement of the separate reserve-quota recursion together with the provisioning and inverse classifications was located. No priority claim."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT investigated the preloaded minimax extension, tested the recursion and inverse examples in rational arithmetic, derived the proofs, wrote the Lean development and implemented independent checks."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Levels",
+      "Envelope",
+      "Jobs",
+      "Filling",
+      "Upper",
+      "Ladder",
+      "Adversary",
+      "Mixtures",
+      "Spectrum",
+      "Recovery",
+      "Passage",
+      "Defect",
+      "Capacity",
+      "Design",
+      "Polyhedron",
+      "Interpolation",
+      "Sampling",
+      "Checks",
+      "BlindInterval",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Reserve.minimax",
+      "Reserve.all_thresholds",
+      "Reserve.minimax_iff",
+      "Reserve.water_exact",
+      "Reserve.hinge_sum",
+      "Reserve.inverse_knots",
+      "Reserve.identify_profile",
+      "Reserve.identify_reserves",
+      "Reserve.sampled_iff",
+      "Reserve.exact_defect",
+      "Reserve.first_cut",
+      "Reserve.critical_design",
+      "Reserve.provision",
+      "Reserve.two_knot_test",
+      "Reserve.polyhedral",
+      "Reserve.simultaneous",
+      "Reserve.interpolation_iff",
+      "Reserve.overload_budget",
+      "Reserve.indistinguishable",
+      "Reserve.worst_machine_tie"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 177,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "online-algorithms",
+    "scheduling",
+    "load-balancing",
+    "majorization",
+    "resource-allocation",
+    "inverse-problems"
+  ],
+  "related_studies": [],
+  "audit_notes": [
+    {
+      "date": "2026-12-27",
+      "auditor": "ChatGPT",
+      "summary": "Checked that valid online splits depend only on the reversed prefix and present request, that the adversarial ladder has an actual offline allocation, and that the same fixed input works for all thresholds of a finite lottery. The exact sampling counterexample separates zero benchmark loads from the strictly positive case."
+    }
+  ]
+}
