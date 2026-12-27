@@ -1,0 +1,138 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "play-memory-routing",
+  "title": "Optimal writing and exact discrimination of finite play memories",
+  "summary": "An outermost-violation algorithm writes interval specifications for finite play operators. It minimizes motion costs with nonnegative subadditive tolls that vanish at zero and are nondecreasing along each signed ray. Excess travel controls the terminal state error, and the algorithm tracks an arbitrary asymmetric speed calendar without foresight. Common-threshold rounding gives exact finite tests for distinguishing signed superpositions, with a failure example for hard travel caps.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "M. Brokate, K. Dreßler and P. Krejčí, Rainflow Counting and Energy Dissipation for Hysteresis Models in Elastoplasticity, Sections 3–4 (1996).",
+      "url": "https://users.math.cas.cz/~krejci/b19.pdf#page=12",
+      "note": "Play on strings, the memory curve and removal of redundant extrema."
+    },
+    {
+      "citation": "P. Krejčí, Hysteresis, Convexity and Dissipation in Hyperbolic Equations, Chapter II, Proposition 2.5 and (2.17) (1996).",
+      "url": "https://www.math.cas.cz/oldim/fichier/publication/archive/41/publication_pdf_20121227121133_11.pdf#page=65",
+      "note": "Representation by a memory sequence including general initial configurations."
+    },
+    {
+      "citation": "J. Zhang, E. Merced, N. Sepúlveda and X. Tan, Optimal compression of generalized Prandtl–Ishlinskii hysteresis models, Automatica 57 (2015), 170–179.",
+      "url": "https://www.egr.msu.edu/~xbtan/Papers/Journal/2015/Automatica-2015-CompressionPI-Operator.pdf",
+      "note": "Groups components to reduce model size. Here the model is fixed and inputs are optimized."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Martin Brokate",
+      "Klaus Dreßler",
+      "Pavel Krejčí"
+    ],
+    "venue": "European Journal of Mechanics A/Solids 15(4) (1996)",
+    "reference": "Rainflow Counting and Energy Dissipation for Hysteresis Models in Elastoplasticity, Section 3, equations (3.1)–(3.2) and Section 4, equations (4.1)–(4.4), author copy pp. 12–13. The constrained writing and discrimination questions are formulated here.",
+    "url": "https://users.math.cas.cz/~krejci/b19.pdf#page=12"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked the 178-study catalog, local worktrees and open pull requests. Searched arXiv, web indexes and related articles on play operator controllability, memory curves, return points, rainflow, optimal inputs, grid quantization and model compression. Targeted Scholar, zbMATH, MathSciNet, OEIS, Erdos Problems and formal-conjectures queries have uneven access and coverage. No equivalent combined result on tube writing, causal calendars, excess-travel rigidity and finite discrimination located. Priority unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the problems, compared related sources, designed and proved the theorems, developed exact checks and wrote the technical documentation."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Play",
+      "Tightening",
+      "Contact",
+      "Routing",
+      "Barriers",
+      "Compulsory",
+      "Cost",
+      "Stability",
+      "NearOptimal",
+      "Calendar",
+      "Earliest",
+      "Tracking",
+      "Feasible",
+      "Grid",
+      "Quadrature",
+      "Rounding",
+      "Search",
+      "Faces",
+      "Discrimination",
+      "ShortTests",
+      "Boundary",
+      "Sharp",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Memory.Bank.interpolate",
+      "Memory.Bank.step_regular",
+      "Memory.Bank.tighten_iff",
+      "Memory.Bank.Tube.produce",
+      "Memory.Bank.writable",
+      "Memory.Bank.Tube.compulsory",
+      "Memory.Traces.confined",
+      "Memory.Toll.optimal",
+      "Memory.Bank.Tube.unique",
+      "Memory.Bank.Tube.all_costs",
+      "Memory.Bank.detour",
+      "Memory.Bank.shadow",
+      "Memory.Bank.Tube.error_bound",
+      "Memory.Bank.Tube.rigid",
+      "Memory.Clock.necessary",
+      "Memory.Clock.earliest",
+      "Memory.Clock.deadline",
+      "Memory.Clock.causal",
+      "Memory.Clock.tracks",
+      "Memory.Bank.Tube.universal",
+      "Memory.Bank.Tube.test",
+      "Memory.Bank.feasible_iff",
+      "Memory.Grid.run",
+      "Memory.Grid.prescribed",
+      "Memory.Grid.moment",
+      "Memory.Grid.mean_travel",
+      "Memory.Grid.Setup.mean_score",
+      "Memory.Grid.Setup.maximum",
+      "Memory.Grid.Setup.face_iff",
+      "Memory.Grid.Setup.no_hidden_ties",
+      "Memory.Grid.Setup.discriminate",
+      "Memory.Grid.Setup.same_outputs",
+      "Memory.Grid.Setup.short_test",
+      "Memory.Witness.sharp_stability",
+      "Memory.Witness.sharp_count",
+      "Memory.Witness.hard_budget"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 126,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "hysteresis",
+    "optimal-control",
+    "inverse-problems",
+    "approximation-theory",
+    "quantization"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

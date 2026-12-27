@@ -1,0 +1,450 @@
+structure Memory.Bank.{u_2} (ι : Type u_2) : Type u_2
+number of parameters: 1
+fields:
+  Memory.Bank.r : ι → ℝ
+  Memory.Bank.pos : ∀ (i : ι), 0 ≤ self.r i
+constructor:
+  Memory.Bank.mk.{u_2} {ι : Type u_2} (r : ι → ℝ) (pos : ∀ (i : ι), 0 ≤ r i) : Memory.Bank ι
+def Memory.Bank.step.{u_1} : {ι : Type u_1} → Memory.Bank ι → (ι → ℝ) → ℝ → ι → ℝ :=
+fun {ι} R p z i => min (z + R.r i) (max (z - R.r i) (p i))
+def Memory.Bank.run.{u_1} : {ι : Type u_1} → Memory.Bank ι → (ι → ℝ) → List ℝ → ι → ℝ :=
+fun {ι} R p w => List.foldl R.step p w
+def Memory.Bank.seated.{u_1} : {ι : Type u_1} → Memory.Bank ι → ℝ → (ι → ℝ) → Prop :=
+fun {ι} R x p => ∀ (i : ι), x - R.r i ≤ p i ∧ p i ≤ x + R.r i
+def Memory.Bank.regular.{u_1} : {ι : Type u_1} → Memory.Bank ι → (ι → ℝ) → Prop :=
+fun {ι} R p => ∀ (i j : ι), p i - p j ≤ |R.r i - R.r j|
+structure Memory.Bank.Tube.{u_1} {ι : Type u_1} (R : Memory.Bank ι) : Type u_1
+number of parameters: 2
+fields:
+  Memory.Bank.Tube.l : ι → ℝ
+  Memory.Bank.Tube.u : ι → ℝ
+  Memory.Bank.Tube.ok : self.l ≤ self.u
+  Memory.Bank.Tube.lo : R.regular self.l
+  Memory.Bank.Tube.hi : R.regular self.u
+constructor:
+  Memory.Bank.Tube.mk.{u_1} {ι : Type u_1} {R : Memory.Bank ι} (l u : ι → ℝ) (ok : l ≤ u) (lo : R.regular l)
+    (hi : R.regular u) : R.Tube
+def Memory.Bank.hull.{u_1} : {ι : Type u_1} → Memory.Bank ι → [Fintype ι] → (ι → ℝ) → ι → ℝ :=
+fun {ι} R [Fintype ι] l i => Finset.univ.sup' ⋯ fun j => l j - |R.r j - R.r i|
+def Memory.Bank.consistent.{u_1} : {ι : Type u_1} → Memory.Bank ι → (ι → ℝ) → (ι → ℝ) → Prop :=
+fun {ι} R l u => ∀ (i j : ι), l i - u j ≤ |R.r i - R.r j|
+def Memory.Bank.tighten.{u_1} : {ι : Type u_1} →
+  (R : Memory.Bank ι) → [Fintype ι] → {l u : ι → ℝ} → R.consistent l u → R.Tube :=
+fun {ι} R [Fintype ι] {l u} h => { l := R.hull l, u := -R.hull (-u), ok := ⋯, lo := ⋯, hi := ⋯ }
+def Memory.Bank.Tube.good.{u_1} : {ι : Type u_1} → {R : Memory.Bank ι} → R.Tube → (ι → ℝ) → ι → Prop :=
+fun {ι} {R} T p i => T.l i ≤ p i ∧ p i ≤ T.u i
+def Memory.Bank.Tube.done.{u_1} : {ι : Type u_1} → {R : Memory.Bank ι} → R.Tube → (ι → ℝ) → Prop :=
+fun {ι} {R} T p => T.l ≤ p ∧ p ≤ T.u
+def Memory.Bank.Tube.first.{u_1} : {ι : Type u_1} → {R : Memory.Bank ι} → R.Tube → (ι → ℝ) → ι → Prop :=
+fun {ι} {R} T p i => ∀ (j : ι), R.r i < R.r j → T.good p j
+def Memory.Bank.Tube.high.{u_1} : {ι : Type u_1} → {R : Memory.Bank ι} → R.Tube → ι → ℝ :=
+fun {ι} {R} T i => T.l i + R.r i
+def Memory.Bank.Tube.low.{u_1} : {ι : Type u_1} → {R : Memory.Bank ι} → R.Tube → ι → ℝ :=
+fun {ι} {R} T i => T.u i - R.r i
+inductive Memory.Bank.Tube.Program.{u_1} : {ι : Type u_1} → {R : Memory.Bank ι} → R.Tube → (ι → ℝ) → List ℝ → Prop
+number of parameters: 3
+constructors:
+Memory.Bank.Tube.Program.stop : ∀ {ι : Type u_1} {R : Memory.Bank ι} {T : R.Tube} {s : ι → ℝ}, T.done s → T.Program s []
+Memory.Bank.Tube.Program.rise : ∀ {ι : Type u_1} {R : Memory.Bank ι} {T : R.Tube} {s : ι → ℝ} {k : ι} {w : List ℝ},
+  s k < T.l k → T.first s k → T.Program (R.step s (T.high k)) w → T.Program s (T.high k :: w)
+Memory.Bank.Tube.Program.fall : ∀ {ι : Type u_1} {R : Memory.Bank ι} {T : R.Tube} {s : ι → ℝ} {k : ι} {w : List ℝ},
+  T.u k < s k → T.first s k → T.Program (R.step s (T.low k)) w → T.Program s (T.low k :: w)
+inductive Memory.Traces : ℝ → List ℝ → ℝ → List ℝ → Prop
+number of parameters: 0
+constructors:
+Memory.Traces.empty : ∀ {x y : ℝ} {w : List ℝ}, Memory.Traces x [] y w
+Memory.Traces.block : ∀ {x z : ℝ} {zs : List ℝ} {y a : ℝ} {u v : List ℝ},
+  y ≤ x ∧ x < z ∧ z ≤ a ∨ a ≤ z ∧ z < x ∧ x ≤ y → Memory.Traces z zs a v → Memory.Traces x (z :: zs) y (u ++ a :: v)
+def Memory.Bank.Tube.ahead.{u_1} : {ι : Type u_1} → {R : Memory.Bank ι} → R.Tube → (ι → ℝ) → ℝ → (ι → ℝ) → ℝ → Prop :=
+fun {ι} {R} T p x q y => ∀ (i : ι), (p i < T.l i → q i < T.l i ∧ y ≤ x) ∧ (T.u i < p i → T.u i < q i ∧ x ≤ y)
+structure Memory.Toll : Type
+number of parameters: 0
+fields:
+  Memory.Toll.pay : ℝ → ℝ
+  Memory.Toll.free : self.pay 0 = 0
+  Memory.Toll.pos : ∀ (x : ℝ), 0 ≤ self.pay x
+  Memory.Toll.split : ∀ (x y : ℝ), self.pay (x + y) ≤ self.pay x + self.pay y
+  Memory.Toll.outward : ∀ {a b : ℝ}, 0 ≤ a ∧ a ≤ b ∨ b ≤ a ∧ a ≤ 0 → self.pay a ≤ self.pay b
+constructor:
+  Memory.Toll.mk (pay : ℝ → ℝ) (free : pay 0 = 0) (pos : ∀ (x : ℝ), 0 ≤ pay x)
+    (split : ∀ (x y : ℝ), pay (x + y) ≤ pay x + pay y)
+    (outward : ∀ {a b : ℝ}, 0 ≤ a ∧ a ≤ b ∨ b ≤ a ∧ a ≤ 0 → pay a ≤ pay b) : Memory.Toll
+def Memory.Toll.cost : Memory.Toll → ℝ → List ℝ → ℝ :=
+fun C x x_1 => List.brecOn (motive := fun x => ℝ → ℝ) x_1 (Memory.Toll.cost._f C) x
+def Memory.Toll.length : Memory.Toll :=
+{ pay := abs, free := Memory.Toll.length._proof_1, pos := Memory.Toll.length._proof_2,
+  split := Memory.Toll.length._proof_3, outward := @Memory.Toll.length._proof_4 }
+def Memory.Toll.upward : Memory.Toll :=
+{ pay := fun a => max a 0, free := Memory.Toll.upward._proof_1, pos := Memory.Toll.upward._proof_2,
+  split := Memory.Toll.upward._proof_3, outward := @Memory.Toll.upward._proof_4 }
+def Memory.Toll.reverse : Memory.Toll → Memory.Toll :=
+fun C => { pay := fun x => C.pay (-x), free := ⋯, pos := ⋯, split := ⋯, outward := ⋯ }
+def Memory.travel : ℝ → List ℝ → ℝ :=
+Memory.Toll.length.cost
+structure Memory.Clock.Slot : Type
+number of parameters: 0
+fields:
+  Memory.Clock.Slot.up : ℝ
+  Memory.Clock.Slot.down : ℝ
+  Memory.Clock.Slot.hu : 0 ≤ self.up
+  Memory.Clock.Slot.hd : 0 ≤ self.down
+constructor:
+  Memory.Clock.Slot.mk (up down : ℝ) (hu : 0 ≤ up) (hd : 0 ≤ down) : Memory.Clock.Slot
+def Memory.Clock.allows : Memory.Clock.Slot → ℝ → ℝ → Prop :=
+fun c x y => x - c.down ≤ y ∧ y ≤ x + c.up
+inductive Memory.Clock.Legal : ℝ → List Memory.Clock.Slot → List ℝ → Prop
+number of parameters: 0
+constructors:
+Memory.Clock.Legal.stop : ∀ {x : ℝ}, Memory.Clock.Legal x [] []
+Memory.Clock.Legal.move : ∀ {x y : ℝ} {c : Memory.Clock.Slot} {cs : List Memory.Clock.Slot} {w : List ℝ},
+  Memory.Clock.allows c x y → Memory.Clock.Legal y cs w → Memory.Clock.Legal x (c :: cs) (y :: w)
+def Memory.Clock.budget : List Memory.Clock.Slot → ℝ → ℝ → Prop :=
+fun u x y => x - (List.map Memory.Clock.Slot.down u).sum ≤ y ∧ y ≤ x + (List.map Memory.Clock.Slot.up u).sum
+inductive Memory.Clock.Pack : ℝ → List ℝ → List Memory.Clock.Slot → Prop
+number of parameters: 0
+constructors:
+Memory.Clock.Pack.done : ∀ {x : ℝ} {c : List Memory.Clock.Slot}, Memory.Clock.Pack x [] c
+Memory.Clock.Pack.take : ∀ {x z : ℝ} {w : List ℝ} {u v : List Memory.Clock.Slot},
+  u ≠ [] → Memory.Clock.budget u x z → Memory.Clock.Pack z w v → Memory.Clock.Pack x (z :: w) (u ++ v)
+def Memory.Clock.advance : Memory.Clock.Slot → ℝ → ℝ → ℝ :=
+fun c x z => min (x + c.up) (max (x - c.down) z)
+def Memory.Clock.pending : ℝ → List ℝ → List Memory.Clock.Slot → List ℝ :=
+fun x w x_1 => List.brecOn (motive := fun x => ℝ → List ℝ → List ℝ) x_1 Memory.Clock.pending._f x w
+def Memory.Clock.drive : ℝ → List ℝ → List Memory.Clock.Slot → List ℝ :=
+fun x w x_1 => List.brecOn (motive := fun x => ℝ → List ℝ → List ℝ) x_1 Memory.Clock.drive._f x w
+def Memory.feasible.{u_1} : {ι : Type u_1} →
+  Memory.Bank ι → (ι → ℝ) → ℝ → (ι → ℝ) → (ι → ℝ) → ℝ → ℝ → ℝ → List Memory.Clock.Slot → List ℝ → Prop :=
+fun {ι} R p x l u a b B cs w =>
+  Memory.Clock.Legal x cs w ∧ (∀ z ∈ w, z ∈ Set.Icc a b) ∧ Memory.travel x w ≤ B ∧ l ≤ R.run p w ∧ R.run p w ≤ u
+def Memory.Grid.whole : ℝ → Prop :=
+fun x => ∃ k, x = ↑k
+def Memory.Grid.snap : ℝ → ℝ → ℝ :=
+fun t x => ↑⌊x⌋ + if t ≤ Int.fract x then 1 else 0
+def Memory.Grid.lattice : List Memory.Clock.Slot → Prop :=
+fun cs => ∀ c ∈ cs, Memory.Grid.whole c.up ∧ Memory.Grid.whole c.down
+def Memory.Grid.mass : ℝ → ℝ → ℝ → ℝ :=
+fun l u x => (u - l) * ↑⌊x⌋ + min u (Int.fract x) - min l (Int.fract x)
+def Memory.Grid.inside : Finset ℝ → ℝ → ℝ → Finset ℝ :=
+fun S l u => {x ∈ S | l < Int.fract x ∧ Int.fract x < u}
+structure Memory.Grid.Rule (S : Finset ℝ) (l u : ℝ) : Type
+number of parameters: 3
+fields:
+  Memory.Grid.Rule.nodes : Finset ℝ
+  Memory.Grid.Rule.wt : ℝ → ℝ
+  Memory.Grid.Rule.right : u ∈ self.nodes
+  Memory.Grid.Rule.live : ∀ t ∈ self.nodes, l < t ∧ t ≤ u ∧ 0 < self.wt t
+  Memory.Grid.Rule.total : ∑ t ∈ self.nodes, self.wt t = u - l
+  Memory.Grid.Rule.exactness : ∀ x ∈ S, ∑ t ∈ self.nodes, self.wt t * Memory.Grid.snap t x = Memory.Grid.mass l u x
+constructor:
+  Memory.Grid.Rule.mk {S : Finset ℝ} {l u : ℝ} (nodes : Finset ℝ) (wt : ℝ → ℝ) (right : u ∈ nodes)
+    (live : ∀ t ∈ nodes, l < t ∧ t ≤ u ∧ 0 < wt t) (total : ∑ t ∈ nodes, wt t = u - l)
+    (exactness : ∀ x ∈ S, ∑ t ∈ nodes, wt t * Memory.Grid.snap t x = Memory.Grid.mass l u x) : Memory.Grid.Rule S l u
+def Memory.Grid.flat : {l u : ℝ} → {S : Finset ℝ} → l < u → Memory.Grid.inside S l u = ∅ → Memory.Grid.Rule S l u :=
+fun {l u} {S} hl h => { nodes := {u}, wt := fun x => u - l, right := ⋯, live := ⋯, total := ⋯, exactness := ⋯ }
+def Memory.Grid.combine : {l u c : ℝ} → {S : Finset ℝ} → Memory.Grid.Rule S l c → Memory.Grid.Rule S c u → ℝ → ℝ :=
+fun {l u c} {S} A B t => if t ≤ c then A.wt t else B.wt t
+def Memory.Grid.join : {l u c : ℝ} →
+  {S : Finset ℝ} → l < c → c < u → Memory.Grid.Rule S l c → Memory.Grid.Rule S c u → Memory.Grid.Rule S l u :=
+fun {l u c} {S} hl hu A B =>
+  { nodes := A.nodes ∪ B.nodes, wt := Memory.Grid.combine A B, right := ⋯, live := ⋯, total := ⋯, exactness := ⋯ }
+structure Memory.Grid.Setup.{u_2} (ι : Type u_2) : Type u_2
+number of parameters: 1
+fields:
+  Memory.Grid.Setup.R : Memory.Bank ι
+  Memory.Grid.Setup.p : ι → ℝ
+  Memory.Grid.Setup.x : ℝ
+  Memory.Grid.Setup.l : ι → ℝ
+  Memory.Grid.Setup.u : ι → ℝ
+  Memory.Grid.Setup.a : ℤ
+  Memory.Grid.Setup.b : ℤ
+  Memory.Grid.Setup.cs : List Memory.Clock.Slot
+  Memory.Grid.Setup.hr : ∀ (i : ι), Memory.Grid.whole (self.R.r i)
+  Memory.Grid.Setup.hp : ∀ (i : ι), Memory.Grid.whole (self.p i)
+  Memory.Grid.Setup.hx : Memory.Grid.whole self.x
+  Memory.Grid.Setup.hl : ∀ (i : ι), Memory.Grid.whole (self.l i)
+  Memory.Grid.Setup.hu : ∀ (i : ι), Memory.Grid.whole (self.u i)
+  Memory.Grid.Setup.hc : Memory.Grid.lattice self.cs
+constructor:
+  Memory.Grid.Setup.mk.{u_2} {ι : Type u_2} (R : Memory.Bank ι) (p : ι → ℝ) (x : ℝ) (l u : ι → ℝ) (a b : ℤ)
+    (cs : List Memory.Clock.Slot) (hr : ∀ (i : ι), Memory.Grid.whole (R.r i)) (hp : ∀ (i : ι), Memory.Grid.whole (p i))
+    (hx : Memory.Grid.whole x) (hl : ∀ (i : ι), Memory.Grid.whole (l i)) (hu : ∀ (i : ι), Memory.Grid.whole (u i))
+    (hc : Memory.Grid.lattice cs) : Memory.Grid.Setup ι
+def Memory.Grid.Setup.ok.{u_1} : {ι : Type u_1} → Memory.Grid.Setup ι → List ℝ → Prop :=
+fun {ι} D w =>
+  Memory.Clock.Legal D.x D.cs w ∧ (∀ z ∈ w, ↑D.a ≤ z ∧ z ≤ ↑D.b) ∧ D.l ≤ D.R.run D.p w ∧ D.R.run D.p w ≤ D.u
+def Memory.Grid.Setup.score.{u_1} : {ι : Type u_1} → Memory.Grid.Setup ι → [Fintype ι] → (ι → ℝ) → ℝ → List ℝ → ℝ :=
+fun {ι} D [Fintype ι] g c w => ∑ i, g i * D.R.run D.p w i - c * Memory.travel D.x w
+def Memory.Grid.Setup.alphabet.{u_1} : {ι : Type u_1} → Memory.Grid.Setup ι → Finset ℝ :=
+fun {ι} D => Finset.image (fun k => ↑k) (Finset.Icc D.a D.b)
+def Memory.Grid.Setup.words.{u_1} : {ι : Type u_1} → Memory.Grid.Setup ι → ℕ → Finset (List ℝ) :=
+fun {ι} D x => Nat.brecOn x (Memory.Grid.Setup.words._f D)
+def Memory.Grid.Setup.candidates.{u_1} : {ι : Type u_1} → Memory.Grid.Setup ι → Finset (List ℝ) :=
+fun {ι} D => Finset.filter D.ok (D.words D.cs.length)
+def Memory.Grid.Setup.samples.{u_1} : {ι : Type u_1} → Memory.Grid.Setup ι → [Fintype ι] → List ℝ → Finset ℝ :=
+fun {ι} D [Fintype ι] w => insert D.x (w.toFinset ∪ Finset.image (D.R.run D.p w) Finset.univ)
+def Memory.Grid.Setup.best.{u_1} : {ι : Type u_1} → Memory.Grid.Setup ι → [Fintype ι] → (ι → ℝ) → ℝ → List ℝ → Prop :=
+fun {ι} D [Fintype ι] g c w => D.ok w ∧ ∀ (v : List ℝ), D.ok v → D.score g c v ≤ D.score g c w
+def Memory.Grid.Setup.response.{u_1} : {ι : Type u_1} → Memory.Grid.Setup ι → [Fintype ι] → (ι → ℝ) → List ℝ → ℝ :=
+fun {ι} D [Fintype ι] g w => ∑ i, g i * D.R.run D.p w i
+def Memory.Grid.Setup.contrast.{u_1} : {ι : Type u_1} →
+  Memory.Grid.Setup ι → [Fintype ι] → (ι → ℝ) → (ι → ℝ) → ℝ → List ℝ → ℝ :=
+fun {ι} D [Fintype ι] g h c w => |D.response g w - D.response h w| - c * Memory.travel D.x w
+def Memory.Grid.Setup.short.{u_1} : {ι : Type u_1} → Memory.Grid.Setup ι → [Fintype ι] → List ℝ → Prop :=
+fun {ι} D [Fintype ι] u =>
+  u.length ≤ Fintype.card ι ∧
+    (∀ z ∈ u, Memory.Grid.whole z ∧ ↑D.a ≤ z ∧ z ≤ ↑D.b) ∧
+      Memory.Clock.pending D.x u D.cs = [] ∧ D.l ≤ D.R.run D.p u ∧ D.R.run D.p u ≤ D.u
+def Memory.Witness.one : Memory.Bank Unit :=
+{ r := fun x => 1, pos := ⋯ }
+def Memory.Witness.interval : Memory.Witness.one.Tube :=
+{ l := fun x => 1, u := fun x => 2, ok := Memory.Witness.interval._proof_2, lo := Memory.Witness.interval._proof_3,
+  hi := Memory.Witness.interval._proof_4 }
+def Memory.Witness.ladder : (n : ℕ) → Memory.Bank (Fin n) :=
+fun n => { r := fun i => ↑↑i, pos := ⋯ }
+def Memory.Witness.zig : {n : ℕ} → Fin n → ℝ :=
+fun {n} i => if ↑i % 2 = 0 then 1 / 2 else -(1 / 2)
+def Memory.Witness.exactTube : (n : ℕ) → (Memory.Witness.ladder n).Tube :=
+fun n => { l := Memory.Witness.zig, u := Memory.Witness.zig, ok := ⋯, lo := ⋯, hi := ⋯ }
+def Memory.Witness.behind : {n : ℕ} → (Fin n → ℝ) → Fin n → Prop :=
+fun {n} q i =>
+  0 < Memory.Witness.zig i ∧ q i < Memory.Witness.zig i ∨ Memory.Witness.zig i < 0 ∧ Memory.Witness.zig i < q i
+def Memory.Witness.pair : Memory.Bank Bool :=
+{ r := fun i => if i = true then 1 else 0, pos := Memory.Witness.pair._proof_1 }
+def Memory.Witness.roundTrip : Memory.Grid.Setup Bool :=
+{ R := Memory.Witness.pair, p := 0, x := 0, l := fun i => if i = true then -2 else 0,
+  u := fun i => if i = true then 2 else 0, a := -2, b := 2,
+  cs :=
+    List.replicate 2
+      { up := 2, down := 2, hu := Memory.Witness.roundTrip._proof_2, hd := Memory.Witness.roundTrip._proof_2 },
+  hr := Memory.Witness.roundTrip._proof_3, hp := Memory.Witness.roundTrip._proof_4,
+  hx := Memory.Witness.roundTrip._proof_5, hl := Memory.Witness.roundTrip._proof_6,
+  hu := Memory.Witness.roundTrip._proof_7, hc := Memory.Witness.roundTrip._proof_8 }
+Memory.Bank.interpolate.{u_1} {ι : Type u_1} (R : Memory.Bank ι) {p : ι → ℝ} {x y z : ℝ} (hp : R.seated x p)
+  (h : x ≤ y ∧ y ≤ z ∨ z ≤ y ∧ y ≤ x) : R.step (R.step p y) z = R.step p z
+Memory.Bank.step_regular.{u_1} {ι : Type u_1} (R : Memory.Bank ι) {p : ι → ℝ} (hp : R.regular p) (x : ℝ) :
+  R.regular (R.step p x)
+Memory.Bank.tighten_iff.{u_1} {ι : Type u_1} (R : Memory.Bank ι) [Fintype ι] {l u p : ι → ℝ} (h : R.consistent l u)
+  (hp : R.regular p) : (R.tighten h).l ≤ p ∧ p ≤ (R.tighten h).u ↔ l ≤ p ∧ p ≤ u
+Memory.Bank.Tube.produce.{u_1} {ι : Type u_1} {R : Memory.Bank ι} (T : R.Tube) {p : ι → ℝ} [Fintype ι]
+  (hp : R.regular p) : ∃ w, T.Program p w ∧ w.length ≤ Fintype.card ι
+Memory.Bank.writable.{u_1} {ι : Type u_1} {R : Memory.Bank ι} [Fintype ι] {p l u : ι → ℝ} (hp : R.regular p) :
+  R.consistent l u ↔ ∃ w, w.length ≤ Fintype.card ι ∧ l ≤ R.run p w ∧ R.run p w ≤ u
+Memory.Bank.Tube.compulsory.{u_1} {ι : Type u_1} {R : Memory.Bank ι} (T : R.Tube) {p : ι → ℝ} {x : ℝ} {w v : List ℝ}
+  (hw : T.Program p w) (hp : R.regular p) (hx : R.seated x p) (hv : T.done (R.run p v)) : Memory.Traces x w x v
+Memory.Traces.confined {x y : ℝ} {w v : List ℝ} {l u : ℝ} (h : Memory.Traces x w y v) (hy : y ∈ Set.Icc l u)
+  (hv : ∀ a ∈ v, a ∈ Set.Icc l u) (z : ℝ) : z ∈ w → z ∈ Set.Icc l u
+Memory.Toll.optimal (C : Memory.Toll) {x y : ℝ} {w v : List ℝ} (h : Memory.Traces x w y v) : C.cost x w ≤ C.cost y v
+Memory.Bank.Tube.unique.{u_1} {ι : Type u_1} {R : Memory.Bank ι} (T : R.Tube) {p : ι → ℝ} {x : ℝ} {w v : List ℝ}
+  (hp : R.regular p) (hx : R.seated x p) (hw : T.Program p w) (hv : T.Program p v) : w = v
+Memory.Bank.Tube.all_costs.{u_1} {ι : Type u_1} {R : Memory.Bank ι} (T : R.Tube) {p : ι → ℝ} {x : ℝ} {w v : List ℝ}
+  (hp : R.regular p) (hx : R.seated x p) (hw : T.Program p w) (hv : T.done (R.run p v)) :
+  w.length ≤ v.length ∧ ∀ (C : Memory.Toll), C.cost x w ≤ C.cost x v
+Memory.Bank.detour.{u_1} {ι : Type u_1} (R : Memory.Bank ι) {p : ι → ℝ} {x : ℝ} (hp : R.seated x p) (a : ℝ) (u : List ℝ)
+  (i : ι) : 2 * |R.step p a i - R.run p (u ++ [a]) i| + |a - x| ≤ Memory.travel x (u ++ [a])
+Memory.Bank.shadow.{u_1} {ι : Type u_1} (R : Memory.Bank ι) {p q : ι → ℝ} {x y d : ℝ} {w v : List ℝ} (i : ι)
+  (h : Memory.Traces x w y v) (hq : R.seated y q) (hd : |p i - q i| ≤ d) :
+  |R.run p w i - R.run q v i| + Memory.travel x w ≤ d + Memory.travel y v
+Memory.Bank.Tube.error_bound.{u_1} {ι : Type u_1} {R : Memory.Bank ι} (T : R.Tube) {p : ι → ℝ} {x : ℝ} {w v : List ℝ}
+  (hp : R.regular p) (hx : R.seated x p) (hw : T.Program p w) (hv : T.done (R.run p v)) (i : ι) :
+  |R.run p w i - R.run p v i| ≤ Memory.travel x v - Memory.travel x w
+Memory.Bank.Tube.rigid.{u_1} {ι : Type u_1} {R : Memory.Bank ι} (T : R.Tube) {p : ι → ℝ} {x : ℝ} {w v : List ℝ}
+  (hp : R.regular p) (hx : R.seated x p) (hw : T.Program p w) (hv : T.done (R.run p v))
+  (he : Memory.travel x v ≤ Memory.travel x w) : R.run p w = R.run p v
+Memory.Clock.necessary {x y : ℝ} {v w : List ℝ} {cs : List Memory.Clock.Slot} (ht : Memory.Traces x w y v)
+  (h : Memory.Clock.Legal y cs v) : Memory.Clock.Pack x w cs
+Memory.Clock.earliest {x z : ℝ} {w : List ℝ} {c : Memory.Clock.Slot} {cs : List Memory.Clock.Slot} :
+  Memory.Clock.Pack x (z :: w) (c :: cs) ↔
+    if Memory.Clock.advance c x z = z then Memory.Clock.Pack z w cs
+    else Memory.Clock.Pack (Memory.Clock.advance c x z) (z :: w) cs
+Memory.Clock.deadline {x : ℝ} {w : List ℝ} {cs : List Memory.Clock.Slot} :
+  Memory.Clock.Pack x w cs ↔ Memory.Clock.pending x w cs = []
+Memory.Clock.causal (x : ℝ) (w : List ℝ) (cs ds : List Memory.Clock.Slot) :
+  List.take cs.length (Memory.Clock.drive x w (cs ++ ds)) = Memory.Clock.drive x w cs
+Memory.Clock.tracks.{u_1} {ι : Type u_1} {x : ℝ} {w : List ℝ} {cs : List Memory.Clock.Slot} {R : Memory.Bank ι}
+  {p : ι → ℝ} (h : Memory.Clock.Pack x w cs) (hp : R.seated x p) :
+  R.run p (Memory.Clock.drive x w cs) = R.run p w ∧ Memory.travel x (Memory.Clock.drive x w cs) = Memory.travel x w
+Memory.Bank.Tube.universal.{u_1} {ι : Type u_1} {R : Memory.Bank ι} (T : R.Tube) {p : ι → ℝ} {x : ℝ} {w v : List ℝ}
+  (hp : R.regular p) (hx : R.seated x p) (hw : T.Program p w) {a b B : ℝ} (hx' : x ∈ Set.Icc a b)
+  {cs : List Memory.Clock.Slot} (hv : Memory.feasible R p x T.l T.u a b B cs v) :
+  Memory.feasible R p x T.l T.u a b B cs (Memory.Clock.drive x w cs) ∧
+    R.run p (Memory.Clock.drive x w cs) = R.run p w ∧ Memory.travel x (Memory.Clock.drive x w cs) ≤ Memory.travel x v
+Memory.Bank.Tube.test.{u_1} {ι : Type u_1} {R : Memory.Bank ι} (T : R.Tube) {p : ι → ℝ} {x : ℝ} {w : List ℝ}
+  (hp : R.regular p) (hx : R.seated x p) (hw : T.Program p w) {a b B : ℝ} (hx' : x ∈ Set.Icc a b)
+  {cs : List Memory.Clock.Slot} :
+  (∃ v, Memory.feasible R p x T.l T.u a b B cs v) ↔
+    Memory.Clock.pending x w cs = [] ∧ (∀ z ∈ w, z ∈ Set.Icc a b) ∧ Memory.travel x w ≤ B
+Memory.Bank.feasible_iff.{u_1} {ι : Type u_1} {R : Memory.Bank ι} [Fintype ι] {p l u : ι → ℝ} {x a b B : ℝ}
+  (hp : R.regular p) (hx : R.seated x p) (hx' : x ∈ Set.Icc a b) (cs : List Memory.Clock.Slot) :
+  (∃ v, Memory.feasible R p x l u a b B cs v) ↔
+    ∃ (h : R.consistent l u),
+      ∃ w,
+        (R.tighten h).Program p w ∧
+          w.length ≤ Fintype.card ι ∧
+            Memory.Clock.pending x w cs = [] ∧ (∀ z ∈ w, z ∈ Set.Icc a b) ∧ Memory.travel x w ≤ B
+Memory.Grid.run.{u_1} {ι : Type u_1} (R : Memory.Bank ι) (hr : ∀ (i : ι), Memory.Grid.whole (R.r i)) {t : ℝ}
+  (ht : 0 < t) (p : ι → ℝ) (hp : ∀ (i : ι), Memory.Grid.whole (p i)) (w : List ℝ) (i : ι) :
+  R.run p (List.map (Memory.Grid.snap t) w) i = Memory.Grid.snap t (R.run p w i)
+Memory.Grid.prescribed {c : ℝ} (S : Finset ℝ) (ht : 0 < c) (hc : c ≤ 1) : ∃ A, c ∈ A.nodes
+Memory.Grid.moment {S : Finset ℝ} (A : Memory.Grid.Rule S 0 1) {x : ℝ} (h : x ∈ S) :
+  ∑ t ∈ A.nodes, A.wt t * Memory.Grid.snap t x = x
+Memory.Grid.mean_travel {S : Finset ℝ} (A : Memory.Grid.Rule S 0 1) {x : ℝ} (hx : x ∈ S) {w : List ℝ}
+  (hw : ∀ z ∈ w, z ∈ S) :
+  ∑ t ∈ A.nodes, A.wt t * Memory.travel (Memory.Grid.snap t x) (List.map (Memory.Grid.snap t) w) = Memory.travel x w
+Memory.Grid.Setup.mean_score.{u_1} {ι : Type u_1} {S : Finset ℝ} (A : Memory.Grid.Rule S 0 1) (D : Memory.Grid.Setup ι)
+  {w : List ℝ} [Fintype ι] (g : ι → ℝ) (c : ℝ) (hx : D.x ∈ S) (hw : ∀ z ∈ w, z ∈ S)
+  (hp : ∀ (i : ι), D.R.run D.p w i ∈ S) :
+  ∑ t ∈ A.nodes, A.wt t * D.score g c (List.map (Memory.Grid.snap t) w) = D.score g c w
+Memory.Grid.Setup.maximum.{u_1} {ι : Type u_1} (D : Memory.Grid.Setup ι) {w : List ℝ} [Fintype ι] (g : ι → ℝ) (c : ℝ)
+  (hw : D.ok w) : ∃ v ∈ D.candidates, ∀ (u : List ℝ), D.ok u → D.score g c u ≤ D.score g c v
+Memory.Grid.Setup.face_iff.{u_1} {ι : Type u_1} (D : Memory.Grid.Setup ι) {w : List ℝ} [Fintype ι] {g : ι → ℝ} {c : ℝ}
+  (hw : D.ok w) :
+  D.best g c w ↔
+    ∀ (t : ℝ), 0 < t → t ≤ 1 → ∀ u ∈ D.candidates, D.score g c u ≤ D.score g c (List.map (Memory.Grid.snap t) w)
+Memory.Grid.Setup.no_hidden_ties.{u_1} {ι : Type u_1} (D : Memory.Grid.Setup ι) {w : List ℝ} [Fintype ι] {g : ι → ℝ}
+  {c : ℝ} (hw : w ∈ D.candidates) (h : ∀ v ∈ D.candidates, v ≠ w → D.score g c v < D.score g c w) :
+  D.best g c w ∧ ∀ (v : List ℝ), D.ok v → v ≠ w → D.score g c v < D.score g c w
+Memory.Grid.Setup.discriminate.{u_1} {ι : Type u_1} (D : Memory.Grid.Setup ι) {w : List ℝ} [Fintype ι] (g h : ι → ℝ)
+  (c : ℝ) (hw : D.ok w) : ∃ v ∈ D.candidates, ∀ (u : List ℝ), D.ok u → D.contrast g h c u ≤ D.contrast g h c v
+Memory.Grid.Setup.same_outputs.{u_1} {ι : Type u_1} (D : Memory.Grid.Setup ι) [Fintype ι] (g h : ι → ℝ) :
+  (∀ (v : List ℝ), D.ok v → D.response g v = D.response h v) ↔ ∀ v ∈ D.candidates, D.response g v = D.response h v
+Memory.Grid.Setup.short_test.{u_1} {ι : Type u_1} (D : Memory.Grid.Setup ι) [Fintype ι] (g h : ι → ℝ) {c : ℝ}
+  (hc : 0 ≤ c) (hp : D.R.regular D.p) (hs : D.R.seated D.x D.p) (ha : ↑D.a ≤ D.x) (hb : D.x ≤ ↑D.b) (z : ℝ) :
+  (∃ w, D.ok w ∧ z ≤ D.contrast g h c w) ↔ ∃ u, D.short u ∧ z ≤ D.contrast g h c u
+Memory.Witness.sharp_stability (d : ℝ) (hd : 0 ≤ d) (hu : d ≤ 1) :
+  Memory.Witness.interval.Program 0 [2] ∧
+    Memory.Witness.interval.done (Memory.Witness.one.run 0 [2 + d]) ∧
+      |Memory.Witness.one.run 0 [2] () - Memory.Witness.one.run 0 [2 + d] ()| =
+          Memory.travel 0 [2 + d] - Memory.travel 0 [2] ∧
+        Memory.travel 0 [2 + d] - Memory.travel 0 [2] = d
+Memory.Witness.sharp_count (n : ℕ) :
+  (∃ w, w.length = n ∧ (Memory.Witness.ladder n).run 0 w = Memory.Witness.zig) ∧
+    ∀ (v : List ℝ), (Memory.Witness.ladder n).run 0 v = Memory.Witness.zig → n ≤ v.length
+Memory.Witness.hard_budget :
+  (∃ w, Memory.Witness.roundTrip.ok w ∧ Memory.travel 0 w = 3 ∧ Memory.Witness.pair.run 0 w true = 1 / 2) ∧
+    ∀ v ∈ Memory.Witness.roundTrip.candidates, Memory.travel 0 v ≤ 3 → Memory.Witness.pair.run 0 v true = 0
+'Memory.Bank.nil' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.seat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.resting' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.ascent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.descent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.interpolate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.step_regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.run_regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.basic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.major' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.hull_regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.least' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.necessity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.tighten_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.good_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.cone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.above' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.inner_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.inner_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.outer_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.outer_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.writes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.produce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.past_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.past_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.force_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.force_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.coupled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.compulsory' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.writable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Traces.count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Traces.confined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Traces.peel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Traces.equal_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Toll.nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Toll.through' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Toll.optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.travel_nil' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.travel_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.direct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.all_costs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.split_trip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.short_detour' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.order_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.nonexpansive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.detour' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.drift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.shadow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.error_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Clock.totals' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Clock.extra' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Clock.cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Clock.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Clock.holds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Clock.legal_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Clock.between' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Clock.split_pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Clock.unused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Clock.complete_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Clock.residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Clock.join_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Clock.earliest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Clock.deadline' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Clock.legal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Clock.causal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Clock.tracks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Clock.script' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.universal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.Tube.test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Bank.feasible_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.integral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.monotone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.translate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.subtract' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.commute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.propagate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.run' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.legal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.combine_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.available' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.prescribed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.absolute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.mean_travel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.rounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.mean_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.length_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.in_words' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.letters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.candidate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.rounded_better' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.maximum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.integral_word' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.face' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.face_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.no_hidden_ties' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.dual_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.discriminate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.same_outputs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.end_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.whole_program' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.cost_preserved' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.compression' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Grid.Setup.short_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Witness.sharp_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Witness.fractional' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Witness.compatible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Witness.previous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Witness.peel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Witness.steps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Witness.sharp_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Witness.zero_readout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Memory.Witness.hard_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
