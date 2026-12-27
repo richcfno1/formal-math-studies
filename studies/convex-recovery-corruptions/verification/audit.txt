@@ -1,0 +1,508 @@
+def Recovery.UnitI : ℝ → Prop :=
+fun t => 0 ≤ t ∧ t ≤ 1
+def Recovery.Sites : Finset ℕ → (ℕ → ℝ) → Prop :=
+fun s x => ∀ i ∈ s, Recovery.UnitI (x i)
+def Recovery.Errors : Finset ℕ → (ℕ → ℝ) → Prop :=
+fun s δ => ∀ i ∈ s, 0 ≤ δ i
+structure Recovery.Shape (f : ℝ → ℝ) : Prop
+number of parameters: 1
+fields:
+  Recovery.Shape.lip : ∀ (x y : ℝ), Recovery.UnitI x → Recovery.UnitI y → f x - f y ≤ |x - y|
+  Recovery.Shape.chord : ∀ (x t y : ℝ),
+      Recovery.UnitI x →
+        Recovery.UnitI t → Recovery.UnitI y → x < t → t < y → (f t - f x) * (y - t) ≤ (f y - f t) * (t - x)
+constructor:
+  Recovery.Shape.mk {f : ℝ → ℝ} (lip : ∀ (x y : ℝ), Recovery.UnitI x → Recovery.UnitI y → f x - f y ≤ |x - y|)
+    (chord :
+      ∀ (x t y : ℝ),
+        Recovery.UnitI x →
+          Recovery.UnitI t → Recovery.UnitI y → x < t → t < y → (f t - f x) * (y - t) ≤ (f y - f t) * (t - x)) :
+    Recovery.Shape f
+def Recovery.slopes : (ℝ → ℝ) → ℝ → Set ℝ :=
+fun f t => insert (-1) {a | ∃ x, Recovery.UnitI x ∧ x < t ∧ a = (f t - f x) / (t - x)}
+def Recovery.cone : ℝ → ℝ → ℝ :=
+fun t w => |w - t|
+def Recovery.raised : ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun t z a w => max (Recovery.cone t w) (z + a * (w - t))
+def Recovery.risk : ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun x δ t a => δ + (|x - t| - (2 * a - 1) * (x - t)) / 2
+def Recovery.Fits : Finset ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℕ → Finset ℕ → (ℕ → ℝ) → (ℝ → ℝ) → Prop :=
+fun s x δ u v e y f => Recovery.Shape f ∧ e.card ≤ u ∧ ∃ b, b.card ≤ v ∧ ∀ i ∈ s, i ∉ e → i ∉ b → |y i - f (x i)| ≤ δ i
+@[reducible] def Recovery.Rule : Type :=
+Finset ℕ → (ℕ → ℝ) → ℝ → ℝ
+def Recovery.Valid : Finset ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℕ → ℝ → Recovery.Rule → Prop :=
+fun s x δ u v R A =>
+  ∀ (e : Finset ℕ) (y : ℕ → ℝ) (f : ℝ → ℝ),
+    Recovery.Fits s x δ u v e y f → Recovery.Shape (A e y) ∧ ∀ (t : ℝ), Recovery.UnitI t → |A e y t - f t| ≤ R
+def Recovery.Recover : Finset ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℕ → ℝ → Prop :=
+fun s x δ u v R => ∃ A, Recovery.Valid s x δ u v R A
+def Recovery.Diameter : Finset ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℕ → ℝ → Prop :=
+fun s x δ u v R =>
+  ∀ (e : Finset ℕ) (y : ℕ → ℝ) (f g : ℝ → ℝ),
+    Recovery.Fits s x δ u v e y f → Recovery.Fits s x δ u v e y g → ∀ (t : ℝ), Recovery.UnitI t → f t - g t ≤ 2 * R
+def Recovery.values : Finset ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℕ → Finset ℕ → (ℕ → ℝ) → ℝ → Set ℝ :=
+fun s x δ u v e y t => {z | ∃ f, Recovery.Fits s x δ u v e y f ∧ f t = z}
+def Recovery.center : Finset ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℕ → ℝ → Recovery.Rule :=
+fun s x δ u v R e y t => sSup (Recovery.values s x δ u v e y t) - R
+def Recovery.Covered : Finset ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ → Prop :=
+fun s x δ R => ∀ (t : ℝ), Recovery.UnitI t → ∀ (a : ℝ), Recovery.UnitI a → ∃ i ∈ s, Recovery.risk (x i) (δ i) t a ≤ R
+def Recovery.Robust : Finset ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℝ → Prop :=
+fun s x δ k R => ∀ (d : Finset ℕ), d.card ≤ k → Recovery.Covered (s \ d) x δ R
+def Recovery.active : Finset ℕ → (ℕ → ℝ) → ℝ → Finset ℕ :=
+fun s δ R => {i ∈ s | δ i ≤ R}
+structure Recovery.Split (s : Finset ℕ) (x δ : ℕ → ℝ) (R : ℝ) (l r : Finset ℕ) : Prop
+number of parameters: 6
+fields:
+  Recovery.Split.left : l.Nonempty
+  Recovery.Split.right : r.Nonempty
+  Recovery.Split.union : l ∪ r = Recovery.active s δ R
+  Recovery.Split.order : ∀ i ∈ l, ∀ j ∈ r, x i < x j
+constructor:
+  Recovery.Split.mk {s : Finset ℕ} {x δ : ℕ → ℝ} {R : ℝ} {l r : Finset ℕ} (left : l.Nonempty) (right : r.Nonempty)
+    (union : l ∪ r = Recovery.active s δ R) (order : ∀ i ∈ l, ∀ j ∈ r, x i < x j) : Recovery.Split s x δ R l r
+def Recovery.Boundary : Finset ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ → Prop :=
+fun s x δ R => (∃ i ∈ s, δ i + x i ≤ R) ∧ ∃ i ∈ s, δ i + (1 - x i) ≤ R
+def Recovery.gap : (ℕ → ℝ) → (ℕ → ℝ) → ℝ → ℕ × ℕ → ℝ → ℝ :=
+fun x δ R p a => (x p.2 - x p.1) * a * (1 - a) - (R - δ p.1) * (1 - a) - (R - δ p.2) * a
+def Recovery.Cross : (ℕ → ℝ) → (ℕ → ℝ) → ℝ → Finset ℕ → Finset ℕ → Prop :=
+fun x δ R l r => ∀ (a : ℝ), Recovery.UnitI a → ∃ p ∈ l ×ˢ r, Recovery.gap x δ R p a ≤ 0
+def Recovery.root : ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun D z u sign => (z + sign * √(z ^ 2 - 4 * D * u)) / (2 * D)
+def Recovery.lo : (ℕ → ℝ) → (ℕ → ℝ) → ℝ → ℕ × ℕ → ℝ :=
+fun x δ R p =>
+  have D := x p.2 - x p.1;
+  max 0 (Recovery.root D (D + δ p.2 - δ p.1) (R - δ p.1) (-1))
+def Recovery.hi : (ℕ → ℝ) → (ℕ → ℝ) → ℝ → ℕ × ℕ → ℝ :=
+fun x δ R p =>
+  have D := x p.2 - x p.1;
+  min 1 (Recovery.root D (D + δ p.2 - δ p.1) (R - δ p.1) 1)
+def Recovery.Local : (ℕ → ℝ) → (ℕ → ℝ) → ℝ → Finset ℕ → Finset ℕ → Prop :=
+fun x δ R l r => ∃ p ∈ l ×ˢ r, ∃ q ∈ l ×ˢ r, (p.1 = q.1 ∨ p.2 = q.2) ∧ Recovery.hi x δ R p ≤ Recovery.lo x δ R q
+def Recovery.Test : Finset ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ → Prop :=
+fun s x δ R => Recovery.Boundary s x δ R ∧ ∀ (l r : Finset ℕ), Recovery.Split s x δ R l r → Recovery.Local x δ R l r
+def Recovery.three : Finset ℕ :=
+{0, 1, 2}
+def Recovery.nodes : ℕ → ℝ :=
+fun i => if i = 0 then 0 else if i = 1 then 175 / 401 else 1
+def Recovery.widths : ℕ → ℝ :=
+fun i => if i = 1 then 75 / 401 else 0
+def Recovery.budget : ℝ :=
+100 / 401
+structure Recovery.Grid (m : ℕ) (x : ℕ → ℝ) : Prop
+number of parameters: 2
+fields:
+  Recovery.Grid.sites : Recovery.Sites (Finset.range m) x
+  Recovery.Grid.mono : ∀ ⦃i j : ℕ⦄, i ≤ j → j < m → x i ≤ x j
+constructor:
+  Recovery.Grid.mk {m : ℕ} {x : ℕ → ℝ} (sites : Recovery.Sites (Finset.range m) x)
+    (mono : ∀ ⦃i j : ℕ⦄, i ≤ j → j < m → x i ≤ x j) : Recovery.Grid m x
+structure Recovery.Layout (m h : ℕ) (x : ℕ → ℝ) (R : ℝ) : Prop
+number of parameters: 4
+fields:
+  Recovery.Layout.first : x (h - 1) ≤ R
+  Recovery.Layout.last : 1 - x (m - h) ≤ R
+  Recovery.Layout.step : ∀ (i : ℕ), i + h < m → x (i + h) - x i ≤ 4 * R
+constructor:
+  Recovery.Layout.mk {m h : ℕ} {x : ℕ → ℝ} {R : ℝ} (first : x (h - 1) ≤ R) (last : 1 - x (m - h) ≤ R)
+    (step : ∀ (i : ℕ), i + h < m → x (i + h) - x i ≤ 4 * R) : Recovery.Layout m h x R
+structure Recovery.Blocks (m h q w : ℕ) : Prop
+number of parameters: 4
+fields:
+  Recovery.Blocks.pos : 0 < q
+  Recovery.Blocks.rem : w < h
+  Recovery.Blocks.total : m = q * h + w
+constructor:
+  Recovery.Blocks.mk {m h q w : ℕ} (pos : 0 < q) (rem : w < h) (total : m = q * h + w) : Recovery.Blocks m h q w
+def Recovery.Separated : ℕ → (ℕ → ℝ) → ℝ → Prop :=
+fun m x τ => ∀ ⦃i j : ℕ⦄, i ≤ j → j < m → (↑j - ↑i) * τ ≤ x j - x i
+structure Recovery.Spacing (m : ℕ) (τ : ℝ) : Prop
+number of parameters: 2
+fields:
+  Recovery.Spacing.nonneg : 0 ≤ τ
+  Recovery.Spacing.le : τ ≤ 1
+  Recovery.Spacing.fits : (↑m - 1) * τ ≤ 1
+constructor:
+  Recovery.Spacing.mk {m : ℕ} {τ : ℝ} (nonneg : 0 ≤ τ) (le : τ ≤ 1) (fits : (↑m - 1) * τ ≤ 1) : Recovery.Spacing m τ
+def Recovery.radius : ℕ → ℕ → ℕ → ℝ → ℝ :=
+fun h q w τ => max ((↑h - 1) * τ) (max (↑h * τ / 4) ((1 + (↑h - ↑w - 1) * τ) / (4 * ↑q - 2)))
+def Recovery.anchor : ℕ → ℕ → ℕ → ℝ → ℝ → ℝ :=
+fun h j k τ R => R - (↑h - 1 - ↑j) * τ + 4 * ↑k * R
+def Recovery.slack : ℕ → ℕ → ℕ → ℝ → ℝ → ℝ :=
+fun h q w τ R => (4 * ↑q - 2) * R - 1 - (↑h - ↑w - 1) * τ
+def Recovery.capacity : ℕ → ℝ → ℝ :=
+fun m τ => 1 - (↑m - 1) * τ
+def Recovery.start : ℕ → ℝ → ℝ → ℝ :=
+fun h τ R => R - (↑h - 1) * τ
+def Recovery.jump : ℕ → ℝ → ℝ → ℝ :=
+fun h τ R => 4 * R - ↑h * τ
+def Recovery.offset : ℕ → ℕ → ℝ → ℝ → ℕ → ℝ :=
+fun m h τ R i => min (Recovery.capacity m τ) (Recovery.start h τ R + ↑(i / h) * Recovery.jump h τ R)
+def Recovery.design : ℕ → ℕ → ℝ → ℝ → ℕ → ℝ :=
+fun m h τ R i => ↑i * τ + Recovery.offset m h τ R i
+def Recovery.CanDo : ℕ → ℕ → ℕ → ℝ → ℝ → ℝ → Prop :=
+fun m u v r τ R =>
+  ∃ x, Recovery.Grid m x ∧ Recovery.Separated m x τ ∧ Recovery.Recover (Finset.range m) x (fun x => r) u v R
+structure Recovery.Plan (m h : ℕ) (τ R : ℝ) (x : ℕ → ℝ) : Prop
+number of parameters: 5
+fields:
+  Recovery.Plan.grid : Recovery.Grid m x
+  Recovery.Plan.sep : Recovery.Separated m x τ
+  Recovery.Plan.layout : Recovery.Layout m h x R
+constructor:
+  Recovery.Plan.mk {m h : ℕ} {τ R : ℝ} {x : ℕ → ℝ} (grid : Recovery.Grid m x) (sep : Recovery.Separated m x τ)
+    (layout : Recovery.Layout m h x R) : Recovery.Plan m h τ R x
+def Recovery.mirror : ℕ → (ℕ → ℝ) → ℕ → ℝ :=
+fun m x i => 1 - x (m - 1 - i)
+def Recovery.count : ℕ → ℕ → ℕ → ℕ :=
+fun h i j => (i - j + (h - 1)) / h
+def Recovery.fee : ℕ → ℝ → ℝ → ℕ → ℕ → ℝ :=
+fun h τ R i j => (↑i - ↑j) * τ + ↑(Recovery.count h i j) * Recovery.jump h τ R
+def Recovery.BoxTest : ℕ → ℕ → ℝ → ℝ → (ℕ → ℝ) → (ℕ → ℝ) → Prop :=
+fun m h τ R l c =>
+  (∀ i < m, Recovery.mirror m (Recovery.design m h τ R) i ≤ c i) ∧
+    (∀ i < m, l i ≤ Recovery.design m h τ R i) ∧ ∀ i < m, ∀ j < m, l i ≤ c j + Recovery.fee h τ R i j
+def Recovery.roof : ℕ → ℕ → ℝ → ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun m h τ R c i =>
+  if hn : 0 < m then (Finset.range m).inf' ⋯ fun j => min (c j) (Recovery.design m h τ R j) + Recovery.fee h τ R i j
+  else 0
+def Recovery.Within : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → (ℕ → ℝ) → Prop :=
+fun m x l c => ∀ i < m, l i ≤ x i ∧ x i ≤ c i
+def Recovery.Repair : ℕ → ℕ → ℝ → ℝ → (ℕ → ℝ) → ℝ → Prop :=
+fun m h τ R y ε => ∃ x, Recovery.Plan m h τ R x ∧ ∀ i < m, |y i - x i| ≤ ε
+def Recovery.spread : ℕ → ℕ → ℝ → ℝ → ℕ → ℕ → ℝ :=
+fun m h τ R i j =>
+  min (Recovery.fee h τ R i j) (Recovery.design m h τ R i - Recovery.mirror m (Recovery.design m h τ R) j)
+def Recovery.anchored : ℕ → ℕ → ℝ → ℝ → ℕ → ℕ → ℝ :=
+fun m h τ R j i =>
+  min (Recovery.design m h τ R i) (Recovery.mirror m (Recovery.design m h τ R) j + Recovery.fee h τ R i j)
+def Recovery.Near : ℕ → ℕ → ℝ → ℝ → ℝ → ℝ → Prop :=
+fun m h τ R T ε => ∀ (x : ℕ → ℝ), Recovery.Plan m h τ R x → Recovery.Repair m h τ T x ε
+def Recovery.base : ℕ → ℝ :=
+fun q => 1 / (4 * ↑q - 2)
+def Recovery.Distinct : ℕ → (ℕ → ℝ) → Prop :=
+fun m x => ∀ ⦃i j : ℕ⦄, i < j → j < m → x i < x j
+def Recovery.Strictly : ℕ → ℕ → ℕ → ℝ → ℝ → Prop :=
+fun m u v r R => ∃ x, Recovery.Grid m x ∧ Recovery.Distinct m x ∧ Recovery.Recover (Finset.range m) x (fun x => r) u v R
+def Recovery.drift : ℕ → ℕ → ℝ → ℝ :=
+fun q k R => min (1 - (1 + 4 * ↑k) * Recovery.base q) ((1 + 4 * ↑k) * (R - Recovery.base q))
+def Recovery.price : Finset ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℕ → ℝ :=
+fun s x δ u v => sInf {R | Recovery.Recover s x δ u v R}
+Recovery.Shape.support {f : ℝ → ℝ} {t : ℝ} (hf : Recovery.Shape f) (ht : Recovery.UnitI t) :
+  ∃ a, -1 ≤ a ∧ a ≤ 1 ∧ ∀ (z : ℝ), Recovery.UnitI z → f t + a * (z - t) ≤ f z
+Recovery.Shape.maximum {f g : ℝ → ℝ} (hf : Recovery.Shape f) (hg : Recovery.Shape g) :
+  Recovery.Shape fun t => max (f t) (g t)
+Recovery.line {a : ℝ} (t z : ℝ) (ha : -1 ≤ a) (ha' : a ≤ 1) : Recovery.Shape fun w => z + a * (w - t)
+Recovery.shape_cone (t : ℝ) : Recovery.Shape (Recovery.cone t)
+Recovery.shape_raised {a : ℝ} (t z : ℝ) (ha : -1 ≤ a) (ha' : a ≤ 1) : Recovery.Shape (Recovery.raised t z a)
+Recovery.risk_left {t a w r : ℝ} (h : w ≤ t) : Recovery.risk w r t a = r + a * (t - w)
+Recovery.risk_right {t a w r : ℝ} (h : t ≤ w) : Recovery.risk w r t a = r + (1 - a) * (w - t)
+Recovery.risk_nonneg {t a w r : ℝ} (ha : Recovery.UnitI a) : r ≤ Recovery.risk w r t a
+Recovery.Recover.diameter {s : Finset ℕ} {u v : ℕ} {x δ : ℕ → ℝ} {R : ℝ} (h : Recovery.Recover s x δ u v R) :
+  Recovery.Diameter s x δ u v R
+Recovery.Diameter.bound {s e : Finset ℕ} {u v : ℕ} {x δ y : ℕ → ℝ} {f : ℝ → ℝ} {R t : ℝ}
+  (h : Recovery.Diameter s x δ u v R) (hf : Recovery.Fits s x δ u v e y f) (ht : Recovery.UnitI t) :
+  f t ≤ sSup (Recovery.values s x δ u v e y t) ∧ sSup (Recovery.values s x δ u v e y t) ≤ f t + 2 * R
+Recovery.Diameter.center {s : Finset ℕ} {u v : ℕ} {x δ : ℕ → ℝ} {R : ℝ} (h : Recovery.Diameter s x δ u v R) :
+  Recovery.Valid s x δ u v R (Recovery.center s x δ u v R)
+Recovery.recover_iff {s : Finset ℕ} {u v : ℕ} {x δ : ℕ → ℝ} {R : ℝ} :
+  Recovery.Recover s x δ u v R ↔ Recovery.Diameter s x δ u v R
+Recovery.split_two {d : Finset ℕ} {u v : ℕ} (h : d.card ≤ u + v) : ∃ b, b.card ≤ u ∧ (d \ b).card ≤ v
+Recovery.indistinguishable {s d : Finset ℕ} {u v : ℕ} {x δ : ℕ → ℝ} {f g : ℝ → ℝ} (hd : d.card ≤ u + v + v)
+  (hf : Recovery.Shape f) (hg : Recovery.Shape g) (he : Recovery.Errors s δ)
+  (h : ∀ i ∈ s \ d, |f (x i) - g (x i)| ≤ 2 * δ i) :
+  ∃ e y, Recovery.Fits s x δ u v e y f ∧ Recovery.Fits s x δ u v e y g
+Recovery.Robust.diameter {s : Finset ℕ} {u v : ℕ} {x δ : ℕ → ℝ} {R : ℝ} (hs : Recovery.Sites s x)
+  (h : Recovery.Robust s x δ (u + v + v) R) : Recovery.Diameter s x δ u v R
+Recovery.margin {s : Finset ℕ} {y : ℕ → ℝ} {R : ℝ} (h : ∀ i ∈ s, R < y i) : ∃ r, R < r ∧ ∀ i ∈ s, r ≤ y i
+Recovery.Diameter.robust {s : Finset ℕ} {u v : ℕ} {x δ : ℕ → ℝ} {R : ℝ} (he : Recovery.Errors s δ)
+  (h : Recovery.Diameter s x δ u v R) : Recovery.Robust s x δ (u + v + v) R
+Recovery.recovery {s : Finset ℕ} {u v : ℕ} {x δ : ℕ → ℝ} {R : ℝ} (hs : Recovery.Sites s x) (he : Recovery.Errors s δ) :
+  Recovery.Recover s x δ u v R ↔ Recovery.Robust s x δ (u + v + v) R
+Recovery.impossible {s : Finset ℕ} {u v : ℕ} {x δ : ℕ → ℝ} {R : ℝ} (he : Recovery.Errors s δ)
+  (hm : s.card ≤ u + v + v) : ¬Recovery.Recover s x δ u v R
+Recovery.Split.low {s : Finset ℕ} {i : ℕ} {x δ : ℕ → ℝ} {R : ℝ} {l r : Finset ℕ} (h : Recovery.Split s x δ R l r)
+  (hi : i ∈ l) : i ∈ s ∧ δ i ≤ R
+Recovery.Split.high {s : Finset ℕ} {i : ℕ} {x δ : ℕ → ℝ} {R : ℝ} {l r : Finset ℕ} (h : Recovery.Split s x δ R l r)
+  (hi : i ∈ r) : i ∈ s ∧ δ i ≤ R
+Recovery.Covered.boundary {s : Finset ℕ} {x δ : ℕ → ℝ} {R : ℝ} (hs : Recovery.Sites s x)
+  (h : Recovery.Covered s x δ R) : Recovery.Boundary s x δ R
+Recovery.uncovered_gap {i j : ℕ} {x δ : ℕ → ℝ} {R t a : ℝ} (ha : Recovery.UnitI a) (hi : R < δ i + a * (t - x i))
+  (hj : R < δ j + (1 - a) * (x j - t)) (hi' : δ i ≤ R) : 0 < Recovery.gap x δ R (i, j) a
+Recovery.Covered.cross {s : Finset ℕ} {x δ : ℕ → ℝ} {R : ℝ} {l r : Finset ℕ} (hs : Recovery.Sites s x)
+  (h : Recovery.Covered s x δ R) (hp : Recovery.Split s x δ R l r) : Recovery.Cross x δ R l r
+Recovery.covered_iff {s : Finset ℕ} {x δ : ℕ → ℝ} {R : ℝ} (hs : Recovery.Sites s x) :
+  Recovery.Covered s x δ R ↔
+    Recovery.Boundary s x δ R ∧ ∀ (l r : Finset ℕ), Recovery.Split s x δ R l r → Recovery.Cross x δ R l r
+Recovery.quadratic {a D z u : ℝ} (hd : 0 < D) :
+  Recovery.root D z u (-1) < a ∧ a < Recovery.root D z u 1 ↔ 0 < z * a - D * a ^ 2 - u
+Recovery.Split.positive {s : Finset ℕ} {x δ : ℕ → ℝ} {R a : ℝ} {l r : Finset ℕ} {p : ℕ × ℕ}
+  (h : Recovery.Split s x δ R l r) (hp : p ∈ l ×ˢ r) :
+  Recovery.lo x δ R p < a ∧ a < Recovery.hi x δ R p ↔ Recovery.UnitI a ∧ 0 < Recovery.gap x δ R p a
+Recovery.Local.cross {s : Finset ℕ} {x δ : ℕ → ℝ} {R : ℝ} {l r : Finset ℕ} (h : Recovery.Split s x δ R l r)
+  (hc : Recovery.Local x δ R l r) : Recovery.Cross x δ R l r
+Recovery.shorten {s : Finset ℕ} {x δ : ℕ → ℝ} {R : ℝ} {l r : Finset ℕ} {p q : ℕ × ℕ} (h : Recovery.Split s x δ R l r)
+  (hp : p ∈ l ×ˢ r) (hq : q ∈ l ×ˢ r) (hm : Recovery.hi x δ R p ≤ Recovery.lo x δ R q) : Recovery.Local x δ R l r
+Recovery.cross_iff {s : Finset ℕ} {x δ : ℕ → ℝ} {R : ℝ} {l r : Finset ℕ} (h : Recovery.Split s x δ R l r) :
+  Recovery.Cross x δ R l r ↔ Recovery.Local x δ R l r
+Recovery.finite_test {s : Finset ℕ} {u v : ℕ} {x δ : ℕ → ℝ} {R : ℝ} (hs : Recovery.Sites s x)
+  (he : Recovery.Errors s δ) :
+  Recovery.Recover s x δ u v R ↔ ∀ (d : Finset ℕ), d.card ≤ u + v + v → Recovery.Test (s \ d) x δ R
+Recovery.finite_deletions {s : Finset ℕ} {u v : ℕ} {x δ : ℕ → ℝ} {R : ℝ} (hs : Recovery.Sites s x)
+  (he : Recovery.Errors s δ) : Recovery.Recover s x δ u v R ↔ ∀ d ⊆ s, d.card ≤ u + v + v → Recovery.Test (s \ d) x δ R
+Recovery.nodes_ok : Recovery.Sites Recovery.three Recovery.nodes
+Recovery.widths_ok : Recovery.Errors Recovery.three Recovery.widths
+Recovery.all_active : Recovery.active Recovery.three Recovery.widths Recovery.budget = Recovery.three
+Recovery.triple_covered : Recovery.Covered Recovery.three Recovery.nodes Recovery.widths Recovery.budget
+Recovery.triple_sharp :
+  Recovery.Recover Recovery.three Recovery.nodes Recovery.widths 0 0 Recovery.budget ∧
+    Recovery.Split Recovery.three Recovery.nodes Recovery.widths Recovery.budget {0, 1} {2} ∧
+      ∀ p ∈ {0, 1} ×ˢ {2}, ∃ a, Recovery.UnitI a ∧ 0 < Recovery.gap Recovery.nodes Recovery.widths Recovery.budget p a
+Recovery.select_site {d : Finset ℕ} {m h i : ℕ} (hd : d.card < h) (hi : i + h ≤ m) :
+  ∃ j ∈ Finset.range m \ d, i ≤ j ∧ j < i + h
+Recovery.Robust.layout {m h : ℕ} {x : ℕ → ℝ} {R r : ℝ} (hx : Recovery.Grid m x) (hm : h ≤ m) (hh : 0 < h)
+  (hc : Recovery.Robust (Finset.range m) x (fun x => r) (h - 1) (r + R)) : Recovery.Layout m h x R
+Recovery.Layout.robust {m h : ℕ} {x : ℕ → ℝ} {R r : ℝ} (hx : Recovery.Grid m x) (hm : h ≤ m) (hh : 0 < h)
+  (hl : Recovery.Layout m h x R) : Recovery.Robust (Finset.range m) x (fun x => r) (h - 1) (r + R)
+Recovery.stride {m u v : ℕ} {x : ℕ → ℝ} {R r : ℝ} (hx : Recovery.Grid m x) (hm : u + v + v + 1 ≤ m) (hr : 0 ≤ r) :
+  Recovery.Recover (Finset.range m) x (fun x => r) u v (r + R) ↔ Recovery.Layout m (u + v + v + 1) x R
+Recovery.quotient {m h : ℕ} (hm : h ≤ m) (hh : 0 < h) : Recovery.Blocks m h (m / h) (m % h)
+Recovery.Blocks.size {m h q w : ℕ} (b : Recovery.Blocks m h q w) : 0 < h ∧ h ≤ m
+Recovery.Blocks.last {m h q w : ℕ} (b : Recovery.Blocks m h q w) : m - h = (q - 1) * h + w
+Recovery.Blocks.inside {m h k j q w : ℕ} (b : Recovery.Blocks m h q w) (hj : j < h) (hk : k < q) : j + k * h < m
+Recovery.Layout.iterate {m h : ℕ} {x : ℕ → ℝ} {R : ℝ} (hl : Recovery.Layout m h x R) (i k : ℕ) (hi : i + k * h < m) :
+  x (i + k * h) - x i ≤ 4 * ↑k * R
+Recovery.pinned {m h k j : ℕ} {x : ℕ → ℝ} {R : ℝ} {q w : ℕ} {τ : ℝ} (b : Recovery.Blocks m h q w)
+  (hs : Recovery.Separated m x τ) (hl : Recovery.Layout m h x R) (hw : w ≤ j) (hj : j < h) (hk : k < q) :
+  0 ≤ Recovery.anchor h j k τ R - x (j + k * h) ∧ Recovery.anchor h j k τ R - x (j + k * h) ≤ Recovery.slack h q w τ R
+Recovery.radius_iff {h : ℕ} {R : ℝ} {q w : ℕ} {τ : ℝ} (hq : 0 < q) :
+  Recovery.radius h q w τ ≤ R ↔ (↑h - 1) * τ ≤ R ∧ ↑h * τ ≤ 4 * R ∧ 0 ≤ Recovery.slack h q w τ R
+Recovery.lower {m h : ℕ} {x : ℕ → ℝ} {R : ℝ} {q w : ℕ} {τ : ℝ} (b : Recovery.Blocks m h q w)
+  (hs : Recovery.Separated m x τ) (hx : Recovery.Grid m x) (hτ : Recovery.Spacing m τ) (hl : Recovery.Layout m h x R) :
+  Recovery.radius h q w τ ≤ R
+Recovery.offset_mono {m h i j : ℕ} {R τ : ℝ} (hB : 0 ≤ Recovery.jump h τ R) (hij : i ≤ j) :
+  Recovery.offset m h τ R i ≤ Recovery.offset m h τ R j
+Recovery.offset_step {m h i : ℕ} {R τ : ℝ} (hB : 0 ≤ Recovery.jump h τ R) (hh : 0 < h) :
+  Recovery.offset m h τ R (i + h) ≤ Recovery.offset m h τ R i + Recovery.jump h τ R
+Recovery.design_separated {m h : ℕ} {R τ : ℝ} (hB : 0 ≤ Recovery.jump h τ R) :
+  Recovery.Separated m (Recovery.design m h τ R) τ
+Recovery.design_grid {m h : ℕ} {R τ : ℝ} (hτ : Recovery.Spacing m τ) (hA : 0 ≤ Recovery.start h τ R)
+  (hB : 0 ≤ Recovery.jump h τ R) : Recovery.Grid m (Recovery.design m h τ R)
+Recovery.capacity_bound {m h : ℕ} {R : ℝ} {q w : ℕ} {τ : ℝ} (b : Recovery.Blocks m h q w)
+  (hc : 0 ≤ Recovery.slack h q w τ R) :
+  Recovery.capacity m τ ≤ 2 * Recovery.start h τ R + (↑q - 1) * Recovery.jump h τ R
+Recovery.design_layout {m h : ℕ} {R : ℝ} {q w : ℕ} {τ : ℝ} (b : Recovery.Blocks m h q w) (hA : 0 ≤ Recovery.start h τ R)
+  (hB : 0 ≤ Recovery.jump h τ R) (hc : 0 ≤ Recovery.slack h q w τ R) : Recovery.Layout m h (Recovery.design m h τ R) R
+Recovery.construct {m h : ℕ} {R : ℝ} {q w : ℕ} {τ : ℝ} (b : Recovery.Blocks m h q w) (hτ : Recovery.Spacing m τ)
+  (hr : Recovery.radius h q w τ ≤ R) :
+  Recovery.Grid m (Recovery.design m h τ R) ∧
+    Recovery.Separated m (Recovery.design m h τ R) τ ∧ Recovery.Layout m h (Recovery.design m h τ R) R
+Recovery.design_iff {m u v : ℕ} {R : ℝ} {q w : ℕ} {τ r : ℝ} (b : Recovery.Blocks m (u + v + v + 1) q w)
+  (hτ : Recovery.Spacing m τ) (hr : 0 ≤ r) : Recovery.CanDo m u v r τ R ↔ r + Recovery.radius (u + v + v + 1) q w τ ≤ R
+Recovery.Plan.swap {m h : ℕ} {x : ℕ → ℝ} {R τ : ℝ} (p : Recovery.Plan m h τ R x) (hm : h ≤ m) (hh : 0 < h) :
+  Recovery.Plan m h τ R (Recovery.mirror m x)
+Recovery.Plan.upper {m h i : ℕ} {x : ℕ → ℝ} {R τ : ℝ} (p : Recovery.Plan m h τ R x) (hm : h ≤ m) (hh : 0 < h)
+  (hi : i < m) : x i ≤ Recovery.design m h τ R i
+Recovery.Plan.lower {m h i : ℕ} {x : ℕ → ℝ} {R τ : ℝ} (p : Recovery.Plan m h τ R x) (hm : h ≤ m) (hh : 0 < h)
+  (hi : i < m) : Recovery.mirror m (Recovery.design m h τ R) i ≤ x i
+Recovery.count_le {h k i j : ℕ} (hh : 0 < h) : Recovery.count h i j ≤ k ↔ i ≤ j + k * h
+Recovery.count_triangle {h k i j : ℕ} (hh : 0 < h) : Recovery.count h i j ≤ Recovery.count h i k + Recovery.count h k j
+Recovery.fee_triangle {h k i j : ℕ} {R τ : ℝ} (hh : 0 < h) (hB : 0 ≤ Recovery.jump h τ R) :
+  Recovery.fee h τ R i j ≤ Recovery.fee h τ R i k + Recovery.fee h τ R k j
+Recovery.fee_zero {h : ℕ} {R τ : ℝ} (hh : 0 < h) (i : ℕ) : Recovery.fee h τ R i i = 0
+Recovery.Plan.increment {m h i j : ℕ} {x : ℕ → ℝ} {R : ℝ} {q w : ℕ} {τ : ℝ} (p : Recovery.Plan m h τ R x)
+  (b : Recovery.Blocks m h q w) (hτ : Recovery.Spacing m τ) (hi : i < m) (hj : j < m) :
+  x i ≤ x j + Recovery.fee h τ R i j
+Recovery.Plan.of_bounds {m h : ℕ} {x : ℕ → ℝ} {R : ℝ} {q w : ℕ} {τ : ℝ} (b : Recovery.Blocks m h q w)
+  (hτ : Recovery.Spacing m τ) (hr : Recovery.radius h q w τ ≤ R)
+  (hlo : ∀ i < m, Recovery.mirror m (Recovery.design m h τ R) i ≤ x i) (hhi : ∀ i < m, x i ≤ Recovery.design m h τ R i)
+  (hinc : ∀ i < m, ∀ j < m, x i ≤ x j + Recovery.fee h τ R i j) : Recovery.Plan m h τ R x
+Recovery.roof_le {m h i j : ℕ} {R τ : ℝ} {c : ℕ → ℝ} (hj : j < m) :
+  Recovery.roof m h τ R c i ≤ min (c j) (Recovery.design m h τ R j) + Recovery.fee h τ R i j
+Recovery.le_roof {m h i : ℕ} {R z τ : ℝ} {c : ℕ → ℝ} (hm : 0 < m)
+  (hh : ∀ j < m, z ≤ min (c j) (Recovery.design m h τ R j) + Recovery.fee h τ R i j) : z ≤ Recovery.roof m h τ R c i
+Recovery.Plan.le_roof {m h i : ℕ} {x : ℕ → ℝ} {R : ℝ} {q w : ℕ} {τ : ℝ} {c : ℕ → ℝ} (b : Recovery.Blocks m h q w)
+  (hτ : Recovery.Spacing m τ) (p : Recovery.Plan m h τ R x) (hc : ∀ i < m, x i ≤ c i) (hi : i < m) :
+  x i ≤ Recovery.roof m h τ R c i
+Recovery.BoxTest.completion {m h : ℕ} {R : ℝ} {q w : ℕ} {τ : ℝ} {l c : ℕ → ℝ} (b : Recovery.Blocks m h q w)
+  (hτ : Recovery.Spacing m τ) (hr : Recovery.radius h q w τ ≤ R) (ht : Recovery.BoxTest m h τ R l c) :
+  Recovery.Plan m h τ R (Recovery.roof m h τ R c) ∧
+    ∀ i < m, l i ≤ Recovery.roof m h τ R c i ∧ Recovery.roof m h τ R c i ≤ c i
+Recovery.completion_iff {m h : ℕ} {R : ℝ} {q w : ℕ} {τ : ℝ} {l c : ℕ → ℝ} (b : Recovery.Blocks m h q w)
+  (hτ : Recovery.Spacing m τ) :
+  (∃ x, Recovery.Plan m h τ R x ∧ Recovery.Within m x l c) ↔ Recovery.radius h q w τ ≤ R ∧ Recovery.BoxTest m h τ R l c
+Recovery.repair_iff {m h : ℕ} {y : ℕ → ℝ} {R : ℝ} {q w : ℕ} {τ ε : ℝ} (b : Recovery.Blocks m h q w)
+  (hτ : Recovery.Spacing m τ) :
+  Recovery.Repair m h τ R y ε ↔
+    Recovery.radius h q w τ ≤ R ∧
+      (∀ i < m, Recovery.mirror m (Recovery.design m h τ R) i - y i ≤ ε) ∧
+        (∀ i < m, y i - Recovery.design m h τ R i ≤ ε) ∧ ∀ i < m, ∀ j < m, y i - y j - Recovery.fee h τ R i j ≤ 2 * ε
+Recovery.design_plan {m h : ℕ} {R : ℝ} {q w : ℕ} {τ : ℝ} (b : Recovery.Blocks m h q w) (hτ : Recovery.Spacing m τ)
+  (hr : Recovery.radius h q w τ ≤ R) : Recovery.Plan m h τ R (Recovery.design m h τ R)
+Recovery.anchored_plan {m h j : ℕ} {R : ℝ} {q w : ℕ} {τ : ℝ} (b : Recovery.Blocks m h q w) (hτ : Recovery.Spacing m τ)
+  (hr : Recovery.radius h q w τ ≤ R) (hj : j < m) : Recovery.Plan m h τ R (Recovery.anchored m h τ R j)
+Recovery.spread_at {m h i j : ℕ} {R : ℝ} {q w : ℕ} {τ : ℝ} (b : Recovery.Blocks m h q w) (hτ : Recovery.Spacing m τ)
+  (hr : Recovery.radius h q w τ ≤ R) (hj : j < m) :
+  Recovery.anchored m h τ R j i - Recovery.anchored m h τ R j j = Recovery.spread m h τ R i j
+Recovery.Plan.spread {m h i j : ℕ} {x : ℕ → ℝ} {R : ℝ} {q w : ℕ} {τ : ℝ} (b : Recovery.Blocks m h q w)
+  (hτ : Recovery.Spacing m τ) (p : Recovery.Plan m h τ R x) (hi : i < m) (hj : j < m) :
+  x i - x j ≤ Recovery.spread m h τ R i j
+Recovery.near_iff {m h : ℕ} {R : ℝ} {q w : ℕ} {τ ε T : ℝ} (b : Recovery.Blocks m h q w) (hτ : Recovery.Spacing m τ)
+  (hr : Recovery.radius h q w τ ≤ R) (ht : Recovery.radius h q w τ ≤ T) :
+  Recovery.Near m h τ R T ε ↔
+    (∀ i < m, Recovery.design m h τ R i - Recovery.design m h τ T i ≤ ε) ∧
+      ∀ i < m, ∀ j < m, Recovery.spread m h τ R i j - Recovery.fee h τ T i j ≤ 2 * ε
+Recovery.zero_spacing (m : ℕ) : Recovery.Spacing m 0
+Recovery.base_id {q : ℕ} (hq : 0 < q) :
+  0 < Recovery.base q ∧ (4 * ↑q - 2) * Recovery.base q = 1 ∧ Recovery.base q ≤ 1 / 2
+Recovery.radius_zero {q : ℕ} (hq : 0 < q) (h w : ℕ) : Recovery.radius h q w 0 = Recovery.base q
+Recovery.Grid.sep {m : ℕ} {x : ℕ → ℝ} (hx : Recovery.Grid m x) : Recovery.Separated m x 0
+Recovery.free_iff {m u v : ℕ} {R : ℝ} {q w : ℕ} {r : ℝ} (b : Recovery.Blocks m (u + v + v + 1) q w) (hr : 0 ≤ r) :
+  (∃ x, Recovery.Grid m x ∧ Recovery.Recover (Finset.range m) x (fun x => r) u v R) ↔ r + Recovery.base q ≤ R
+Recovery.forced {m h k j : ℕ} {x : ℕ → ℝ} {q w : ℕ} (b : Recovery.Blocks m h q w)
+  (p : Recovery.Plan m h 0 (Recovery.base q) x) (hw : w ≤ j) (hj : j < h) (hk : k < q) :
+  x (j + k * h) = (1 + 4 * ↑k) * Recovery.base q
+Recovery.Separated.distinct {m : ℕ} {x : ℕ → ℝ} {τ : ℝ} (hs : Recovery.Separated m x τ) (ht : 0 < τ) :
+  Recovery.Distinct m x
+Recovery.small_spacing {m h q w : ℕ} {ε : ℝ} (b : Recovery.Blocks m h q w) (he : 0 < ε) :
+  ∃ τ,
+    0 < τ ∧
+      Recovery.Spacing m τ ∧
+        Recovery.radius h q w τ ≤ Recovery.base q + ε ∧ (h = w + 1 → Recovery.radius h q w τ ≤ Recovery.base q)
+Recovery.distinct_iff {m u v : ℕ} {R : ℝ} {q w : ℕ} {r : ℝ} (b : Recovery.Blocks m (u + v + v + 1) q w) (hr : 0 ≤ r) :
+  Recovery.Strictly m u v r R ↔ r + Recovery.base q < R ∨ r + Recovery.base q = R ∧ u + v + v + 1 = w + 1
+Recovery.design_free (m h i : ℕ) (R : ℝ) : Recovery.design m h 0 R i = min 1 ((1 + 4 * ↑(i / h)) * R)
+Recovery.level_bound {k q : ℕ} (hk : k < q) : (1 + 4 * ↑k) * Recovery.base q ≤ 1 - Recovery.base q
+Recovery.difference {m h i : ℕ} {R : ℝ} {q : ℕ} (hk : i / h < q) :
+  Recovery.design m h 0 R i - Recovery.design m h 0 (Recovery.base q) i = Recovery.drift q (i / h) R
+Recovery.drift_nonneg {k : ℕ} {R : ℝ} {q : ℕ} (hk : k < q) (hr : Recovery.base q ≤ R) : 0 ≤ Recovery.drift q k R
+Recovery.spread_bound {m h i j : ℕ} {R : ℝ} {q w : ℕ} (b : Recovery.Blocks m h q w) (hr : Recovery.base q ≤ R)
+  (hi : i < m) (hj : j < m) : Recovery.spread m h 0 R i j ≤ 1
+Recovery.fee_free (h i j : ℕ) (R : ℝ) : Recovery.fee h 0 R i j = 4 * ↑(Recovery.count h i j) * R
+Recovery.stability {m h : ℕ} {R : ℝ} {q w : ℕ} {ε : ℝ} (b : Recovery.Blocks m h q w) (hr : Recovery.base q ≤ R) :
+  Recovery.Near m h 0 R (Recovery.base q) ε ↔ ∀ k < q, Recovery.drift q k R ≤ ε
+Recovery.sharp_constant {m h : ℕ} {R : ℝ} {q w : ℕ} {ε : ℝ} (b : Recovery.Blocks m h q w) (hr : Recovery.base q ≤ R)
+  (hs : (4 * ↑q - 3) * (R - Recovery.base q) ≤ Recovery.base q) :
+  Recovery.Near m h 0 R (Recovery.base q) ε ↔ (4 * ↑q - 3) * (R - Recovery.base q) ≤ ε
+Recovery.threshold {s : Finset ℕ} {u v : ℕ} {x δ : ℕ → ℝ} (hs : Recovery.Sites s x) (he : Recovery.Errors s δ) :
+  (∃ R, Recovery.Recover s x δ u v R) ↔ u + v + v < s.card
+Recovery.optimal {s : Finset ℕ} {u v : ℕ} {x δ : ℕ → ℝ} (hs : Recovery.Sites s x) (he : Recovery.Errors s δ)
+  (hm : u + v + v < s.card) :
+  IsLeast {R | Recovery.Recover s x δ u v R} (Recovery.price s x δ u v) ∧
+    Recovery.Valid s x δ u v (Recovery.price s x δ u v) (Recovery.center s x δ u v (Recovery.price s x δ u v))
+Recovery.separated {m u v : ℕ} {R : ℝ} {q w : ℕ} {τ r : ℝ} (b : Recovery.Blocks m (u + v + v + 1) q w) (hr : 0 ≤ r)
+  (hτ : Recovery.Spacing m τ) :
+  IsLeast {R | Recovery.CanDo m u v r τ R} (r + Recovery.radius (u + v + v + 1) q w τ) ∧
+    ∀ (x : ℕ → ℝ),
+      Recovery.Plan m (u + v + v + 1) τ R x ↔
+        Recovery.Grid m x ∧ Recovery.Separated m x τ ∧ Recovery.Recover (Finset.range m) x (fun x => r) u v (r + R)
+Recovery.unrestricted {m u v : ℕ} {R r : ℝ} (hm : u + v + v + 1 ≤ m) (hr : 0 ≤ r) :
+  have h := u + v + v + 1;
+  (∃ x, Recovery.Grid m x ∧ Recovery.Recover (Finset.range m) x (fun x => r) u v R) ↔ r + Recovery.base (m / h) ≤ R
+Recovery.uniform_stability {m u v : ℕ} {R : ℝ} {q w : ℕ} {r ε : ℝ} (b : Recovery.Blocks m (u + v + v + 1) q w)
+  (hr : 0 ≤ r) (ha : Recovery.base q ≤ R) :
+  (∀ (x : ℕ → ℝ),
+      Recovery.Grid m x →
+        Recovery.Recover (Finset.range m) x (fun x => r) u v (r + R) →
+          ∃ y,
+            Recovery.Grid m y ∧
+              Recovery.Recover (Finset.range m) y (fun x => r) u v (r + Recovery.base q) ∧ ∀ i < m, |x i - y i| ≤ ε) ↔
+    ∀ k < q, Recovery.drift q k R ≤ ε
+'Recovery.Shape.support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Shape.maximum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.shape_cone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.shape_raised' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.risk_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.risk_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.risk_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Recover.diameter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Diameter.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Diameter.center' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.recover_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.split_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.indistinguishable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Robust.diameter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.margin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Diameter.robust' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.recovery' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Split.low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Split.high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Covered.boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.uncovered_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Covered.cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.covered_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.quadratic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Split.positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Local.cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.shorten' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.cross_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.finite_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.finite_deletions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.nodes_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.widths_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.all_active' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.triple_covered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.triple_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.select_site' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Robust.layout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Layout.robust' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.stride' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.quotient' depends on axioms: [propext]
+'Recovery.Blocks.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Blocks.last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Blocks.inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Layout.iterate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.pinned' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.radius_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.offset_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.offset_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.design_separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.design_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.capacity_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.design_layout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.construct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.design_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Plan.swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Plan.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Plan.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.count_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.count_triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.fee_triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.fee_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Plan.increment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Plan.of_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.roof_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.le_roof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Plan.le_roof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.BoxTest.completion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.completion_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.repair_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.design_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.anchored_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.spread_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Plan.spread' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.near_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.zero_spacing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.base_id' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.radius_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Grid.sep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.free_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.Separated.distinct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.small_spacing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.distinct_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.design_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.level_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.difference' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.drift_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.spread_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.fee_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.sharp_constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.unrestricted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Recovery.uniform_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
