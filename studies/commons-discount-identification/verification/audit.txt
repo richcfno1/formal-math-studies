@@ -1,0 +1,771 @@
+@[reducible] def Commons.Tech : Type → Type :=
+fun J => Module.End ℝ (J → ℝ)
+def Commons.entry : {J : Type} → Commons.Tech J → J → J → ℝ :=
+fun {J} A j k => A (Pi.single k 1) j
+def Commons.Interior : {J : Type} → [Fintype J] → Commons.Tech J → Prop :=
+fun {J} [Fintype J] A => (∀ (j k : J), 0 < Commons.entry A j k) ∧ ∀ (j : J), ∑ k, Commons.entry A j k < 1
+def Commons.Positive : {J : Type} → (J → ℝ) → Prop :=
+fun {J} c => ∀ (j : J), 0 < c j
+def Commons.Patient : ℝ → Prop :=
+fun d => 0 < d ∧ d < 1
+def Commons.pair : {J : Type} → [Fintype J] → (J → ℝ) → (J → ℝ) → ℝ :=
+fun {J} [Fintype J] v w => ∑ j, v j * w j
+def Commons.forward : {J : Type} → [Fintype J] → Commons.Tech J → (J → ℝ) → J → ℝ :=
+fun {J} [Fintype J] A v k => ∑ j, Commons.entry A j k * v j
+def Commons.Resolves : {J : Type} → Commons.Tech J → (J → ℝ) → ℝ → (J → ℝ) → Prop :=
+fun {J} A c d q => q = c + d • A q
+def Commons.gapMap : {J : Type} → Commons.Tech J → ℝ → Commons.Tech J :=
+fun {J} A d => LinearMap.id - d • A
+def Commons.Inside : {J : Type} → (J → ℝ) → (J → ℝ) → Prop :=
+fun {J} b x => Commons.Positive x ∧ Commons.Positive (b - x)
+def Commons.Legal : {J : Type} → (J → ℝ) → (ℕ → J → ℝ) → Prop :=
+fun {J} b y => ∀ (t : ℕ), Commons.Inside b (y t)
+def Commons.repeatShare : {J : Type} → (J → ℝ) → ℕ → J → ℝ :=
+fun {J} x x_1 => x
+def Commons.logs : {J : Type} → (J → ℝ) → J → ℝ :=
+fun {J} u j => Real.log (u j)
+def Commons.path : {J : Type} → [Fintype J] → Commons.Tech J → (J → ℝ) → (J → ℝ) → (J → ℝ) → (ℕ → J → ℝ) → ℕ → J → ℝ :=
+fun {J} [Fintype J] A g u b y x => Nat.brecOn (motive := fun x => J → ℝ) x (Commons.path._f A g u b y)
+def Commons.reward : {J : Type} →
+  [Fintype J] → Commons.Tech J → (J → ℝ) → (J → ℝ) → (J → ℝ) → (J → ℝ) → (ℕ → J → ℝ) → ℕ → ℝ :=
+fun {J} [Fintype J] A g u b c y t => Commons.pair c (Commons.path A g u b y t + Commons.logs (y t))
+def Commons.prefixValue : {J : Type} →
+  [Fintype J] → Commons.Tech J → (J → ℝ) → (J → ℝ) → (J → ℝ) → (J → ℝ) → ℝ → (ℕ → J → ℝ) → ℕ → ℝ :=
+fun {J} [Fintype J] A g u b c d y n => ∑ t ∈ Finset.range n, d ^ t * Commons.reward A g u b c y t
+def Commons.Beats : {J : Type} →
+  [Fintype J] → Commons.Tech J → (J → ℝ) → (J → ℝ) → (J → ℝ) → (J → ℝ) → ℝ → (ℕ → J → ℝ) → (ℕ → J → ℝ) → Prop :=
+fun {J} [Fintype J] A g u b c d x y =>
+  ∃ ε, 0 < ε ∧ ∀ᶠ (n : ℕ) in Filter.atTop, Commons.prefixValue A g u b c d y n + ε ≤ Commons.prefixValue A g u b c d x n
+def Commons.Optimal : {J : Type} → [Fintype J] → Commons.Tech J → (J → ℝ) → (J → ℝ) → (J → ℝ) → ℝ → (J → ℝ) → Prop :=
+fun {J} [Fintype J] A g b c d x =>
+  ∀ (u : J → ℝ) (y : ℕ → J → ℝ), Commons.Legal b y → ¬Commons.Beats A g u b c d y (Commons.repeatShare x)
+def Commons.Euler : {J : Type} → (J → ℝ) → (J → ℝ) → (J → ℝ) → (J → ℝ) → Prop :=
+fun {J} b c q x => ∀ (j : J), (q j - c j) * x j = c j * (b j - x j)
+def Commons.relative : {J : Type} → (J → ℝ) → (J → ℝ) → J → ℝ :=
+fun {J} x y j => y j / x j - 1
+def Commons.tangent : {J : Type} → [Fintype J] → Commons.Tech J → (J → ℝ) → (J → ℝ) → (ℕ → J → ℝ) → ℕ → J → ℝ :=
+fun {J} [Fintype J] A b x y x_1 => Nat.brecOn (motive := fun x => J → ℝ) x_1 (Commons.tangent._f A b x y)
+def Commons.debt : {J : Type} → [Fintype J] → (J → ℝ) → ℝ :=
+fun {J} [Fintype J] v => ∑ j, max (-v j) 0
+def Commons.slack : {J : Type} →
+  [Fintype J] → Commons.Tech J → (J → ℝ) → (J → ℝ) → (J → ℝ) → (J → ℝ) → (J → ℝ) → (J → ℝ) → ℝ → (ℕ → J → ℝ) → ℕ → ℝ :=
+fun {J} [Fintype J] A g u b c q x d y t =>
+  Commons.pair q (Commons.tangent A b x y t) - d * Commons.pair q (Commons.tangent A b x y (t + 1)) -
+    (Commons.reward A g u b c y t - Commons.reward A g u b c (Commons.repeatShare x) t)
+def Commons.reply : {J : Type} → (J → ℝ) → (J → ℝ) → (J → ℝ) → J → ℝ :=
+fun {J} b c q j => c j * b j / q j
+def Commons.Discounts : {I : Type} → (I → ℝ) → Prop :=
+fun {I} δ => ∀ (i : I), Commons.Patient (δ i)
+def Commons.Shadows : {J I : Type} → Commons.Tech J → (J → ℝ) → (I → ℝ) → (I → J → ℝ) → Prop :=
+fun {J I} A c δ Q => ∀ (i : I), Commons.Resolves A c (δ i) (Q i)
+def Commons.reserve : {J I : Type} → [Fintype I] → (I → J → ℝ) → J → ℝ :=
+fun {J I} [Fintype I] X j => 1 - ∑ i, X i j
+def Commons.Feasible : {J I : Type} → [Fintype I] → (I → J → ℝ) → Prop :=
+fun {J I} [Fintype I] X => (∀ (i : I), Commons.Positive (X i)) ∧ Commons.Positive (Commons.reserve X)
+def Commons.opportunity : {J I : Type} → [Fintype I] → (I → J → ℝ) → I → J → ℝ :=
+fun {J I} [Fintype I] X i => Commons.reserve X + X i
+def Commons.Nash : {J : Type} →
+  [Fintype J] → {I : Type} → [Fintype I] → Commons.Tech J → (J → ℝ) → (J → ℝ) → (I → ℝ) → (I → J → ℝ) → Prop :=
+fun {J} [Fintype J] {I} [Fintype I] A g c δ X =>
+  Commons.Feasible X ∧ ∀ (i : I), Commons.Optimal A g (Commons.opportunity X i) c (δ i) (X i)
+def Commons.Prices : {J I : Type} → [Fintype I] → (I → J → ℝ) → (J → ℝ) → (I → J → ℝ) → Prop :=
+fun {J I} [Fintype I] X c Q => ∀ (i : I) (j : J), (Q i j - c j) * X i j = c j * Commons.reserve X j
+def Commons.observed : {J I : Type} → [Fintype I] → (I → J → ℝ) → (J → ℝ) → I → J → ℝ :=
+fun {J I} [Fintype I] X c i j => c j + c j * Commons.reserve X j / X i j
+def Commons.odds : {J I : Type} → (J → ℝ) → (I → J → ℝ) → I → J → ℝ :=
+fun {J I} c Q i j => c j / (Q i j - c j)
+def Commons.residual : {J I : Type} → [Fintype I] → (J → ℝ) → (I → J → ℝ) → J → ℝ :=
+fun {J I} [Fintype I] c Q j => 1 / (1 + ∑ i, Commons.odds c Q i j)
+def Commons.policy : {J I : Type} → [Fintype I] → (J → ℝ) → (I → J → ℝ) → I → J → ℝ :=
+fun {J I} [Fintype I] c Q i j => Commons.odds c Q i j * Commons.residual c Q j
+def Commons.Cyclic : {J : Type} → Commons.Tech J → (J → ℝ) → Prop :=
+fun {J} A c => ∀ (W : Submodule ℝ (J → ℝ)), c ∈ W → (∀ x ∈ W, A x ∈ W) → W = ⊤
+def Commons.probe : {J : Type} → Commons.Tech J → (J → ℝ) → ℝ → J → ℝ :=
+fun {J} A c d => if h : ∃ v, Commons.Resolves A c d v then h.choose else 0
+def Commons.frame : {J : Type} → Commons.Tech J → (J → ℝ) → Finset ℝ → Submodule ℝ (J → ℝ) :=
+fun {J} A c S => Submodule.span ℝ (Commons.probe A c '' ↑S)
+def Commons.Valid : Finset ℝ → Prop :=
+fun S => ∀ d ∈ S, Commons.Patient d
+def Commons.dropAlong : {J : Type} → (J → ℝ) → ((J → ℝ) →ₗ[ℝ] ℝ) → Commons.Tech J :=
+fun {J} c f => LinearMap.id - f.smulRight c
+def Commons.Parallel : {J : Type} → Commons.Tech J → (J → ℝ) → Finset ℝ → Commons.Tech J → Prop :=
+fun {J} A c S D => ∀ t ∈ S, ∃ a, D (Commons.probe A c t) = a • A (Commons.probe A c t)
+def Commons.Fixed : {J : Type} → Commons.Tech J → (J → ℝ) → Finset ℝ → Commons.Tech J → Prop :=
+fun {J} A c K D => ∀ t ∈ K, D (Commons.probe A c t) = 0
+def Commons.Normalized : {J : Type} → Commons.Tech J → (J → ℝ) → ((J → ℝ) →ₗ[ℝ] ℝ) → Prop :=
+fun {J} A c f => f c = 1 ∧ ∀ (x : J → ℝ), f (A x) = 0
+def Commons.pencil : {J : Type} → Commons.Tech J → (J → ℝ) → ((J → ℝ) →ₗ[ℝ] ℝ) → ℝ → ℝ → Commons.Tech J :=
+fun {J} A c f a b => a • A + b • Commons.dropAlong c f
+def Commons.Rigid : {J : Type} → Commons.Tech J → (J → ℝ) → Finset ℝ → Finset ℝ → Prop :=
+fun {J} A c S K => ∀ (D : Commons.Tech J), Commons.Parallel A c S D → Commons.Fixed A c K D → D = 0
+def Commons.Enough : {J : Type} → [Fintype J] → Commons.Tech J → Finset ℝ → Finset ℝ → Prop :=
+fun {J} [Fintype J] A S K =>
+  Fintype.card J ≤ K.card ∨ Fintype.card J < S.card ∧ (Function.Injective ⇑A ∧ K.Nonempty ∨ 1 < K.card)
+def Commons.support : {I : Type} → [Fintype I] → (I → ℝ) → Finset ℝ :=
+fun {I} [Fintype I] δ => Finset.image δ Finset.univ
+def Commons.Matches : {J : Type} →
+  [Fintype J] →
+    {I : Type} → [Fintype I] → (J → ℝ) → (J → ℝ) → (I → J → ℝ) → (I → ℝ) → Finset I → Commons.Tech J → (I → ℝ) → Prop :=
+fun {J} [Fintype J] {I} [Fintype I] g c X δ L B η =>
+  Commons.Interior B ∧ Commons.Discounts η ∧ (∀ i ∈ L, η i = δ i) ∧ Commons.Nash B g c η X
+def Commons.Identified : {J : Type} →
+  [Fintype J] →
+    {I : Type} → [Fintype I] → Commons.Tech J → (J → ℝ) → (J → ℝ) → (I → J → ℝ) → (I → ℝ) → Finset I → Prop :=
+fun {J} [Fintype J] {I} [Fintype I] A g c X δ L =>
+  ∀ (B : Commons.Tech J) (η : I → ℝ), Commons.Matches g c X δ L B η → B = A ∧ η = δ
+def Commons.drift : {I : Type} → (I → ℝ) → (ℝ → ℝ) → ℝ → I → ℝ :=
+fun {I} δ a t i => δ i / (1 + t * a (δ i))
+def Commons.countRows : {J : Type} → [Fintype J] → {I : Type} → (I → J → ℝ) → Finset I → ℕ :=
+fun {J} [Fintype J] {I} X L => (Finset.image X L).card
+def Commons.valueSpan : {J I : Type} → [Fintype I] → (I → J → ℝ) → (J → ℝ) → Submodule ℝ (J → ℝ) :=
+fun {J I} [Fintype I] X c => Submodule.span ℝ (Set.range (Commons.observed X c))
+def Commons.premiumSpan : {J I : Type} → [Fintype I] → (I → J → ℝ) → (J → ℝ) → Submodule ℝ (J → ℝ) :=
+fun {J I} [Fintype I] X c => Submodule.span ℝ (Set.range fun i => Commons.observed X c i - c)
+def Commons.RankTest : {J : Type} → [Fintype J] → {I : Type} → [Fintype I] → (I → J → ℝ) → (J → ℝ) → Finset I → Prop :=
+fun {J} [Fintype J] {I} [Fintype I] X c L =>
+  Commons.valueSpan X c = ⊤ ∧
+    (Fintype.card J ≤ Commons.countRows X L ∨
+      Fintype.card J < Commons.countRows X Finset.univ ∧
+        (Commons.premiumSpan X c = ⊤ ∧ L.Nonempty ∨ 1 < Commons.countRows X L))
+def Commons.Linked : {I : Type} → (I → ℝ) → (I → ℝ) → ℝ → ℝ → Prop :=
+fun {I} δ η a b => ∀ (i : I), δ i = η i * (a + b * δ i)
+def Commons.Calibrated : {J : Type} →
+  [Fintype J] →
+    {I : Type} →
+      [Fintype I] →
+        {V : Type} →
+          [inst : AddCommGroup V] →
+            [inst_1 : Module ℝ V] →
+              Commons.Tech J → (J → ℝ) → (J → ℝ) → (I → J → ℝ) → (I → ℝ) → Finset I → (Commons.Tech J →ₗ[ℝ] V) → Prop :=
+fun {J} [Fintype J] {I} [Fintype I] {V} [AddCommGroup V] [Module ℝ V] A g c X δ L F =>
+  ∀ (B : Commons.Tech J) (η : I → ℝ), Commons.Matches g c X δ L B η → F B = F A → B = A ∧ η = δ
+def Commons.Detects : {J V : Type} →
+  [inst : AddCommGroup V] →
+    [inst_1 : Module ℝ V] → Commons.Tech J → (J → ℝ) → Finset ℝ → Finset ℝ → (Commons.Tech J →ₗ[ℝ] V) → Prop :=
+fun {J V} [AddCommGroup V] [Module ℝ V] A c S K F =>
+  ∀ (D : Commons.Tech J), Commons.Parallel A c S D → Commons.Fixed A c K D → F D = 0 → D = 0
+def Commons.sensor : {J : Type} → (J → ℝ) → Commons.Tech J →ₗ[ℝ] J → ℝ :=
+fun {J} z => { toFun := fun A => A z, map_add' := ⋯, map_smul' := ⋯ }
+def Commons.adjust : {J : Type} → {S : Finset ℝ} → Commons.Tech J → (↥S → Commons.Tech J) → (↥S → ℝ) → Commons.Tech J :=
+fun {J} {S} A U r => A + ∑ d, (↑d / r d - 1) • U d
+def Commons.reassign : {I : Type} → [inst : Fintype I] → (δ : I → ℝ) → (↥(Commons.support δ) → ℝ) → I → ℝ :=
+fun {I} [Fintype I] δ r i => r ⟨δ i, ⋯⟩
+def Commons.weights : Bool → ℝ :=
+fun j => if j = true then 1 else 2
+def Commons.pool : Commons.Tech Bool :=
+{ toFun := fun v x => (v true + v false) / 4, map_add' := Commons.pool._proof_2, map_smul' := Commons.pool._proof_3 }
+def Commons.blend : Commons.Tech Bool :=
+Commons.pool + (1 / 4) • LinearMap.id
+def Commons.terms : Fin 3 → ℝ :=
+fun i => (↑↑i + 1) / 4
+Commons.by_rows {J : Type} [Fintype J] (A : Commons.Tech J) (v : J → ℝ) (j : J) : A v j = ∑ k, Commons.entry A j k * v k
+Commons.transpose_pair {J : Type} [Fintype J] (A : Commons.Tech J) (v w : J → ℝ) :
+  Commons.pair v (Commons.forward A w) = Commons.pair (A v) w
+Commons.forward_mono {J : Type} [Fintype J] {A : Commons.Tech J} {v w : J → ℝ} (hA : Commons.Interior A) (h : v ≤ w) :
+  Commons.forward A v ≤ Commons.forward A w
+Commons.pair_mono {J : Type} [Fintype J] {v w c : J → ℝ} (hc : Commons.Positive c) (h : v ≤ w) :
+  Commons.pair c v ≤ Commons.pair c w
+Commons.pair_strict {J : Type} [Fintype J] {v w c : J → ℝ} (hc : Commons.Positive c) (h : v ≤ w) {j : J}
+  (hj : v j < w j) : Commons.pair c v < Commons.pair c w
+Commons.acts_positive {J : Type} [Fintype J] {A : Commons.Tech J} {v : J → ℝ} [Nonempty J] (hA : Commons.Interior A)
+  (hv : Commons.Positive v) : Commons.Positive (A v)
+Commons.row_bound {J : Type} [Fintype J] {A : Commons.Tech J} (hA : Commons.Interior A) (v : J → ℝ) (j : J)
+  (h : ∀ (k : J), v j ≤ v k) (hj : v j ≤ 0) : v j ≤ A v j
+Commons.gap_eq {J : Type} {A : Commons.Tech J} {c q : J → ℝ} {d : ℝ} :
+  (Commons.gapMap A d) q = c ↔ Commons.Resolves A c d q
+Commons.min_estimate {J : Type} [Fintype J] {A : Commons.Tech J} {c q : J → ℝ} {d : ℝ} (hA : Commons.Interior A)
+  (hd : Commons.Patient d) (h : Commons.Resolves A c d q) (j : J) (hj : ∀ (k : J), q j ≤ q k) (hn : q j ≤ 0) :
+  c j ≤ (1 - d) * q j
+Commons.kernel_sign {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {q : J → ℝ} {d : ℝ}
+  (hA : Commons.Interior A) (hd : Commons.Patient d) (h : (Commons.gapMap A d) q = 0) : 0 ≤ q
+Commons.gap_injective {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {d : ℝ} (hA : Commons.Interior A)
+  (hd : Commons.Patient d) : Function.Injective ⇑(Commons.gapMap A d)
+Commons.shadow_unique {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c q : J → ℝ} {d : ℝ}
+  (hA : Commons.Interior A) (hd : Commons.Patient d) {w : J → ℝ} (h : Commons.Resolves A c d q)
+  (g : Commons.Resolves A c d w) : q = w
+Commons.shadow_exists {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {d : ℝ} (hA : Commons.Interior A)
+  (c : J → ℝ) (hd : Commons.Patient d) : ∃ q, Commons.Resolves A c d q
+Commons.shadow_positive {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c q : J → ℝ} {d : ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hd : Commons.Patient d) (h : Commons.Resolves A c d q) :
+  Commons.Positive q
+Commons.premium_positive {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c q : J → ℝ} {d : ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hd : Commons.Patient d) (h : Commons.Resolves A c d q) (j : J) :
+  0 < q j - c j
+Commons.beats_asymmetric {J : Type} [Fintype J] {A : Commons.Tech J} {c : J → ℝ} {d : ℝ} {g u b : J → ℝ}
+  {y w : ℕ → J → ℝ} (h : Commons.Beats A g u b c d w y) : ¬Commons.Beats A g u b c d y w
+Commons.log_upper {J : Type} {x z : J → ℝ} (hx : Commons.Positive x) (hz : Commons.Positive z) :
+  Commons.logs z - Commons.logs x ≤ Commons.relative x z
+Commons.log_strict {J : Type} {x z : J → ℝ} (hx : Commons.Positive x) (hz : Commons.Positive z) {j : J}
+  (hne : z j ≠ x j) : Commons.logs z j - Commons.logs x j < Commons.relative x z j
+Commons.diff_forward {J : Type} [Fintype J] (A : Commons.Tech J) (v w : J → ℝ) :
+  Commons.forward A v - Commons.forward A w = Commons.forward A (v - w)
+Commons.path_upper {J : Type} [Fintype J] {A : Commons.Tech J} {b x : J → ℝ} {y : ℕ → J → ℝ} (hA : Commons.Interior A)
+  (hx : Commons.Inside b x) (hy : Commons.Legal b y) (g u : J → ℝ) (t : ℕ) :
+  Commons.path A g u b y t - Commons.path A g u b (Commons.repeatShare x) t ≤ Commons.tangent A b x y t
+Commons.debt_step {J : Type} [Fintype J] {A : Commons.Tech J} {x z : J → ℝ} (hA : Commons.Interior A) {s : ℝ}
+  (hs : ∀ (j : J), ∑ k, Commons.entry A j k ≤ s) (v : J → ℝ) (hx : Commons.Positive x) (hz : Commons.Positive z) :
+  Commons.debt (Commons.forward A (v + Commons.relative x z)) ≤ s * (Commons.debt v + ↑(Fintype.card J))
+Commons.tangent_debt {J : Type} [Fintype J] {A : Commons.Tech J} [Nonempty J] (hA : Commons.Interior A) :
+  ∃ K,
+    0 ≤ K ∧
+      ∀ (b x : J → ℝ) (y : ℕ → J → ℝ),
+        Commons.Inside b x → Commons.Legal b y → ∀ (n : ℕ), Commons.debt (Commons.tangent A b x y n) ≤ K
+Commons.terminal_small {J : Type} [Fintype J] {A : Commons.Tech J} {q : J → ℝ} {d : ℝ} {b x : J → ℝ} {y : ℕ → J → ℝ}
+  [Nonempty J] (hA : Commons.Interior A) (hq : Commons.Positive q) (hd : Commons.Patient d) (hx : Commons.Inside b x)
+  (hy : Commons.Legal b y) {ε : ℝ} (hε : 0 < ε) :
+  ∀ᶠ (n : ℕ) in Filter.atTop, -(d ^ n * Commons.pair q (Commons.tangent A b x y n)) ≤ ε
+Commons.pair_diff {J : Type} [Fintype J] (q v w : J → ℝ) : Commons.pair q v - Commons.pair q w = Commons.pair q (v - w)
+Commons.cancel_residual {J : Type} {c q b x : J → ℝ} (hx : Commons.Inside b x) (he : Commons.Euler b c q x) (z : J → ℝ)
+  (j : J) : c j * Commons.relative x z j + (q j - c j) * Commons.relative (b - x) (b - z) j = 0
+Commons.bellman_identity {J : Type} [Fintype J] {A : Commons.Tech J} {c q : J → ℝ} {d : ℝ} {b x : J → ℝ}
+  (hq : Commons.Resolves A c d q) (hx : Commons.Inside b x) (he : Commons.Euler b c q x) (v z : J → ℝ) :
+  Commons.pair c (v + Commons.relative x z) +
+      d * Commons.pair q (Commons.forward A (v + Commons.relative (b - x) (b - z))) =
+    Commons.pair q v
+Commons.slack_cert {J : Type} [Fintype J] {A : Commons.Tech J} {c q : J → ℝ} {d : ℝ} {b x : J → ℝ} {y : ℕ → J → ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hq : Commons.Resolves A c d q) (hx : Commons.Inside b x)
+  (hy : Commons.Legal b y) (he : Commons.Euler b c q x) (g u : J → ℝ) (t : ℕ) :
+  0 ≤ Commons.slack A g u b c q x d y t ∧ ∀ (j : J), y t j ≠ x j → 0 < Commons.slack A g u b c q x d y t
+Commons.regret_formula {J : Type} [Fintype J] (A : Commons.Tech J) (g u b c q x : J → ℝ) (d : ℝ) (y : ℕ → J → ℝ)
+  (n : ℕ) :
+  Commons.prefixValue A g u b c d (Commons.repeatShare x) n - Commons.prefixValue A g u b c d y n =
+    d ^ n * Commons.pair q (Commons.tangent A b x y n) + ∑ t ∈ Finset.range n, d ^ t * Commons.slack A g u b c q x d y t
+Commons.strict_overtaking {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c q : J → ℝ} {d : ℝ} {b x : J → ℝ}
+  {y : ℕ → J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c) (hd : Commons.Patient d)
+  (hq : Commons.Resolves A c d q) (hx : Commons.Inside b x) (he : Commons.Euler b c q x) (hy : Commons.Legal b y)
+  (hne : y ≠ Commons.repeatShare x) (g u : J → ℝ) : Commons.Beats A g u b c d (Commons.repeatShare x) y
+Commons.euler_optimal {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c q : J → ℝ} {d : ℝ} {g b x : J → ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hd : Commons.Patient d) (hq : Commons.Resolves A c d q)
+  (hx : Commons.Inside b x) (he : Commons.Euler b c q x) : Commons.Optimal A g b c d x
+Commons.reply_inside {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c q : J → ℝ} {d : ℝ} {b : J → ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hd : Commons.Patient d) (hq : Commons.Resolves A c d q)
+  (hb : Commons.Positive b) : Commons.Inside b (Commons.reply b c q) ∧ Commons.Euler b c q (Commons.reply b c q)
+Commons.optimal_iff {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c q : J → ℝ} {d : ℝ} {g b x : J → ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hd : Commons.Patient d) (hq : Commons.Resolves A c d q)
+  (hx : Commons.Inside b x) : Commons.Optimal A g b c d x ↔ Commons.Euler b c q x
+Commons.opportunity_eq {J I : Type} [Fintype I] [DecidableEq I] (X : I → J → ℝ) (i : I) (j : J) :
+  Commons.opportunity X i j = 1 - ∑ a ∈ Finset.univ.erase i, X a j
+Commons.feasible_inside {J I : Type} [Fintype I] {X : I → J → ℝ} (hx : Commons.Feasible X) (i : I) :
+  Commons.Inside (Commons.opportunity X i) (X i)
+Commons.prices_iff {J : Type} {c : J → ℝ} {I : Type} [Fintype I] {X Q : I → J → ℝ} (hx : Commons.Feasible X) :
+  Commons.Prices X c Q ↔ Commons.observed X c = Q
+Commons.shadows_exist {J : Type} [Fintype J] {A : Commons.Tech J} {I : Type} {δ : I → ℝ} [Nonempty J]
+  (hA : Commons.Interior A) (c : J → ℝ) (hδ : Commons.Discounts δ) : ∃ Q, Commons.Shadows A c δ Q
+Commons.nash_prices {J : Type} [Fintype J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I] {δ : I → ℝ}
+  {X Q : I → J → ℝ} {g : J → ℝ} [Nonempty J] (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hQ : Commons.Shadows A c δ Q) :
+  Commons.Nash A g c δ X ↔ Commons.Feasible X ∧ Commons.Prices X c Q
+Commons.nash_observed {J : Type} [Fintype J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I] {δ : I → ℝ}
+  {X : I → J → ℝ} {g : J → ℝ} [Nonempty J] (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) :
+  Commons.Nash A g c δ X ↔ Commons.Feasible X ∧ Commons.Shadows A c δ (Commons.observed X c)
+Commons.odds_positive {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} {δ : I → ℝ}
+  {Q : I → J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ)
+  (hQ : Commons.Shadows A c δ Q) (i : I) (j : J) : 0 < Commons.odds c Q i j
+Commons.normalizer_positive {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {Q : I → J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ)
+  (hQ : Commons.Shadows A c δ Q) (j : J) : 0 < 1 + ∑ i, Commons.odds c Q i j
+Commons.residual_eq {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {Q : I → J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ)
+  (hQ : Commons.Shadows A c δ Q) : Commons.reserve (Commons.policy c Q) = Commons.residual c Q
+Commons.policy_nash {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {Q : I → J → ℝ} {g : J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ)
+  (hQ : Commons.Shadows A c δ Q) : Commons.Nash A g c δ (Commons.policy c Q)
+Commons.policy_unique {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X Q : I → J → ℝ} {g : J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hQ : Commons.Shadows A c δ Q) (hx : Commons.Nash A g c δ X) : X = Commons.policy c Q
+Commons.equilibrium_unique {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ) (g : J → ℝ) :
+  ∃! X, Commons.Nash A g c δ X
+Commons.equilibrium_strict {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ)
+  (hx : Commons.Nash A g c δ X) (i : I) (u : J → ℝ) {y : ℕ → J → ℝ} (hy : Commons.Legal (Commons.opportunity X i) y)
+  (hne : y ≠ Commons.repeatShare (X i)) :
+  Commons.Beats A g u (Commons.opportunity X i) c (δ i) (Commons.repeatShare (X i)) y
+Commons.probe_mem {J : Type} {A : Commons.Tech J} {c : J → ℝ} {d : ℝ} {S : Finset ℝ} (hd : d ∈ S) :
+  Commons.probe A c d ∈ Commons.frame A c S
+Commons.frame_le {J : Type} {A : Commons.Tech J} {c : J → ℝ} {S : Finset ℝ} {W : Submodule ℝ (J → ℝ)} :
+  Commons.frame A c S ≤ W ↔ ∀ d ∈ S, Commons.probe A c d ∈ W
+Commons.controls {J : Type} {A B : Commons.Tech J} {c : J → ℝ} {S : Finset ℝ} {A' : Commons.Tech J}
+  (h : Commons.frame A c S = ⊤) (e : ∀ d ∈ S, A' (Commons.probe A c d) = B (Commons.probe A c d)) : A' = B
+Commons.frame_small {J : Type} [Fintype J] {A : Commons.Tech J} {c : J → ℝ} {S : Finset ℝ}
+  (hs : S.card < Fintype.card J) : Commons.frame A c S ≠ ⊤
+Commons.separate {J : Type} {c : J → ℝ} {W : Submodule ℝ (J → ℝ)} (hc : c ∉ W) : ∃ f, f c = 1 ∧ ∀ v ∈ W, f v = 0
+Commons.probe_resolves {J : Type} [Fintype J] {A : Commons.Tech J} {d : ℝ} [Nonempty J] (hA : Commons.Interior A)
+  (c : J → ℝ) (hd : Commons.Patient d) : Commons.Resolves A c d (Commons.probe A c d)
+Commons.probe_formula {J : Type} [Fintype J] {A : Commons.Tech J} {d : ℝ} [Nonempty J] (hA : Commons.Interior A)
+  (c : J → ℝ) (hd : Commons.Patient d) : A (Commons.probe A c d) = d⁻¹ • (Commons.probe A c d - c)
+Commons.proper_excludes {J : Type} [Fintype J] {A : Commons.Tech J} {c : J → ℝ} {S : Finset ℝ} [Nonempty J]
+  (hA : Commons.Interior A) (hy : Commons.Cyclic A c) (hv : Commons.Valid S) (hs : Commons.frame A c S ≠ ⊤) :
+  c ∉ Commons.frame A c S
+Commons.positive_ne {J : Type} {c : J → ℝ} (hc : Commons.Positive c) (j : J) : c ≠ 0
+Commons.probe_ne {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {d : ℝ} (hA : Commons.Interior A)
+  (hc : Commons.Positive c) (hd : Commons.Patient d) : A (Commons.probe A c d) ≠ 0
+Commons.drop_apply {J : Type} {c : J → ℝ} (f : (J → ℝ) →ₗ[ℝ] ℝ) (v : J → ℝ) : (Commons.dropAlong c f) v = v - f v • c
+Commons.projected_action {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {d : ℝ}
+  (hA : Commons.Interior A) (hd : Commons.Patient d) {f : (J → ℝ) →ₗ[ℝ] ℝ} (hf : f c = 1)
+  (hz : f (Commons.probe A c d) = 0) : (Commons.dropAlong c f) (A (Commons.probe A c d)) = d⁻¹ • Commons.probe A c d
+Commons.proper_independent {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {S : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hy : Commons.Cyclic A c) (hv : Commons.Valid S)
+  (hn : Commons.frame A c S ≠ ⊤) : LinearIndependent ℝ fun d => Commons.probe A c ↑d
+Commons.full_frame {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {S : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hy : Commons.Cyclic A c) (hv : Commons.Valid S)
+  (hs : S.card = Fintype.card J) : Commons.frame A c S = ⊤
+Commons.enough_probes {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {S : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hy : Commons.Cyclic A c) (hv : Commons.Valid S)
+  (hs : Fintype.card J ≤ S.card) : Commons.frame A c S = ⊤
+Commons.contained {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {d : ℝ} (hA : Commons.Interior A)
+  (hd : Commons.Patient d) {W : Submodule ℝ (J → ℝ)} (hw : c ∈ W) (h : ∀ v ∈ W, A v ∈ W) : Commons.probe A c d ∈ W
+Commons.frame_forces_cyclic {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {S : Finset ℝ}
+  (hA : Commons.Interior A) (hv : Commons.Valid S) (hf : Commons.frame A c S = ⊤) : Commons.Cyclic A c
+Commons.essential {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {d : ℝ} {S : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hy : Commons.Cyclic A c) (hv : Commons.Valid S)
+  (hs : S.card = Fintype.card J) (hd : d ∈ S) : Commons.probe A c d ∉ Commons.frame A c (S.erase d)
+Commons.extra_zero {J : Type} [Fintype J] [Nonempty J] {A D : Commons.Tech J} {c : J → ℝ} {d : ℝ} {S : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hy : Commons.Cyclic A c) (hv : Commons.Valid S)
+  (hs : S.card = Fintype.card J) (hd : Commons.Patient d) (hout : d ∉ S) (hz : D (Commons.probe A c d) = 0)
+  (U : Commons.Tech J)
+  (hU : ∀ t ∈ S, ∃ a, U (D (Commons.probe A c t)) = a • Commons.probe A c t ∧ (a = 0 → D (Commons.probe A c t) = 0)) :
+  D = 0
+Commons.one_zero {J : Type} [Fintype J] [Nonempty J] {A D : Commons.Tech J} {c : J → ℝ} {d : ℝ} {S : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hy : Commons.Cyclic A c) (hv : Commons.Valid S)
+  (hs : Fintype.card J < S.card) (hp : Commons.Parallel A c S D) (hi : Function.Injective ⇑A) (hd : d ∈ S)
+  (hz : D (Commons.probe A c d) = 0) : D = 0
+Commons.two_zeros {J : Type} [Fintype J] [Nonempty J] {A D : Commons.Tech J} {c : J → ℝ} {d : ℝ} {S : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hy : Commons.Cyclic A c) (hv : Commons.Valid S)
+  (hs : Fintype.card J < S.card) (hp : Commons.Parallel A c S D) {e : ℝ} (hd : d ∈ S) (he : e ∈ S) (hne : e ≠ d)
+  (hz : D (Commons.probe A c d) = 0) (hw : D (Commons.probe A c e) = 0) : D = 0
+Commons.normalized_exists {J : Type} [Fintype J] {A : Commons.Tech J} {c : J → ℝ} (hy : Commons.Cyclic A c)
+  (hs : ¬Function.Injective ⇑A) : ∃ f, Commons.Normalized A c f
+Commons.drop_probe {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {d : ℝ}
+  (hA : Commons.Interior A) (hd : Commons.Patient d) {f : (J → ℝ) →ₗ[ℝ] ℝ} (hf : Commons.Normalized A c f) :
+  (Commons.dropAlong c f) (Commons.probe A c d) = d • A (Commons.probe A c d)
+Commons.pencil_probe {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {d : ℝ}
+  (hA : Commons.Interior A) (hd : Commons.Patient d) {f : (J → ℝ) →ₗ[ℝ] ℝ} (hf : Commons.Normalized A c f) (a b : ℝ) :
+  (Commons.pencil A c f a b) (Commons.probe A c d) = (a + b * d) • A (Commons.probe A c d)
+Commons.line_iff {J : Type} [Fintype J] [Nonempty J] {A D : Commons.Tech J} {c : J → ℝ} {S : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hy : Commons.Cyclic A c) (hv : Commons.Valid S)
+  (hs : Fintype.card J < S.card) (hi : Function.Injective ⇑A) : Commons.Parallel A c S D ↔ ∃ a, D = a • A
+Commons.plane_iff {J : Type} [Fintype J] [Nonempty J] {A D : Commons.Tech J} {c : J → ℝ} {S : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hy : Commons.Cyclic A c) (hv : Commons.Valid S)
+  (hs : Fintype.card J < S.card) {f : (J → ℝ) →ₗ[ℝ] ℝ} (hf : Commons.Normalized A c f) :
+  Commons.Parallel A c S D ↔ ∃ a b, D = Commons.pencil A c f a b
+Commons.tech_ne {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} (hA : Commons.Interior A)
+  (hc : Commons.Positive c) : A ≠ 0
+Commons.rank_one_ne {J : Type} {c : J → ℝ} {f : (J → ℝ) →ₗ[ℝ] ℝ} (hf : f ≠ 0) (hc : c ≠ 0) : f.smulRight c ≠ 0
+Commons.rigid_spans {J : Type} [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {S K : Finset ℝ} (hc : Commons.Positive c)
+  (hk : K ⊆ S) (hr : Commons.Rigid A c S K) : Commons.frame A c S = ⊤
+Commons.rigid_short {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {S K : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hv : Commons.Valid S) (hk : K ⊆ S) (hr : Commons.Rigid A c S K)
+  (hs : S.card ≤ Fintype.card J) : K = S
+Commons.rigid_anchor {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {S K : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hr : Commons.Rigid A c S K) : K.Nonempty
+Commons.rigid_singular {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {S K : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hy : Commons.Cyclic A c) (hv : Commons.Valid S) (hk : K ⊆ S)
+  (hs : 1 < S.card) (hi : ¬Function.Injective ⇑A) (hr : Commons.Rigid A c S K) : 1 < K.card
+Commons.rigid_iff {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {S K : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hv : Commons.Valid S) (hk : K ⊆ S) :
+  Commons.Rigid A c S K ↔ Commons.Cyclic A c ∧ Commons.Enough A S K
+Commons.square_threshold {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {S K : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hv : Commons.Valid S) (hk : K ⊆ S)
+  (hs : S.card = Fintype.card J) : Commons.Rigid A c S K ↔ Commons.Cyclic A c ∧ K = S
+Commons.singular_many {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {S K : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hv : Commons.Valid S) (hk : K ⊆ S) (hs : Fintype.card J < S.card)
+  (hi : ¬Function.Injective ⇑A) : Commons.Rigid A c S K ↔ Commons.Cyclic A c ∧ 1 < K.card
+Commons.nonsingular_many {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {S K : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hv : Commons.Valid S) (hk : K ⊆ S) (hs : Fintype.card J < S.card)
+  (hi : Function.Injective ⇑A) : Commons.Rigid A c S K ↔ Commons.Cyclic A c ∧ K.Nonempty
+Commons.small_affine {a b : ℝ} (h : a < b) (w : ℝ) : ∀ᶠ (t : ℝ) in nhds 0, a < b + t * w
+Commons.perturb_interior {J : Type} [Fintype J] {A : Commons.Tech J} (hA : Commons.Interior A) (D : Commons.Tech J) :
+  ∀ᶠ (t : ℝ) in nhds 0, Commons.Interior (A + t • D)
+Commons.perturb_formula {J : Type} [Fintype J] {A D : Commons.Tech J} {c : J → ℝ} {d : ℝ} [Nonempty J]
+  (hA : Commons.Interior A) (hd : Commons.Patient d) {a t : ℝ}
+  (he : D (Commons.probe A c d) = a • A (Commons.probe A c d)) (ht : d < 1 + t * a) :
+  Commons.Resolves (A + t • D) c (d / (1 + t * a)) (Commons.probe A c d)
+Commons.perturb_discount {d : ℝ} (hd : Commons.Patient d) {r : ℝ} (hr : d < r) : Commons.Patient (d / r)
+Commons.gains_exist {J : Type} [Fintype J] {A D : Commons.Tech J} {c : J → ℝ} {S K : Finset ℝ} [Nonempty J]
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hv : Commons.Valid S) (hk : K ⊆ S)
+  (hp : Commons.Parallel A c S D) (hz : Commons.Fixed A c K D) :
+  ∃ a, (∀ t ∈ S, D (Commons.probe A c t) = a t • A (Commons.probe A c t)) ∧ ∀ t ∈ K, a t = 0
+Commons.support_mem {I : Type} [Fintype I] (δ : I → ℝ) (i : I) : δ i ∈ Commons.support δ
+Commons.support_valid {I : Type} [Fintype I] {δ : I → ℝ} (hδ : Commons.Discounts δ) : Commons.Valid (Commons.support δ)
+Commons.anchor_subset {I : Type} [Fintype I] (L : Finset I) (δ : I → ℝ) : Finset.image δ L ⊆ Commons.support δ
+Commons.observe_probe {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ)
+  (hx : Commons.Nash A g c δ X) (i : I) : Commons.observed X c i = Commons.probe A c (δ i)
+Commons.duplicate_iff {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ)
+  (hx : Commons.Nash A g c δ X) (i j : I) : X i = X j ↔ δ i = δ j
+Commons.common_probe {J : Type} [Fintype J] [Nonempty J] {A B : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ η : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} {L : Finset I} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) (hm : Commons.Matches g c X δ L B η) (i : I) :
+  B (Commons.probe A c (δ i)) = (δ i / η i) • A (Commons.probe A c (δ i))
+Commons.matches_parallel {J : Type} [Fintype J] [Nonempty J] {A B : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ η : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} {L : Finset I} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) (hm : Commons.Matches g c X δ L B η) :
+  Commons.Parallel A c (Commons.support δ) B
+Commons.matched_direction {J : Type} [Fintype J] [Nonempty J] {A B : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ η : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} {L : Finset I} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) (hm : Commons.Matches g c X δ L B η) :
+  Commons.Parallel A c (Commons.support δ) (B - A) ∧ Commons.Fixed A c (Finset.image δ L) (B - A)
+Commons.same_technology {J : Type} [Fintype J] [Nonempty J] {A B : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ η : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} {L : Finset I} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) (hm : Commons.Matches g c X δ L B η) (hba : B = A) : η = δ
+Commons.rigid_identifies {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} {L : Finset I} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X)
+  (hr : Commons.Rigid A c (Commons.support δ) (Finset.image δ L)) : Commons.Identified A g c X δ L
+Commons.open_matches {J : Type} [Fintype J] [Nonempty J] {A D : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} {L : Finset I} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) (hp : Commons.Parallel A c (Commons.support δ) D)
+  (hz : Commons.Fixed A c (Finset.image δ L) D) :
+  ∃ a, ∀ᶠ (t : ℝ) in nhds 0, Commons.Matches g c X δ L (A + t • D) (Commons.drift δ a t)
+Commons.identified_iff_rigid {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} {L : Finset I} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) :
+  Commons.Identified A g c X δ L ↔ Commons.Rigid A c (Commons.support δ) (Finset.image δ L)
+Commons.identification {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} {L : Finset I} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) :
+  Commons.Identified A g c X δ L ↔ Commons.Cyclic A c ∧ Commons.Enough A (Commons.support δ) (Finset.image δ L)
+Commons.ambiguity_interval {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} {L : Finset I} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) (hi : ¬Commons.Identified A g c X δ L) :
+  ∃ D a,
+    (Function.Injective fun t => A + t • D) ∧
+      ∀ᶠ (t : ℝ) in nhds 0, Commons.Matches g c X δ L (A + t • D) (Commons.drift δ a t)
+Commons.anchors_square {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} {L : Finset I} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) (hs : (Commons.support δ).card = Fintype.card J) :
+  Commons.Identified A g c X δ L ↔ Commons.Cyclic A c ∧ Finset.image δ L = Commons.support δ
+Commons.anchors_singular {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} {L : Finset I} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) (hs : Fintype.card J < (Commons.support δ).card)
+  (hi : ¬Function.Injective ⇑A) : Commons.Identified A g c X δ L ↔ Commons.Cyclic A c ∧ 1 < (Finset.image δ L).card
+Commons.anchors_invertible {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} {L : Finset I} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) (hs : Fintype.card J < (Commons.support δ).card)
+  (hi : Function.Injective ⇑A) : Commons.Identified A g c X δ L ↔ Commons.Cyclic A c ∧ (Finset.image δ L).Nonempty
+Commons.count_eq {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I] {δ : I → ℝ}
+  {X : I → J → ℝ} {g : J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ)
+  (hx : Commons.Nash A g c δ X) (L : Finset I) : Commons.countRows X L = (Finset.image δ L).card
+Commons.span_eq_frame {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ)
+  (hx : Commons.Nash A g c δ X) : Commons.valueSpan X c = Commons.frame A c (Commons.support δ)
+Commons.premium_eq_range {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ)
+  (hx : Commons.Nash A g c δ X) (hspan : Commons.valueSpan X c = ⊤) : Commons.premiumSpan X c = LinearMap.range A
+Commons.data_only {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} {L : Finset I} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) : Commons.Identified A g c X δ L ↔ Commons.RankTest X c L
+Commons.factor_test {J : Type} [Fintype J] [Nonempty J] {A B : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ η : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) (hB : Commons.Interior B) (hη : Commons.Discounts η)
+  {a b : ℝ} (he : ∀ (i : I), B (Commons.probe A c (δ i)) = (a + b * δ i) • A (Commons.probe A c (δ i))) :
+  Commons.Nash B g c η X ↔ Commons.Linked δ η a b
+Commons.linked_scale {I : Type} {δ η : I → ℝ} (hδ : Commons.Discounts δ) (hη : Commons.Discounts η) {a b : ℝ}
+  (he : Commons.Linked δ η a b) (i : I) : δ i < a + b * δ i ∧ η i = δ i / (a + b * δ i)
+Commons.nonsingular_family {J : Type} [Fintype J] [Nonempty J] {A B : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ η : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) (hB : Commons.Interior B) (hη : Commons.Discounts η)
+  (hy : Commons.Cyclic A c) (hs : Fintype.card J < (Commons.support δ).card) (hi : Function.Injective ⇑A) :
+  Commons.Nash B g c η X ↔ ∃ a, B = a • A ∧ Commons.Linked δ η a 0
+Commons.singular_family {J : Type} [Fintype J] [Nonempty J] {A B : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ η : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) (hB : Commons.Interior B) (hη : Commons.Discounts η)
+  (hy : Commons.Cyclic A c) (hs : Fintype.card J < (Commons.support δ).card) {f : (J → ℝ) →ₗ[ℝ] ℝ}
+  (hf : Commons.Normalized A c f) :
+  Commons.Nash B g c η X ↔ ∃ a b, B = Commons.pencil A c f a b ∧ Commons.Linked δ η a b
+Commons.measured_ambiguity {J : Type} [Fintype J] [Nonempty J] {A D : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} {L : Finset I} {V : Type} [AddCommGroup V] [Module ℝ V]
+  {F : Commons.Tech J →ₗ[ℝ] V} (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ)
+  (hx : Commons.Nash A g c δ X) (hp : Commons.Parallel A c (Commons.support δ) D)
+  (hz : Commons.Fixed A c (Finset.image δ L) D) (hF : F D = 0) :
+  ∃ a, ∀ᶠ (t : ℝ) in nhds 0, Commons.Matches g c X δ L (A + t • D) (Commons.drift δ a t) ∧ F (A + t • D) = F A
+Commons.detects_iff {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} {L : Finset I} {V : Type} [AddCommGroup V] [Module ℝ V]
+  {F : Commons.Tech J →ₗ[ℝ] V} (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ)
+  (hx : Commons.Nash A g c δ X) :
+  Commons.Calibrated A g c X δ L F ↔ Commons.Detects A c (Commons.support δ) (Finset.image δ L) F
+Commons.measured_line {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} {V : Type} [AddCommGroup V] [Module ℝ V] {F : Commons.Tech J →ₗ[ℝ] V}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X)
+  (hy : Commons.Cyclic A c) (hs : Fintype.card J < (Commons.support δ).card) (hi : Function.Injective ⇑A) :
+  Commons.Calibrated A g c X δ ∅ F ↔ F A ≠ 0
+Commons.pencil_zero {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {S : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hv : Commons.Valid S) (hs : 1 < S.card) {f : (J → ℝ) →ₗ[ℝ] ℝ}
+  (hf : Commons.Normalized A c f) {a b : ℝ} (he : Commons.pencil A c f a b = 0) : a = 0 ∧ b = 0
+Commons.measured_plane {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} {V : Type} [AddCommGroup V] [Module ℝ V] {F : Commons.Tech J →ₗ[ℝ] V}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X)
+  (hy : Commons.Cyclic A c) (hs : Fintype.card J < (Commons.support δ).card) {f : (J → ℝ) →ₗ[ℝ] ℝ}
+  (hf : Commons.Normalized A c f) :
+  Commons.Calibrated A g c X δ ∅ F ↔ ∀ (a b : ℝ), a • F A + b • F (Commons.dropAlong c f) = 0 → a = 0 ∧ b = 0
+Commons.measured_one {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} {V : Type} [AddCommGroup V] [Module ℝ V] {F : Commons.Tech J →ₗ[ℝ] V}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X)
+  (hy : Commons.Cyclic A c) (hs : Fintype.card J < (Commons.support δ).card) {f : (J → ℝ) →ₗ[ℝ] ℝ}
+  (hf : Commons.Normalized A c f) (i : I) : Commons.Calibrated A g c X δ {i} F ↔ F (Commons.dropAlong c f) ≠ δ i • F A
+Commons.sensor_response {J : Type} [Fintype J] (A : Commons.Tech J) (z w : J → ℝ) :
+  Commons.pair z (Commons.forward A w) = Commons.pair ((Commons.sensor z) A) w
+Commons.blind_line {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {d : ℝ}
+  (hA : Commons.Interior A) (hd : Commons.Patient d) {f : (J → ℝ) →ₗ[ℝ] ℝ} (hf : Commons.Normalized A c f) (z : J → ℝ) :
+  (Commons.dropAlong c f) z = d • A z ↔ ∃ a, z = a • Commons.probe A c d
+Commons.sensor_iff {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ)
+  (hx : Commons.Nash A g c δ X) (hy : Commons.Cyclic A c) (hs : Fintype.card J < (Commons.support δ).card)
+  (hi : ¬Function.Injective ⇑A) (i : I) (z : J → ℝ) :
+  Commons.Calibrated A g c X δ {i} (Commons.sensor z) ↔ ¬∃ a, z = a • Commons.observed X c i
+Commons.single_output {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} [Nontrivial J] (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) (hy : Commons.Cyclic A c)
+  (hs : Fintype.card J < (Commons.support δ).card) (hi : ¬Function.Injective ⇑A) (i : I) (k : J) :
+  Commons.Calibrated A g c X δ {i} (Commons.sensor (Pi.single k 1))
+Commons.reweighted_factor {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {d : ℝ} {w : J → ℝ}
+  (hA : Commons.Interior A) (hd : Commons.Patient d) {f : (J → ℝ) →ₗ[ℝ] ℝ} (hf : Commons.Normalized A c f) {a b e : ℝ}
+  (he : Commons.Patient e) (hl : d = e * (a + b * d)) (hw : ¬∃ r, w = r • c)
+  (h : Commons.Resolves (Commons.pencil A c f a b) w e (Commons.probe A w d)) : b = 0
+Commons.two_panels_scale {J : Type} [Fintype J] [Nonempty J] {A B : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ η : I → ℝ} {X : I → J → ℝ} {g w : J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) (hy : Commons.Cyclic A c)
+  (hs : Fintype.card J < (Commons.support δ).card) (hw : ¬∃ r, w = r • c) (hB : Commons.Interior B)
+  (hη : Commons.Discounts η) (hx' : Commons.Nash B g c η X) (i : I)
+  (hw' : Commons.Resolves B w (η i) (Commons.probe A w (δ i))) : ∃ a, B = a • A ∧ Commons.Linked δ η a 0
+Commons.two_panels_identify {J : Type} [Fintype J] [Nonempty J] {A B : Commons.Tech J} {c : J → ℝ} {I : Type}
+  [Fintype I] {δ η : I → ℝ} {X : I → J → ℝ} {g w : J → ℝ} {Y : I → J → ℝ} (hA : Commons.Interior A)
+  (hc : Commons.Positive c) (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) (hy : Commons.Cyclic A c)
+  (hs : Fintype.card J < (Commons.support δ).card) (hw : ¬∃ r, w = r • c) (hp : Commons.Positive w)
+  (hY : Commons.Nash A g w δ Y) (i : I) (hm : Commons.Matches g c X δ {i} B η) (hY' : Commons.Nash B g w η Y) :
+  B = A ∧ η = δ
+Commons.shadow_monotone {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {d : ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) {e : ℝ} (hd : Commons.Patient d) (he : Commons.Patient e)
+  (hlt : d < e) (j : J) : Commons.probe A c d j < Commons.probe A c e j
+Commons.harvest_lt {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ)
+  (hx : Commons.Nash A g c δ X) {i l : I} (hlt : δ i < δ l) (j : J) : X l j < X i j
+Commons.harvest_order {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ)
+  (hx : Commons.Nash A g c δ X) (i l : I) (j : J) : X l j < X i j ↔ δ i < δ l
+Commons.reciprocal_affine {I : Type} {δ η : I → ℝ} (hδ : Commons.Discounts δ) (hη : Commons.Discounts η) {a b : ℝ}
+  (hl : Commons.Linked δ η a b) (i : I) : (η i)⁻¹ = a * (δ i)⁻¹ + b
+Commons.scale_positive {J : Type} [Fintype J] [Nonempty J] {A B : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ η : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c)
+  (hδ : Commons.Discounts δ) (hx : Commons.Nash A g c δ X) (hB : Commons.Interior B) (hη : Commons.Discounts η)
+  (hx' : Commons.Nash B g c η X) (hs : 1 < (Commons.support δ).card) {a b : ℝ} (hl : Commons.Linked δ η a b) : 0 < a
+Commons.irredundant {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {d : ℝ} {S : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hy : Commons.Cyclic A c) (hv : Commons.Valid S)
+  (hs : S.card ≤ Fintype.card J) (hd : d ∈ S) : Commons.probe A c d ∉ Commons.frame A c (S.erase d)
+Commons.cardinal_forms {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {S : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hy : Commons.Cyclic A c) (hv : Commons.Valid S)
+  (hs : S.card ≤ Fintype.card J) : ∃ F, ∀ (r t : ↥S), (F r) (Commons.probe A c ↑t) = if r = t then 1 else 0
+Commons.free_actions {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {S : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hy : Commons.Cyclic A c) (hv : Commons.Valid S)
+  (hs : S.card ≤ Fintype.card J) (z : ↥S → J → ℝ) : ∃ D, ∀ (d : ↥S), D (Commons.probe A c ↑d) = z d
+Commons.response_selectors {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {S : Finset ℝ}
+  (hA : Commons.Interior A) (hc : Commons.Positive c) (hy : Commons.Cyclic A c) (hv : Commons.Valid S)
+  (hs : S.card ≤ Fintype.card J) :
+  ∃ U, ∀ (r t : ↥S), (U r) (Commons.probe A c ↑t) = if r = t then A (Commons.probe A c ↑t) else 0
+Commons.adjust_probe {J : Type} {A : Commons.Tech J} {c : J → ℝ} {S : Finset ℝ} {U : ↥S → Commons.Tech J}
+  (hu : ∀ (t d : ↥S), (U t) (Commons.probe A c ↑d) = if t = d then A (Commons.probe A c ↑d) else 0) (r : ↥S → ℝ)
+  (d : ↥S) : (Commons.adjust A U r) (Commons.probe A c ↑d) = (↑d / r d) • A (Commons.probe A c ↑d)
+Commons.adjust_at {J : Type} {S : Finset ℝ} (A : Commons.Tech J) (U : ↥S → Commons.Tech J) (hv : Commons.Valid S) :
+  (Commons.adjust A U fun d => ↑d) = A
+Commons.perturb_many {J : Type} [Fintype J] {A : Commons.Tech J} {S : Finset ℝ} (hA : Commons.Interior A)
+  (U : ↥S → Commons.Tech J) (hv : Commons.Valid S) :
+  ∀ᶠ (r : ↥S → ℝ) in nhds fun d => ↑d, Commons.Interior (Commons.adjust A U r)
+Commons.local_freedom {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} {X : I → J → ℝ} {g : J → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ)
+  (hx : Commons.Nash A g c δ X) (hy : Commons.Cyclic A c) (hs : (Commons.support δ).card ≤ Fintype.card J) :
+  ∀ᶠ (r : ↥(Commons.support δ) → ℝ) in nhds fun d => ↑d,
+    ∃ B, Commons.Interior B ∧ Commons.Discounts (Commons.reassign δ r) ∧ Commons.Nash B g c (Commons.reassign δ r) X
+Commons.weights_pos : Commons.Positive Commons.weights
+Commons.pool_interior : Commons.Interior Commons.pool
+Commons.pool_singular : ¬Function.Injective ⇑Commons.pool
+Commons.pool_cyclic : Commons.Cyclic Commons.pool Commons.weights
+Commons.blend_interior : Commons.Interior Commons.blend
+Commons.blend_injective : Function.Injective ⇑Commons.blend
+Commons.blend_cyclic : Commons.Cyclic Commons.blend Commons.weights
+Commons.flat_noncyclic : ¬Commons.Cyclic Commons.pool fun x => 1
+Commons.terms_valid : Commons.Discounts Commons.terms
+Commons.terms_inj : Function.Injective Commons.terms
+Commons.terms_rich : Fintype.card Bool < (Commons.support Commons.terms).card
+Commons.singular_example (g : Bool → ℝ) :
+  ∃ X,
+    Commons.Nash Commons.pool g Commons.weights Commons.terms X ∧
+      ¬Commons.Identified Commons.pool g Commons.weights X Commons.terms {0} ∧
+        Commons.Identified Commons.pool g Commons.weights X Commons.terms {0, 1} ∧
+          Commons.Calibrated Commons.pool g Commons.weights X Commons.terms {0}
+            (Commons.sensor fun b => if b = true then 1 else 0)
+Commons.invertible_example (g : Bool → ℝ) :
+  ∃ X,
+    Commons.Nash Commons.blend g Commons.weights Commons.terms X ∧
+      Commons.Identified Commons.blend g Commons.weights X Commons.terms {0} ∧
+        ¬Commons.Identified Commons.blend g Commons.weights X Commons.terms ∅
+Commons.noncyclic_example (g : Bool → ℝ) :
+  ∃ X,
+    Commons.Nash Commons.pool g (fun x => 1) Commons.terms X ∧
+      ¬Commons.Identified Commons.pool g (fun x => 1) X Commons.terms Finset.univ
+Commons.diagnosis {J : Type} [Fintype J] [Nonempty J] {A : Commons.Tech J} {c : J → ℝ} {I : Type} [Fintype I]
+  {δ : I → ℝ} (hA : Commons.Interior A) (hc : Commons.Positive c) (hδ : Commons.Discounts δ) (g : J → ℝ)
+  (L : Finset I) :
+  ∃ X,
+    Commons.Nash A g c δ X ∧
+      (∀ (Y : I → J → ℝ), Commons.Nash A g c δ Y → Y = X) ∧
+        (Commons.Identified A g c X δ L ↔ Commons.RankTest X c L) ∧
+          (Commons.RankTest X c L ↔ Commons.Cyclic A c ∧ Commons.Enough A (Commons.support δ) (Finset.image δ L)) ∧
+            (¬Commons.RankTest X c L →
+              ∃ D a,
+                (Function.Injective fun t => A + t • D) ∧
+                  ∀ᶠ (t : ℝ) in nhds 0, Commons.Matches g c X δ L (A + t • D) (Commons.drift δ a t))
+'Commons.by_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.transpose_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.forward_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.pair_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.pair_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.acts_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.row_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.gap_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.min_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.kernel_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.gap_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.shadow_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.shadow_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.shadow_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.premium_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.beats_asymmetric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.log_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.log_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.diff_forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.path_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.debt_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.tangent_debt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.terminal_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.pair_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.cancel_residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.bellman_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.slack_cert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.regret_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.strict_overtaking' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.euler_optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.reply_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.optimal_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.opportunity_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.feasible_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.prices_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.shadows_exist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.nash_prices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.nash_observed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.odds_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.normalizer_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.residual_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.policy_nash' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.policy_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.equilibrium_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.equilibrium_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.probe_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.frame_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.controls' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.frame_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.separate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.probe_resolves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.probe_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.proper_excludes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.positive_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.probe_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.drop_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.projected_action' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.proper_independent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.full_frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.enough_probes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.contained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.frame_forces_cyclic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.essential' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.extra_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.one_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.two_zeros' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.normalized_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.drop_probe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.pencil_probe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.line_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.plane_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.tech_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.rank_one_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.rigid_spans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.rigid_short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.rigid_anchor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.rigid_singular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.rigid_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.square_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.singular_many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.nonsingular_many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.small_affine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.perturb_interior' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.perturb_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.perturb_discount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.gains_exist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.support_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.support_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.anchor_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.observe_probe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.duplicate_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.common_probe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.matches_parallel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.matched_direction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.same_technology' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.rigid_identifies' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.open_matches' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.identified_iff_rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.identification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.ambiguity_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.anchors_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.anchors_singular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.anchors_invertible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.count_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.span_eq_frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.premium_eq_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.data_only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.factor_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.linked_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.nonsingular_family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.singular_family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.measured_ambiguity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.detects_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.measured_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.pencil_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.measured_plane' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.measured_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.sensor_response' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.blind_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.sensor_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.single_output' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.reweighted_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.two_panels_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.two_panels_identify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.shadow_monotone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.harvest_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.harvest_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.reciprocal_affine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.scale_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.irredundant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.cardinal_forms' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.free_actions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.response_selectors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.adjust_probe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.adjust_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.perturb_many' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.local_freedom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.weights_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.pool_interior' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.pool_singular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.pool_cyclic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.blend_interior' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.blend_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.blend_cyclic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.flat_noncyclic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.terms_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.terms_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.terms_rich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.singular_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.invertible_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.noncyclic_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Commons.diagnosis' depends on axioms: [propext, Classical.choice, Quot.sound]
