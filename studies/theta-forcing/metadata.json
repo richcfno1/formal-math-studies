@@ -1,0 +1,177 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "theta-forcing",
+  "title": "Sharp forcing exponents for even theta graphs and trees glued at marked vertices",
+  "summary": "For even theta graphs the least cut exponent is the girth, with exact regular-host coefficients determined by the number of shortest branch pairs. For replicated trees the study proves a density-uniform cut bound, determines the full two-parameter entropy region for two shared endpoints and classifies regular equality.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "D. Conlon, J. H. Kim, C. Lee and J. Lee, Some advances on Sidorenko’s conjecture, J. London Math. Soc. 98 (2018), 593–608, Proposition 2.3 and proof of Theorem 1.2.",
+      "url": "https://arxiv.org/pdf/1510.06533#page=12",
+      "note": "Branching random walks and entropy of overlaps already yield the unweighted two-endpoint entropy estimate if the extra entropy terms are retained."
+    },
+    {
+      "citation": "S. Im, R. Li and H. Liu, Sidorenko’s conjecture for subdivisions and theta substitutions, Combin. Probab. Comput. 35 (2026), 269–279, Theorem 1.3.",
+      "url": "https://doi.org/10.1017/S0963548325100242",
+      "note": "The Sidorenko lower bound for all even generalized theta graphs is known."
+    },
+    {
+      "citation": "Y. Zhao, Tensor Amplification and Spectral Transfer for Sidorenko-Type Inequalities, arXiv:2607.02260v2 (2026), equation (2).",
+      "url": "https://arxiv.org/abs/2607.02260",
+      "note": "General degree entropy bound and its sharpness for square indicators (Remark 3.3). The two-endpoint inequality here retains an additional contribution from mutual information."
+    },
+    {
+      "citation": "mathematics.distributed.systems, Spectral Positivity, Signed Muirhead Majorization, Cycle Domination & Scale-Invariant Quantitative Forcing for Even Generalized Theta Graphs & Bridge-Doubled Bipartite Families, online Lean report, items 7–8.",
+      "url": "https://mathematics.distributed.systems/problems/open-sidorenko-graph-homomorphisms.html",
+      "note": "Reports a quantitative estimate in terms of total length for an even number of even branches. Its spectral expansion also suggests the regular pair argument. The report was consulted as prior work without independently replaying its files."
+    },
+    {
+      "citation": "T. van Erven and P. Harremoës, Rényi Divergence and Kullback-Leibler Divergence, arXiv:1206.2459, Theorem 3.",
+      "url": "https://arxiv.org/pdf/1206.2459#page=6",
+      "note": "The equality criterion for comparison of the two divergences is classical."
+    },
+    {
+      "citation": "M. Dyer and D. Richerby, An Effective Dichotomy for the Counting Constraint Satisfaction Problem, arXiv:1003.3879, Lemma 1.",
+      "url": "https://arxiv.org/pdf/1003.3879#page=7",
+      "note": "Background on rectangular binary relations."
+    },
+    {
+      "citation": "OpenAI, A counterexample to Sidorenko’s conjecture, preprint, 23 September 2026.",
+      "url": "https://github.com/openai/math/tree/main/preprints/A-counterexample-to-Sidorenkos-conjecture-September-23-2026",
+      "note": "The general forcing conjecture has a reported counterexample. The questions here concern specific families."
+    }
+  ],
+  "source": {
+    "authors": [
+      "David Conlon",
+      "Jacob Fox",
+      "Benny Sudakov"
+    ],
+    "venue": "Hereditary quasirandomness without regularity, Math. Proc. Cambridge Philos. Soc. 164 (2018), 385–399",
+    "reference": "Section 4, Conjecture 4.1 and the two-block discussion on p. 398. This study resolves a restricted finite weighted homomorphism-density version for even theta graphs, with related glued-tree and optimal coefficient questions formulated here.",
+    "url": "https://people.math.ethz.ch/~sudakovb/hereditary-quasirandomness.pdf#page=14",
+    "doi": "10.1017/S0305004116001055"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Checked the local catalog, worktrees, GitHub issues and branches, primary papers, web and arXiv results on quantitative forcing, girth, entropy gluing, theta substitutions and spectral certificates. Searches targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjecture repositories had limited access or coverage. No claim of first discovery or first formalization. The precise sharp threshold on irregular hosts, the full coefficient region and the walk descent criterion were not identified in these searches."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT (Codex) developed the bounds and classifications, checked prior work, wrote Lean proofs, built finite tests and prepared the exposition with parallel agents."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Base",
+      "Spine",
+      "Power",
+      "TreeEntropy",
+      "Approx",
+      "Kernel",
+      "Surplus",
+      "Marked",
+      "Markov",
+      "WalkLaws",
+      "CutGain",
+      "Tilt",
+      "Dual",
+      "Endpoint",
+      "Information",
+      "Hoeffding",
+      "Mixing",
+      "ThetaFold",
+      "Sharp",
+      "Regular",
+      "Count",
+      "Operator",
+      "Applications",
+      "FlatWalk",
+      "Rectangle",
+      "SpineSharp",
+      "Renyi",
+      "Rigidity",
+      "Mutual",
+      "Spike",
+      "Tradeoff",
+      "Optimal",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Theta.tree_gap_scaled",
+      "Theta.kernel_error",
+      "Theta.surplus_split",
+      "Theta.spine_operator",
+      "Theta.markKernel_avg",
+      "Theta.moment_le_markMoment",
+      "Theta.tilt_entropy",
+      "Theta.log_moment_test",
+      "Theta.endpoint_dual",
+      "Theta.joint_ge_twice",
+      "Theta.gluing_entropy",
+      "Theta.entropy_region",
+      "Theta.entropy_equality",
+      "Theta.involution_equality",
+      "Theta.mixing_bound",
+      "Theta.cut_log",
+      "Theta.marked_entropy",
+      "Theta.marked_cut",
+      "Theta.spine_equality",
+      "Theta.spine_sharp_local",
+      "Theta.spine_sharp",
+      "Theta.fold_theta",
+      "Theta.theta_lower",
+      "Theta.theta_cut",
+      "Theta.theta_linear",
+      "Theta.theta_operator",
+      "Theta.theta_equality",
+      "Theta.theta_threshold",
+      "Theta.regular_pairs",
+      "Theta.regular_operator",
+      "Theta.regular_cut",
+      "Theta.best_cut",
+      "Theta.best_operator",
+      "Theta.block_expansion",
+      "Theta.theta_sharp_local",
+      "Theta.regular_cut_obstruction",
+      "Theta.regular_obstruction_even",
+      "Theta.example_threshold",
+      "Theta.example_coefficient"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 299,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "extremal-graph-theory",
+    "quasirandomness",
+    "homomorphism-densities",
+    "entropy",
+    "random-walks"
+  ],
+  "related_studies": [],
+  "audit_notes": [
+    {
+      "date": "2026-12-26",
+      "summary": "The verdict applies only to the finite weighted questions stated here. The translation to asymptotic counts of injective labelled copies is discussed in the writeup."
+    }
+  ]
+}
