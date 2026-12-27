@@ -1,0 +1,132 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "ring-current-precision",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "title": "Optimal winding precision on a ring with prescribed stationary masses",
+  "summary": "For a uniformized bidirectional ring walk with fixed stationary profile and affinity budget, Lean constructs the unique optimal fluxes and proves an explicit stability bound for long-run winding dispersion. The optimum is independent of the order of the masses and strictly improves under genuine doubly stochastic mixing.",
+  "source": {
+    "authors": [
+      "Andre C. Barato",
+      "Udo Seifert"
+    ],
+    "venue": "Physical Review Letters 114, 158101 (2015), arXiv:1502.05944",
+    "reference": "Equation (22), PDF p. 3, gives the homogeneous benchmark. This study poses the fixed-occupation inverse problem for clock-corrected winding dispersion.",
+    "url": "https://arxiv.org/pdf/1502.05944#page=3",
+    "doi": "10.1103/PhysRevLett.114.158101"
+  },
+  "prior_art": [
+    {
+      "citation": "A. C. Barato and U. Seifert, Phys. Rev. Lett. 114, 158101 (2015), equation (22).",
+      "url": "https://arxiv.org/abs/1502.05944",
+      "note": "The state-count and affinity bound is the benchmark recovered here. We specify each stationary mass and optimize all backward edge fluxes."
+    },
+    {
+      "citation": "P. Pietzonka, A. C. Barato and U. Seifert, Affinity- and topology-dependent bound on current fluctuations, arXiv:1605.07542.",
+      "url": "https://arxiv.org/abs/1605.07542",
+      "note": "A broader bound on fluctuation generating functions. The present question is the constrained second-moment optimum on one ring."
+    },
+    {
+      "citation": "P. Pietzonka, A. C. Barato and U. Seifert, Universal bounds on current fluctuations, arXiv:1512.01221.",
+      "url": "https://arxiv.org/abs/1512.01221",
+      "note": "Background on the homogeneous comparison. The proof here uses discrete stationary path expectations and an inverse corrector."
+    },
+    {
+      "citation": "D. Chiuchiù and S. Pigolotti, Mapping of uncertainty relations between continuous and discrete time, equations (17) and (20).",
+      "url": "https://arxiv.org/pdf/1711.00615#page=3",
+      "note": "Prior relation for the discrete-clock correction. The raw discrete variance-to-mean ratio depends on the step size."
+    },
+    {
+      "citation": "A. Wachtel, J. Vollmer and B. Altaner, Fluctuating Currents in Stochastic Thermodynamics I. Gauge Invariance of Asymptotic Statistics.",
+      "url": "https://arxiv.org/abs/1407.2065",
+      "note": "Invariance under adding gradients is prior theory. Here the finite-time proof includes an explicit second-moment error."
+    }
+  ],
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked repository metadata, parallel worktrees, arXiv sources, journal and dissertation indexing. Searched for optimal rates with fixed stationary distribution, unicyclic Fano factors, current variance versus occupation and affinity, periodic walks, Derrida formulas, current bounds and profile majorization. Domain searches included Scholar, zbMATH, MathSciNet, GitHub, OEIS and Erdős Problems, with incomplete coverage and some blocked sites. No matching fixed-profile optimum with the stability and strict mixing statements was identified. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the inverse question, tested finite walks numerically, derived the separable coordinates and quantitative support estimates, and wrote the Lean proofs and technical notes."
+  },
+  "tags": [
+    "markov-chains",
+    "probability",
+    "convex-optimization",
+    "majorization",
+    "random-walks"
+  ],
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Flow",
+      "Coordinates",
+      "Scalar",
+      "Design",
+      "Optimum",
+      "Duality",
+      "Mixing",
+      "Uniform",
+      "Walk",
+      "Moments",
+      "Gradient",
+      "Deviation",
+      "Limit",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "RingFlow.correct_exists",
+      "RingFlow.recover_potential",
+      "RingFlow.potential_inj",
+      "RingFlow.affinity_eq",
+      "RingFlow.noise_eq",
+      "RingFlow.tangent",
+      "RingFlow.local_gap",
+      "RingFlow.calibrate",
+      "RingFlow.design_noise",
+      "RingFlow.robust",
+      "RingFlow.primal_gap",
+      "RingFlow.dual_gap",
+      "RingFlow.pareto",
+      "RingFlow.optimal",
+      "RingFlow.strict_mixing",
+      "RingFlow.reordered",
+      "RingFlow.comparison",
+      "RingFlow.clock_exists",
+      "RingFlow.final_law",
+      "RingFlow.second",
+      "RingFlow.gradient",
+      "RingFlow.telescope",
+      "RingFlow.unit_mean",
+      "RingFlow.deviation",
+      "RingFlow.long_run",
+      "RingFlow.dispersion",
+      "RingFlow.identifies",
+      "RingFlow.inverse_precision",
+      "RingFlow.edge_winding"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 84,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "related_studies": [],
+  "audit_notes": []
+}
