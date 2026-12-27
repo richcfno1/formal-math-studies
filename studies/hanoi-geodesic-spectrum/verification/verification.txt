@@ -1,0 +1,28 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Pegs compiled  c2a636084fd043a31635f3d3a7e7d8a461f1312928e1ea83a6d6ede971ce11d7
+Moves compiled  0dc435c2176e02f6dcb91dbb92308d5fbf5dbe8febfdbe78e37a8a5177ba16cc
+Corners compiled  84eed6430b62d0eaf986c599ab2133b98f26579224b8eede025247aaae26ba1e
+Geodesics compiled  fddfe392bd9eca2fd6960f2220deea6eb78f9e0937eb862771c0fdaf83d31986
+Histogram compiled  0967f4f5060ec84d47a6cb35ccd572cce3bea8072c044707ea69fc43b93ebf50
+Coefficients compiled  ca5906c7b95f6a322587ded760038705cd2ae783de029965f381162fb2973973
+Separation compiled  70e5739dbcc1ecfd5782c22d6b47bf9a1238d62a45216310bfe02d709f351087
+Recovery compiled  f8bcb85cb7d1a9b3b00e899f5086f9bde980d77331ef00f1058eeda00974a45c
+Decoder compiled  5f35d855200d38b80634dbec466b207856497e28ccc209506f08fd642c3bec41
+Probes compiled  bcb8a58816fd2c19b447a3d296121d10054305127e13817b6d96eb52cef68c95
+Main compiled  2984626127555877d203394efba151b04380641e3ccf073729d181946c211106
+Audit compiled  6243b55153466b9bdad1840083f91dbbbcbf672878b980e15d3ebb6af3ce0cb8
+115 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Probes
+replaying Decoder
+replaying Recovery
+replaying Separation
+replaying Coefficients
+replaying Histogram
+replaying Geodesics
+replaying Corners
+replaying Moves
+replaying Pegs
+PASS: replay exit code 0.
