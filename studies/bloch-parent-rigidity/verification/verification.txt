@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Readout compiled  959903f00eb9f1f0bbbfa9946ccf74ba04db0f77133f5097a4919f4fa6cf98ba
+Certificate compiled  3a4d5089314a34543e25839a7fc3c4fdad1c97b8816990a708f384e18b21a5af
+Boundary compiled  5b0670d14f75871cf14b470a595150455f426e87a47d49e7159310b2aca95827
+Rays compiled  deb47b964973d63b60f21698682bf5df336b25dd658d8a5e77061954a0f719eb
+Rigidity compiled  e39a2f37985c3207e16f99485d6e197258e6452883e0a46f1fc624167365c50d
+Pinned compiled  d8e7fd162e42b3aece8f5529fab78501b91d19fcfa4e3b469e97344e5a95fe87
+Noise compiled  c59cd4468718eb8179bacbfb8663304bdc80af16eeece96da0fef0b44f2dae2e
+Rates compiled  5859156ebbba0ce6cf81d35241b268bf70f9b4300a9975e05cd4071ddd437fe8
+Plane compiled  9c5212bf5c0d31de3154831e98ecac74053865677b53347ac4ab9012375598eb
+Sharp compiled  e84e07e4c30703f6623aeaa14938b62e2e6b3ebcdb07b2eb0d58abc597c6868a
+Effects compiled  560738f9bf6d5aa4a8c35e078de0e918ebf3b8eded51f54de096fa138875641d
+Main compiled  f0f7bf14d82d7100c011500b300ed5424b5da1668001453e99db28c579568030
+Audit compiled  059f3c6a55c28d106fbdbc727c2e5926c3e3e13b84a244ecc385f39ab74dacd8
+79 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Effects
+replaying Sharp
+replaying Plane
+replaying Rates
+replaying Noise
+replaying Pinned
+replaying Rigidity
+replaying Rays
+replaying Boundary
+replaying Certificate
+replaying Readout
+PASS: replay exit code 0.
