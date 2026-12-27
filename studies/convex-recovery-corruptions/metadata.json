@@ -1,0 +1,123 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "convex-recovery-corruptions",
+  "title": "Sharp robust sampling and stability for convex Lipschitz recovery",
+  "summary": "For convex 1-Lipschitz functions on an interval, heterogeneous bounded noise, erasures and arbitrary replacements admit an exact finite recovery test with sharp three-site cut certificates. Under common noise the optimal risk, including minimum sensor separation, has a closed form. Exact design completion and perturbation formulas yield a sharp global stability profile.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "A. Bonito, A. Cohen, W. Dahmen, R. DeVore, G. Petrova and J. W. Siegel, Sampling and reconstruction of convex functions, arXiv:2606.04190 (2026), Theorem 2.2(iii), Lemma 6.1 and Section 6.",
+      "url": "https://arxiv.org/pdf/2606.04190#page=8",
+      "note": "Gives the one-dimensional noiseless recovery rate for the convex bounded Lipschitz class. The supremum construction is a direct antecedent. We drop the height bound and seek exact constants with two kinds of faults."
+    },
+    {
+      "citation": "M. Ettehad and S. Foucart, Instances of Computational Optimal Recovery: Dealing with Observation Errors, SIAM/ASA Journal on Uncertainty Quantification 9 (2021), 1438–1456, Section 1.",
+      "url": "https://doi.org/10.1137/20M1328476",
+      "note": "General background on bounded noise, uncertainty sets and approximation in the worst case."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Andrea Bonito",
+      "Albert Cohen",
+      "Wolfgang Dahmen",
+      "Ronald DeVore",
+      "Guergana Petrova",
+      "Jonathan W. Siegel"
+    ],
+    "venue": "Sampling and reconstruction of convex functions, arXiv:2606.04190 (2026)",
+    "url": "https://arxiv.org/abs/2606.04190",
+    "reference": "Equation (1.24), Theorem 2.2(iii), and Section 6. The robust one-dimensional design question with unrestricted vertical translations is formulated in Section 1 of this study."
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Compared 178 metadata entries and concurrent studies including numerical differentiation with uncertain positions. Searched optimal recovery, convex Lipschitz sampling, robust interpolation, univariate sup norm, outliers, faults, and erasures. Reviewed arXiv, references and searches for citing articles, with targeted web queries for Google Scholar, MathSciNet, zbMATH, OEIS, Erdős Problems, formal-conjectures and GitHub. Visibility of specialist databases and citation indexes was incomplete. No matching robust constants and full stability profile located. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the robust design questions, tested finite examples, developed the proofs and formalized them in Lean. Independent numerical and rational experiments supplied no proof inputs. No peer review or priority assessment is claimed."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Shape",
+      "Ambiguity",
+      "Cuts",
+      "Certificates",
+      "ThreeSites",
+      "Stride",
+      "Bounds",
+      "Design",
+      "Envelope",
+      "Completion",
+      "Distance",
+      "Free",
+      "Stability",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Recovery.Shape.support",
+      "Recovery.Diameter.center",
+      "Recovery.recover_iff",
+      "Recovery.indistinguishable",
+      "Recovery.recovery",
+      "Recovery.threshold",
+      "Recovery.optimal",
+      "Recovery.covered_iff",
+      "Recovery.cross_iff",
+      "Recovery.finite_deletions",
+      "Recovery.triple_sharp",
+      "Recovery.stride",
+      "Recovery.pinned",
+      "Recovery.lower",
+      "Recovery.construct",
+      "Recovery.design_iff",
+      "Recovery.separated",
+      "Recovery.Plan.upper",
+      "Recovery.Plan.lower",
+      "Recovery.Plan.increment",
+      "Recovery.completion_iff",
+      "Recovery.BoxTest.completion",
+      "Recovery.repair_iff",
+      "Recovery.spread_at",
+      "Recovery.near_iff",
+      "Recovery.unrestricted",
+      "Recovery.forced",
+      "Recovery.distinct_iff",
+      "Recovery.stability",
+      "Recovery.sharp_constant",
+      "Recovery.uniform_stability"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 99,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "optimal-recovery",
+    "convex-functions",
+    "approximation-theory",
+    "robustness",
+    "minimax",
+    "sampling"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
