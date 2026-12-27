@@ -1,0 +1,137 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "subspace-junction-defect",
+  "title": "Sharp edit distances for the rank profiles of three subspaces",
+  "summary": "With two fixed subspaces, five relative ranks determine an exact quotient distance over every field. Lean classifies when the fibers admit a global isometric selection, proves the optimal Helly number at every intersection threshold, and solves rank-constrained defect editing and three-arm distributivity repair.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Y. Watatani, Relative position of three subspaces in a Hilbert space (a summary), RIMS Kôkyûroku 1935 (2015), 125–128, Theorem 1, p. 126.",
+      "url": "https://www.kurims.kyoto-u.ac.jp/~kyodo/kokyuroku/contents/pdf/1935-14.pdf#page=2",
+      "note": "Reports Brenner's finite-dimensional classification, including the double triangle. The proofs here work directly with ranks."
+    },
+    {
+      "citation": "P. Magyar, J. Weyman and A. Zelevinsky, Symplectic Multiple Flag Varieties of Finite Type, author manuscript, p. 10, identity (*) preceding Lemma 2.2.",
+      "url": "https://www.math.utah.edu/~ptrapa/math-library/magyar/magyar-weyman-zelevinsky-Sp.pdf#page=10",
+      "note": "Classical distributive identities for triples of subspaces."
+    },
+    {
+      "citation": "R. Kötter and F. R. Kschischang, Coding for Errors and Erasures in Random Network Coding, arXiv:cs/0703061v2 (2008), Section 3.",
+      "url": "https://arxiv.org/pdf/cs/0703061v2",
+      "note": "The subspace metric and the error and erasure interpretation in the finite-field setting."
+    },
+    {
+      "citation": "P. Magyar, Bruhat order for two flags and a line, arXiv:math/0201104, abstract.",
+      "url": "https://arxiv.org/abs/math/0201104",
+      "note": "Rank conditions for orbit degenerations. Here the order refers to actual inclusion with fixed anchors and varying dimension."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Ian Seong"
+    ],
+    "venue": "The Electronic Journal of Combinatorics 32(4) (2025), P4.52",
+    "reference": "Some Orbits of a Two-Vertex Stabilizer in a Grassmann Graph, abstract and Section 1, arXiv:2407.06239v1, pp. 1–3. The all-ranks metric, section, threshold and editing questions are posed in this study.",
+    "doi": "10.37236/13188",
+    "url": "https://doi.org/10.37236/13188"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Compared the 148 existing studies and sibling branch and worktree topics. Searched the web and arXiv for three-subspace and D4 classifications, two-vertex stabilizers, simultaneous metric representatives, orbit distances, Helly thresholds, and repair of distributive identities. Followed references and searched for citing work. Searches targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had uneven access and indexing. No match was identified for the section classification, optimal threshold number and joint rank-defect window. The source addresses a local graph question. Priority for the extension is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT developed the questions, rank arguments, sharp constructions and Lean proofs, compared related literature and wrote separate finite-field checks. No claim of independent human review."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Profiles",
+      "LineMoves",
+      "Lifting",
+      "Common",
+      "Metric",
+      "Flags",
+      "Section",
+      "Families",
+      "Helly",
+      "Sharp",
+      "HellyBridge",
+      "Defect",
+      "RankTarget",
+      "Repair",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Junction.profile_mono",
+      "Junction.profile_fits",
+      "Junction.defect_formula",
+      "Junction.extend",
+      "Junction.dual_profile",
+      "Junction.restrict_to",
+      "Junction.realized_iff",
+      "Junction.overlap_formula",
+      "Junction.meet_bound",
+      "Junction.optimal_meet",
+      "Junction.budget_iff",
+      "Junction.nearest",
+      "Junction.rho_formula",
+      "Junction.rho_eq_zero",
+      "Junction.rho_triangle",
+      "Junction.lift_path",
+      "Junction.geodesic_path",
+      "Junction.isometric_ordered",
+      "Junction.global_section",
+      "Junction.common_iff_cuts",
+      "Junction.intersection_test",
+      "Junction.helly_four",
+      "Junction.span_test",
+      "Junction.small_obstruction",
+      "Junction.sharp_helly",
+      "Junction.shared_iff",
+      "Junction.sharp_threshold",
+      "Junction.threshold_witness",
+      "Junction.defect_cycle",
+      "Junction.defect_range",
+      "Junction.rank_and_defect",
+      "Junction.repair_bound",
+      "Junction.repair",
+      "Junction.exact_repair",
+      "Junction.frame_exists",
+      "Junction.three_space",
+      "Junction.four_space",
+      "Junction.asymmetric_example"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 127,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "linear-algebra",
+    "subspace-lattices",
+    "quiver-representations",
+    "helly-theorems",
+    "metric-geometry",
+    "inverse-problems"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

@@ -1,0 +1,467 @@
+structure Junction.Shape : Type
+number of parameters: 0
+fields:
+  Junction.Shape.k : ℤ
+  Junction.Shape.o : ℤ
+  Junction.Shape.b : ℤ
+  Junction.Shape.c : ℤ
+  Junction.Shape.d : ℤ
+constructor:
+  Junction.Shape.mk (k o b c d : ℤ) : Junction.Shape
+def Junction.size : Junction.Shape → ℤ :=
+fun p => p.k + p.o + p.b + p.c + p.d
+def Junction.Good : Junction.Shape → Prop :=
+fun p => 0 ≤ p.k ∧ 0 ≤ p.o ∧ 0 ≤ p.b ∧ 0 ≤ p.c ∧ 0 ≤ p.d
+def Junction.Below : Junction.Shape → Junction.Shape → Prop :=
+fun p q => p.k ≤ q.k ∧ p.o ≤ q.o ∧ p.b ≤ q.b ∧ p.c ≤ q.c ∧ p.b + p.d ≤ q.b + q.d ∧ p.c + p.d ≤ q.c + q.d
+def Junction.rk.{u_1, u_2} : {K : Type u_1} →
+  {V : Type u_2} → [inst : Field K] → [inst_1 : AddCommGroup V] → [inst_2 : Module K V] → Submodule K V → ℤ :=
+fun {K} {V} [Field K] [AddCommGroup V] [Module K V] A => ↑(Module.finrank K ↥A)
+def Junction.profile.{u_1, u_2} : {K : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field K] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module K V] → Submodule K V → Submodule K V → Submodule K V → Junction.Shape :=
+fun {K} {V} [Field K] [AddCommGroup V] [Module K V] B C A =>
+  { k := Junction.rk (A ⊓ (B ⊓ C)), o := Junction.rk A - Junction.rk (A ⊓ (B ⊔ C)),
+    b := Junction.rk (A ⊓ B) - Junction.rk (A ⊓ (B ⊓ C)), c := Junction.rk (A ⊓ C) - Junction.rk (A ⊓ (B ⊓ C)),
+    d := Junction.rk (A ⊓ (B ⊔ C)) + Junction.rk (A ⊓ (B ⊓ C)) - Junction.rk (A ⊓ B) - Junction.rk (A ⊓ C) }
+def Junction.frame.{u_1, u_2} : {K : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field K] →
+      [inst_1 : AddCommGroup V] → [inst_2 : Module K V] → Submodule K V → Submodule K V → Junction.Shape :=
+fun {K} {V} [Field K] [AddCommGroup V] [Module K V] B C =>
+  { k := Junction.rk (B ⊓ C), o := Junction.rk ⊤ - Junction.rk (B ⊔ C), b := Junction.rk B - Junction.rk (B ⊓ C),
+    c := Junction.rk C - Junction.rk (B ⊓ C), d := 0 }
+def Junction.Fits.{u_1, u_2} : {K : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field K] →
+      [inst_1 : AddCommGroup V] → [inst_2 : Module K V] → Submodule K V → Submodule K V → Junction.Shape → Prop :=
+fun {K} {V} [Field K] [AddCommGroup V] [Module K V] B C p => Junction.Good p ∧ Junction.Below p (Junction.frame B C)
+def Junction.step : Junction.Shape → ℤ → ℤ → ℤ → ℤ → Junction.Shape :=
+fun p w l r h => { k := p.k + w, o := p.o + 1 - h, b := p.b + l - w, c := p.c + r - w, d := p.d + h + w - l - r }
+def Junction.mirror : Junction.Shape → Junction.Shape → Junction.Shape :=
+fun f p => { k := f.o - p.o, o := f.k - p.k, b := f.c - p.c - p.d, c := f.b - p.b - p.d, d := p.d }
+def Junction.pack : ℤ → ℤ → ℤ → ℤ → ℤ → ℤ → Junction.Shape :=
+fun k o b c u v => { k := k, o := o, b := b, c := c, d := min (u - b) (v - c) }
+def Junction.pivot : Junction.Shape → Junction.Shape → Junction.Shape :=
+fun p q =>
+  Junction.pack (min p.k q.k) (min p.o q.o) (min p.b q.b) (min p.c q.c) (min (p.b + p.d) (q.b + q.d))
+    (min (p.c + p.d) (q.c + q.d))
+def Junction.overlap : Junction.Shape → Junction.Shape → ℤ :=
+fun p q => Junction.size (Junction.pivot p q)
+def Junction.loss.{u_1, u_2} : {K : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field K] → [inst_1 : AddCommGroup V] → [inst_2 : Module K V] → Submodule K V → Submodule K V → ℤ :=
+fun {K} {V} [Field K] [AddCommGroup V] [Module K V] A T => Junction.rk A - Junction.rk (A ⊓ T)
+def Junction.Budget.{u_1, u_2} : {K : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field K] →
+      [inst_1 : AddCommGroup V] → [inst_2 : Module K V] → Submodule K V → Submodule K V → ℤ → ℤ → Prop :=
+fun {K} {V} [Field K] [AddCommGroup V] [Module K V] A T x y => Junction.loss A T ≤ x ∧ Junction.loss T A ≤ y
+def Junction.edits.{u_1, u_2} : {K : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field K] → [inst_1 : AddCommGroup V] → [inst_2 : Module K V] → Submodule K V → Submodule K V → ℤ :=
+fun {K} {V} [Field K] [AddCommGroup V] [Module K V] A T => Junction.rk A + Junction.rk T - 2 * Junction.rk (A ⊓ T)
+def Junction.rho : Junction.Shape → Junction.Shape → ℤ :=
+fun p q => Junction.size p + Junction.size q - 2 * Junction.overlap p q
+def Junction.core : ℤ → Junction.Shape :=
+fun i => { k := i, o := 0, b := 0, c := 0, d := 0 }
+def Junction.outer : ℤ → Junction.Shape :=
+fun i => { k := 0, o := i, b := 0, c := 0, d := 0 }
+def Junction.left : ℤ → Junction.Shape :=
+fun i => { k := 0, o := 0, b := i, c := 0, d := 0 }
+def Junction.right : ℤ → Junction.Shape :=
+fun i => { k := 0, o := 0, b := 0, c := i, d := 0 }
+def Junction.diag : ℤ → Junction.Shape :=
+fun i => { k := 0, o := 0, b := 0, c := 0, d := i }
+def Junction.Flag.{u_1, u_2} : {K : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field K] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module K V] →
+          Submodule K V → Submodule K V → Submodule K V → ℤ → (ℤ → Junction.Shape) → (ℤ → Submodule K V) → Prop :=
+fun {K} {V} [Field K] [AddCommGroup V] [Module K V] B C X m g F =>
+  Monotone F ∧ (∀ (i : ℤ), F i ≤ X) ∧ ∀ (i : ℤ), 0 ≤ i → i ≤ m → Junction.profile B C (F i) = g i
+def Junction.Selection.{u_1, u_2} : {K : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field K] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module K V] → Submodule K V → Submodule K V → (Junction.Shape → Submodule K V) → Prop :=
+fun {K} {V} [Field K] [AddCommGroup V] [Module K V] B C F =>
+  ∀ (p : Junction.Shape), Junction.Fits B C p → Junction.profile B C (F p) = p
+def Junction.Ordered.{u_1, u_2} : {K : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field K] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module K V] → Submodule K V → Submodule K V → (Junction.Shape → Submodule K V) → Prop :=
+fun {K} {V} [Field K] [AddCommGroup V] [Module K V] B C F =>
+  ∀ (p q : Junction.Shape), Junction.Fits B C p → Junction.Fits B C q → Junction.Below p q → F p ≤ F q
+def Junction.Isometric.{u_1, u_2} : {K : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field K] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module K V] → Submodule K V → Submodule K V → (Junction.Shape → Submodule K V) → Prop :=
+fun {K} {V} [Field K] [AddCommGroup V] [Module K V] B C F =>
+  ∀ (p q : Junction.Shape), Junction.Fits B C p → Junction.Fits B C q → Junction.edits (F p) (F q) = Junction.rho p q
+def Junction.cut : Junction.Shape → Junction.Shape → Junction.Shape → Junction.Shape → ℤ :=
+fun p q r s => p.k + q.o + min (r.b + r.d + s.c) (r.c + r.d + s.b)
+def Junction.Cuts.{u_3} : {ι : Type u_3} → (ι → Junction.Shape) → ℤ → Prop :=
+fun {ι} P t => ∀ (i j l m : ι), t ≤ Junction.cut (P i) (P j) (P l) (P m)
+def Junction.Common.{u_3} : {ι : Type u_3} → (ι → Junction.Shape) → ℤ → Prop :=
+fun {ι} P t => ∃ p, Junction.Good p ∧ t ≤ Junction.size p ∧ ∀ (i : ι), Junction.Below p (P i)
+def Junction.Local.{u_3} : {ι : Type u_3} → (ι → Junction.Shape) → ℤ → Prop :=
+fun {ι} P t =>
+  ∀ (i j l m : ι),
+    ∃ p,
+      Junction.Good p ∧
+        t ≤ Junction.size p ∧
+          Junction.Below p (P i) ∧ Junction.Below p (P j) ∧ Junction.Below p (P l) ∧ Junction.Below p (P m)
+def Junction.Assigned.{u_1, u_2, u_3} : {K : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field K] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module K V] →
+          {ι : Type u_3} → Submodule K V → Submodule K V → (ι → Junction.Shape) → (ι → Submodule K V) → Prop :=
+fun {K} {V} [Field K] [AddCommGroup V] [Module K V] {ι} B C P U => ∀ (i : ι), Junction.profile B C (U i) = P i
+def Junction.chart : Junction.Shape → Bool → Fin 4 → ℤ :=
+fun p z i =>
+  if i = 0 then p.k
+  else if i = 1 then p.o else if i = 2 then if z = true then p.b + p.d else p.b else if z = true then p.c else p.c + p.d
+def Junction.active : Junction.Shape → Finset (Fin 4) :=
+fun f => {i | 0 < Junction.chart f false i}
+def Junction.hellyNumber : Junction.Shape → ℤ → ℕ :=
+fun f t => min (Junction.active f).card (Junction.size f - t + 1).toNat
+def Junction.Feasible.{u_3} : {ι : Type u_3} → Junction.Shape → (ι → Junction.Shape) → Finset ι → ℤ → Prop :=
+fun {ι} f P s t => ∃ p, Junction.Good p ∧ Junction.Below p f ∧ t ≤ Junction.size p ∧ ∀ i ∈ s, Junction.Below p (P i)
+def Junction.flat : (Fin 4 → ℤ) → Junction.Shape :=
+fun x => { k := x 0, o := x 1, b := x 2, c := x 3, d := 0 }
+def Junction.Shared.{u_1, u_2, u_3} : {K : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field K] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module K V] →
+          {ι : Type u_3} → Submodule K V → Submodule K V → (ι → Junction.Shape) → Finset ι → ℤ → Prop :=
+fun {K} {V} [Field K] [AddCommGroup V] [Module K V] {ι} B C P s t =>
+  ∃ U, Junction.Assigned B C P U ∧ t ≤ Junction.rk (⨅ i ∈ s, U i)
+def Junction.defect.{u_1, u_2} : {K : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field K] →
+      [inst_1 : AddCommGroup V] → [inst_2 : Module K V] → Submodule K V → Submodule K V → Submodule K V → ℤ :=
+fun {K} {V} [Field K] [AddCommGroup V] [Module K V] A B C => (Junction.profile B C A).d
+def Junction.Window : Junction.Shape → Junction.Shape → ℤ → ℤ → ℤ → Prop :=
+fun f p x y e =>
+  0 ≤ e ∧
+    p.d - x - y ≤ e ∧
+      e ≤ p.d + x + y ∧
+        e ≤ p.b + p.d + y ∧ e ≤ p.c + p.d + y ∧ e ≤ f.b - p.b + x ∧ e ≤ f.c - p.c + x ∧ e ≤ f.b ∧ e ≤ f.c
+def Junction.RankedWindow : Junction.Shape → Junction.Shape → ℤ → ℤ → ℤ → ℤ → Prop :=
+fun f p x y m e =>
+  Junction.size p - x ≤ m ∧
+    m ≤ Junction.size p + y ∧
+      e ≤ m ∧
+        m ≤ Junction.size f - e ∧
+          Junction.Window f p (min x (y + Junction.size p - m)) (min y (x + m - Junction.size p)) e
+structure Junction.Limit : Type
+number of parameters: 0
+fields:
+  Junction.Limit.remove : ℕ
+  Junction.Limit.insert : ℕ
+  Junction.Limit.lock : Bool
+constructor:
+  Junction.Limit.mk (remove insert : ℕ) (lock : Bool) : Junction.Limit
+def Junction.power : Junction.Limit → ℤ :=
+fun l => if l.lock = true then 2 * min ↑l.remove ↑l.insert else ↑l.remove + ↑l.insert
+def Junction.Allowed.{u_1, u_2} : {K : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field K] →
+      [inst_1 : AddCommGroup V] → [inst_2 : Module K V] → Junction.Limit → Submodule K V → Submodule K V → Prop :=
+fun {K} {V} [Field K] [AddCommGroup V] [Module K V] l A T =>
+  Junction.Budget A T ↑l.remove ↑l.insert ∧ (l.lock = true → Junction.rk T = Junction.rk A)
+def Junction.DistributiveTriple.{u_1, u_2} : {K : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field K] →
+      [inst_1 : AddCommGroup V] → [inst_2 : Module K V] → Submodule K V → Submodule K V → Submodule K V → Prop :=
+fun {K} {V} [Field K] [AddCommGroup V] [Module K V] A B C =>
+  A ⊓ (B ⊔ C) = A ⊓ B ⊔ A ⊓ C ∧ B ⊓ (C ⊔ A) = B ⊓ C ⊔ B ⊓ A ∧ C ⊓ (A ⊔ B) = C ⊓ A ⊔ C ⊓ B
+Junction.profile_mono.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {A S : Submodule K V} (B C : Submodule K V) (h : A ≤ S) :
+  Junction.Below (Junction.profile B C A) (Junction.profile B C S)
+Junction.profile_fits.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] (B C A : Submodule K V) : Junction.Fits B C (Junction.profile B C A)
+Junction.defect_formula.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] (B C A : Submodule K V) :
+  (Junction.profile B C A).d = Junction.rk (A ⊓ (B ⊔ C)) - Junction.rk (A ⊓ B ⊔ A ⊓ C)
+Junction.extend.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+  {A B C : Submodule K V} {q : Junction.Shape} (hq : Junction.Fits B C q)
+  (hle : Junction.Below (Junction.profile B C A) q) : ∃ S, A ≤ S ∧ Junction.profile B C S = q
+Junction.dual_profile.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] (B C A : Submodule K V) :
+  Junction.profile B.dualAnnihilator C.dualAnnihilator A.dualAnnihilator =
+    Junction.mirror (Junction.frame B C) (Junction.profile B C A)
+Junction.restrict_to.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {A B C : Submodule K V} {q : Junction.Shape} (hq : Junction.Fits B C q)
+  (hle : Junction.Below q (Junction.profile B C A)) : ∃ S ≤ A, Junction.profile B C S = q
+Junction.realized_iff.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {B C : Submodule K V} {p : Junction.Shape} :
+  (∃ A, Junction.profile B C A = p) ↔ Junction.Fits B C p
+Junction.overlap_formula (p q : Junction.Shape) :
+  Junction.overlap p q =
+    min p.k q.k + min p.o q.o +
+      min (min (p.b + p.d) (q.b + q.d) + min p.c q.c) (min (p.c + p.d) (q.c + q.d) + min p.b q.b)
+Junction.meet_bound.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] (B C A T : Submodule K V) :
+  Junction.rk (A ⊓ T) ≤ Junction.overlap (Junction.profile B C A) (Junction.profile B C T)
+Junction.optimal_meet.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {B C : Submodule K V} {q : Junction.Shape} (A : Submodule K V) (hq : Junction.Fits B C q) :
+  ∃ T,
+    Junction.profile B C T = q ∧
+      Junction.profile B C (A ⊓ T) = Junction.pivot (Junction.profile B C A) q ∧
+        Junction.rk (A ⊓ T) = Junction.overlap (Junction.profile B C A) q
+Junction.budget_iff.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] (A B C : Submodule K V) (q : Junction.Shape) (x y : ℤ) :
+  (∃ T, Junction.profile B C T = q ∧ Junction.Budget A T x y) ↔
+    Junction.Fits B C q ∧
+      Junction.rk A - Junction.overlap (Junction.profile B C A) q ≤ x ∧
+        Junction.size q - Junction.overlap (Junction.profile B C A) q ≤ y
+Junction.nearest.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {B C : Submodule K V} {q : Junction.Shape} (A : Submodule K V) (hq : Junction.Fits B C q) :
+  ∃ T, Junction.profile B C T = q ∧ Junction.edits A T = Junction.rho (Junction.profile B C A) q
+Junction.rho_formula (p q : Junction.Shape) :
+  Junction.rho p q =
+    |p.k - q.k| + |p.o - q.o| + max (|p.b + p.d - (q.b + q.d)| + |p.c - q.c|) (|p.c + p.d - (q.c + q.d)| + |p.b - q.b|)
+Junction.rho_eq_zero (p q : Junction.Shape) : Junction.rho p q = 0 ↔ p = q
+Junction.rho_triangle (p q r : Junction.Shape) : Junction.rho p r ≤ Junction.rho p q + Junction.rho q r
+Junction.lift_path.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {A B C : Submodule K V} (P : ℕ → Junction.Shape) (h : ∀ (n : ℕ), Junction.Fits B C (P n))
+  (ha : Junction.profile B C A = P 0) :
+  ∃ U,
+    U 0 = A ∧
+      (∀ (n : ℕ), Junction.profile B C (U n) = P n) ∧
+        ∀ (n : ℕ), Junction.edits (U n) (U (n + 1)) = Junction.rho (P n) (P (n + 1))
+Junction.geodesic_path.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {A B C : Submodule K V} (P : ℕ → Junction.Shape) (h : ∀ (n : ℕ), Junction.Fits B C (P n))
+  (ha : Junction.profile B C A = P 0)
+  (hg :
+    ∀ (i j : ℕ), i ≤ j → Junction.rho (P i) (P (j + 1)) = Junction.rho (P i) (P j) + Junction.rho (P j) (P (j + 1))) :
+  ∃ U,
+    U 0 = A ∧
+      (∀ (n : ℕ), Junction.profile B C (U n) = P n) ∧
+        ∀ (i j : ℕ), i ≤ j → Junction.edits (U i) (U j) = Junction.rho (P i) (P j)
+Junction.isometric_ordered.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {B C : Submodule K V} {F : Junction.Shape → Submodule K V} (hf : Junction.Selection B C F) :
+  Junction.Isometric B C F ↔ Junction.Ordered B C F
+Junction.global_section.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] (B C : Submodule K V) :
+  (∃ F, Junction.Selection B C F ∧ Junction.Isometric B C F) ↔
+    (Junction.frame B C).b = 0 ∨ (Junction.frame B C).c = 0 ∨ (Junction.frame B C).b = 1 ∧ (Junction.frame B C).c = 1
+Junction.common_iff_cuts.{u_3} {ι : Type u_3} (P : ι → Junction.Shape) (a : ι) (h : ∀ (i : ι), Junction.Good (P i))
+  (t : ℤ) : Junction.Common P t ↔ Junction.Cuts P t
+Junction.intersection_test.{u_1, u_2, u_3} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {A B C : Submodule K V} {ι : Type u_3} (P : ι → Junction.Shape) (a : ι)
+  (h : ∀ (i : ι), Junction.Fits B C (P i)) (ha : Junction.profile B C A = P a) (t : ℤ) :
+  (∃ U, U a = A ∧ Junction.Assigned B C P U ∧ t ≤ Junction.rk (⨅ i, U i)) ↔ Junction.Cuts P t
+Junction.helly_four.{u_1, u_2, u_3} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {A B C : Submodule K V} {ι : Type u_3} (P : ι → Junction.Shape) (a : ι)
+  (h : ∀ (i : ι), Junction.Fits B C (P i)) (ha : Junction.profile B C A = P a) (t : ℤ) :
+  (∃ U, U a = A ∧ Junction.Assigned B C P U ∧ t ≤ Junction.rk (⨅ i, U i)) ↔ Junction.Local P t
+Junction.span_test.{u_1, u_2, u_3} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {A B C : Submodule K V} {ι : Type u_3} (P : ι → Junction.Shape) (a : ι)
+  (h : ∀ (i : ι), Junction.Fits B C (P i)) (ha : Junction.profile B C A = P a) (t : ℤ) :
+  (∃ U, U a = A ∧ Junction.Assigned B C P U ∧ Junction.rk (⨆ i, U i) ≤ t) ↔
+    Junction.Cuts (fun i => Junction.mirror (Junction.frame B C) (P i)) (Junction.rk ⊤ - t)
+Junction.small_obstruction.{u_1, u_2, u_3} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  {B C : Submodule K V} {ι : Type u_3} (P : ι → Junction.Shape) (a : ι) (h : ∀ (i : ι), Junction.Fits B C (P i)) {t : ℤ}
+  (ht : t ≤ Junction.size (Junction.frame B C)) (hn : ¬Junction.Common P t) :
+  ∃ s, s.card ≤ Junction.hellyNumber (Junction.frame B C) t ∧ ¬Junction.Feasible (Junction.frame B C) P s t
+Junction.sharp_helly.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] (B C : Submodule K V) {t : ℤ} (ht : 1 ≤ t) (hu : t ≤ Junction.size (Junction.frame B C)) :
+  ∃ s P,
+    s.card = Junction.hellyNumber (Junction.frame B C) t ∧
+      (∀ (i : Fin 4), Junction.Fits B C (P i) ∧ (P i).d = 0) ∧
+        ¬Junction.Feasible (Junction.frame B C) P s t ∧ ∀ u ⊂ s, Junction.Feasible (Junction.frame B C) P u t
+Junction.shared_iff.{u_1, u_2, u_3} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {B C : Submodule K V} {ι : Type u_3} (P : ι → Junction.Shape)
+  (h : ∀ (i : ι), Junction.Fits B C (P i)) (s : Finset ι) (t : ℤ) :
+  Junction.Shared B C P s t ↔ Junction.Feasible (Junction.frame B C) P s t
+Junction.sharp_threshold.{u_1, u_2, u_3} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {A B C : Submodule K V} {ι : Type u_3} (P : ι → Junction.Shape) (a : ι)
+  (h : ∀ (i : ι), Junction.Fits B C (P i)) (ha : Junction.profile B C A = P a) {t : ℤ}
+  (ht : t ≤ Junction.size (Junction.frame B C)) :
+  (∃ U, U a = A ∧ Junction.Assigned B C P U ∧ t ≤ Junction.rk (⨅ i, U i)) ↔
+    ∀ (s : Finset ι), s.card ≤ Junction.hellyNumber (Junction.frame B C) t → Junction.Shared B C P s t
+Junction.threshold_witness.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] (B C : Submodule K V) {t : ℤ} (ht : 1 ≤ t) (hu : t ≤ Junction.size (Junction.frame B C)) :
+  ∃ s P,
+    s.card = Junction.hellyNumber (Junction.frame B C) t ∧
+      (∀ (i : Fin 4), Junction.Fits B C (P i) ∧ (P i).d = 0) ∧
+        ¬Junction.Shared B C P s t ∧ ∀ u ⊂ s, Junction.Shared B C P u t
+Junction.defect_cycle.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] (A B C : Submodule K V) : Junction.defect A B C = Junction.defect B C A
+Junction.defect_range.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {x y : ℤ} (A B C : Submodule K V) (hx : 0 ≤ x) (hy : 0 ≤ y) (e : ℤ) :
+  (∃ T, Junction.Budget A T x y ∧ Junction.defect T B C = e) ↔
+    Junction.Window (Junction.frame B C) (Junction.profile B C A) x y e
+Junction.rank_and_defect.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {x y : ℤ} (A B C : Submodule K V) (hx : 0 ≤ x) (hy : 0 ≤ y) (m e : ℤ) :
+  (∃ T, Junction.Budget A T x y ∧ Junction.rk T = m ∧ Junction.defect T B C = e) ↔
+    Junction.RankedWindow (Junction.frame B C) (Junction.profile B C A) x y m e
+Junction.repair_bound.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] {A B C D E F : Submodule K V} {l m n : Junction.Limit} (hl : Junction.Allowed l A D)
+  (hm : Junction.Allowed m B E) (hn : Junction.Allowed n C F) :
+  Junction.defect A B C - Junction.power l - Junction.power m - Junction.power n ≤ Junction.defect D E F
+Junction.repair.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+  (A B C : Submodule K V) (l m n : Junction.Limit) {e : ℤ} (hu : e ≤ Junction.defect A B C) :
+  (∃ D E F, Junction.Allowed l A D ∧ Junction.Allowed m B E ∧ Junction.Allowed n C F ∧ Junction.defect D E F = e) ↔
+    0 ≤ e ∧ Junction.defect A B C - Junction.power l - Junction.power m - Junction.power n ≤ e
+Junction.exact_repair.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] (A B C : Submodule K V) (l m n : Junction.Limit) :
+  (∃ D E F,
+      Junction.Allowed l A D ∧ Junction.Allowed m B E ∧ Junction.Allowed n C F ∧ Junction.DistributiveTriple D E F) ↔
+    Junction.defect A B C ≤ Junction.power l + Junction.power m + Junction.power n
+Junction.frame_exists.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] (k o b c : ℤ) (hk : 0 ≤ k) (ho : 0 ≤ o) (hb : 0 ≤ b) (hc : 0 ≤ c)
+  (hd : Junction.rk ⊤ = k + o + b + c) : ∃ B C, Junction.frame B C = { k := k, o := o, b := b, c := c, d := 0 }
+Junction.three_space.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] (hd : Junction.rk ⊤ = 3) : ∃ B C, ¬∃ F, Junction.Selection B C F ∧ Junction.Isometric B C F
+Junction.four_space.{u_1, u_2} {K : Type u_1} {V : Type u_2} [Field K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] (hd : Junction.rk ⊤ = 4) :
+  ∃ B C,
+    (∃ F, Junction.Selection B C F ∧ Junction.Isometric B C F) ∧
+      ∃ s P,
+        s.card = 4 ∧
+          (∀ (i : Fin 4), Junction.Fits B C (P i) ∧ (P i).d = 0) ∧
+            ¬Junction.Shared B C P s 1 ∧ ∀ u ⊂ s, Junction.Shared B C P u 1
+Junction.asymmetric_example :
+  ¬Junction.Window { k := 0, o := 0, b := 3, c := 3, d := 0 } { k := 0, o := 0, b := 0, c := 2, d := 0 } 2 0 1 ∧
+    Junction.RankedWindow { k := 0, o := 0, b := 3, c := 3, d := 0 } { k := 0, o := 0, b := 0, c := 2, d := 0 } 1 1 2
+        1 ∧
+      ¬Junction.RankedWindow { k := 0, o := 0, b := 3, c := 3, d := 0 } { k := 0, o := 0, b := 0, c := 2, d := 0 } 1 1 2
+          2
+'Junction.shape_ext' does not depend on any axioms
+'Junction.below_self' depends on axioms: [propext]
+'Junction.below_trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.size_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.below_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.rk_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.rk_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.rk_mod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.slice_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.profile_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.profile_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.profile_bot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.defect_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.dist_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.profile_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.profile_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.profile_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.step_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.rk_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.rk_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.rk_miss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.step_realized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.grow_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.grow_out' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.left_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.right_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.grow_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.grow_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.grow_diag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.split_diag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.next_extension' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.realized_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.mirror_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.mirror_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.rk_ann' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.dual_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.dual_frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.dual_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.restrict_to' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.pack_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.pack_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.pack_below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.pivot_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.pivot_below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.overlap_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.overlap_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.overlap_comm' depends on axioms: [propext]
+'Junction.meet_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.optimal_meet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.loss_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.budget_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.rho_comm' depends on axioms: [propext]
+'Junction.edits_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.nearest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.rho_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.rho_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.rho_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.rho_eq_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.rho_triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.edits_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.edits_triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.lift_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.geodesic_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.flags' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.rk_sup_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.assembly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.joint_span' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.isometric_ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.sandwich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.selected_flags' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.global_section' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.min_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.cut_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.local_cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.common_local' does not depend on any axioms
+'Junction.common_iff_cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.intersection_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.helly_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.span_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.chart_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.chart_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.chart_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.chart_flat' depends on axioms: [propext]
+'Junction.cut_failure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.truncate_weights' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.small_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.flat_chart' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.flat_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.flat_good' depends on axioms: [propext]
+'Junction.flat_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.fill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.active_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.baseline' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.sharp_helly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.shared_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.sharp_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.threshold_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.defect_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.defect_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.defect_cycle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.budget_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.reduce_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.grow_amount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.raise_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.defect_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.same_defect_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.dual_defect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.same_defect_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.defect_le_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.defect_caps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.adjust_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.frame_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.rank_and_defect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.distributive_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.power_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.power_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.lower_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.reduce_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.repair_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.repair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.exact_repair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.frame_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.three_space' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.four_space' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Junction.asymmetric_example' does not depend on any axioms
