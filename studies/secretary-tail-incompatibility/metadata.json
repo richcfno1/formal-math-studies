@@ -1,0 +1,103 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "secretary-tail-incompatibility",
+  "title": "Sharp single-tail bounds and incompatible worst cases in prophet secretary",
+  "kind": "open-problem",
+  "verdict": "partial",
+  "novelty_status": "unverified-novel",
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT investigated the cited question, developed the proofs and constructions, formalized them in Lean, and wrote the technical exposition and independent exact checks."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Masks",
+      "Smoothing",
+      "Contest",
+      "Coupling",
+      "Rigidity",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Tail.avg_join",
+      "Tail.smooth",
+      "Tail.flat_formula",
+      "Tail.limit_bounds",
+      "Tail.finite_bound",
+      "Tail.kernel_bound",
+      "Tail.coupled",
+      "Tail.coupled_limit",
+      "Tail.strict_gap",
+      "Tail.exclusion",
+      "Tail.equalization",
+      "Tail.concentration",
+      "Tail.attain",
+      "Tail.equality",
+      "Tail.finite_rate",
+      "Tail.horizon_lower",
+      "Tail.all_horizons",
+      "Tail.pair_gap",
+      "Tail.aggregate",
+      "Tail.sharp_profile"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 78,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "related_studies": [],
+  "audit_notes": [],
+  "summary": "For fixed acceptance probability and a fixed higher tail of the maximum under random arrival, Lean finds the exact finite-horizon worst case, all optimizers and quantitative rigidity. At several distinct interior cuts a positive explicit correction prevents simultaneous approach to the separate prophet-secretary kernel bounds.",
+  "source": {
+    "authors": [
+      "Patrick Loiseau",
+      "Mathieu Molina",
+      "Vianney Perchet",
+      "Sebastian Perez-Salazar",
+      "Victor Verdugo"
+    ],
+    "venue": "arXiv:2608.08662v1 (9 August 2026)",
+    "reference": "Kernel Methods for Refined Prophet Inequalities, p. 19, first open question on prophet-secretary decomposition. See also Proposition 3 and Appendix E, equation (81).",
+    "url": "https://arxiv.org/pdf/2608.08662v1#page=20"
+  },
+  "prior_art": [
+    {
+      "citation": "P. Loiseau, M. Molina, V. Perchet, S. Perez-Salazar and V. Verdugo, Kernel Methods for Refined Prophet Inequalities, arXiv:2608.08662v1, Proposition 3 and Appendix E.",
+      "url": "https://arxiv.org/abs/2608.08662v1",
+      "note": "Gives the lower tail kernel R_q(u). The study addresses simultaneous attainability at finitely many interior cuts. The complete variance-constrained curve remains open."
+    },
+    {
+      "citation": "N. Arnosti and W. Ma, Tight Guarantees for Static Threshold Policies in the Prophet Secretary Problem, Lemma 2 and Theorem 4.",
+      "url": "https://www.columbia.edu/~wm2428/papers/prophet_secretary.pdf#page=17",
+      "note": "At k=1, Lemma 2 implies existence of a binomial minimizer for the reciprocal rank of an extra winner at fixed empty probability. The present results quantify exclusion, rigidity and conflicts between cuts sharing one decomposition."
+    }
+  ],
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Reviewed all study metadata and concurrent worktrees, the primary preprint, Appendix E, independent Bernoulli optimization and recent one-threshold results. Searched the web and arXiv for kernel attainability and maximum-law decompositions. Queries targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and Lean repositories had incomplete coverage including access restrictions. No matching joint obstruction or quantitative classification located. Priority unverified."
+  },
+  "tags": [
+    "probability",
+    "optimal-stopping",
+    "prophet-secretary",
+    "prophet-inequalities",
+    "random-order",
+    "stability"
+  ]
+}
