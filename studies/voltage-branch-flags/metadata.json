@@ -1,0 +1,116 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "voltage-branch-flags",
+  "title": "Component trajectories and branch prescriptions in elementary abelian voltage covers",
+  "summary": "For an elementary abelian voltage bouquet with nested affine constraints, Lean counts prescribed component trajectories through fixed voltages and closed branch relations. It proves sharp component spectra and subgroup realization criteria, as well as the marked orientable surface formula, face counts and fibre rigidity.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "J. L. Gross and T. W. Tucker, Generating all graph coverings by permutation voltage assignments, Discrete Mathematics 18 (1977).",
+      "url": "https://doi.org/10.1016/0012-365X(77)90131-5",
+      "note": "Voltage graph construction and regularity. The present study treats restricted monodromy assignments with specified component histories."
+    },
+    {
+      "citation": "H. Gluesing-Luerssen and A. Ravagnani, Partitions of Matrix Spaces With an Application to q-Rook Polynomials, arXiv:1811.01282.",
+      "url": "https://arxiv.org/abs/1811.01282",
+      "note": "Rank distributions on Ferrers supports overlap the zero-centre, unconstrained-terminal-rank special case of the counting problem. The punctured cosets, prescribed intermediate flags and closed branch relations change the data."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Jin Ho Kwak",
+      "Jaeun Lee",
+      "Alexander Mednykh"
+    ],
+    "venue": "LMS Journal of Computation and Mathematics 6 (2003), 89–104",
+    "reference": "Enumerating Branched Surface Coverings from Unbranched Ones, §2, conditions (C1)–(C3), Theorem 1 and Corollary 1. The inverse and enumerative questions with nested affine data and prescribed trajectories are posed in this study.",
+    "doi": "10.1112/S1461157000000395",
+    "url": "https://www.cambridge.org/core/services/aop-cambridge-core/content/view/A10683782DD98798B9CB4B5AFAEA7ADE/S1461157000000395a.pdf/enumerating-branched-surface-coverings-from-unbranched-ones.pdf#page=4"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked the 178-entry base catalog and active worktrees, including the separate rook-placement study. Reviewed the primary source, references, citing work, regular graph covers, elementary abelian voltages, constrained matrix completions and Ferrers rank distributions by web and arXiv search. Targeted searches of Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had limited indexing or blocked access. No matching joint trajectory and closure formula with these hypotheses was identified. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated and tested the constrained questions, constructed the transition and capping arguments, formalized them in Lean and developed independent binary enumeration tests."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Voltages",
+      "Lifts",
+      "Bands",
+      "Windows",
+      "Flags",
+      "Transition",
+      "Atlas",
+      "OneLoop",
+      "Routes",
+      "Spectrum",
+      "Targets",
+      "Registry",
+      "Snoc",
+      "Capping",
+      "Charge",
+      "Pieces",
+      "Connectivity",
+      "Surface",
+      "Euler",
+      "Rigidity",
+      "Unmark",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Ramification.walk_iff",
+      "Ramification.component_count",
+      "Ramification.weight_count",
+      "Ramification.transfer",
+      "Ramification.trajectory_count",
+      "Ramification.spectrum_exact",
+      "Ramification.full_criterion",
+      "Ramification.target_criterion",
+      "Ramification.charged_count",
+      "Ramification.factorization",
+      "Ramification.transitive_count",
+      "Ramification.surface_mem",
+      "Ramification.surface_formula",
+      "Ramification.branched_euler",
+      "Ramification.fibre_rigidity",
+      "Ramification.unmarked_count",
+      "Ramification.fixed_obstruction",
+      "Ramification.cover_exists"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 125,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "topological-graph-theory",
+    "branched-covers",
+    "voltage-graphs",
+    "finite-fields",
+    "enumeration",
+    "flags"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
