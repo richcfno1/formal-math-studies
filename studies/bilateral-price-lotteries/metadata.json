@@ -1,0 +1,119 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "bilateral-price-lotteries",
+  "title": "Minimax losses and inverse design for finite bilateral trade lotteries",
+  "summary": "For one posted price drawn from m slots, worst-case additive loss above 1/4 decays as π²/(16m²) with free probabilities and as 1/(4m) with uniform seeds. Two inverse design criteria use at most three path edges or five disjoint probability demands. Five are necessary. At three slots the only optima are an asymmetric reflected pair.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Jernej Čopič and Clara Ponsatí, Optimal robust bilateral trade: Risk neutrality, Journal of Economic Theory 163 (2016), 276–287. Theorem 1.",
+      "url": "https://doi.org/10.1016/j.jet.2015.11.008",
+      "note": "Robust ex post efficiency and randomized posted prices. We restrict the mechanism class and apply an additive minimax criterion with finite slots."
+    },
+    {
+      "citation": "Zi Yang Kang and Jan Vondrák, Strategy-Proof Approximations of Optimal Efficiency in Bilateral Trade, Sections 2–4.",
+      "url": "https://theory.stanford.edu/~jvondrak/data/bilateral-trade.pdf",
+      "note": "Expected efficiency ratios for independent values."
+    },
+    {
+      "citation": "Houshuang Chen, Yaonan Jin, Pinyan Lu and Chihao Zhang, Tight Regret Bounds for Fixed-Price Bilateral Trade, ICALP 2026, article 57, Sections 1–2.",
+      "url": "https://doi.org/10.4230/LIPIcs.ICALP.2026.57",
+      "note": "Regret over many rounds against a fixed comparator, with feedback."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Jernej Čopič",
+      "Clara Ponsatí"
+    ],
+    "venue": "Optimal robust bilateral trade: Risk neutrality, Journal of Economic Theory 163 (2016), 276–287",
+    "reference": "Accepted manuscript pp. 7–8, randomized posted prices after Definition 2 and Theorem 1. The finite minimax question is formulated in Section 1 of this study.",
+    "url": "https://research-repository.st-andrews.ac.uk/handle/10023/11119",
+    "doi": "10.1016/j.jet.2015.11.008"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Reviewed local catalog and parallel worktrees. Searched minimax regret, missed gains, robust bilateral trade, finite support randomized posted prices, related references and citations, arXiv and queries aimed at Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems, GitHub and formal-conjectures. Search-engine visibility of specialist databases is limited. No matching set of inverse criteria and finite-slot rate results located. Priority unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the finite minimax problem, explored examples, developed the proofs and formalized them in Lean. Independent rational experiments provide no proof inputs. No peer review or determination of priority is claimed."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Trade",
+      "Paths",
+      "Obstructions",
+      "Seeds",
+      "Angles",
+      "Refine",
+      "Minimum",
+      "Asymptotic",
+      "Packs",
+      "Five",
+      "SharpPack",
+      "ThreeSlots",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Trade.cap_iff",
+      "Trade.Cuts.strict",
+      "Trade.path_test",
+      "Trade.Cuts.greatest",
+      "Trade.design_iff",
+      "Trade.optimum",
+      "Trade.fixed_probabilities",
+      "Trade.light_design",
+      "Trade.seed_optimal",
+      "Trade.middle_price",
+      "Trade.angular_stability",
+      "Trade.unique_two",
+      "Trade.strict_barrier",
+      "Trade.refine_design",
+      "Trade.minimum",
+      "Trade.best_limit",
+      "Trade.seed_limit",
+      "Trade.five_test",
+      "Trade.least_mass",
+      "Trade.fixed_prices",
+      "Trade.five_sharp",
+      "Trade.Small.necessary",
+      "Trade.Small.asymmetric",
+      "Trade.low_counts",
+      "Trade.three_lotteries",
+      "Trade.menu_comparison",
+      "Trade.rates"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 143,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "bilateral-trade",
+    "mechanism-design",
+    "minimax",
+    "inequalities",
+    "asymptotic-analysis"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
