@@ -1,0 +1,109 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "ultrametric-sample-diameters",
+  "title": "Factorial ambiguity and reconstruction from ultrametric samples",
+  "summary": "Marginal diameter laws on ranked binary trees admit factorially large fibers. The study characterizes optimal orderings of any prescribed multiset of merges. Pair counts and support of shared triple distances reconstruct finite ultrametrics with distinct branching heights.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Max Grieshammer, Family size decomposition of genealogical trees, arXiv:1903.02782 (2019).",
+      "url": "https://arxiv.org/pdf/1903.02782#page=16",
+      "note": "Theorem 3.11 treats reconstruction from family sizes under an identifiability hypothesis. Theorem 3.17 uses the pair distribution on a restricted class. The uniform finite setting studied here allows repeated masses."
+    },
+    {
+      "citation": "Raazesh Sainudiin, Tanja Stadler and Amandine Véber, Finding the best resolution for the Kingman–Tajima coalescent: theory and applications, Journal of Mathematical Biology 70 (2015), 1207–1247, doi:10.1007/s00285-014-0796-5.",
+      "url": "https://www.researchgate.net/publication/262307450_Finding_the_best_resolution_for_the_Kingman-Tajima_coalescent_theory_and_applications",
+      "note": "In the linked author manuscript, Proposition 13, Eq. (3.34), p. 19, counts ranked tree shapes compatible with an f-sequence. Table 2 covers the five-leaf ambiguity. This study rederives the count directly and uses it as a starting point for the extremal and reconstruction results."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Max Grieshammer"
+    ],
+    "venue": "Family size decomposition of genealogical trees, arXiv:1903.02782 (2019)",
+    "reference": "Definition 2.1 on pp. 8–9 and Theorems 3.11 and 3.17 on pp. 16–17 motivate the problem. The finite counting, optimization and sparse reconstruction questions are posed here.",
+    "url": "https://arxiv.org/pdf/1903.02782#page=16"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Scanned repository metadata and active worktrees. Searched indexed sources on reconstruction, family sizes, sample diameters, ranked tree shapes and triple distances, including arXiv and queries for Scholar, OEIS, zbMATH, MathSciNet and formal-conjectures. Erdős Problems was inaccessible. A follow-up search using f-sequence and Kingman–Tajima identified the prior counting formula. No match was found for the extremal, factorial-scale or sparse observation results. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Codex formulated the finite questions, tested small ranked histories, developed and formalized the proofs and prepared the documentation. The work has not been peer reviewed."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "UTData",
+      "UTPool",
+      "UTFiber",
+      "UTBalance",
+      "UTCapacity",
+      "UTOptimum",
+      "UTUpper",
+      "UTRounds",
+      "UTLower",
+      "UTRank",
+      "UTClade",
+      "UTParent",
+      "UTIso",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "TreeD.sufficient",
+      "TreeD.formula",
+      "TreeD.unique_rule",
+      "TreeD.record_injective",
+      "TreeD.child_once",
+      "TreeD.leaf_count",
+      "TreeD.crossing_count",
+      "TreeD.recover_schedule",
+      "TreeD.realization",
+      "TreeD.full_capacity",
+      "TreeD.maximize",
+      "TreeD.reorder_complete",
+      "TreeD.worst_case",
+      "TreeD.many_blocks",
+      "TreeD.iff_observed",
+      "TreeD.iff_joint",
+      "TreeD.collision_five",
+      "TreeD.pair_insufficient"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 96,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "ultrametrics",
+    "ranked-trees",
+    "inverse-problems",
+    "enumerative-combinatorics",
+    "reconstruction"
+  ],
+  "related_studies": [],
+  "audit_notes": [
+    {
+      "date": "2026-12-27",
+      "summary": "The counting model uses chronological records of internal children, with unordered equal-size children and unlabeled leaves. Lean checks rank use, leaf slots, crossing samples and concrete collisions. The sparse reconstruction proof starts independently from a distance matrix. The standard identification of the two descriptions is explained in prose. The pre-existing count and five-leaf example are attributed separately."
+    }
+  ]
+}
