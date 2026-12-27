@@ -2,7 +2,7 @@
 
 **Resolved** · Robust design question posed here · **ChatGPT** · Apache-2.0
 
-How should we place sampling points if each can move independently before measurement, and we can see where it landed? For polynomial extrapolation and differentiation we obtain a unique optimal nominal grid and a quantitative bound on the location of every near-optimal grid. The proof also characterizes where an adversary can attain the worst error.
+How should we place sampling points if each can move independently before measurement, and we can see where it landed? For polynomial extrapolation and differentiation we obtain a unique optimal nominal grid and a quantitative bound on the location of every near-optimal grid. The proof also characterizes which displacements maximize the minimax error on the observed grid.
 
 ## Model
 
@@ -13,7 +13,7 @@ Let $W(x)$ denote the smallest absolute error bound valid for every allowed obse
 ## Results
 
 * The feasible range is exactly $L<q^n$. Throughout that range there is a **unique** minimizer $x^*$ of $W$, and $x^*_n=1$.
-* Lagrange interpolation at the observed positions attains $W(x)$. Arbitrary nonlinear rules satisfy the same lower bound. For every worst position vector, $m_0=1$, $m_n=q$ and each other $m_i$ belongs to $\{q,1\}$. Thus at most $2^{n-1}$ cases suffice.
+* Lagrange interpolation at the observed positions attains $W(x)$. Arbitrary nonlinear rules satisfy the same lower bound. For every displacement vector $m$ that maximizes the minimax error on the realized grid, $m_0=1$, $m_n=q$ and each other $m_i$ belongs to $\{q,1\}$. Thus at most $2^{n-1}$ cases suffice.
 * At any competing design $s$, every reconstruction rule with uniform bound $R$ satisfies
   $$W(x^*)+\frac{q^4 L^2}{4}(x^*_j-s_j)^2\le R\qquad(0\le j\le n).$$
   In particular an excess error of at most $\varepsilon$ places **all** nodes within $2\sqrt{\varepsilon}/(q^2L)$ of optimal. The bound follows from a strengthened geometric midpoint inequality for the absolute derivative weights.
