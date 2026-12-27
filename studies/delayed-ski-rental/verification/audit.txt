@@ -1,0 +1,676 @@
+structure Ski.Law (b : ℕ) (L : ℕ → ℕ → ℝ) : Prop
+number of parameters: 2
+fields:
+  Ski.Law.self : ∀ i ≤ b, L i i = 0
+  Ski.Law.pos : ∀ h ≤ b, ∀ i ≤ h, 0 ≤ L h i
+  Ski.Law.step : ∀ (i k h : ℕ), i ≤ k → k ≤ h → h ≤ b → L h i - L k i ≤ ↑h - ↑k
+constructor:
+  Ski.Law.mk {b : ℕ} {L : ℕ → ℕ → ℝ} (self : ∀ i ≤ b, L i i = 0) (pos : ∀ h ≤ b, ∀ i ≤ h, 0 ≤ L h i)
+    (step : ∀ (i k h : ℕ), i ≤ k → k ≤ h → h ≤ b → L h i - L k i ≤ ↑h - ↑k) : Ski.Law b L
+def Ski.mass : (ℕ → ℝ) → ℕ → ℝ :=
+fun x n => ∑ i ∈ Finset.range n, x i
+def Ski.entry : ℕ → (ℕ → ℕ → ℝ) → ℝ → ℕ → ℕ → ℝ :=
+fun b L r h i => if i ≤ h then ↑b + ↑i - ↑h + r * L h i else 0
+def Ski.rhs : ℝ → ℕ → ℝ :=
+fun r h => (r - 1) * (↑h + 1)
+def Ski.row : ℕ → (ℕ → ℕ → ℝ) → ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun b L r x h => ∑ i ∈ Finset.range (b + 1), Ski.entry b L r h i * x i
+def Ski.col : ℕ → (ℕ → ℕ → ℝ) → ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun b L r y i => ∑ h ∈ Finset.range (b + 1), Ski.entry b L r h i * y h
+def Ski.cost : ℕ → ℝ → (ℕ → ℝ) → ℝ :=
+fun b r y => ∑ h ∈ Finset.range (b + 1), Ski.rhs r h * y h
+structure Ski.Pack (b : ℕ) (L : ℕ → ℕ → ℝ) (r : ℝ) (x : ℕ → ℝ) : Prop
+number of parameters: 4
+fields:
+  Ski.Pack.pos : ∀ i ≤ b, 0 ≤ x i
+  Ski.Pack.fits : ∀ h ≤ b, Ski.row b L r x h ≤ Ski.rhs r h
+constructor:
+  Ski.Pack.mk {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x : ℕ → ℝ} (pos : ∀ i ≤ b, 0 ≤ x i)
+    (fits : ∀ h ≤ b, Ski.row b L r x h ≤ Ski.rhs r h) : Ski.Pack b L r x
+structure Ski.Cover (b : ℕ) (L : ℕ → ℕ → ℝ) (r : ℝ) (y : ℕ → ℝ) : Prop
+number of parameters: 4
+fields:
+  Ski.Cover.pos : ∀ h ≤ b, 0 ≤ y h
+  Ski.Cover.covers : ∀ i ≤ b, 1 ≤ Ski.col b L r y i
+constructor:
+  Ski.Cover.mk {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {y : ℕ → ℝ} (pos : ∀ h ≤ b, 0 ≤ y h)
+    (covers : ∀ i ≤ b, 1 ≤ Ski.col b L r y i) : Ski.Cover b L r y
+def Ski.Wins : ℕ → (ℕ → ℕ → ℝ) → ℝ → Prop :=
+fun b L r => ∃ x, Ski.Pack b L r x ∧ Ski.mass x (b + 1) = 1
+def Ski.later : ℕ → (ℕ → ℕ → ℝ) → ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun b L r y i => ∑ h ∈ Finset.range (b + 1), if i < h then Ski.entry b L r h i * y h else 0
+def Ski.round : ℕ → (ℕ → ℕ → ℝ) → ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun b L r y i => max 0 ((1 - Ski.later b L r y i) / ↑b)
+def Ski.prices : ℕ → (ℕ → ℕ → ℝ) → ℝ → ℕ → ℕ → ℝ :=
+fun b L r x => Nat.brecOn (motive := fun x => ℕ → ℝ) x (Ski.prices._f b L r)
+def Ski.price : ℕ → (ℕ → ℕ → ℝ) → ℝ → ℕ → ℝ :=
+fun b L r => Ski.prices b L r (b + 1)
+def Ski.score : ℕ → (ℕ → ℕ → ℝ) → ℝ → ℝ :=
+fun b L r => Ski.cost b r (Ski.price b L r)
+def Ski.prior : ℕ → (ℕ → ℕ → ℝ) → ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun b L r x h => ∑ i ∈ Finset.range h, Ski.entry b L r h i * x i
+def Ski.free : ℕ → (ℕ → ℕ → ℝ) → ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun b L r x h => Ski.rhs r h - Ski.prior b L r x h
+def Ski.spend : ℕ → (ℕ → ℕ → ℝ) → ℝ → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun b L r A x i => min (1 - Ski.mass x i) (A i * Ski.free b L r x i / ↑b)
+def Ski.stages : ℕ → (ℕ → ℕ → ℝ) → ℝ → (ℕ → ℝ) → ℕ → ℕ → ℝ :=
+fun b L r A x => Nat.brecOn (motive := fun x => ℕ → ℝ) x (Ski.stages._f b L r A)
+def Ski.fill : ℕ → (ℕ → ℕ → ℝ) → ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun b L r A => Ski.stages b L r A (b + 1)
+structure Ski.Profile (b : ℕ) (L : ℕ → ℕ → ℝ) (r : ℝ) (A : ℕ → ℝ) : Prop
+number of parameters: 4
+fields:
+  Ski.Profile.lo : ∀ i ≤ b, 0 ≤ A i
+  Ski.Profile.hi : ∀ i ≤ b, A i ≤ 1
+  Ski.Profile.active : ∀ i ≤ b, 0 < Ski.price b L r i → A i = 1
+  Ski.Profile.tight : ∀ i ≤ b, 0 < A i → Ski.col b L r (Ski.price b L r) i = 1
+constructor:
+  Ski.Profile.mk {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {A : ℕ → ℝ} (lo : ∀ i ≤ b, 0 ≤ A i) (hi : ∀ i ≤ b, A i ≤ 1)
+    (active : ∀ i ≤ b, 0 < Ski.price b L r i → A i = 1)
+    (tight : ∀ i ≤ b, 0 < A i → Ski.col b L r (Ski.price b L r) i = 1) : Ski.Profile b L r A
+def Ski.active : ℕ → (ℕ → ℕ → ℝ) → ℝ → ℕ → ℝ :=
+fun b L r i => if 0 < Ski.price b L r i then 1 else 0
+def Ski.limitRatio : ℕ → ℝ :=
+fun b => 1 + ↑b / (↑b + 1)
+def Ski.Critical : ℕ → (ℕ → ℕ → ℝ) → ℝ → Prop :=
+fun b L r => 1 ≤ r ∧ Ski.score b L r = 1
+def Ski.encode : ℕ → (ℕ → ℕ → ℝ) → ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun b L r x i => ↑b * x i / Ski.free b L r x i
+def Ski.Tie : ℕ → (ℕ → ℕ → ℝ) → ℝ → ℕ → Prop :=
+fun b L r i => Ski.price b L r i = 0 ∧ Ski.col b L r (Ski.price b L r) i = 1
+def Ski.Blend : ℕ → ℝ → (ℕ → ℝ) → (ℕ → ℝ) → (ℕ → ℝ) → Prop :=
+fun b t x y z => ∀ i ≤ b, x i = (1 - t) * y i + t * z i
+def Ski.Vertex : ℕ → (ℕ → ℕ → ℝ) → ℝ → (ℕ → ℝ) → Prop :=
+fun b L r x =>
+  ∀ (t : ℝ) (y z : ℕ → ℝ),
+    0 < t →
+      t < 1 →
+        Ski.Pack b L r y →
+          Ski.mass y (b + 1) = 1 → Ski.Pack b L r z → Ski.mass z (b + 1) = 1 → Ski.Blend b t x y z → ∀ i ≤ b, x i = y i
+def Ski.flip : (ℕ → ℝ) → ℕ → ℝ → ℕ → ℝ :=
+fun A k t i => if i = k then t else A i
+structure Ski.Channel.{u_1} (α : Type u_1) [Fintype α] : Type u_1
+number of parameters: 2
+fields:
+  Ski.Channel.w : ℕ → α → ℝ
+  Ski.Channel.lag : ℕ → α → ℕ
+  Ski.Channel.pos : ∀ (i : ℕ) (a : α), 0 ≤ self.w i a
+  Ski.Channel.norm : ∀ (i : ℕ), ∑ a, self.w i a = 1
+constructor:
+  Ski.Channel.mk.{u_1} {α : Type u_1} [Fintype α] (w : ℕ → α → ℝ) (lag : ℕ → α → ℕ) (pos : ∀ (i : ℕ) (a : α), 0 ≤ w i a)
+    (norm : ∀ (i : ℕ), ∑ a, w i a = 1) : Ski.Channel α
+def Ski.report.{u_1} : {α : Type u_1} → [inst : Fintype α] → Ski.Channel α → ℕ → α → ℕ :=
+fun {α} [Fintype α] c i a => i + c.lag i a
+def Ski.loss.{u_1} : {α : Type u_1} → [inst : Fintype α] → Ski.Channel α → ℕ → ℕ → ℝ :=
+fun {α} [Fintype α] c h i => ∑ a, c.w i a * (↑h - ↑(min h (Ski.report c i a)))
+def Ski.alg : ℕ → ℕ → ℕ → ℝ :=
+fun b i t => if i ≤ t then ↑b + 1 + ↑i else ↑t + 1
+def Ski.opt : ℕ → ℕ → ℝ :=
+fun b t => ↑(min t b) + 1
+def Ski.Causal.{u_1} : {α : Type u_1} → [inst : Fintype α] → Ski.Channel α → ℕ → (ℕ → α → ℕ) → Prop :=
+fun {α} [Fintype α] c h f => ∀ (i : ℕ) (a : α), ∀ k < Ski.report c i a, f i a ≤ k ↔ h ≤ k
+def Ski.attack.{u_1} : {α : Type u_1} → [inst : Fintype α] → Ski.Channel α → ℕ → ℕ → α → ℕ :=
+fun {α} [Fintype α] c h i a => min h (Ski.report c i a)
+def Ski.deficit.{u_1} : {α : Type u_1} → [inst : Fintype α] → Ski.Channel α → ℕ → ℝ → ℕ → (ℕ → α → ℕ) → ℝ :=
+fun {α} [Fintype α] c b r i f => ∑ a, c.w i a * (Ski.alg b i (f i a) - r * Ski.opt b (f i a))
+def Ski.base : ℕ → ℝ → ℕ → ℝ :=
+fun b r h => ↑h + 1 - r * Ski.opt b h
+structure Ski.Plan (p : ℕ → ℝ) : Prop
+number of parameters: 1
+fields:
+  Ski.Plan.pos : ∀ (i : ℕ), 0 ≤ p i
+  Ski.Plan.sub : ∀ (n : ℕ), Ski.mass p n ≤ 1
+constructor:
+  Ski.Plan.mk {p : ℕ → ℝ} (pos : ∀ (i : ℕ), 0 ≤ p i) (sub : ∀ (n : ℕ), Ski.mass p n ≤ 1) : Ski.Plan p
+def Ski.gap.{u_1} : {α : Type u_1} → [inst : Fintype α] → Ski.Channel α → ℕ → ℝ → (ℕ → ℝ) → ℕ → (ℕ → α → ℕ) → ℝ :=
+fun {α} [Fintype α] c b r p h f =>
+  ∑ i ∈ Finset.range (h + 1), Ski.deficit c b r i f * p i + Ski.base b r h * (1 - Ski.mass p (h + 1))
+def Ski.Robust.{u_1} : {α : Type u_1} → [inst : Fintype α] → Ski.Channel α → ℕ → ℝ → (ℕ → ℝ) → Prop :=
+fun {α} [Fintype α] c b r p => Ski.Plan p ∧ ∀ (h : ℕ) (f : ℕ → α → ℕ), Ski.Causal c h f → Ski.gap c b r p h f ≤ 0
+def Ski.reduced.{u_1} : {α : Type u_1} → [inst : Fintype α] → Ski.Channel α → ℕ → ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun {α} [Fintype α] c b r p h =>
+  Ski.base b r h + ∑ i ∈ Finset.range (h + 1), (↑b + ↑i - ↑h + r * Ski.loss c (min h b) i) * p i
+def Ski.cap : ℕ → (ℕ → ℝ) → ℕ → ℝ :=
+fun b x i => if i ≤ b then x i else 0
+def Ski.compress : ℕ → (ℕ → ℝ) → ℕ → ℝ :=
+fun b p i => if i < b then p i else 1 - Ski.mass p b
+def Ski.deadline : ℕ → ℕ → ℕ :=
+fun b h => if h < b then h else 2 * b + 1
+def Ski.play.{u_1} : {α : Type u_1} → [inst : Fintype α] → Ski.Channel α → ℕ → ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun {α} [Fintype α] c b r p h => Ski.gap c b r p (Ski.deadline b h) (Ski.attack c (Ski.deadline b h))
+def Ski.mix : ℕ → (ℕ → ℕ → ℝ) → ℝ → ℕ → ℝ :=
+fun b L r h => Ski.price b L r h / Ski.mass (Ski.price b L r) (b + 1)
+def Ski.penalty : ℕ → (ℕ → ℕ → ℝ) → ℝ → (ℕ → ℝ) → ℝ :=
+fun b L r p => ∑ i ∈ Finset.range (b + 1), (Ski.col b L r (Ski.price b L r) i - 1) * Ski.compress b p i
+def Ski.Slower : ℕ → (ℕ → ℕ → ℝ) → (ℕ → ℕ → ℝ) → Prop :=
+fun b M L => ∀ h ≤ b, ∀ i ≤ h, M h i ≤ L h i
+def Ski.fixedLag : ℕ → Ski.Channel Unit :=
+fun d => { w := fun x x_1 => 1, lag := fun x x_1 => d, pos := ⋯, norm := Ski.fixedLag._proof_1 }
+def Ski.Prob : (ℕ → ℝ) → Prop :=
+fun q => ∀ (i : ℕ), 0 ≤ q i ∧ q i ≤ 1
+def Ski.lottery : ℕ → (q : ℕ → ℝ) → Ski.Prob q → Ski.Channel Bool :=
+fun b q hq =>
+  { w := fun i a => if a = true then q i else 1 - q i, lag := fun x a => if a = true then 0 else b, pos := ⋯,
+    norm := ⋯ }
+def Ski.dark : ℕ → ℕ → ℕ → ℝ :=
+fun b => Ski.loss (Ski.fixedLag b)
+def Ski.bright : ℕ → ℕ → ℝ :=
+Ski.loss (Ski.fixedLag 0)
+def Ski.selector : (ℕ → Prop) → ℕ → ℝ :=
+fun A i => if A i then 0 else 1
+def Ski.screen : ℕ → (ℕ → Prop) → Ski.Channel Bool :=
+fun b A => Ski.lottery b (Ski.selector A) ⋯
+def Ski.pivot : ℕ → ℝ → (ℕ → ℝ) → ℕ → ℝ :=
+fun b r y i => (1 - Ski.col b (Ski.dark b) r y i) / (Ski.col b Ski.bright r y i - Ski.col b (Ski.dark b) r y i)
+def Ski.Allowed : ℕ → (ℕ → Prop) → (ℕ → ℝ) → Prop :=
+fun b A x => ∀ i ≤ b, 0 < x i → A i
+def Ski.spanDays : (ℕ → Prop) → ℕ → ℝ :=
+fun A x => Nat.brecOn x (Ski.spanDays._f A)
+def Ski.factor : ℕ → (ℕ → Prop) → ℕ → ℝ :=
+fun b A i => if A i then 1 + Ski.spanDays A i / ↑b else 1
+def Ski.gapProduct : ℕ → (ℕ → Prop) → ℝ :=
+fun b A => ∏ i ∈ Finset.range (b + 1), Ski.factor b A i
+Ski.mem_days {i b : ℕ} : i ∈ Finset.range (b + 1) ↔ i ≤ b
+Ski.mass_succ (x : ℕ → ℝ) (i : ℕ) : Ski.mass x (i + 1) = Ski.mass x i + x i
+Ski.diag {b i : ℕ} {L : ℕ → ℕ → ℝ} (l : Ski.Law b L) (hi : i ≤ b) (r : ℝ) : Ski.entry b L r i i = ↑b
+Ski.entry_pos {b h : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} (l : Ski.Law b L) (hr : 0 ≤ r) (hh : h ≤ b) (i : ℕ) :
+  0 ≤ Ski.entry b L r h i
+Ski.entry_jump {b h i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} (l : Ski.Law b L) (hr : 0 ≤ r) {k : ℕ} (hik : i ≤ k) (hkh : k ≤ h)
+  (hh : h ≤ b) : Ski.entry b L r h i - Ski.entry b L r k i ≤ (r - 1) * (↑h - ↑k)
+Ski.transpose_sum {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x y : ℕ → ℝ} :
+  ∑ h ∈ Finset.range (b + 1), Ski.row b L r x h * y h = ∑ i ∈ Finset.range (b + 1), Ski.col b L r y i * x i
+Ski.dual_bound {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x y : ℕ → ℝ} (hx : Ski.Pack b L r x) (hy : Ski.Cover b L r y) :
+  Ski.mass x (b + 1) ≤ Ski.cost b r y
+Ski.complementary {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x y : ℕ → ℝ} (hx : Ski.Pack b L r x) (hy : Ski.Cover b L r y)
+  (he : Ski.mass x (b + 1) = Ski.cost b r y) :
+  (∀ i ≤ b, 0 < x i → Ski.col b L r y i = 1) ∧ ∀ h ≤ b, 0 < y h → Ski.row b L r x h = Ski.rhs r h
+Ski.round_agree {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x y : ℕ → ℝ} (h : ∀ (k : ℕ), i < k → k ≤ b → x k = y k) :
+  Ski.round b L r x i = Ski.round b L r y i
+Ski.prices_stable (b : ℕ) (L : ℕ → ℕ → ℝ) (r : ℝ) (n i : ℕ) (hi : i ≤ b) (hn : b < i + n) :
+  Ski.prices b L r n i = Ski.prices b L r (n + 1) i
+Ski.price_fixed {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} (hi : i ≤ b) : Ski.price b L r i = Ski.round b L r (Ski.price b L r) i
+Ski.col_split {b i : ℕ} {L : ℕ → ℕ → ℝ} (l : Ski.Law b L) (hi : i ≤ b) (r : ℝ) (y : ℕ → ℝ) :
+  Ski.col b L r y i = ↑b * y i + Ski.later b L r y i
+Ski.fixed_character {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {y : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hi : i ≤ b) :
+  y i = Ski.round b L r y i ↔ 0 ≤ y i ∧ 1 ≤ Ski.col b L r y i ∧ (0 < y i → Ski.col b L r y i = 1)
+Ski.price_cover {b : ℕ} {L : ℕ → ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (r : ℝ) : Ski.Cover b L r (Ski.price b L r)
+Ski.price_tight {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} (l : Ski.Law b L) (hb : 0 < b) (hi : i ≤ b)
+  (hp : 0 < Ski.price b L r i) : Ski.col b L r (Ski.price b L r) i = 1
+Ski.price_end (b : ℕ) (L : ℕ → ℕ → ℝ) (r : ℝ) : Ski.price b L r b = 1 / ↑b
+Ski.fixed_unique {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {y : ℕ → ℝ} (he : ∀ i ≤ b, y i = Ski.round b L r y i) (hi : i ≤ b) :
+  y i = Ski.price b L r i
+Ski.score_continuous (b : ℕ) (L : ℕ → ℕ → ℝ) : Continuous (Ski.score b L)
+Ski.row_prefix {b h : ℕ} {L : ℕ → ℕ → ℝ} (hh : h ≤ b) (x : ℕ → ℝ) (r : ℝ) :
+  Ski.row b L r x h = ∑ i ∈ Finset.range (h + 1), Ski.entry b L r h i * x i
+Ski.row_split {b h : ℕ} {L : ℕ → ℕ → ℝ} (l : Ski.Law b L) (hh : h ≤ b) (x : ℕ → ℝ) (r : ℝ) :
+  Ski.row b L r x h = Ski.prior b L r x h + ↑b * x h
+Ski.free_step {b h : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x : ℕ → ℝ} (l : Ski.Law b L) (hr : 1 ≤ r) (hh : h + 1 ≤ b)
+  (hn : ∀ i < h + 1, 0 ≤ x i) (hf : Ski.row b L r x h ≤ Ski.rhs r h) :
+  (r - 1) * (1 - Ski.mass x (h + 1)) ≤ Ski.free b L r x (h + 1)
+Ski.spend_agree {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x y A : ℕ → ℝ} (h : ∀ k < i, x k = y k) :
+  Ski.spend b L r A x i = Ski.spend b L r A y i
+Ski.fill_fixed {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {A : ℕ → ℝ} (hi : i ≤ b) :
+  Ski.fill b L r A i = Ski.spend b L r A (Ski.fill b L r A) i
+Ski.fill_inv {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {A : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hr : 1 ≤ r)
+  (ha : Ski.Profile b L r A) {i : ℕ} (hi : i ≤ b) :
+  have p := Ski.fill b L r A;
+  (∀ j < i + 1, 0 ≤ p j) ∧
+    Ski.mass p (i + 1) ≤ 1 ∧ Ski.row b L r p i ≤ Ski.rhs r i ∧ (r - 1) * (1 - Ski.mass p i) ≤ Ski.free b L r p i
+Ski.fill_pack {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {A : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hr : 1 ≤ r)
+  (ha : Ski.Profile b L r A) : Ski.Pack b L r (Ski.fill b L r A)
+Ski.mass_mono {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x : ℕ → ℝ} (hx : Ski.Pack b L r x) {u v : ℕ} (hu : u ≤ v)
+  (hv : v ≤ b + 1) : Ski.mass x u ≤ Ski.mass x v
+Ski.fill_inactive {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {A : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hr : 1 ≤ r)
+  (ha : Ski.Profile b L r A) (hi : i ≤ b) (h0 : A i = 0) : Ski.fill b L r A i = 0
+Ski.fill_raw {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {A : ℕ → ℝ} (hi : i ≤ b) (hm : Ski.mass (Ski.fill b L r A) (i + 1) < 1) :
+  Ski.fill b L r A i = A i * Ski.free b L r (Ski.fill b L r A) i / ↑b
+Ski.fill_tight {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {A : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hi : i ≤ b) (ha : A i = 1)
+  (hm : Ski.mass (Ski.fill b L r A) (i + 1) < 1) : Ski.row b L r (Ski.fill b L r A) i = Ski.rhs r i
+Ski.fill_mass {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {A : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hr : 1 ≤ r)
+  (hm : Ski.Profile b L r A) : Ski.mass (Ski.fill b L r A) (b + 1) = min 1 (Ski.score b L r)
+Ski.active_profile {b : ℕ} {L : ℕ → ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (r : ℝ) : Ski.Profile b L r (Ski.active b L r)
+Ski.wins_iff {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} (l : Ski.Law b L) (hb : 0 < b) (hr : 1 ≤ r) :
+  Ski.Wins b L r ↔ 1 ≤ Ski.score b L r
+Ski.limit_ge (b : ℕ) : 1 ≤ Ski.limitRatio b
+Ski.limit_rhs (b : ℕ) : Ski.rhs (Ski.limitRatio b) b = ↑b
+Ski.limit_wins {b : ℕ} {L : ℕ → ℕ → ℝ} (l : Ski.Law b L) : Ski.Wins b L (Ski.limitRatio b)
+Ski.score_one (b : ℕ) (L : ℕ → ℕ → ℝ) : Ski.score b L 1 = 0
+Ski.critical_gt {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} (hc : Ski.Critical b L r) : 1 < r
+Ski.critical_exists {b : ℕ} {L : ℕ → ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) :
+  ∃ r, Ski.Critical b L r ∧ r ≤ Ski.limitRatio b
+Ski.step_ratio {b h : ℕ} {L : ℕ → ℕ → ℝ} {r s : ℝ} (l : Ski.Law b L) (hrs : r ≤ s) (hh : h ≤ b) (i : ℕ) :
+  Ski.entry b L s h i - Ski.entry b L r h i ≤ (s - r) * ↑h
+Ski.row_strict {b h : ℕ} {L : ℕ → ℕ → ℝ} {r s : ℝ} {x : ℕ → ℝ} (l : Ski.Law b L) (hrs : r < s) (hx : Ski.Pack b L r x)
+  (hm : Ski.mass x (b + 1) = 1) (hh : h ≤ b) : Ski.row b L s x h < Ski.rhs s h
+Ski.strict_above {b : ℕ} {L : ℕ → ℕ → ℝ} {r s : ℝ} (l : Ski.Law b L) (hb : 0 < b) (w : Ski.Wins b L r) (hrs : r < s) :
+  1 < Ski.score b L s
+Ski.critical_wins {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r) :
+  Ski.Wins b L r
+Ski.threshold {b : ℕ} {L : ℕ → ℕ → ℝ} {r s : ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r) (hs : 1 ≤ s) :
+  Ski.Wins b L s ↔ r ≤ s
+Ski.critical_unique {b : ℕ} {L : ℕ → ℕ → ℝ} {r s : ℝ} (l : Ski.Law b L) (hb : 0 < b) (hr : Ski.Critical b L r)
+  (hs : Ski.Critical b L s) : r = s
+Ski.critical_policy {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r) {A : ℕ → ℝ}
+  (ha : Ski.Profile b L r A) : Ski.Pack b L r (Ski.fill b L r A) ∧ Ski.mass (Ski.fill b L r A) (b + 1) = 1
+Ski.witness {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hm : Ski.mass x (b + 1) = 1)
+  (hn : ∀ i ≤ b, 0 ≤ x i) (hfail : Ski.score b L r < 1) :
+  ∃ h ≤ b, 0 < Ski.price b L r h ∧ Ski.rhs r h < Ski.row b L r x h
+Ski.price_end_pos {b : ℕ} (hb : 0 < b) (L : ℕ → ℕ → ℝ) (r : ℝ) : 0 < Ski.price b L r b
+Ski.attainable_entry {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} (l : Ski.Law b L) (hb : 0 < b) (hr : 0 ≤ r)
+  (he : Ski.col b L r (Ski.price b L r) i = 1) : Ski.entry b L r b i ≤ ↑b
+Ski.endpoint_mass {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r)
+  (hx : Ski.Pack b L r x) (hm : Ski.mass x (b + 1) = 1) : 0 < x b
+Ski.room {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r)
+  (hx : Ski.Pack b L r x) (hm : Ski.mass x (b + 1) = 1) (hi : i ≤ b) : Ski.mass x i < 1
+Ski.strict_free {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r)
+  (hx : Ski.Pack b L r x) (hm : Ski.mass x (b + 1) = 1) (hi : i ≤ b) : 0 < Ski.free b L r x i
+Ski.tight_mass {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r)
+  (hx : Ski.Pack b L r x) (hm : Ski.mass x (b + 1) = 1) (hi : i ≤ b) (he : Ski.row b L r x i = Ski.rhs r i) : 0 < x i
+Ski.dual_unique {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {y : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r)
+  (hy : Ski.Cover b L r y) (he : Ski.cost b r y = 1) (hi : i ≤ b) : y i = Ski.price b L r i
+Ski.spend_eq {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r)
+  (hx : Ski.Pack b L r x) (hm : Ski.mass x (b + 1) = 1) (hi : i ≤ b) : x i = Ski.spend b L r (Ski.encode b L r x) x i
+Ski.encode_profile {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r)
+  (hx : Ski.Pack b L r x) (hm : Ski.mass x (b + 1) = 1) : Ski.Profile b L r (Ski.encode b L r x)
+Ski.fill_encode {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r)
+  (hx : Ski.Pack b L r x) (hm : Ski.mass x (b + 1) = 1) (hi : i ≤ b) : Ski.fill b L r (Ski.encode b L r x) i = x i
+Ski.encode_fill {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {A : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r)
+  (ha : Ski.Profile b L r A) (hi : i ≤ b) : Ski.encode b L r (Ski.fill b L r A) i = A i
+Ski.encode_pos {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r)
+  (hx : Ski.Pack b L r x) (hm : Ski.mass x (b + 1) = 1) (hi : i ≤ b) : 0 < Ski.encode b L r x i ↔ 0 < x i
+Ski.profile_support {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {A : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b)
+  (hc : Ski.Critical b L r) (ha : Ski.Profile b L r A) (hi : i ≤ b) : 0 < Ski.fill b L r A i ↔ 0 < A i
+Ski.tie_realization {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r) (f : ℕ → ℝ)
+  (hf : ∀ i ≤ b, Ski.Tie b L r i → 0 ≤ f i ∧ f i ≤ 1) :
+  ∃ x, Ski.Pack b L r x ∧ Ski.mass x (b + 1) = 1 ∧ ∀ i ≤ b, Ski.Tie b L r i → Ski.encode b L r x i = f i
+Ski.uniqueness_iff {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r) :
+  (∀ (x y : ℕ → ℝ),
+      Ski.Pack b L r x → Ski.mass x (b + 1) = 1 → Ski.Pack b L r y → Ski.mass y (b + 1) = 1 → ∀ i ≤ b, x i = y i) ↔
+    ∀ i ≤ b, ¬Ski.Tie b L r i
+Ski.prior_congr {i : ℕ} {x y : ℕ → ℝ} (b : ℕ) (L : ℕ → ℕ → ℝ) (r : ℝ) (he : ∀ j < i, x j = y j) :
+  Ski.prior b L r x i = Ski.prior b L r y i
+Ski.prior_blend {i : ℕ} {x y z : ℕ → ℝ} {t : ℝ} (b : ℕ) (L : ℕ → ℕ → ℝ) (r : ℝ)
+  (he : ∀ j < i, x j = (1 - t) * y j + t * z j) :
+  Ski.prior b L r x i = (1 - t) * Ski.prior b L r y i + t * Ski.prior b L r z i
+Ski.binary_extreme {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r)
+  (hx : Ski.Pack b L r x) (hm : Ski.mass x (b + 1) = 1)
+  (he : ∀ i ≤ b, Ski.encode b L r x i = 0 ∨ Ski.encode b L r x i = 1) : Ski.Vertex b L r x
+Ski.flip_profile {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {A : ℕ → ℝ} {t : ℝ} (ha : Ski.Profile b L r A) (hi : i ≤ b)
+  (h₀ : 0 < A i) (h₁ : A i < 1) (ht : 0 ≤ t) (ht' : t ≤ 1) : Ski.Profile b L r (Ski.flip A i t)
+Ski.profile_equation {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {A : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b)
+  (hc : Ski.Critical b L r) (ha : Ski.Profile b L r A) (hi : i ≤ b) :
+  ↑b * Ski.fill b L r A i = A i * Ski.free b L r (Ski.fill b L r A) i
+Ski.profile_congr {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {A B : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b)
+  (hc : Ski.Critical b L r) (ha : Ski.Profile b L r A) (hb' : Ski.Profile b L r B) (hi : i ≤ b)
+  (he : ∀ j ≤ i, A j = B j) : Ski.fill b L r A i = Ski.fill b L r B i
+Ski.profile_segment {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {A : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r)
+  (ha : Ski.Profile b L r A) {k : ℕ} (hk : k ≤ b) (h₀ : 0 < A k) (h₁ : A k < 1) :
+  Ski.Blend b (A k) (Ski.fill b L r A) (Ski.fill b L r (Ski.flip A k 0)) (Ski.fill b L r (Ski.flip A k 1))
+Ski.vertex_iff {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {A : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r)
+  (ha : Ski.Profile b L r A) : Ski.Vertex b L r (Ski.fill b L r A) ↔ ∀ i ≤ b, A i = 0 ∨ A i = 1
+Ski.report_ge.{u_1} {α : Type u_1} [Fintype α] (c : Ski.Channel α) (i : ℕ) (a : α) : i ≤ Ski.report c i a
+Ski.loss_zero.{u_1} {h i : ℕ} {α : Type u_1} [Fintype α] (c : Ski.Channel α) (hh : h ≤ i) : Ski.loss c h i = 0
+Ski.channel_law.{u_1} {α : Type u_1} [Fintype α] (c : Ski.Channel α) (b : ℕ) : Ski.Law b (Ski.loss c)
+Ski.attack_causal.{u_1} {α : Type u_1} [Fintype α] (c : Ski.Channel α) (h : ℕ) : Ski.Causal c h (Ski.attack c h)
+Ski.stopped_silent.{u_1} {h i : ℕ} {α : Type u_1} [Fintype α] (c : Ski.Channel α) {f : ℕ → α → ℕ}
+  (hf : Ski.Causal c h f) {a : α} (ha : h < Ski.report c i a) : f i a = h
+Ski.attack_le.{u_1} {h : ℕ} {α : Type u_1} [Fintype α] (c : Ski.Channel α) {f : ℕ → α → ℕ} (hf : Ski.Causal c h f)
+  (i : ℕ) (a : α) : Ski.attack c h i a ≤ f i a
+Ski.bought.{u_1} {h i : ℕ} {α : Type u_1} [Fintype α] (c : Ski.Channel α) (hi : i ≤ h) (a : α) : i ≤ Ski.attack c h i a
+Ski.attack_worst.{u_1} {h : ℕ} {r : ℝ} {α : Type u_1} [Fintype α] (c : Ski.Channel α) {f : ℕ → α → ℕ}
+  (hf : Ski.Causal c h f) (b i : ℕ) (hr : 0 ≤ r) : Ski.deficit c b r i f ≤ Ski.deficit c b r i (Ski.attack c h)
+Ski.silent_deficit.{u_1} {h i : ℕ} {α : Type u_1} [Fintype α] (c : Ski.Channel α) {f : ℕ → α → ℕ}
+  (hf : Ski.Causal c h f) (b : ℕ) (r : ℝ) (hi : h < i) : Ski.deficit c b r i f = Ski.base b r h
+Ski.attack_deficit.{u_1} {h i : ℕ} {α : Type u_1} [Fintype α] (c : Ski.Channel α) (b : ℕ) (r : ℝ) (hi : i ≤ h) :
+  Ski.deficit c b r i (Ski.attack c h) = Ski.base b r h + (↑b + ↑i - ↑h + r * Ski.loss c (min h b) i)
+Ski.gap_attack.{u_1} {α : Type u_1} [Fintype α] (c : Ski.Channel α) (b : ℕ) (r : ℝ) (p : ℕ → ℝ) (h : ℕ) :
+  Ski.gap c b r p h (Ski.attack c h) = Ski.reduced c b r p h
+Ski.robust_iff.{u_1} {b : ℕ} {r : ℝ} {α : Type u_1} [Fintype α] {c : Ski.Channel α} {p : ℕ → ℝ} (hr : 0 ≤ r)
+  (hp : Ski.Plan p) : Ski.Robust c b r p ↔ ∀ (h : ℕ), Ski.reduced c b r p h ≤ 0
+Ski.early.{u_1} {b h : ℕ} {α : Type u_1} [Fintype α] (c : Ski.Channel α) (r : ℝ) (p : ℕ → ℝ) (hh : h ≤ b) :
+  Ski.reduced c b r p h = Ski.row b (Ski.loss c) r p h - Ski.rhs r h
+Ski.prefix_eq {b h : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x y : ℕ → ℝ} (hh : h ≤ b) (he : ∀ i ≤ h, x i = y i) :
+  Ski.row b L r x h = Ski.row b L r y h
+Ski.capped_plan {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x : ℕ → ℝ} (hx : Ski.Pack b L r x) (hm : Ski.mass x (b + 1) = 1) :
+  Ski.Plan (Ski.cap b x)
+Ski.compress_mass (b : ℕ) (p : ℕ → ℝ) : Ski.mass (Ski.compress b p) (b + 1) = 1
+Ski.compress_pos {p : ℕ → ℝ} (hp : Ski.Plan p) (b i : ℕ) : 0 ≤ Ski.compress b p i
+Ski.late.{u_1} {b h : ℕ} {x : ℕ → ℝ} {α : Type u_1} [Fintype α] (c : Ski.Channel α) (r : ℝ) (hh : b ≤ h)
+  (hm : Ski.mass x (b + 1) = 1) : Ski.reduced c b r (Ski.cap b x) h = Ski.row b (Ski.loss c) r x b - Ski.rhs r b
+Ski.robust_cap.{u_1} {b : ℕ} {r : ℝ} {x : ℕ → ℝ} {α : Type u_1} [Fintype α] {c : Ski.Channel α} (hr : 1 ≤ r)
+  (hx : Ski.Pack b (Ski.loss c) r x) (hm : Ski.mass x (b + 1) = 1) : Ski.Robust c b r (Ski.cap b x)
+Ski.early_compress.{u_1} {b h : ℕ} {α : Type u_1} [Fintype α] (c : Ski.Channel α) (r : ℝ) (p : ℕ → ℝ) (hh : h < b) :
+  Ski.reduced c b r p h = Ski.row b (Ski.loss c) r (Ski.compress b p) h - Ski.rhs r h
+Ski.tail_penalty.{u_1} {α : Type u_1} [Fintype α] {p : ℕ → ℝ} (c : Ski.Channel α) (b : ℕ) (r : ℝ) (hp : Ski.Plan p) :
+  Ski.row b (Ski.loss c) r (Ski.compress b p) b - Ski.rhs r b + (1 - Ski.mass p (b + 1)) ≤
+    Ski.reduced c b r p (2 * b + 1)
+Ski.robust_pack.{u_1} {b : ℕ} {r : ℝ} {α : Type u_1} [Fintype α] {c : Ski.Channel α} {p : ℕ → ℝ}
+  (hw : Ski.Robust c b r p) : Ski.Pack b (Ski.loss c) r (Ski.compress b p)
+Ski.optimal_capped.{u_1} {b : ℕ} {r : ℝ} {α : Type u_1} [Fintype α] {c : Ski.Channel α} {p : ℕ → ℝ} (hb : 0 < b)
+  (hc : Ski.Critical b (Ski.loss c) r) (hw : Ski.Robust c b r p) : Ski.mass p (b + 1) = 1
+Ski.optimal_pack.{u_1} {b : ℕ} {r : ℝ} {α : Type u_1} [Fintype α] {c : Ski.Channel α} {p : ℕ → ℝ} (hb : 0 < b)
+  (hc : Ski.Critical b (Ski.loss c) r) (hw : Ski.Robust c b r p) : Ski.Pack b (Ski.loss c) r p
+Ski.price_mass_pos {b : ℕ} {L : ℕ → ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (r : ℝ) :
+  0 < Ski.mass (Ski.price b L r) (b + 1)
+Ski.mix_distribution {b : ℕ} {L : ℕ → ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (r : ℝ) :
+  (∀ h ≤ b, 0 ≤ Ski.mix b L r h) ∧ Ski.mass (Ski.mix b L r) (b + 1) = 1
+Ski.play_lower.{u_1} {h : ℕ} {α : Type u_1} [Fintype α] {p : ℕ → ℝ} (c : Ski.Channel α) (b : ℕ) (r : ℝ)
+  (hp : Ski.Plan p) (hh : h ≤ b) :
+  (Ski.row b (Ski.loss c) r (Ski.compress b p) h - Ski.rhs r h + if h = b then 1 - Ski.mass p (b + 1) else 0) ≤
+    Ski.play c b r p h
+Ski.penalty_nonneg {b : ℕ} {L : ℕ → ℕ → ℝ} {p : ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) (r : ℝ) (hp : Ski.Plan p) :
+  0 ≤ Ski.penalty b L r p
+Ski.weighted_bound.{u_1} {b : ℕ} {α : Type u_1} [Fintype α] {p : ℕ → ℝ} (c : Ski.Channel α) (hb : 0 < b) (r : ℝ)
+  (hp : Ski.Plan p) :
+  1 - Ski.score b (Ski.loss c) r + Ski.penalty b (Ski.loss c) r p +
+      (1 - Ski.mass p (b + 1)) * Ski.price b (Ski.loss c) r b ≤
+    ∑ h ∈ Finset.range (b + 1), Ski.play c b r p h * Ski.price b (Ski.loss c) r h
+Ski.mixed_lower.{u_1} {b : ℕ} {α : Type u_1} [Fintype α] {p : ℕ → ℝ} (c : Ski.Channel α) (hb : 0 < b) (r : ℝ)
+  (hp : Ski.Plan p) :
+  (1 - Ski.score b (Ski.loss c) r) / Ski.mass (Ski.price b (Ski.loss c) r) (b + 1) ≤
+    ∑ h ∈ Finset.range (b + 1), Ski.play c b r p h * Ski.mix b (Ski.loss c) r h
+Ski.robust_ge_one.{u_1} {b : ℕ} {r : ℝ} {α : Type u_1} [Fintype α] {c : Ski.Channel α} {p : ℕ → ℝ}
+  (hw : Ski.Robust c b r p) : 1 ≤ r
+Ski.competitive.{u_1} {b : ℕ} {r : ℝ} {α : Type u_1} [Fintype α] {c : Ski.Channel α} (hb : 0 < b)
+  (hc : Ski.Critical b (Ski.loss c) r) (s : ℝ) : (∃ p, Ski.Robust c b s p) ↔ r ≤ s
+Ski.saddle.{u_1} {b : ℕ} {r : ℝ} {α : Type u_1} [Fintype α] {c : Ski.Channel α} (hb : 0 < b)
+  (hc : Ski.Critical b (Ski.loss c) r) {A : ℕ → ℝ} (ha : Ski.Profile b (Ski.loss c) r A) :
+  Ski.Robust c b r (Ski.cap b (Ski.fill b (Ski.loss c) r A)) ∧
+    ((∀ h ≤ b, 0 ≤ Ski.mix b (Ski.loss c) r h) ∧ Ski.mass (Ski.mix b (Ski.loss c) r) (b + 1) = 1) ∧
+      ∀ (p : ℕ → ℝ), Ski.Plan p → 0 ≤ ∑ h ∈ Finset.range (b + 1), Ski.play c b r p h * Ski.mix b (Ski.loss c) r h
+Ski.entry_mono {b h : ℕ} {L M : ℕ → ℕ → ℝ} {r : ℝ} (hl : Ski.Slower b M L) (hr : 0 ≤ r) (hh : h ≤ b) (i : ℕ) :
+  Ski.entry b M r h i ≤ Ski.entry b L r h i
+Ski.transfer_pack {b : ℕ} {L M : ℕ → ℕ → ℝ} {r : ℝ} {x : ℕ → ℝ} (ht : Ski.Slower b M L) (hr : 0 ≤ r)
+  (hx : Ski.Pack b L r x) : Ski.Pack b M r x
+Ski.transfer_cover {b : ℕ} {L M : ℕ → ℕ → ℝ} {r : ℝ} {y : ℕ → ℝ} (ht : Ski.Slower b M L) (hr : 0 ≤ r)
+  (hy : Ski.Cover b M r y) : Ski.Cover b L r y
+Ski.value_mono {b : ℕ} {L M : ℕ → ℕ → ℝ} {r s : ℝ} (l : Ski.Law b L) (m : Ski.Law b M) (hb : 0 < b)
+  (hr : Ski.Critical b L r) (hs : Ski.Critical b M s) (ht : Ski.Slower b M L) : s ≤ r
+Ski.column_congr {x y : ℕ → ℝ} (b : ℕ) (L : ℕ → ℕ → ℝ) (r : ℝ) (i : ℕ) (he : ∀ h ≤ b, x h = y h) :
+  Ski.col b L r x i = Ski.col b L r y i
+Ski.flat_iff {b : ℕ} {L M : ℕ → ℕ → ℝ} {r s : ℝ} (l : Ski.Law b L) (m : Ski.Law b M) (hb : 0 < b)
+  (hr : Ski.Critical b L r) (hs : Ski.Critical b M s) (ht : Ski.Slower b M L) :
+  s = r ↔ Ski.Cover b M r (Ski.price b L r)
+Ski.strict_test {b : ℕ} {L M : ℕ → ℕ → ℝ} {r s : ℝ} (l : Ski.Law b L) (m : Ski.Law b M) (hb : 0 < b)
+  (hr : Ski.Critical b L r) (hs : Ski.Critical b M s) (ht : Ski.Slower b M L) :
+  s < r ↔ ∃ i ≤ b, Ski.col b M r (Ski.price b L r) i < 1
+Ski.exposed_drop {b h i : ℕ} {L M : ℕ → ℕ → ℝ} {r s : ℝ} (l : Ski.Law b L) (m : Ski.Law b M) (hb : 0 < b)
+  (hr : Ski.Critical b L r) (hs : Ski.Critical b M s) (ht : Ski.Slower b M L) (hih : i ≤ h) (hh : h ≤ b)
+  (hcol : Ski.col b L r (Ski.price b L r) i = 1) (hp : 0 < Ski.price b L r h) (hd : M h i < L h i) : s < r
+Ski.value_stability {b : ℕ} {L M : ℕ → ℕ → ℝ} {r s : ℝ} (l : Ski.Law b L) (m : Ski.Law b M) (hb : 0 < b)
+  (hr : Ski.Critical b L r) (hs : Ski.Critical b M s) {ε : ℝ} (he : 0 ≤ ε) (hd : ∀ h ≤ b, ∀ i ≤ h, M h i - L h i ≤ ε) :
+  s ≤ r * (1 + ε)
+Ski.fixed_loss (d h i : ℕ) : Ski.loss (Ski.fixedLag d) h i = ↑h - ↑(min h (i + d))
+Ski.lag_order {d e : ℕ} (hde : d ≤ e) (b : ℕ) : Ski.Slower b (Ski.loss (Ski.fixedLag e)) (Ski.loss (Ski.fixedLag d))
+Ski.silent_limit {b h d : ℕ} (hd : b ≤ d) (hh : h ≤ b) (i : ℕ) : Ski.loss (Ski.fixedLag d) h i = 0
+Ski.terminal_critical_iff {b : ℕ} {L : ℕ → ℕ → ℝ} (l : Ski.Law b L) (hb : 0 < b) :
+  Ski.Critical b L (Ski.limitRatio b) ↔ ∀ i ≤ b, ↑b ≤ Ski.entry b L (Ski.limitRatio b) b i
+Ski.immediate {b : ℕ} (hb : 0 < b) : Ski.Critical b (Ski.loss (Ski.fixedLag 0)) (Ski.limitRatio b)
+Ski.column_drop {b i : ℕ} {L M : ℕ → ℕ → ℝ} {r : ℝ} (l : Ski.Law b L) (hb : 0 < b) {j : ℕ} (hj : j ≤ b)
+  (hp : 0 < Ski.price b L r j) (hz : ∀ k < j, i ≤ k → Ski.price b L r k = 0)
+  (ht : ∀ k ≤ b, j ≤ k → Ski.entry b M r k i < Ski.entry b L r k j) : Ski.col b M r (Ski.price b L r) i < 1
+Ski.first_active {b i : ℕ} (hb : 0 < b) (L : ℕ → ℕ → ℝ) (r : ℝ) (hi : i ≤ b) :
+  ∃ j ≤ b, i ≤ j ∧ 0 < Ski.price b L r j ∧ ∀ k < j, i ≤ k → Ski.price b L r k ≤ 0
+Ski.lag_strict {b : ℕ} {r s : ℝ} (hb : 0 < b) {d e : ℕ} (hde : d < e) (hd : d < b)
+  (hr : Ski.Critical b (Ski.loss (Ski.fixedLag d)) r) (hs : Ski.Critical b (Ski.loss (Ski.fixedLag e)) s) : s < r
+Ski.lottery_loss {b h i : ℕ} {q : ℕ → ℝ} (hq : Ski.Prob q) (hh : h ≤ b) (hi : i ≤ h) :
+  Ski.loss (Ski.lottery b q hq) h i = q i * (↑h - ↑i)
+Ski.lottery_entry {b h i : ℕ} {q : ℕ → ℝ} (hq : Ski.Prob q) (hh : h ≤ b) (hi : i ≤ h) (r : ℝ) :
+  Ski.entry b (Ski.loss (Ski.lottery b q hq)) r h i = ↑b + (r * q i - 1) * (↑h - ↑i)
+Ski.lottery_column {q : ℕ → ℝ} (hq : Ski.Prob q) (b : ℕ) (r : ℝ) (y : ℕ → ℝ) (i : ℕ) :
+  Ski.col b (Ski.loss (Ski.lottery b q hq)) r y i =
+    Ski.col b (Ski.dark b) r y i + q i * (Ski.col b Ski.bright r y i - Ski.col b (Ski.dark b) r y i)
+Ski.dark_slack {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} (l : Ski.Law b L) (hb : 0 < b) (hr : 0 ≤ r) (hi : i ≤ b)
+  (hz : Ski.price b L r i = 0) : Ski.col b (Ski.dark b) r (Ski.price b L r) i < 1
+Ski.bright_excess {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} (l : Ski.Law b L) (hb : 0 < b) (hr : 1 < r) (hi : i < b) :
+  1 < Ski.col b Ski.bright r (Ski.price b L r) i
+Ski.selector_prob (A : ℕ → Prop) : Ski.Prob (Ski.selector A)
+Ski.screen_forbidden {b i : ℕ} {r : ℝ} {A : ℕ → Prop} (ha : A b) (hb : 0 < b)
+  (hc : Ski.Critical b (Ski.loss (Ski.screen b A)) r) (hi : i ≤ b) (hn : ¬A i) :
+  1 < Ski.col b (Ski.loss (Ski.screen b A)) r (Ski.price b (Ski.loss (Ski.screen b A)) r) i
+Ski.screen_active {b i : ℕ} {r : ℝ} {A : ℕ → Prop} (ha : A b) (hb : 0 < b)
+  (hc : Ski.Critical b (Ski.loss (Ski.screen b A)) r) (hi : i ≤ b) :
+  0 < Ski.price b (Ski.loss (Ski.screen b A)) r i ↔ A i
+Ski.preserve {b : ℕ} {L M : ℕ → ℕ → ℝ} {r : ℝ} (l : Ski.Law b L) (m : Ski.Law b M) (hb : 0 < b)
+  (hc : Ski.Critical b L r) (hu : ∀ i ≤ b, 1 ≤ Ski.col b M r (Ski.price b L r) i)
+  (he : ∀ i ≤ b, 0 < Ski.price b L r i → Ski.col b M r (Ski.price b L r) i = 1) :
+  Ski.Critical b M r ∧ ∀ i ≤ b, Ski.price b L r i = Ski.price b M r i
+Ski.pivot_interval {b i : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} (l : Ski.Law b L) (hb : 0 < b) (hc : Ski.Critical b L r)
+  (hi : i ≤ b) (hz : Ski.price b L r i = 0) :
+  0 < Ski.pivot b r (Ski.price b L r) i ∧ Ski.pivot b r (Ski.price b L r) i < 1
+Ski.inverse_design {b : ℕ} (hb : 0 < b) (A T : ℕ → Prop) (ha : A b) (hd : ∀ i ≤ b, T i → ¬A i) {r : ℝ}
+  (hc : Ski.Critical b (Ski.loss (Ski.screen b A)) r) :
+  ∃ q,
+    ∃ (hq : Ski.Prob q),
+      have L := Ski.loss (Ski.lottery b q hq);
+      Ski.Critical b L r ∧
+        (∀ i ≤ b, Ski.price b L r i = Ski.price b (Ski.loss (Ski.screen b A)) r i) ∧
+          ∀ i ≤ b, (0 < Ski.price b L r i ↔ A i) ∧ (Ski.Tie b L r i ↔ T i)
+Ski.saturation {b : ℕ} {q : ℝ} (hb : 0 < b) (hq : Ski.Prob fun x => q) :
+  Ski.Critical b (Ski.loss (Ski.lottery b (fun x => q) hq)) (Ski.limitRatio b) ↔ 1 ≤ Ski.limitRatio b * q
+Ski.subcritical_active {b i : ℕ} {r q : ℝ} (hb : 0 < b) (hq : Ski.Prob fun x => q)
+  (hc : Ski.Critical b (Ski.loss (Ski.lottery b (fun x => q) hq)) r) (low : Ski.limitRatio b * q < 1) (hi : i ≤ b) :
+  0 < Ski.price b (Ski.loss (Ski.lottery b (fun x => q) hq)) r i
+Ski.geometric_policy {b i : ℕ} {r : ℝ} {x : ℕ → ℝ} {q : ℝ} (hb : 0 < b) (hq : Ski.Prob fun x => q)
+  (hc : Ski.Critical b (Ski.loss (Ski.lottery b (fun x => q) hq)) r) (low : Ski.limitRatio b * q < 1)
+  (hx : Ski.Pack b (Ski.loss (Ski.lottery b (fun x => q) hq)) r x) (hm : Ski.mass x (b + 1) = 1) (hi : i ≤ b) :
+  x i = (r - 1) / ↑b * (1 + (1 - r * q) / ↑b) ^ i
+Ski.geometric_root {b : ℕ} {r q : ℝ} (hb : 0 < b) (hq : Ski.Prob fun x => q)
+  (hc : Ski.Critical b (Ski.loss (Ski.lottery b (fun x => q) hq)) r) (low : Ski.limitRatio b * q < 1) :
+  (r - 1) / ↑b * ∑ i ∈ Finset.range (b + 1), (1 + (1 - r * q) / ↑b) ^ i = 1
+Ski.saturated_columns {b i : ℕ} {q : ℝ} (hb : 0 < b) (hq : Ski.Prob fun x => q) (high : 1 ≤ Ski.limitRatio b * q)
+  (hi : i < b) :
+  have L := Ski.loss (Ski.lottery b (fun x => q) hq);
+  have r := Ski.limitRatio b;
+  Ski.price b L r i = 0 ∧ (Ski.Tie b L r i ↔ r * q = 1)
+Ski.dropout_strict {b : ℕ} {r s q : ℝ} (hb : 0 < b) {u : ℝ} (hq : Ski.Prob fun x => q) (hu : Ski.Prob fun x => u)
+  (hqu : q < u) (hc : Ski.Critical b (Ski.loss (Ski.lottery b (fun x => q) hq)) r)
+  (hd : Ski.Critical b (Ski.loss (Ski.lottery b (fun x => u) hu)) s) (low : Ski.limitRatio b * q < 1) : r < s
+Ski.instant_two : Ski.Critical 1 (Ski.loss (Ski.fixedLag 0)) (3 / 2)
+Ski.tie_three :
+  Ski.Critical 2 (Ski.loss (Ski.fixedLag 1)) (3 / 2) ∧
+    Ski.Tie 2 (Ski.loss (Ski.fixedLag 1)) (3 / 2) 0 ∧ 0 < Ski.price 2 (Ski.loss (Ski.fixedLag 1)) (3 / 2) 1
+Ski.half_signal_two {r : ℝ} (hc : Ski.Critical 1 (Ski.loss (Ski.lottery 1 (fun x => 1 / 2) ⋯)) r) :
+  r ^ 2 - 7 * r + 8 = 0 ∧ 1 < r ∧ r ≤ 3 / 2
+Ski.screened_zero {b h i : ℕ} {A : ℕ → Prop} (hh : h ≤ b) (hi : i ≤ h) (ha : A i) : Ski.loss (Ski.screen b A) h i = 0
+Ski.screened_pack {b : ℕ} {L : ℕ → ℕ → ℝ} {r : ℝ} {x : ℕ → ℝ} {A : ℕ → Prop} (l : Ski.Law b L) (hr : 0 ≤ r)
+  (hx : Ski.Pack b L r x) (ha : Ski.Allowed b A x) : Ski.Pack b (Ski.loss (Ski.screen b A)) r x
+Ski.screened_step {b h : ℕ} {r : ℝ} {x : ℕ → ℝ} {A : ℕ → Prop} (hh : h + 1 ≤ b)
+  (hx : Ski.Pack b (Ski.loss (Ski.screen b A)) r x) (ha : Ski.Allowed b A x) :
+  Ski.prior b (Ski.loss (Ski.screen b A)) r x (h + 1) = Ski.row b (Ski.loss (Ski.screen b A)) r x h - Ski.mass x (h + 1)
+Ski.screened_free {b i : ℕ} {r : ℝ} {x : ℕ → ℝ} {A : ℕ → Prop} (ha : A b) (hb : 0 < b)
+  (hc : Ski.Critical b (Ski.loss (Ski.screen b A)) r) (hx : Ski.Pack b (Ski.loss (Ski.screen b A)) r x)
+  (hm : Ski.mass x (b + 1) = 1) (hs : Ski.Allowed b A x) (hi : i ≤ b) :
+  Ski.free b (Ski.loss (Ski.screen b A)) r x i = Ski.spanDays A i * (r - 1 + Ski.mass x i)
+Ski.calendar_product {b : ℕ} {r : ℝ} {A : ℕ → Prop} (ha : A b) (hb : 0 < b)
+  (hc : Ski.Critical b (Ski.loss (Ski.screen b A)) r) : r = (r - 1) * Ski.gapProduct b A
+Ski.calendar_ratio {b : ℕ} {r : ℝ} {A : ℕ → Prop} (ha : A b) (hb : 0 < b)
+  (hc : Ski.Critical b (Ski.loss (Ski.screen b A)) r) :
+  1 < Ski.gapProduct b A ∧ r = Ski.gapProduct b A / (Ski.gapProduct b A - 1)
+Ski.calendar_lower.{u_1} {b : ℕ} {s : ℝ} {A : ℕ → Prop} {α : Type u_1} [Fintype α] {c : Ski.Channel α} {p : ℕ → ℝ}
+  (ha : A b) (hb : 0 < b) (hw : Ski.Robust c b s p) (hs : Ski.Allowed b A p) :
+  Ski.gapProduct b A / (Ski.gapProduct b A - 1) ≤ s
+Ski.calendar_attained {b : ℕ} {A : ℕ → Prop} (ha : A b) (hb : 0 < b) :
+  ∃ p, Ski.Robust (Ski.screen b A) b (Ski.gapProduct b A / (Ski.gapProduct b A - 1)) p ∧ ∀ i ≤ b, 0 < p i ↔ A i
+Ski.strict_calendar {b i : ℕ} {A : ℕ → Prop} (hb : 0 < b) {D : ℕ → Prop} (ha : A b) (hd : D b)
+  (hsub : ∀ i ≤ b, D i → A i) (hi : i ≤ b) (hiA : A i) (hiD : ¬D i) :
+  Ski.gapProduct b A / (Ski.gapProduct b A - 1) < Ski.gapProduct b D / (Ski.gapProduct b D - 1)
+Ski.game_solution.{u_1} {b : ℕ} {α : Type u_1} [Fintype α] (c : Ski.Channel α) (hb : 0 < b) :
+  ∃ r,
+    Ski.Critical b (Ski.loss c) r ∧
+      1 < r ∧
+        r ≤ Ski.limitRatio b ∧
+          (∀ (s : ℝ), Ski.Critical b (Ski.loss c) s → s = r) ∧
+            (∀ (s : ℝ), (∃ p, Ski.Robust c b s p) ↔ r ≤ s) ∧
+              Ski.Robust c b r (Ski.cap b (Ski.fill b (Ski.loss c) r (Ski.active b (Ski.loss c) r))) ∧
+                (∀ h ≤ b, 0 ≤ Ski.mix b (Ski.loss c) r h) ∧
+                  Ski.mass (Ski.mix b (Ski.loss c) r) (b + 1) = 1 ∧
+                    ∀ (p : ℕ → ℝ),
+                      Ski.Plan p → 0 ≤ ∑ h ∈ Finset.range (b + 1), Ski.play c b r p h * Ski.mix b (Ski.loss c) r h
+Ski.no_tail {b i : ℕ} {p : ℕ → ℝ} (hp : Ski.Plan p) (he : Ski.mass p (b + 1) = 1) (hi : b < i) : p i = 0
+Ski.optimal_iff.{u_1} {b : ℕ} {r : ℝ} {α : Type u_1} [Fintype α] {c : Ski.Channel α} {p : ℕ → ℝ} (hb : 0 < b)
+  (hc : Ski.Critical b (Ski.loss c) r) :
+  Ski.Robust c b r p ↔ ∃ A, Ski.Profile b (Ski.loss c) r A ∧ p = Ski.cap b (Ski.fill b (Ski.loss c) r A)
+Ski.finite_defeat.{u_1} {b : ℕ} {r s : ℝ} {α : Type u_1} [Fintype α] {c : Ski.Channel α} {p : ℕ → ℝ} (hb : 0 < b)
+  (hc : Ski.Critical b (Ski.loss c) r) (hs : s < r) (hp : Ski.Plan p) : ∃ h ≤ b, 0 < Ski.play c b s p h
+Ski.binary_channel_realization {b : ℕ} (hb : 0 < b) (A T : ℕ → Prop) (ha : A b) (hd : ∀ i ≤ b, T i → ¬A i) :
+  ∃ c r,
+    Ski.Critical b (Ski.loss c) r ∧
+      (∀ i ≤ b, (0 < Ski.price b (Ski.loss c) r i ↔ A i) ∧ (Ski.Tie b (Ski.loss c) r i ↔ T i)) ∧
+        (∀ (p : ℕ → ℝ), Ski.Robust c b r p → ∀ i ≤ b, (A i → 0 < p i) ∧ (0 < p i → A i ∨ T i)) ∧
+          ∀ (f : ℕ → ℝ),
+            (∀ i ≤ b, T i → 0 ≤ f i ∧ f i ≤ 1) →
+              ∃ p, Ski.Robust c b r p ∧ ∀ i ≤ b, T i → Ski.encode b (Ski.loss c) r p i = f i
+'Ski.mem_days' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.mass_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.diag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.entry_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.entry_jump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.transpose_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.dual_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.complementary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.round_agree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.prices_stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.price_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.col_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.fixed_character' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.price_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.price_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.price_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.fixed_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.score_continuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.row_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.row_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.free_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.spend_agree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.fill_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.fill_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.fill_pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.mass_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.fill_inactive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.fill_raw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.fill_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.fill_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.active_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.wins_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.limit_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.limit_rhs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.limit_wins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.score_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.critical_gt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.critical_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.step_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.row_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.strict_above' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.critical_wins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.critical_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.critical_policy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.price_end_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.attainable_entry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.endpoint_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.room' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.strict_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.tight_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.dual_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.spend_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.encode_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.fill_encode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.encode_fill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.encode_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.profile_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.tie_realization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.uniqueness_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.prior_congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.prior_blend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.binary_extreme' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.flip_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.profile_equation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.profile_congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.profile_segment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.vertex_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.report_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.loss_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.channel_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.attack_causal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.stopped_silent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.attack_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.bought' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.attack_worst' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.silent_deficit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.attack_deficit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.gap_attack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.robust_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.early' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.prefix_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.capped_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.compress_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.compress_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.late' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.robust_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.early_compress' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.tail_penalty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.robust_pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.optimal_capped' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.optimal_pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.price_mass_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.mix_distribution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.play_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.penalty_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.weighted_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.mixed_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.robust_ge_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.competitive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.saddle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.entry_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.transfer_pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.transfer_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.value_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.column_congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.flat_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.strict_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.exposed_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.value_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.fixed_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.lag_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.silent_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.terminal_critical_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.immediate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.column_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.first_active' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.lag_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.lottery_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.lottery_entry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.lottery_column' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.dark_slack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.bright_excess' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.selector_prob' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.screen_forbidden' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.screen_active' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.preserve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.pivot_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.inverse_design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.saturation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.subcritical_active' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.geometric_policy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.geometric_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.saturated_columns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.dropout_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.instant_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.tie_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.half_signal_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.screened_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.screened_pack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.screened_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.screened_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.calendar_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.calendar_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.calendar_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.calendar_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.strict_calendar' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.game_solution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.no_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.optimal_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.finite_defeat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ski.binary_channel_realization' depends on axioms: [propext, Classical.choice, Quot.sound]
