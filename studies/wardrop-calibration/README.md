@@ -1,6 +1,6 @@
 # Exact Wardrop efficiency and robust calibration across latency powers
 
-**Resolved in the finite catalog model.** A resource has true latency $a x^d$ at load $x$ and perceived latency $q a x^d$. The coefficient $a$ is nonnegative, the degree $d$ is a natural number and $q$ varies in an allowed interval for that degree. Every user sees the same resource costs. We ask how well a Wardrop equilibrium performs under the true costs and how to choose congestion charges when their implementation varies across resources.
+**Resolved in the finite catalog model.** A resource has true latency $a x^d$ at load $x$ and perceived latency $q a x^d$. The coefficient $a$ is nonnegative, the degree $d$ is a natural number and $q$ varies over a closed interval of strictly positive multipliers for that degree. Every user sees the same resource costs. We ask how well a Wardrop equilibrium performs under the true costs and how to choose congestion charges when their implementation varies across resources.
 
 For a catalog of endpoint pairs $(d_i,q_i)$ define
 
