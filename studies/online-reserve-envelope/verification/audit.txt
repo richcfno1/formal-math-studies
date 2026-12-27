@@ -1,0 +1,880 @@
+def Reserve.amt.{u_1} : {ι : Type u_1} → (ι → ℝ) → Finset ι → ℝ :=
+fun {ι} a S => ∑ i ∈ S, a i
+def Reserve.low.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → ℝ → Finset ι :=
+fun {ι} [Fintype ι] a t => {i | a i < t}
+def Reserve.deficit.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → ℝ → ℝ :=
+fun {ι} [Fintype ι] a t => ∑ i, max 0 (t - a i)
+def Reserve.candidate.{u_1} : {ι : Type u_1} → (ι → ℝ) → ℕ → ℝ → Finset ι → ℝ :=
+fun {ι} a k w S => (w - Reserve.amt a S) / (↑k + 1 - ↑S.card)
+def Reserve.cuts.{u_2} : (ι : Type u_2) → [Fintype ι] → ℕ → Finset (Finset ι) :=
+fun ι [Fintype ι] k => {S | S.card ≤ k}
+def Reserve.level.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → ℕ → ℝ → ℝ :=
+fun {ι} [Fintype ι] a k w => (Reserve.cuts ι k).sup' ⋯ (Reserve.candidate a k w)
+def Reserve.Under.{u_1} : {ι : Type u_1} → (ι → ℝ) → ℕ → ℝ → Prop :=
+fun {ι} a k w => ∀ (S : Finset ι), S.card = k → w ≤ Reserve.amt a S
+structure Reserve.Profile (β : ℕ → ℝ) : Prop
+number of parameters: 1
+fields:
+  Reserve.Profile.nonneg : ∀ (k : ℕ), 0 ≤ β k
+  Reserve.Profile.decreasing : Antitone β
+constructor:
+  Reserve.Profile.mk {β : ℕ → ℝ} (nonneg : ∀ (k : ℕ), 0 ≤ β k) (decreasing : Antitone β) : Reserve.Profile β
+def Reserve.quota : (ℕ → ℝ) → ℕ → ℝ :=
+fun β k => ∑ j ∈ Finset.range k, β j
+def Reserve.total.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → ℝ :=
+fun {ι} [Fintype ι] a => Reserve.amt a Finset.univ
+@[irreducible] def Reserve.tail.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun {ι} [Fintype ι] a β =>
+  WellFounded.Nat.fix (fun x => Fintype.card ι - x) fun k a_1 =>
+    if h : k < Fintype.card ι then a_1 (k + 1) ⋯ - Reserve.level a k (a_1 (k + 1) ⋯ + Reserve.quota β k)
+    else Reserve.total a - Reserve.quota β (Fintype.card ι)
+def Reserve.height.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun {ι} [Fintype ι] a β k => Reserve.level a k (Reserve.tail a β (k + 1) + Reserve.quota β k)
+structure Reserve.Job.{u_2} (ι : Type u_2) : Type u_2
+number of parameters: 1
+fields:
+  Reserve.Job.E : Finset ι
+  Reserve.Job.work : ℝ
+  Reserve.Job.available : self.E.Nonempty
+  Reserve.Job.pos : 0 ≤ self.work
+constructor:
+  Reserve.Job.mk.{u_2} {ι : Type u_2} (E : Finset ι) (work : ℝ) (available : E.Nonempty) (pos : 0 ≤ work) :
+    Reserve.Job ι
+structure Reserve.Valid.{u_1} {ι : Type u_1} [Fintype ι] (j : Reserve.Job ι) (x : ι → ℝ) : Prop
+number of parameters: 4
+fields:
+  Reserve.Valid.pos : ∀ (i : ι), 0 ≤ x i
+  Reserve.Valid.out : ∀ i ∉ j.E, x i = 0
+  Reserve.Valid.exact_work : Reserve.total x = j.work
+constructor:
+  Reserve.Valid.mk.{u_1} {ι : Type u_1} [Fintype ι] {j : Reserve.Job ι} {x : ι → ℝ} (pos : ∀ (i : ι), 0 ≤ x i)
+    (out : ∀ i ∉ j.E, x i = 0) (exact_work : Reserve.total x = j.work) : Reserve.Valid j x
+structure Reserve.Rule.{u_2} (ι : Type u_2) [Fintype ι] : Type u_2
+number of parameters: 2
+fields:
+  Reserve.Rule.split : List (Reserve.Job ι) → Reserve.Job ι → ι → ℝ
+  Reserve.Rule.valid : ∀ (h : List (Reserve.Job ι)) (j : Reserve.Job ι), Reserve.Valid j (self.split h j)
+constructor:
+  Reserve.Rule.mk.{u_2} {ι : Type u_2} [Fintype ι] (split : List (Reserve.Job ι) → Reserve.Job ι → ι → ℝ)
+    (valid : ∀ (h : List (Reserve.Job ι)) (j : Reserve.Job ι), Reserve.Valid j (split h j)) : Reserve.Rule ι
+def Reserve.residual.{u_1} : {ι : Type u_1} →
+  [inst : Fintype ι] → Reserve.Rule ι → (ι → ℝ) → List (Reserve.Job ι) → ι → ℝ :=
+fun {ι} [Fintype ι] R a x => List.brecOn (motive := fun x => ι → ℝ) x (Reserve.residual._f R a)
+inductive Reserve.Allocation.{u_1} : {ι : Type u_1} → [Fintype ι] → List (Reserve.Job ι) → (ι → ℝ) → Prop
+number of parameters: 2
+constructors:
+Reserve.Allocation.empty : ∀ {ι : Type u_1} [inst : Fintype ι], Reserve.Allocation [] fun x => 0
+Reserve.Allocation.step : ∀ {ι : Type u_1} [inst : Fintype ι] {j : Reserve.Job ι} {h : List (Reserve.Job ι)}
+  {x y : ι → ℝ}, Reserve.Allocation h x → Reserve.Valid j y → Reserve.Allocation (j :: h) fun i => x i + y i
+def Reserve.Feasible.{u_1} : {ι : Type u_1} → [Fintype ι] → (ℕ → ℝ) → List (Reserve.Job ι) → Prop :=
+fun {ι} [Fintype ι] β h => ∃ x, Reserve.Allocation h x ∧ ∀ (S : Finset ι), Reserve.amt x S ≤ Reserve.quota β S.card
+def Reserve.pressure.{u_1} : {ι : Type u_1} → Finset ι → List (Reserve.Job ι) → ℝ :=
+fun {ι} S x => List.brecOn x (Reserve.pressure._f S)
+def Reserve.draw.{u_1} : {ι : Type u_1} → (ι → ℝ) → Reserve.Job ι → ℝ → ι → ℝ :=
+fun {ι} x j t i => if i ∈ j.E then max 0 (x i - t) else 0
+def Reserve.cut.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → Reserve.Job ι → ℝ :=
+fun {ι} [Fintype ι] x j => Classical.choose ⋯
+def Reserve.takeWork.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → Reserve.Job ι → ι → ℝ :=
+fun {ι} [Fintype ι] x j => Reserve.draw x j (Reserve.cut x j)
+def Reserve.state.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → List (Reserve.Job ι) → ι → ℝ :=
+fun {ι} [Fintype ι] a x => List.brecOn (motive := fun x => ι → ℝ) x (Reserve.state._f a)
+def Reserve.water.{u_1} : {ι : Type u_1} → [inst : Fintype ι] → (ι → ℝ) → Reserve.Rule ι :=
+fun {ι} [Fintype ι] a => { split := fun h => Reserve.takeWork (Reserve.state a h), valid := ⋯ }
+def Reserve.Floor.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → (ℕ → ℝ) → (ι → ℝ) → Prop :=
+fun {ι} [Fintype ι] a β x => ∀ (S : Finset ι), Reserve.tail a β S.card ≤ Reserve.amt x S
+def Reserve.Witnesses.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → (ℕ → ℝ) → (ι → ℝ) → Prop :=
+fun {ι} [Fintype ι] a β x => ∀ k ≤ Fintype.card ι, ∃ S, S.card = k ∧ Reserve.amt x S ≤ Reserve.tail a β k
+def Reserve.envelope.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → (ℕ → ℝ) → ℝ → ℝ :=
+fun {ι} [Fintype ι] a β t => (Finset.range (Fintype.card ι + 1)).sup' ⋯ fun k => ↑k * t - Reserve.tail a β k
+inductive Reserve.Ladder.{u_1} : {ι : Type u_1} →
+  (ℕ → ℝ) → Finset ι → List (Reserve.Job ι) → List (Reserve.Job ι) → Prop
+number of parameters: 2
+constructors:
+Reserve.Ladder.stop : ∀ {ι : Type u_1} {β : ℕ → ℝ} (h : List (Reserve.Job ι)), Reserve.Ladder β ∅ h h
+Reserve.Ladder.more : ∀ {ι : Type u_1} {β : ℕ → ℝ} {S : Finset ι} {h H : List (Reserve.Job ι)} {i : ι}
+  {j : Reserve.Job ι},
+  i ∈ S → j.E = S → j.work = β (S.card - 1) → Reserve.Ladder β (S.erase i) (j :: h) H → Reserve.Ladder β S h H
+def Reserve.packOne.{u_1} : {ι : Type u_1} → ι → ℝ → ι → ℝ :=
+fun {ι} i t j => if j = i then t else 0
+def Reserve.Sealed.{u_1} : {ι : Type u_1} → (ι → ℝ) → (ι → ℝ) → Finset ι → Prop :=
+fun {ι} a x S => ∀ i ∈ S, ∀ j ∉ S, x i ≤ a j
+structure Reserve.Lottery.{u_2, u_3} (ι : Type u_2) [Fintype ι] (Ω : Type u_3) [Fintype Ω] : Type (max u_2 u_3)
+number of parameters: 4
+fields:
+  Reserve.Lottery.w : Ω → ℝ
+  Reserve.Lottery.R : Ω → Reserve.Rule ι
+  Reserve.Lottery.pos : ∀ (ω : Ω), 0 ≤ self.w ω
+  Reserve.Lottery.norm : ∑ ω, self.w ω = 1
+constructor:
+  Reserve.Lottery.mk.{u_2, u_3} {ι : Type u_2} [Fintype ι] {Ω : Type u_3} [Fintype Ω] (w : Ω → ℝ)
+    (R : Ω → Reserve.Rule ι) (pos : ∀ (ω : Ω), 0 ≤ w ω) (norm : ∑ ω, w ω = 1) : Reserve.Lottery ι Ω
+def Reserve.mean.{u_1, u_2} : {ι : Type u_1} →
+  [inst : Fintype ι] → {Ω : Type u_2} → [inst_1 : Fintype Ω] → Reserve.Lottery ι Ω → (Ω → ℝ) → ℝ :=
+fun {ι} [Fintype ι] {Ω} [Fintype Ω] P f => ∑ ω, P.w ω * f ω
+def Reserve.certain.{u_1} : {ι : Type u_1} → [inst : Fintype ι] → Reserve.Rule ι → Reserve.Lottery ι Unit :=
+fun {ι} [Fintype ι] R => { w := fun x => 1, R := fun x => R, pos := ⋯, norm := Reserve.certain._proof_1 }
+def Reserve.average.{u_1, u_2} : {ι : Type u_1} →
+  [inst : Fintype ι] → {Ω : Type u_2} → [inst_1 : Fintype Ω] → Reserve.Lottery ι Ω → Reserve.Rule ι :=
+fun {ι} [Fintype ι] {Ω} [Fintype Ω] P =>
+  { split := fun h j i => Reserve.mean P fun ω => (P.R ω).split h j i, valid := ⋯ }
+def Reserve.expected.{u_1, u_2} : {ι : Type u_1} →
+  [inst : Fintype ι] →
+    {Ω : Type u_2} → [inst_1 : Fintype Ω] → Reserve.Lottery ι Ω → (ι → ℝ) → List (Reserve.Job ι) → ℝ → ℝ :=
+fun {ι} [Fintype ι] {Ω} [Fintype Ω] P a h t => Reserve.mean P fun ω => Reserve.deficit (Reserve.residual (P.R ω) a h) t
+def Reserve.balance.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → ℕ → ℝ → ℝ :=
+fun {ι} [Fintype ι] a k t => ↑k * t - Reserve.deficit a t
+def Reserve.recover.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun {ι} [Fintype ι] a σ k =>
+  (if k + 1 < Fintype.card ι then Reserve.balance a (k + 1) (σ (k + 1)) else Reserve.total a) -
+    Reserve.balance a (k + 1) (σ k)
+def Reserve.width.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun {ι} [Fintype ι] a β k => ↑k - ↑(Reserve.low a (Reserve.height a β k)).card
+def Reserve.excess.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → (ι → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun {ι} [Fintype ι] a x β k =>
+  have I := Reserve.low a (Reserve.height a β k);
+  Reserve.deficit x (Reserve.height x β k) - (↑I.card * Reserve.height x β k - Reserve.amt a I)
+def Reserve.harmonicCost : (ℕ → ℝ) → ℕ → ℝ :=
+fun β n => ∑ j ∈ Finset.range n, β j / (↑j + 1)
+def Reserve.penalty.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun {ι} [Fintype ι] a β k => if k = 0 then 0 else Reserve.deficit a (Reserve.height a β k) / (↑k * (↑k + 1))
+def Reserve.defect.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → (ℕ → ℝ) → ℝ :=
+fun {ι} [Fintype ι] a β => ∑ k ∈ Finset.range (Fintype.card ι), Reserve.penalty a β k
+def Reserve.perMachine.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun {ι} [Fintype ι] a β k => (Reserve.tail a β k + Reserve.quota β k) / ↑k
+def Reserve.Safe.{u_1} : {ι : Type u_1} → [inst : Fintype ι] → (ι → ℝ) → (ℕ → ℝ) → Reserve.Rule ι → ℝ → Prop :=
+fun {ι} [Fintype ι] a β R t =>
+  ∀ (h : List (Reserve.Job ι)), Reserve.Feasible β h → ∀ (i : ι), t ≤ Reserve.residual R a h i
+structure Reserve.Design.{u_1} {ι : Type u_1} [Fintype ι] (l u : ι → ℝ) (B : ℝ) (a : ι → ℝ) : Prop
+number of parameters: 6
+fields:
+  Reserve.Design.lo : ∀ (i : ι), l i ≤ a i
+  Reserve.Design.hi : ∀ (i : ι), a i ≤ u i
+  Reserve.Design.sum : Reserve.total a = B
+constructor:
+  Reserve.Design.mk.{u_1} {ι : Type u_1} [Fintype ι] {l u : ι → ℝ} {B : ℝ} {a : ι → ℝ} (lo : ∀ (i : ι), l i ≤ a i)
+    (hi : ∀ (i : ι), a i ≤ u i) (sum : Reserve.total a = B) : Reserve.Design l u B a
+def Reserve.clamp.{u_1} : {ι : Type u_1} → (ι → ℝ) → (ι → ℝ) → ℝ → ι → ℝ :=
+fun {ι} l u w i => max (l i) (min w (u i))
+structure Reserve.Certificate.{u_1} {ι : Type u_1} [Fintype ι] (a : ι → ℝ) (β z : ℕ → ℝ) : Prop
+number of parameters: 5
+fields:
+  Reserve.Certificate.full : z (Fintype.card ι) ≤ Reserve.total a - Reserve.quota β (Fintype.card ι)
+  Reserve.Certificate.step : ∀ k < Fintype.card ι,
+      ∀ (S : Finset ι),
+        S.card ≤ k → (↑k + 1 - ↑S.card) * z k ≤ (↑k - ↑S.card) * z (k + 1) + Reserve.amt a S - Reserve.quota β k
+constructor:
+  Reserve.Certificate.mk.{u_1} {ι : Type u_1} [Fintype ι] {a : ι → ℝ} {β z : ℕ → ℝ}
+    (full : z (Fintype.card ι) ≤ Reserve.total a - Reserve.quota β (Fintype.card ι))
+    (step :
+      ∀ k < Fintype.card ι,
+        ∀ (S : Finset ι),
+          S.card ≤ k → (↑k + 1 - ↑S.card) * z k ≤ (↑k - ↑S.card) * z (k + 1) + Reserve.amt a S - Reserve.quota β k) :
+    Reserve.Certificate a β z
+def Reserve.Guarantee.{u_1} : {ι : Type u_1} →
+  [inst : Fintype ι] → (ι → ℝ) → (ℕ → ℝ) → (ℕ → ℝ) → Reserve.Rule ι → Prop :=
+fun {ι} [Fintype ι] a β b R =>
+  ∀ (h : List (Reserve.Job ι)),
+    Reserve.Feasible β h → ∀ (S : Finset ι), b S.card ≤ Reserve.amt (Reserve.residual R a h) S
+def Reserve.mix.{u_2} : {α : Type u_2} → ℝ → (α → ℝ) → (α → ℝ) → α → ℝ :=
+fun {α} t a x i => (1 - t) * a i + t * x i
+def Reserve.slack.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → (ℕ → ℝ) → ℕ → Finset ι → ℝ :=
+fun {ι} [Fintype ι] a β k S =>
+  (↑k - ↑S.card) * Reserve.tail a β (k + 1) + Reserve.amt a S - Reserve.quota β k -
+    (↑k + 1 - ↑S.card) * Reserve.tail a β k
+def Reserve.bonus.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → (ι → ℝ) → (ℕ → ℝ) → (ℕ → ℝ) → ℝ → ℕ → ℝ :=
+fun {ι} [Fintype ι] a x β γ t k =>
+  Reserve.tail (Reserve.mix t a x) (Reserve.mix t β γ) k - Reserve.mix t (Reserve.tail a β) (Reserve.tail x γ) k
+def Reserve.unitLoad : ℕ → ℝ :=
+fun x => 1
+def Reserve.uneven : Bool → ℝ :=
+fun i => if i = true then 2 else 0
+def Reserve.triple : ℝ → Option Bool → ℝ :=
+fun s x =>
+  match x with
+  | none => 0
+  | some true => 10 + s
+  | some false => 10 - s
+def Reserve.trial : ℝ → ℕ → ℝ :=
+fun s k => if k = 0 then -1 else if k = 1 then (17 - s) / 2 else (19 + s) / 2
+def Reserve.flat : ℝ → ℕ → ℝ :=
+fun c x => c
+def Reserve.baseline : ℝ → ℝ :=
+fun c => min (-c) (min ((40 - 11 * c) / 6) ((20 - 7 * c) / 4))
+Reserve.mem_low.{u_1} {ι : Type u_1} [Fintype ι] {a : ι → ℝ} {i : ι} {t : ℝ} : i ∈ Reserve.low a t ↔ a i < t
+Reserve.amt_insert.{u_1} {ι : Type u_1} {S : Finset ι} {i : ι} (a : ι → ℝ) (hi : i ∉ S) :
+  Reserve.amt a (insert i S) = a i + Reserve.amt a S
+Reserve.amt_erase.{u_1} {ι : Type u_1} {S : Finset ι} {i : ι} (a : ι → ℝ) (hi : i ∈ S) :
+  Reserve.amt a S = a i + Reserve.amt a (S.erase i)
+Reserve.deficit_bound.{u_1} {ι : Type u_1} [Fintype ι] (a : ι → ℝ) (t : ℝ) (S : Finset ι) :
+  ↑S.card * t - Reserve.amt a S ≤ Reserve.deficit a t
+Reserve.deficit_at.{u_1} {ι : Type u_1} [Fintype ι] {a : ι → ℝ} {S : Finset ι} {t : ℝ} (hi : ∀ i ∈ S, a i ≤ t)
+  (ho : ∀ i ∉ S, t ≤ a i) : Reserve.deficit a t = ↑S.card * t - Reserve.amt a S
+Reserve.deficit_eq.{u_1} {ι : Type u_1} [Fintype ι] (a : ι → ℝ) (t : ℝ) :
+  Reserve.deficit a t = ↑(Reserve.low a t).card * t - Reserve.amt a (Reserve.low a t)
+Reserve.deficit_mono.{u_1} {ι : Type u_1} [Fintype ι] {x y : ι → ℝ} (h : ∀ (i : ι), x i ≤ y i) (t : ℝ) :
+  Reserve.deficit y t ≤ Reserve.deficit x t
+Reserve.mem_cuts.{u_1} {ι : Type u_1} [Fintype ι] {S : Finset ι} {k : ℕ} : S ∈ Reserve.cuts ι k ↔ S.card ≤ k
+Reserve.cuts_nonempty.{u_2} (ι : Type u_2) [Fintype ι] (k : ℕ) : (Reserve.cuts ι k).Nonempty
+Reserve.level_witness.{u_1} {ι : Type u_1} [Fintype ι] (a : ι → ℝ) (k : ℕ) (w : ℝ) :
+  ∃ S, S.card ≤ k ∧ Reserve.level a k w = Reserve.candidate a k w S
+Reserve.denominator.{u_1} {ι : Type u_1} {S : Finset ι} {k : ℕ} (hs : S.card ≤ k) : 0 < ↑k + 1 - ↑S.card
+Reserve.level_bound.{u_1} {ι : Type u_1} [Fintype ι] {S : Finset ι} {k : ℕ} (a : ι → ℝ) (w : ℝ) (hs : S.card ≤ k) :
+  w ≤ (↑k + 1 - ↑S.card) * Reserve.level a k w + Reserve.amt a S
+Reserve.supporting_cut.{u_1} {ι : Type u_1} [Fintype ι] (a : ι → ℝ) (k : ℕ) (w : ℝ) :
+  ∃ S, S.card ≤ k ∧ w = (↑k + 1 - ↑S.card) * Reserve.level a k w + Reserve.amt a S
+Reserve.level_support.{u_1} {ι : Type u_1} [Fintype ι] {a : ι → ℝ} {w : ℝ} {k : ℕ} (hu : Reserve.Under a (k + 1) w) :
+  ∃ S,
+    S.card ≤ k ∧
+      (∀ i ∈ S, a i ≤ Reserve.level a k w) ∧
+        (∀ i ∉ S, Reserve.level a k w ≤ a i) ∧ w = (↑k + 1 - ↑S.card) * Reserve.level a k w + Reserve.amt a S
+Reserve.level_eq.{u_1} {ι : Type u_1} [Fintype ι] {a : ι → ℝ} {w : ℝ} {k : ℕ} (hu : Reserve.Under a (k + 1) w) :
+  (↑k + 1) * Reserve.level a k w - Reserve.deficit a (Reserve.level a k w) = w
+Reserve.low_count.{u_1} {ι : Type u_1} [Fintype ι] {a : ι → ℝ} {w : ℝ} {k : ℕ} (hu : Reserve.Under a (k + 1) w) :
+  (Reserve.low a (Reserve.level a k w)).card ≤ k
+Reserve.quota_succ (β : ℕ → ℝ) (k : ℕ) : Reserve.quota β (k + 1) = Reserve.quota β k + β k
+Reserve.tail_top.{u_1} {ι : Type u_1} [Fintype ι] (a : ι → ℝ) (β : ℕ → ℝ) :
+  Reserve.tail a β (Fintype.card ι) = Reserve.total a - Reserve.quota β (Fintype.card ι)
+Reserve.tail_step.{u_1} {ι : Type u_1} [Fintype ι] {k : ℕ} (a : ι → ℝ) (β : ℕ → ℝ) (hk : k < Fintype.card ι) :
+  Reserve.tail a β k = Reserve.tail a β (k + 1) - Reserve.height a β k
+Reserve.tail_under.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} (a : ι → ℝ) (hb : Reserve.Profile β) {k : ℕ}
+  (hk : k ≤ Fintype.card ι) : Reserve.Under a k (Reserve.tail a β k + Reserve.quota β k)
+Reserve.post_under.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {k : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hk : k < Fintype.card ι) : Reserve.Under a (k + 1) (Reserve.tail a β (k + 1) + Reserve.quota β k)
+Reserve.height_eq.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {k : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hk : k < Fintype.card ι) :
+  ↑k * Reserve.height a β k - Reserve.deficit a (Reserve.height a β k) = Reserve.tail a β k + Reserve.quota β k
+Reserve.height_count.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {k : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hk : k < Fintype.card ι) : (Reserve.low a (Reserve.height a β k)).card ≤ k
+Reserve.tail_zero.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} (a : ι → ℝ) (hb : Reserve.Profile β) :
+  Reserve.tail a β 0 = 0
+Reserve.cut_bound.{u_1} {ι : Type u_1} [Fintype ι] {S : Finset ι} {k : ℕ} (a : ι → ℝ) (β : ℕ → ℝ)
+  (hk : k < Fintype.card ι) (hs : S.card ≤ k) :
+  (↑k + 1 - ↑S.card) * Reserve.tail a β k ≤
+    (↑k - ↑S.card) * Reserve.tail a β (k + 1) + Reserve.amt a S - Reserve.quota β k
+Reserve.cut_tight.{u_1} {ι : Type u_1} [Fintype ι] {k : ℕ} (a : ι → ℝ) (β : ℕ → ℝ) (hk : k < Fintype.card ι) :
+  ∃ S,
+    S.card ≤ k ∧
+      (↑k + 1 - ↑S.card) * Reserve.tail a β k =
+        (↑k - ↑S.card) * Reserve.tail a β (k + 1) + Reserve.amt a S - Reserve.quota β k
+Reserve.smaller_height.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {u : ℝ} {k : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hk : k < Fintype.card ι) (hu : u ≤ Reserve.height a β k) :
+  ↑k * u - Reserve.deficit a u ≤ Reserve.tail a β k + Reserve.quota β k
+Reserve.valid_inside.{u_1} {ι : Type u_1} [Fintype ι] {x : ι → ℝ} {S : Finset ι} {j : Reserve.Job ι}
+  (hx : Reserve.Valid j x) (hs : j.E ⊆ S) : Reserve.amt x S = j.work
+Reserve.step_amt.{u_1} {ι : Type u_1} [Fintype ι] {S : Finset ι} {j : Reserve.Job ι} (R : Reserve.Rule ι) (a : ι → ℝ)
+  (h : List (Reserve.Job ι)) (hs : j.E ⊆ S) :
+  Reserve.amt (Reserve.residual R a (j :: h)) S = Reserve.amt (Reserve.residual R a h) S - j.work
+Reserve.residual_step.{u_1} {ι : Type u_1} [Fintype ι] (R : Reserve.Rule ι) (a : ι → ℝ) (h : List (Reserve.Job ι))
+  (j : Reserve.Job ι) (i : ι) : Reserve.residual R a (j :: h) i ≤ Reserve.residual R a h i
+Reserve.residual_bound.{u_1} {ι : Type u_1} [Fintype ι] (R : Reserve.Rule ι) (a : ι → ℝ) (h : List (Reserve.Job ι))
+  (i : ι) : Reserve.residual R a h i ≤ a i
+Reserve.allocated.{u_1} {ι : Type u_1} [Fintype ι] (R : Reserve.Rule ι) (a : ι → ℝ) (h : List (Reserve.Job ι)) :
+  Reserve.Allocation h fun i => a i - Reserve.residual R a h i
+Reserve.allocated_pressure.{u_1} {ι : Type u_1} [Fintype ι] {x : ι → ℝ} {h : List (Reserve.Job ι)}
+  (hx : Reserve.Allocation h x) (S : Finset ι) : Reserve.pressure S h ≤ Reserve.amt x S
+Reserve.full_pressure.{u_1} {ι : Type u_1} [Fintype ι] {x : ι → ℝ} {h : List (Reserve.Job ι)}
+  (hx : Reserve.Allocation h x) : Reserve.pressure Finset.univ h = Reserve.total x
+Reserve.pressure_bound.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {h : List (Reserve.Job ι)}
+  (hf : Reserve.Feasible β h) (S : Finset ι) : Reserve.pressure S h ≤ Reserve.quota β S.card
+Reserve.total_bound.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {h : List (Reserve.Job ι)} (R : Reserve.Rule ι)
+  (a : ι → ℝ) (hf : Reserve.Feasible β h) : Reserve.tail a β (Fintype.card ι) ≤ Reserve.total (Reserve.residual R a h)
+Reserve.draw_pos.{u_1} {ι : Type u_1} (x : ι → ℝ) (j : Reserve.Job ι) (t : ℝ) (i : ι) : 0 ≤ Reserve.draw x j t i
+Reserve.cut_exists.{u_1} {ι : Type u_1} [Fintype ι] (x : ι → ℝ) (j : Reserve.Job ι) :
+  ∃ t, Reserve.total (Reserve.draw x j t) = j.work
+Reserve.work_valid.{u_1} {ι : Type u_1} [Fintype ι] (x : ι → ℝ) (j : Reserve.Job ι) :
+  Reserve.Valid j (Reserve.takeWork x j)
+Reserve.state_eq.{u_1} {ι : Type u_1} [Fintype ι] (a : ι → ℝ) (h : List (Reserve.Job ι)) :
+  Reserve.residual (Reserve.water a) a h = Reserve.state a h
+Reserve.state_step.{u_1} {ι : Type u_1} [Fintype ι] (a : ι → ℝ) (h : List (Reserve.Job ι)) (j : Reserve.Job ι) (i : ι) :
+  Reserve.state a (j :: h) i ≤ Reserve.state a h i
+Reserve.state_cap.{u_1} {ι : Type u_1} [Fintype ι] {a : ι → ℝ} {i : ι} {j : Reserve.Job ι} {h : List (Reserve.Job ι)}
+  (hi : i ∈ j.E) : Reserve.state a (j :: h) i ≤ Reserve.cut (Reserve.state a h) j
+Reserve.charge.{u_1} {ι : Type u_1} [Fintype ι] (a : ι → ℝ) (h : List (Reserve.Job ι)) (j : Reserve.Job ι) (t : ℝ) :
+  Reserve.deficit (Reserve.state a (j :: h)) t ≤ Reserve.deficit (Reserve.state a h) t + j.work
+Reserve.no_charge.{u_1} {ι : Type u_1} [Fintype ι] {a : ι → ℝ} {t : ℝ} {j : Reserve.Job ι} {h : List (Reserve.Job ι)}
+  (hu : t ≤ Reserve.cut (Reserve.state a h) j) :
+  Reserve.deficit (Reserve.state a (j :: h)) t = Reserve.deficit (Reserve.state a h) t
+Reserve.deficit_charge.{u_1} {ι : Type u_1} [Fintype ι] (a : ι → ℝ) (h : List (Reserve.Job ι)) (S : Finset ι) (t : ℝ)
+  (outside : ∀ i ∉ S, t ≤ Reserve.state a h i) :
+  Reserve.deficit (Reserve.state a h) t ≤ Reserve.deficit a t + Reserve.pressure S h
+Reserve.floor_of_charge.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} (a : ι → ℝ) (hb : Reserve.Profile β) (x : ι → ℝ)
+  (ht : Reserve.tail a β (Fintype.card ι) ≤ Reserve.total x)
+  (hc :
+    ∀ (S : Finset ι) (t : ℝ), (∀ i ∉ S, t ≤ x i) → Reserve.deficit x t ≤ Reserve.deficit a t + Reserve.quota β S.card) :
+  Reserve.Floor a β x
+Reserve.water_floor.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {h : List (Reserve.Job ι)} (a : ι → ℝ)
+  (hb : Reserve.Profile β) (hf : Reserve.Feasible β h) : Reserve.Floor a β (Reserve.residual (Reserve.water a) a h)
+Reserve.envelope_piece.{u_1} {ι : Type u_1} [Fintype ι] {k : ℕ} (a : ι → ℝ) (β : ℕ → ℝ) (t : ℝ)
+  (hk : k ≤ Fintype.card ι) : ↑k * t - Reserve.tail a β k ≤ Reserve.envelope a β t
+Reserve.envelope_attained.{u_1} {ι : Type u_1} [Fintype ι] (a : ι → ℝ) (β : ℕ → ℝ) (t : ℝ) :
+  ∃ k ≤ Fintype.card ι, Reserve.envelope a β t = ↑k * t - Reserve.tail a β k
+Reserve.floor_deficit.{u_1} {ι : Type u_1} [Fintype ι] {a x : ι → ℝ} {β : ℕ → ℝ} (hf : Reserve.Floor a β x) (t : ℝ) :
+  Reserve.deficit x t ≤ Reserve.envelope a β t
+Reserve.witnesses_deficit.{u_1} {ι : Type u_1} [Fintype ι] {a x : ι → ℝ} {β : ℕ → ℝ} (hw : Reserve.Witnesses a β x)
+  (t : ℝ) : Reserve.envelope a β t ≤ Reserve.deficit x t
+Reserve.universal_upper.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {h : List (Reserve.Job ι)} (a : ι → ℝ)
+  (hb : Reserve.Profile β) (hf : Reserve.Feasible β h) (t : ℝ) :
+  Reserve.deficit (Reserve.residual (Reserve.water a) a h) t ≤ Reserve.envelope a β t
+Reserve.quota_split.{u_1} {ι : Type u_1} {S : Finset ι} {i : ι} (β : ℕ → ℝ) (hi : i ∈ S) :
+  Reserve.quota β S.card = Reserve.quota β (S.erase i).card + β (S.card - 1)
+Reserve.ladder_length.{u_1} {ι : Type u_1} {β : ℕ → ℝ} {S : Finset ι} {h H : List (Reserve.Job ι)}
+  (hl : Reserve.Ladder β S h H) : H.length = h.length + S.card
+Reserve.ladder_mass.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {S T : Finset ι} {h H : List (Reserve.Job ι)}
+  (hl : Reserve.Ladder β S h H) (R : Reserve.Rule ι) (a : ι → ℝ) (ht : S ⊆ T) :
+  Reserve.amt (Reserve.residual R a H) T = Reserve.amt (Reserve.residual R a h) T - Reserve.quota β S.card
+Reserve.packOne_valid.{u_1} {ι : Type u_1} [Fintype ι] {i : ι} {j : Reserve.Job ι} (hi : i ∈ j.E) :
+  Reserve.Valid j (Reserve.packOne i j.work)
+Reserve.quota_drop.{u_1} {ι : Type u_1} {β : ℕ → ℝ} {S : Finset ι} {i : ι} (hb : Reserve.Profile β) (hi : i ∈ S)
+  (T : Finset ι) :
+  Reserve.amt (Reserve.packOne i (β (S.card - 1))) T + Reserve.quota β (T ∩ S.erase i).card ≤
+    Reserve.quota β (T ∩ S).card
+Reserve.ladder_allocation.{u_1} {ι : Type u_1} [Fintype ι] {x : ι → ℝ} {β : ℕ → ℝ} {S : Finset ι}
+  {h H : List (Reserve.Job ι)} (hb : Reserve.Profile β) (hl : Reserve.Ladder β S h H) (hx : Reserve.Allocation h x) :
+  ∃ y, Reserve.Allocation H y ∧ ∀ (T : Finset ι), Reserve.amt y T ≤ Reserve.amt x T + Reserve.quota β (T ∩ S).card
+Reserve.ladder_feasible.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {H : List (Reserve.Job ι)} (hb : Reserve.Profile β)
+  (hl : Reserve.Ladder β Finset.univ [] H) : Reserve.Feasible β H
+Reserve.active_bound.{u_1} {ι : Type u_1} [Fintype ι] {a x : ι → ℝ} {S : Finset ι} {i : ι} (hs : Reserve.Sealed a x S)
+  (hi : i ∈ S) (hmax : ∀ j ∈ S, x j ≤ x i) (hx : ∀ (j : ι), x j ≤ a j) :
+  Reserve.amt x S ≤ ↑S.card * x i - Reserve.deficit a (x i)
+Reserve.delete_bound.{u_1} {ι : Type u_1} [Fintype ι] {a x : ι → ℝ} {β : ℕ → ℝ} {S : Finset ι} {i : ι} {k : ℕ}
+  (hb : Reserve.Profile β) (hs : Reserve.Sealed a x S) (hi : i ∈ S) (hmax : ∀ j ∈ S, x j ≤ x i)
+  (hx : ∀ (j : ι), x j ≤ a j) (hc : S.card = k + 1)
+  (ht : Reserve.amt x S ≤ Reserve.tail a β (k + 1) + Reserve.quota β k) :
+  Reserve.amt x (S.erase i) ≤ Reserve.tail a β k + Reserve.quota β k
+Reserve.sealed_delete.{u_1} {ι : Type u_1} {a x : ι → ℝ} {S : Finset ι} {i : ι} (hs : Reserve.Sealed a x S)
+  (hmax : ∀ j ∈ S, x j ≤ x i) (hx : x i ≤ a i) : Reserve.Sealed a x (S.erase i)
+Reserve.adversary_from.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {S : Finset ι} {h : List (Reserve.Job ι)}
+  (R : Reserve.Rule ι) (a : ι → ℝ) (hb : Reserve.Profile β) (hs : Reserve.Sealed a (Reserve.residual R a h) S)
+  (ht : Reserve.amt (Reserve.residual R a h) S ≤ Reserve.tail a β S.card + Reserve.quota β S.card) :
+  ∃ H,
+    Reserve.Ladder β S h H ∧
+      ∀ k ≤ S.card, ∃ T ⊆ S, T.card = k ∧ Reserve.amt (Reserve.residual R a H) T ≤ Reserve.tail a β k
+Reserve.adversary.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} (R : Reserve.Rule ι) (a : ι → ℝ)
+  (hb : Reserve.Profile β) : ∃ H, Reserve.Ladder β Finset.univ [] H ∧ Reserve.Witnesses a β (Reserve.residual R a H)
+Reserve.water_exact.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} (a : ι → ℝ) (hb : Reserve.Profile β) :
+  ∃ H,
+    Reserve.Ladder β Finset.univ [] H ∧
+      Reserve.Feasible β H ∧
+        (∀ k ≤ Fintype.card ι,
+            ∃ S, S.card = k ∧ Reserve.amt (Reserve.residual (Reserve.water a) a H) S = Reserve.tail a β k) ∧
+          ∀ (t : ℝ), Reserve.deficit (Reserve.residual (Reserve.water a) a H) t = Reserve.envelope a β t
+Reserve.mean_const.{u_1, u_2} {ι : Type u_1} [Fintype ι] {Ω : Type u_2} [Fintype Ω] (P : Reserve.Lottery ι Ω) (t : ℝ) :
+  (Reserve.mean P fun x => t) = t
+Reserve.mean_mono.{u_1, u_2} {ι : Type u_1} [Fintype ι] {Ω : Type u_2} [Fintype Ω] (P : Reserve.Lottery ι Ω)
+  {f g : Ω → ℝ} (h : ∀ (ω : Ω), f ω ≤ g ω) : Reserve.mean P f ≤ Reserve.mean P g
+Reserve.mean_sub.{u_1, u_2} {ι : Type u_1} [Fintype ι] {Ω : Type u_2} [Fintype Ω] (P : Reserve.Lottery ι Ω)
+  (f g : Ω → ℝ) : (Reserve.mean P fun ω => f ω - g ω) = Reserve.mean P f - Reserve.mean P g
+Reserve.mean_amount.{u_1, u_2} {ι : Type u_1} [Fintype ι] {Ω : Type u_2} [Fintype Ω] (P : Reserve.Lottery ι Ω)
+  (x : Ω → ι → ℝ) (S : Finset ι) :
+  (Reserve.mean P fun ω => Reserve.amt (x ω) S) = Reserve.amt (fun i => Reserve.mean P fun ω => x ω i) S
+Reserve.average_residual.{u_1, u_2} {ι : Type u_1} [Fintype ι] {Ω : Type u_2} [Fintype Ω] (P : Reserve.Lottery ι Ω)
+  (a : ι → ℝ) (h : List (Reserve.Job ι)) (i : ι) :
+  (Reserve.mean P fun ω => Reserve.residual (P.R ω) a h i) = Reserve.residual (Reserve.average P) a h i
+Reserve.average_amt.{u_1, u_2} {ι : Type u_1} [Fintype ι] {Ω : Type u_2} [Fintype Ω] (P : Reserve.Lottery ι Ω)
+  (a : ι → ℝ) (h : List (Reserve.Job ι)) (S : Finset ι) :
+  (Reserve.mean P fun ω => Reserve.amt (Reserve.residual (P.R ω) a h) S) =
+    Reserve.amt (Reserve.residual (Reserve.average P) a h) S
+Reserve.expected_certain.{u_1} {ι : Type u_1} [Fintype ι] (R : Reserve.Rule ι) (a : ι → ℝ) (h : List (Reserve.Job ι))
+  (t : ℝ) : Reserve.expected (Reserve.certain R) a h t = Reserve.deficit (Reserve.residual R a h) t
+Reserve.deficit_jensen.{u_1, u_2} {ι : Type u_1} [Fintype ι] {Ω : Type u_2} [Fintype Ω] (P : Reserve.Lottery ι Ω)
+  (a : ι → ℝ) (h : List (Reserve.Job ι)) (t : ℝ) :
+  Reserve.deficit (Reserve.residual (Reserve.average P) a h) t ≤ Reserve.expected P a h t
+Reserve.all_thresholds.{u_1, u_2} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {Ω : Type u_2} [Fintype Ω]
+  (P : Reserve.Lottery ι Ω) (a : ι → ℝ) (hb : Reserve.Profile β) :
+  ∃ H,
+    Reserve.Ladder β Finset.univ [] H ∧
+      Reserve.Feasible β H ∧
+        (∀ k ≤ Fintype.card ι,
+            ∃ S,
+              S.card = k ∧
+                (Reserve.mean P fun ω => Reserve.amt (Reserve.residual (P.R ω) a H) S) ≤ Reserve.tail a β k) ∧
+          ∀ (t : ℝ), Reserve.envelope a β t ≤ Reserve.expected P a H t
+Reserve.minimax_iff.{u_1, u_2} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {Ω : Type u_2} [Fintype Ω] [Nonempty Ω]
+  (a : ι → ℝ) (hb : Reserve.Profile β) (b : ℝ → ℝ) :
+  (∃ P, ∀ (h : List (Reserve.Job ι)), Reserve.Feasible β h → ∀ (t : ℝ), Reserve.expected P a h t ≤ b t) ↔
+    ∀ (t : ℝ), Reserve.envelope a β t ≤ b t
+Reserve.deficit_step.{u_1} {ι : Type u_1} [Fintype ι] {t u : ℝ} (a : ι → ℝ) (htu : t ≤ u) :
+  Reserve.deficit a t ≤ Reserve.deficit a u
+Reserve.deficit_slope.{u_1} {ι : Type u_1} [Fintype ι] {t u : ℝ} {k : ℕ} (a : ι → ℝ) (htu : t ≤ u)
+  (hk : (Reserve.low a u).card ≤ k) : Reserve.deficit a u - Reserve.deficit a t ≤ ↑k * (u - t)
+Reserve.spacing.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {k : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hk : k + 1 < Fintype.card ι) :
+  (↑k + 1) * (Reserve.height a β (k + 1) - Reserve.height a β k) -
+      (Reserve.deficit a (Reserve.height a β (k + 1)) - Reserve.deficit a (Reserve.height a β k)) =
+    β k
+Reserve.height_mono.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {k : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hk : k + 1 < Fintype.card ι) : Reserve.height a β k ≤ Reserve.height a β (k + 1)
+Reserve.spacing_lower.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {k : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hk : k + 1 < Fintype.card ι) : β k / (↑k + 1) ≤ Reserve.height a β (k + 1) - Reserve.height a β k
+Reserve.height_order.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {k n : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hkn : k ≤ n) (hn : n < Fintype.card ι) : Reserve.height a β k ≤ Reserve.height a β n
+Reserve.tail_sum.{u_1} {ι : Type u_1} [Fintype ι] {k : ℕ} (a : ι → ℝ) (β : ℕ → ℝ) (hb : Reserve.Profile β)
+  (hk : k ≤ Fintype.card ι) : Reserve.tail a β k = ∑ j ∈ Finset.range k, Reserve.height a β j
+Reserve.piece_sum.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {k : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β) (t : ℝ)
+  (hk : k ≤ Fintype.card ι) : ↑k * t - Reserve.tail a β k = ∑ j ∈ Finset.range k, (t - Reserve.height a β j)
+Reserve.pieces_before.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {t : ℝ} {k : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hk : k ≤ Fintype.card ι) (h : ∀ i < k, Reserve.height a β i ≤ t) {l : ℕ} (hl : l ≤ k) :
+  ↑l * t - Reserve.tail a β l ≤ ↑k * t - Reserve.tail a β k
+Reserve.pieces_after.{u_1} {ι : Type u_1} [Fintype ι] {t : ℝ} {k : ℕ} (a : ι → ℝ) (β : ℕ → ℝ)
+  (h : ∀ i < Fintype.card ι, k ≤ i → t ≤ Reserve.height a β i) {l : ℕ} (hl : k ≤ l) (hle : l ≤ Fintype.card ι) :
+  ↑l * t - Reserve.tail a β l ≤ ↑k * t - Reserve.tail a β k
+Reserve.exposed.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {t : ℝ} {k : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hk : k ≤ Fintype.card ι) (hlo : ∀ i < k, Reserve.height a β i ≤ t)
+  (hhi : ∀ i < Fintype.card ι, k ≤ i → t ≤ Reserve.height a β i) : Reserve.envelope a β t = ↑k * t - Reserve.tail a β k
+Reserve.expose_tail.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {k : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hk : k ≤ Fintype.card ι) : ∃ t, Reserve.envelope a β t = ↑k * t - Reserve.tail a β k
+Reserve.envelope_order.{u_1} {ι : Type u_1} [Fintype ι] {a x : ι → ℝ} {β γ : ℕ → ℝ} (hg : Reserve.Profile γ) :
+  (∀ (t : ℝ), Reserve.envelope a β t ≤ Reserve.envelope x γ t) ↔
+    ∀ k ≤ Fintype.card ι, Reserve.tail x γ k ≤ Reserve.tail a β k
+Reserve.level_iff.{u_1} {ι : Type u_1} [Fintype ι] {a : ι → ℝ} {t w : ℝ} {k : ℕ} (hu : Reserve.Under a (k + 1) w) :
+  Reserve.level a k w = t ↔ (Reserve.low a t).card ≤ k ∧ (↑k + 1) * t - Reserve.deficit a t = w
+Reserve.same_envelope.{u_1} {ι : Type u_1} [Fintype ι] {a x : ι → ℝ} {β γ : ℕ → ℝ} (hb : Reserve.Profile β)
+  (hg : Reserve.Profile γ) :
+  (∀ (t : ℝ), Reserve.envelope a β t = Reserve.envelope x γ t) ↔
+    ∀ k < Fintype.card ι, Reserve.height a β k = Reserve.height x γ k
+Reserve.height_balance.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {k : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hk : k < Fintype.card ι) :
+  Reserve.balance a (k + 1) (Reserve.height a β k) = Reserve.tail a β (k + 1) + Reserve.quota β k
+Reserve.pre_balance.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {k : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hk : k < Fintype.card ι) :
+  (if k + 1 < Fintype.card ι then Reserve.balance a (k + 1) (Reserve.height a β (k + 1)) else Reserve.total a) =
+    Reserve.tail a β (k + 1) + Reserve.quota β (k + 1)
+Reserve.inverse_knots.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} (a : ι → ℝ) (hb : Reserve.Profile β) (σ : ℕ → ℝ) :
+  (∀ k < Fintype.card ι, Reserve.height a β k = σ k) ↔
+    ∀ k < Fintype.card ι, (Reserve.low a (σ k)).card ≤ k ∧ Reserve.recover a σ k = β k
+Reserve.identify_profile.{u_1} {ι : Type u_1} [Fintype ι] {a : ι → ℝ} {β γ : ℕ → ℝ} {k : ℕ} (hb : Reserve.Profile β)
+  (hg : Reserve.Profile γ) (h : ∀ (t : ℝ), Reserve.envelope a β t = Reserve.envelope a γ t) (hk : k < Fintype.card ι) :
+  β k = γ k
+Reserve.identify_reserves.{u_1} {ι : Type u_1} [Fintype ι] {a x : ι → ℝ} {β : ℕ → ℝ} (hb : Reserve.Profile β) :
+  (∀ (t : ℝ), Reserve.envelope a β t = Reserve.envelope x β t) ↔
+    Reserve.total a = Reserve.total x ∧
+      ∀ k < Fintype.card ι,
+        (Reserve.low x (Reserve.height a β k)).card ≤ k ∧
+          Reserve.deficit a (Reserve.height a β k) = Reserve.deficit x (Reserve.height a β k)
+Reserve.hinge_sum.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} (a : ι → ℝ) (hb : Reserve.Profile β) (t : ℝ) :
+  Reserve.envelope a β t = ∑ i ∈ Finset.range (Fintype.card ι), max 0 (t - Reserve.height a β i)
+Reserve.width_nonneg.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {k : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hk : k < Fintype.card ι) : 0 ≤ Reserve.width a β k
+Reserve.excess_nonneg.{u_1} {ι : Type u_1} [Fintype ι] {a x : ι → ℝ} {β : ℕ → ℝ} {k : ℕ}
+  (hd : Reserve.deficit a (Reserve.height x β k) ≤ Reserve.deficit x (Reserve.height x β k)) :
+  0 ≤ Reserve.excess a x β k
+Reserve.propagation.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {k : ℕ} (a x : ι → ℝ) (hb : Reserve.Profile β)
+  (hk : k < Fintype.card ι) :
+  (Reserve.width a β k + 1) * (Reserve.tail a β k - Reserve.tail x β k) =
+    Reserve.width a β k * (Reserve.tail a β (k + 1) - Reserve.tail x β (k + 1)) + Reserve.excess a x β k
+Reserve.passage.{u_1} {ι : Type u_1} [Fintype ι] {a x : ι → ℝ} {β : ℕ → ℝ} {k : ℕ} (hb : Reserve.Profile β)
+  (hk : k < Fintype.card ι) (ht : Reserve.tail x β (k + 1) ≤ Reserve.tail a β (k + 1))
+  (hd : Reserve.deficit a (Reserve.height x β k) ≤ Reserve.deficit x (Reserve.height x β k)) :
+  Reserve.tail x β k ≤ Reserve.tail a β k
+Reserve.compare_tails.{u_1} {ι : Type u_1} [Fintype ι] {a x : ι → ℝ} {β : ℕ → ℝ} {k : ℕ} (hb : Reserve.Profile β)
+  (ht : Reserve.total x ≤ Reserve.total a)
+  (hd : ∀ k < Fintype.card ι, Reserve.deficit a (Reserve.height x β k) ≤ Reserve.deficit x (Reserve.height x β k))
+  (hk : k ≤ Fintype.card ι) : Reserve.tail x β k ≤ Reserve.tail a β k
+Reserve.equal_tail_iff.{u_1} {ι : Type u_1} [Fintype ι] {a x : ι → ℝ} {β : ℕ → ℝ} {k : ℕ} (hb : Reserve.Profile β)
+  (hk : k < Fintype.card ι) (ht : Reserve.tail x β (k + 1) ≤ Reserve.tail a β (k + 1))
+  (hd : Reserve.deficit a (Reserve.height x β k) ≤ Reserve.deficit x (Reserve.height x β k)) :
+  Reserve.tail a β k = Reserve.tail x β k ↔
+    (Reserve.width a β k = 0 ∨ Reserve.tail a β (k + 1) = Reserve.tail x β (k + 1)) ∧ Reserve.excess a x β k = 0
+Reserve.dominance.{u_1} {ι : Type u_1} [Fintype ι] {a x : ι → ℝ} {β : ℕ → ℝ} (hb : Reserve.Profile β)
+  (ht : Reserve.total x ≤ Reserve.total a) (hd : ∀ (t : ℝ), Reserve.deficit a t ≤ Reserve.deficit x t) (t : ℝ) :
+  Reserve.envelope a β t ≤ Reserve.envelope x β t
+Reserve.same_deficits_iff.{u_1} {ι : Type u_1} [Fintype ι] {a x : ι → ℝ} {β : ℕ → ℝ} (hb : Reserve.Profile β)
+  (ht : Reserve.total x = Reserve.total a) (hd : ∀ (t : ℝ), Reserve.deficit a t ≤ Reserve.deficit x t) :
+  (∀ (t : ℝ), Reserve.envelope a β t = Reserve.envelope x β t) ↔
+    ∀ k < Fintype.card ι, Reserve.deficit a (Reserve.height a β k) = Reserve.deficit x (Reserve.height a β k)
+Reserve.deficit_nonneg.{u_1} {ι : Type u_1} [Fintype ι] (a : ι → ℝ) (t : ℝ) : 0 ≤ Reserve.deficit a t
+Reserve.deficit_zero.{u_1} {ι : Type u_1} [Fintype ι] (a : ι → ℝ) (t : ℝ) : Reserve.deficit a t = 0 ↔ ∀ (i : ι), t ≤ a i
+Reserve.penalty_nonneg.{u_1} {ι : Type u_1} [Fintype ι] (a : ι → ℝ) (β : ℕ → ℝ) (k : ℕ) : 0 ≤ Reserve.penalty a β k
+Reserve.defect_nonneg.{u_1} {ι : Type u_1} [Fintype ι] (a : ι → ℝ) (β : ℕ → ℝ) : 0 ≤ Reserve.defect a β
+Reserve.per_step.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {k : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hk : k < Fintype.card ι) (hp : 0 < k) :
+  Reserve.perMachine a β (k + 1) = Reserve.perMachine a β k + β k / (↑k + 1) + Reserve.penalty a β k
+Reserve.telescope.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {k : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hk : k ≤ Fintype.card ι) (hp : 1 ≤ k) :
+  Reserve.perMachine a β k = Reserve.tail a β 1 + Reserve.harmonicCost β k + ∑ i ∈ Finset.range k, Reserve.penalty a β i
+Reserve.exact_defect.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hn : 0 < Fintype.card ι) :
+  Reserve.tail a β 1 =
+    Reserve.total a / ↑(Fintype.card ι) - Reserve.harmonicCost β (Fintype.card ι) - Reserve.defect a β
+Reserve.defect_zero.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {n : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hn : Fintype.card ι = n + 1) : Reserve.defect a β = 0 ↔ Reserve.deficit a (Reserve.height a β n) = 0
+Reserve.top_level.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {n : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hn : Fintype.card ι = n + 1) :
+  (↑n + 1) * Reserve.height a β n - Reserve.deficit a (Reserve.height a β n) = Reserve.total a - β n
+Reserve.first_cut.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {n : ℕ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hn : Fintype.card ι = n + 1) : Reserve.defect a β = 0 ↔ ∀ (i : ι), (Reserve.total a - β n) / (↑n + 1) ≤ a i
+Reserve.singleton_guarantee.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} (a : ι → ℝ) (hb : Reserve.Profile β) :
+  Reserve.Safe a β (Reserve.water a) (Reserve.tail a β 1)
+Reserve.singleton_attack.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hn : 0 < Fintype.card ι) (R : Reserve.Rule ι) :
+  ∃ H, Reserve.Ladder β Finset.univ [] H ∧ Reserve.Feasible β H ∧ ∃ i, Reserve.residual R a H i ≤ Reserve.tail a β 1
+Reserve.safe_iff.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hn : 0 < Fintype.card ι) (t : ℝ) : (∃ R, Reserve.Safe a β R t) ↔ t ≤ Reserve.tail a β 1
+Reserve.mean_safe_iff.{u_1, u_2} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {Ω : Type u_2} [Fintype Ω] [Nonempty Ω]
+  (a : ι → ℝ) (hb : Reserve.Profile β) (hn : 0 < Fintype.card ι) (t : ℝ) :
+  (∃ P,
+      ∀ (h : List (Reserve.Job ι)),
+        Reserve.Feasible β h → ∀ (i : ι), t ≤ Reserve.mean P fun ω => Reserve.residual (P.R ω) a h i) ↔
+    t ≤ Reserve.tail a β 1
+Reserve.capacity_price.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hn : 0 < Fintype.card ι) (t : ℝ) :
+  (∃ R, Reserve.Safe a β R t) ↔
+    ↑(Fintype.card ι) * (t + Reserve.harmonicCost β (Fintype.card ι) + Reserve.defect a β) ≤ Reserve.total a
+Reserve.budget_bound.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {t : ℝ} (a : ι → ℝ) (hb : Reserve.Profile β)
+  (hn : 0 < Fintype.card ι) {R : Reserve.Rule ι} (hs : Reserve.Safe a β R t) :
+  ↑(Fintype.card ι) * (t + Reserve.harmonicCost β (Fintype.card ι)) ≤ Reserve.total a
+Reserve.critical_design.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {t : ℝ} {n : ℕ} (a : ι → ℝ)
+  (hb : Reserve.Profile β) (hn : Fintype.card ι = n + 1)
+  (ht : Reserve.total a = ↑(Fintype.card ι) * (t + Reserve.harmonicCost β (Fintype.card ι))) :
+  (∃ R, Reserve.Safe a β R t) ↔ ∀ (i : ι), t + Reserve.harmonicCost β (Fintype.card ι) - β n / ↑(Fintype.card ι) ≤ a i
+Reserve.equal_design.{u_1} {ι : Type u_1} [Fintype ι] (β : ℕ → ℝ) (hb : Reserve.Profile β) (hn : 0 < Fintype.card ι)
+  (t : ℝ) :
+  have a := fun x => t + Reserve.harmonicCost β (Fintype.card ι);
+  Reserve.total a = ↑(Fintype.card ι) * (t + Reserve.harmonicCost β (Fintype.card ι)) ∧ ∃ R, Reserve.Safe a β R t
+Reserve.clamp_exists.{u_1} {ι : Type u_1} [Fintype ι] {l u' : ι → ℝ} {B : ℝ} [Nonempty ι] (hlu : ∀ (i : ι), l i ≤ u' i)
+  (hlo : Reserve.total l ≤ B) (hhi : B ≤ Reserve.total u') : ∃ w, Reserve.Design l u' B (Reserve.clamp l u' w)
+Reserve.below_clamp.{u_1} {ι : Type u_1} [Fintype ι] {x : ι → ℝ} {t w : ℝ} {l u' : ι → ℝ} {B : ℝ}
+  (hx : Reserve.Design l u' B x) (ht : t ≤ w) (i : ι) : max 0 (t - Reserve.clamp l u' w i) ≤ max 0 (t - x i)
+Reserve.above_clamp.{u_1} {ι : Type u_1} [Fintype ι] {x : ι → ℝ} {t w : ℝ} {l u' : ι → ℝ} {B : ℝ}
+  (hx : Reserve.Design l u' B x) (ht : w ≤ t) (i : ι) : max t (Reserve.clamp l u' w i) ≤ max t (x i)
+Reserve.deficit_total.{u_1} {ι : Type u_1} [Fintype ι] (a : ι → ℝ) (t : ℝ) :
+  Reserve.deficit a t + Reserve.total a = ∑ i, max t (a i)
+Reserve.clamp_le.{u_1} {ι : Type u_1} [Fintype ι] {x : ι → ℝ} {w : ℝ} {l u' : ι → ℝ} {B : ℝ}
+  (ha : Reserve.Design l u' B (Reserve.clamp l u' w)) (hx : Reserve.Design l u' B x) (t : ℝ) :
+  Reserve.deficit (Reserve.clamp l u' w) t ≤ Reserve.deficit x t
+Reserve.clamp_best.{u_1} {ι : Type u_1} [Fintype ι] {x : ι → ℝ} {β : ℕ → ℝ} {w : ℝ} {l u' : ι → ℝ} {B : ℝ}
+  (ha : Reserve.Design l u' B (Reserve.clamp l u' w)) (hx : Reserve.Design l u' B x) (hb : Reserve.Profile β) (t : ℝ) :
+  Reserve.envelope (Reserve.clamp l u' w) β t ≤ Reserve.envelope x β t
+Reserve.below_equal.{u_1} {ι : Type u_1} [Fintype ι] {x : ι → ℝ} {t w : ℝ} {l u' : ι → ℝ} {B : ℝ}
+  (hx : Reserve.Design l u' B x) (ht : t ≤ w) :
+  Reserve.deficit (Reserve.clamp l u' w) t = Reserve.deficit x t ↔ ∀ (i : ι), min t (u' i) ≤ x i
+Reserve.above_equal.{u_1} {ι : Type u_1} [Fintype ι] {x : ι → ℝ} {t w : ℝ} {l u' : ι → ℝ} {B : ℝ}
+  (ha : Reserve.Design l u' B (Reserve.clamp l u' w)) (hx : Reserve.Design l u' B x) (ht : w ≤ t) :
+  Reserve.deficit (Reserve.clamp l u' w) t = Reserve.deficit x t ↔ ∀ (i : ι), x i ≤ max t (l i)
+Reserve.clamp_interchangeable.{u_1} {ι : Type u_1} [Fintype ι] {x : ι → ℝ} {β : ℕ → ℝ} {w : ℝ} {l u' : ι → ℝ} {B : ℝ}
+  (ha : Reserve.Design l u' B (Reserve.clamp l u' w)) (hx : Reserve.Design l u' B x) (hb : Reserve.Profile β) :
+  (∀ (t : ℝ), Reserve.envelope (Reserve.clamp l u' w) β t = Reserve.envelope x β t) ↔
+    ∀ k < Fintype.card ι,
+      have v := Reserve.height (Reserve.clamp l u' w) β k;
+      (v ≤ w → ∀ (i : ι), min v (u' i) ≤ x i) ∧ (w ≤ v → ∀ (i : ι), x i ≤ max v (l i))
+Reserve.two_knot_test.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {w : ℝ} {l u' : ι → ℝ} {B : ℝ}
+  (ha : Reserve.Design l u' B (Reserve.clamp l u' w)) (hb : Reserve.Profile β) :
+  ∃ K,
+    K.card ≤ 2 ∧
+      (∀ k ∈ K, k < Fintype.card ι) ∧
+        ∀ (x : ι → ℝ),
+          Reserve.Design l u' B x →
+            ((∀ (t : ℝ), Reserve.envelope (Reserve.clamp l u' w) β t = Reserve.envelope x β t) ↔
+              ∀ k ∈ K,
+                have v := Reserve.height (Reserve.clamp l u' w) β k;
+                (v ≤ w → ∀ (i : ι), min v (u' i) ≤ x i) ∧ (w ≤ v → ∀ (i : ι), x i ≤ max v (l i)))
+Reserve.exact_certificate.{u_1} {ι : Type u_1} [Fintype ι] (a : ι → ℝ) (β : ℕ → ℝ) :
+  Reserve.Certificate a β (Reserve.tail a β)
+Reserve.certificate_bound.{u_1} {ι : Type u_1} [Fintype ι] {a : ι → ℝ} {β : ℕ → ℝ} {k : ℕ} {z : ℕ → ℝ}
+  (hc : Reserve.Certificate a β z) (hk : k ≤ Fintype.card ι) : z k ≤ Reserve.tail a β k
+Reserve.guarantee_iff.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} (a : ι → ℝ) (hb : Reserve.Profile β) (b : ℕ → ℝ) :
+  (∃ R, Reserve.Guarantee a β b R) ↔ ∀ k ≤ Fintype.card ι, b k ≤ Reserve.tail a β k
+Reserve.polyhedral.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} (a : ι → ℝ) (hb : Reserve.Profile β) (b : ℕ → ℝ) :
+  (∃ R, Reserve.Guarantee a β b R) ↔ ∃ z, Reserve.Certificate a β z ∧ ∀ k ≤ Fintype.card ι, b k ≤ z k
+Reserve.simultaneous.{u_1, u_2} {ι : Type u_1} [Fintype ι] {Z : Type u_2} (a : ι → ℝ) (d b : Z → ℕ → ℝ)
+  (hd : ∀ (j : Z), Reserve.Profile (d j)) :
+  (∃ R, ∀ (j : Z), Reserve.Guarantee a (d j) (b j) R) ↔
+    ∀ (j : Z), ∃ z, Reserve.Certificate a (d j) z ∧ ∀ k ≤ Fintype.card ι, b j k ≤ z k
+Reserve.shift_tail.{u_1} {ι : Type u_1} [Fintype ι] {k : ℕ} (a : ι → ℝ) (β : ℕ → ℝ) (t : ℝ) (hk : k ≤ Fintype.card ι) :
+  Reserve.tail (fun i => a i + t) β k = Reserve.tail a β k + ↑k * t
+Reserve.tail_order.{u_1} {ι : Type u_1} [Fintype ι] {a x : ι → ℝ} {β γ : ℕ → ℝ} {k : ℕ} (ha : ∀ (i : ι), x i ≤ a i)
+  (hβ : ∀ k ≤ Fintype.card ι, Reserve.quota β k ≤ Reserve.quota γ k) (hk : k ≤ Fintype.card ι) :
+  Reserve.tail x γ k ≤ Reserve.tail a β k
+Reserve.error_bound.{u_1} {ι : Type u_1} [Fintype ι] {a x : ι → ℝ} {t : ℝ} {k : ℕ} (β : ℕ → ℝ)
+  (hd : ∀ (i : ι), x i ≤ a i + t) (hk : k ≤ Fintype.card ι) : Reserve.tail x β k ≤ Reserve.tail a β k + ↑k * t
+Reserve.mix_profile {β γ : ℕ → ℝ} {t : ℝ} (hb : Reserve.Profile β) (hg : Reserve.Profile γ) (ht : 0 ≤ t) (hu : t ≤ 1) :
+  Reserve.Profile (Reserve.mix t β γ)
+Reserve.mix_sum.{u_1} {ι : Type u_1} (a x : ι → ℝ) (t : ℝ) (S : Finset ι) :
+  Reserve.amt (Reserve.mix t a x) S = (1 - t) * Reserve.amt a S + t * Reserve.amt x S
+Reserve.mix_quota (β γ : ℕ → ℝ) (t : ℝ) (k : ℕ) :
+  Reserve.quota (Reserve.mix t β γ) k = (1 - t) * Reserve.quota β k + t * Reserve.quota γ k
+Reserve.slack_nonneg.{u_1} {ι : Type u_1} [Fintype ι] {S : Finset ι} {k : ℕ} (a : ι → ℝ) (β : ℕ → ℝ)
+  (hk : k < Fintype.card ι) (hs : S.card ≤ k) : 0 ≤ Reserve.slack a β k S
+Reserve.active_subset.{u_1} {ι : Type u_1} [Fintype ι] {k : ℕ} (a : ι → ℝ) (β : ℕ → ℝ) (hk : k < Fintype.card ι) :
+  ∃ S, S.card ≤ k ∧ Reserve.slack a β k S = 0
+Reserve.balance_bonus.{u_1} {ι : Type u_1} [Fintype ι] (a x : ι → ℝ) (β γ : ℕ → ℝ) (t : ℝ) (k : ℕ) (S : Finset ι) :
+  (↑k + 1 - ↑S.card) * Reserve.bonus a x β γ t k + Reserve.slack (Reserve.mix t a x) (Reserve.mix t β γ) k S =
+    (↑k - ↑S.card) * Reserve.bonus a x β γ t (k + 1) + (1 - t) * Reserve.slack a β k S + t * Reserve.slack x γ k S
+Reserve.full_bonus.{u_1} {ι : Type u_1} [Fintype ι] (a x : ι → ℝ) (β γ : ℕ → ℝ) (t : ℝ) :
+  Reserve.bonus a x β γ t (Fintype.card ι) = 0
+Reserve.concavity.{u_1} {ι : Type u_1} [Fintype ι] {t : ℝ} {k : ℕ} (a x : ι → ℝ) (β γ : ℕ → ℝ) (ht : 0 ≤ t) (hu : t ≤ 1)
+  (hk : k ≤ Fintype.card ι) : 0 ≤ Reserve.bonus a x β γ t k
+Reserve.interpolation_iff.{u_1} {ι : Type u_1} [Fintype ι] {t : ℝ} {k : ℕ} (a x : ι → ℝ) (β γ : ℕ → ℝ) (ht : 0 < t)
+  (hu : t < 1) (hk : k < Fintype.card ι) :
+  Reserve.bonus a x β γ t k = 0 ↔
+    ∃ S,
+      S.card ≤ k ∧
+        Reserve.slack a β k S = 0 ∧ Reserve.slack x γ k S = 0 ∧ (S.card = k ∨ Reserve.bonus a x β γ t (k + 1) = 0)
+Reserve.count_from_sample.{u_1} {ι : Type u_1} [Fintype ι] {a x : ι → ℝ} {β : ℕ → ℝ} {k : ℕ} (hb : Reserve.Profile β)
+  (hp : ∀ k < Fintype.card ι, 0 < β k) (ht : Reserve.total a = Reserve.total x)
+  (hd : ∀ k < Fintype.card ι, Reserve.deficit a (Reserve.height a β k) = Reserve.deficit x (Reserve.height a β k))
+  (hk : k < Fintype.card ι) : (Reserve.low x (Reserve.height a β k)).card ≤ k
+Reserve.sampled_iff.{u_1} {ι : Type u_1} [Fintype ι] {a x : ι → ℝ} {β : ℕ → ℝ} (hb : Reserve.Profile β)
+  (hp : ∀ k < Fintype.card ι, 0 < β k) :
+  (∀ (t : ℝ), Reserve.envelope a β t = Reserve.envelope x β t) ↔
+    Reserve.total a = Reserve.total x ∧
+      ∀ k < Fintype.card ι, Reserve.deficit a (Reserve.height a β k) = Reserve.deficit x (Reserve.height a β k)
+Reserve.silent_profile : Reserve.Profile fun x => 0
+Reserve.silent.{u_1} {ι : Type u_1} [Fintype ι] (a : ι → ℝ) (t : ℝ) :
+  Reserve.envelope a (fun x => 0) t = Reserve.deficit a t
+Reserve.unit_profile : Reserve.Profile Reserve.unitLoad
+Reserve.bool_univ : Finset.univ = {false, true}
+Reserve.missing_counts :
+  have a := Reserve.uneven;
+  have x := fun x => 1;
+  have β := fun x => 0;
+  Reserve.total a = Reserve.total x ∧
+    (∀ k < 2, Reserve.deficit a (Reserve.height a β k) = Reserve.deficit x (Reserve.height a β k)) ∧
+      Reserve.envelope x β 1 < Reserve.envelope a β 1
+Reserve.pair_budget :
+  (∃ R, Reserve.Safe (fun i => if i = true then 2 else 1) Reserve.unitLoad R 0) ∧
+    ¬∃ R, Reserve.Safe (fun i => if i = true then 5 / 2 else 1 / 2) Reserve.unitLoad R 0
+Reserve.triple_all : Finset.univ = {none, some true, some false}
+Reserve.triple_knots (s : ℝ) (hs : s = 0 ∨ s = 1) (k : ℕ) :
+  k < Fintype.card (Option Bool) → Reserve.height (Reserve.triple s) Reserve.unitLoad k = Reserve.trial s k
+Reserve.worst_machine_tie :
+  Reserve.tail (Reserve.triple 0) Reserve.unitLoad 1 = Reserve.tail (Reserve.triple 1) Reserve.unitLoad 1 ∧
+    Reserve.envelope (Reserve.triple 0) Reserve.unitLoad 9 < Reserve.envelope (Reserve.triple 1) Reserve.unitLoad 9
+Reserve.flat_profile {t : ℝ} (hc : 0 ≤ t) : Reserve.Profile (Reserve.flat t)
+Reserve.flat_quota (t : ℝ) (k : ℕ) : Reserve.quota (Reserve.flat t) k = ↑k * t
+Reserve.three_card : Fintype.card (Option Bool) = 3
+Reserve.triple_sum (t : ℝ) : Reserve.total (Reserve.triple t) = 20
+Reserve.triple_nonneg {t : ℝ} (ht : 0 ≤ t) (hu : t ≤ 10) (S : Finset (Option Bool)) :
+  0 ≤ Reserve.amt (Reserve.triple t) S
+Reserve.triple_pair {t : ℝ} (ht : 0 ≤ t) (hu : t ≤ 10) {S : Finset (Option Bool)} (hs : S.card = 2) :
+  10 - t ≤ Reserve.amt (Reserve.triple t) S
+Reserve.triple_top (s c : ℝ) : Reserve.tail (Reserve.triple s) (Reserve.flat c) 3 = 20 - 3 * c
+Reserve.second_formula {t : ℝ} (ht : 0 ≤ t) (hu : t ≤ 10) (c : ℝ) :
+  Reserve.tail (Reserve.triple t) (Reserve.flat c) 2 = min ((40 - 8 * c) / 3) (min ((20 - 5 * c) / 2) (10 - t - 2 * c))
+Reserve.first_formula {t : ℝ} (ht : 0 ≤ t) (hu : t ≤ 10) (c : ℝ) :
+  Reserve.tail (Reserve.triple t) (Reserve.flat c) 1 =
+    min (-c) ((Reserve.tail (Reserve.triple t) (Reserve.flat c) 2 - c) / 2)
+Reserve.four_pieces {t : ℝ} (ht : 0 ≤ t) (hu : t ≤ 10) (c : ℝ) :
+  Reserve.tail (Reserve.triple t) (Reserve.flat c) 1 = min (Reserve.baseline c) ((10 - t - 3 * c) / 2)
+Reserve.flat_trace {t : ℝ} (ht : 0 ≤ t) (hu : t ≤ 10 / 3) (c : ℝ) :
+  Reserve.tail (Reserve.triple t) (Reserve.flat c) 1 = Reserve.baseline c
+Reserve.separating_intensity {t : ℝ} (ht : 0 ≤ t) (hu : t ≤ 10) :
+  Reserve.tail (Reserve.triple t) (Reserve.flat (20 / 3)) 1 = (-10 - max t (10 / 3)) / 2
+Reserve.blind_interval {t u : ℝ} (ht : 0 ≤ t) (ht' : t ≤ 10) (hu : 0 ≤ u) (hu' : u ≤ 10) :
+  (∀ c > 0, Reserve.tail (Reserve.triple t) (Reserve.flat c) 1 = Reserve.tail (Reserve.triple u) (Reserve.flat c) 1) ↔
+    max t (10 / 3) = max u (10 / 3)
+Reserve.minimax.{u_1, u_2} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} {Ω : Type u_2} [Fintype Ω] (a : ι → ℝ)
+  (hb : Reserve.Profile β) :
+  (∀ (h : List (Reserve.Job ι)),
+      Reserve.Feasible β h →
+        Reserve.Floor a β (Reserve.residual (Reserve.water a) a h) ∧
+          ∀ (t : ℝ), Reserve.deficit (Reserve.residual (Reserve.water a) a h) t ≤ Reserve.envelope a β t) ∧
+    ∀ (P : Reserve.Lottery ι Ω),
+      ∃ H,
+        H.length = Fintype.card ι ∧
+          Reserve.Ladder β Finset.univ [] H ∧
+            Reserve.Feasible β H ∧
+              Reserve.Witnesses a β (Reserve.residual (Reserve.average P) a H) ∧
+                ∀ (t : ℝ), Reserve.envelope a β t ≤ Reserve.expected P a H t
+Reserve.provision.{u_1, u_2} {ι : Type u_1} [Fintype ι] {Ω : Type u_2} [Fintype Ω] [Nonempty ι] {l u : ι → ℝ} {B : ℝ}
+  (hlu : ∀ (i : ι), l i ≤ u i) (hlo : Reserve.total l ≤ B) (hhi : B ≤ Reserve.total u) :
+  ∃ w,
+    have a := Reserve.clamp l u w;
+    Reserve.Design l u B a ∧
+      ∀ (β : ℕ → ℝ),
+        Reserve.Profile β →
+          (∀ (h : List (Reserve.Job ι)),
+              Reserve.Feasible β h →
+                ∀ (t : ℝ), Reserve.deficit (Reserve.residual (Reserve.water a) a h) t ≤ Reserve.envelope a β t) ∧
+            ∀ (x : ι → ℝ),
+              Reserve.Design l u B x →
+                ∀ (P : Reserve.Lottery ι Ω),
+                  ∃ H,
+                    Reserve.Ladder β Finset.univ [] H ∧
+                      Reserve.Feasible β H ∧ ∀ (t : ℝ), Reserve.envelope a β t ≤ Reserve.expected P x H t
+Reserve.overload_budget.{u_1} {ι : Type u_1} [Fintype ι] {β : ℕ → ℝ} (a : ι → ℝ) (hb : Reserve.Profile β) (t B : ℝ) :
+  (∃ R, ∀ (h : List (Reserve.Job ι)), Reserve.Feasible β h → Reserve.deficit (Reserve.residual R a h) t ≤ B) ↔
+    ∀ k ≤ Fintype.card ι, ↑k * t - B ≤ Reserve.tail a β k
+Reserve.indistinguishable {t u : ℝ} (ht : 0 ≤ t) (ht' : t ≤ 10) (hu : 0 ≤ u) (hu' : u ≤ 10) :
+  (∀ c > 0,
+      ∀ (z : ℝ),
+        (∃ R, Reserve.Safe (Reserve.triple t) (Reserve.flat c) R z) ↔
+          ∃ R, Reserve.Safe (Reserve.triple u) (Reserve.flat c) R z) ↔
+    max t (10 / 3) = max u (10 / 3)
+'Reserve.mem_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.amt_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.amt_erase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.deficit_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.deficit_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.deficit_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.deficit_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.mem_cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.cuts_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.level_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.denominator' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.level_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.supporting_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.level_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.level_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.low_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.quota_succ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.tail_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.tail_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.tail_under' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.post_under' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.height_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.height_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.tail_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.cut_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.cut_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.smaller_height' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.valid_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.step_amt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.residual_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.residual_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.allocated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.allocated_pressure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.full_pressure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.pressure_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.total_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.draw_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.cut_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.work_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.state_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.state_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.state_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.no_charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.deficit_charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.floor_of_charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.water_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.envelope_piece' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.envelope_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.floor_deficit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.witnesses_deficit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.universal_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.quota_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.ladder_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.ladder_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.packOne_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.quota_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.ladder_allocation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.ladder_feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.active_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.delete_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.sealed_delete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.adversary_from' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.adversary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.water_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.mean_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.mean_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.mean_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.mean_amount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.average_residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.average_amt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.expected_certain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.deficit_jensen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.all_thresholds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.minimax_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.deficit_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.deficit_slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.spacing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.height_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.spacing_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.height_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.tail_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.piece_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.pieces_before' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.pieces_after' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.exposed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.expose_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.envelope_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.level_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.same_envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.height_balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.pre_balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.inverse_knots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.identify_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.identify_reserves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.hinge_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.width_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.excess_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.propagation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.passage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.compare_tails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.equal_tail_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.dominance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.same_deficits_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.deficit_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.deficit_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.penalty_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.defect_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.per_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.telescope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.exact_defect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.defect_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.top_level' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.first_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.singleton_guarantee' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.singleton_attack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.safe_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.mean_safe_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.capacity_price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.budget_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.critical_design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.equal_design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.clamp_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.below_clamp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.above_clamp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.deficit_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.clamp_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.clamp_best' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.below_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.above_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.clamp_interchangeable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.two_knot_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.exact_certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.certificate_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.guarantee_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.polyhedral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.simultaneous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.shift_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.tail_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.error_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.mix_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.mix_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.mix_quota' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.slack_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.active_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.balance_bonus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.full_bonus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.concavity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.interpolation_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.count_from_sample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.sampled_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.silent_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.silent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.unit_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.bool_univ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.missing_counts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.pair_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.triple_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.triple_knots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.worst_machine_tie' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.flat_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.flat_quota' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.three_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.triple_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.triple_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.triple_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.triple_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.second_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.first_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.four_pieces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.flat_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.separating_intensity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.blind_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.minimax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.provision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.overload_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Reserve.indistinguishable' depends on axioms: [propext, Classical.choice, Quot.sound]
