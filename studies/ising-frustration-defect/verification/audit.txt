@@ -1,0 +1,479 @@
+structure Frustration.Spin.{u_3} (G : Type u_3) [AddGroup G] : Type u_3
+number of parameters: 2
+fields:
+  Frustration.Spin.val : G → ℝ
+  Frustration.Spin.add : ∀ (x y : G), self.val (x + y) = self.val x * self.val y
+  Frustration.Spin.self : ∀ (x : G), self.val x * self.val x = 1
+constructor:
+  Frustration.Spin.mk.{u_3} {G : Type u_3} [AddGroup G] (val : G → ℝ) (add : ∀ (x y : G), val (x + y) = val x * val y)
+    (self : ∀ (x : G), val x * val x = 1) : Frustration.Spin G
+def Frustration.unitSpin.{u_2} : {G : Type u_2} → [inst : AddGroup G] → Frustration.Spin G :=
+fun {G} [AddGroup G] => { val := fun x => 1, add := ⋯, self := ⋯ }
+def Frustration.bundle.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} → [inst : AddGroup G] → (E → Frustration.Spin G) → Finset E → Frustration.Spin G :=
+fun {E} {G} [AddGroup G] c B => { val := fun x => ∏ i ∈ B, (c i).val x, add := ⋯, self := ⋯ }
+Frustration.sign_abs {v : ℝ} (hv : v * v = 1) : |v| = 1
+Frustration.spin_abs.{u_2} {G : Type u_2} [AddGroup G] (a : Frustration.Spin G) (x : G) : |a.val x| = 1
+def Frustration.Represents.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} → [inst : AddGroup G] → (E → Frustration.Spin G) → Frustration.Spin G → Finset E → Prop :=
+fun {E} {G} [AddGroup G] c a B => ∀ (x : G), (Frustration.bundle c B).val x = a.val x
+def Frustration.Irred.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} → [inst : AddGroup G] → (E → Frustration.Spin G) → Frustration.Spin G → Finset E → Prop :=
+fun {E} {G} [AddGroup G] c a B => Frustration.Represents c a B ∧ ∀ D ⊆ B, Frustration.Represents c a D → D = B
+def Frustration.reps.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} → [inst : AddGroup G] → (E → Frustration.Spin G) → Frustration.Spin G → Finset E → Finset (Finset E) :=
+fun {E} {G} [AddGroup G] c a S => Finset.filter (Frustration.Represents c a) S.powerset
+def Frustration.atoms.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} → [inst : AddGroup G] → (E → Frustration.Spin G) → Frustration.Spin G → Finset E → Finset (Finset E) :=
+fun {E} {G} [AddGroup G] c a S => Finset.filter (Frustration.Irred c a) S.powerset
+Frustration.mem_reps.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {a : Frustration.Spin G} {S B : Finset E} : B ∈ Frustration.reps c a S ↔ B ⊆ S ∧ Frustration.Represents c a B
+Frustration.mem_atoms.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {a : Frustration.Spin G} {S B : Finset E} : B ∈ Frustration.atoms c a S ↔ B ⊆ S ∧ Frustration.Irred c a B
+Frustration.atom_below.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {a : Frustration.Spin G} {S B : Finset E} (h : B ∈ Frustration.reps c a S) : ∃ D ∈ Frustration.atoms c a S, D ⊆ B
+Frustration.neutral_diff.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {a : Frustration.Spin G} {B D : Finset E} [DecidableEq E] (h : D ⊆ B) (hb : Frustration.Represents c a B)
+  (hd : Frustration.Represents c a D) : Frustration.Represents c Frustration.unitSpin (B \ D)
+Frustration.no_loop.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {a : Frustration.Spin G} {B D : Finset E} [DecidableEq E] (h : Frustration.Irred c a B) (hD : D ⊆ B)
+  (hd : Frustration.Represents c Frustration.unitSpin D) : D = ∅
+def Frustration.avg.{u_2} : {G : Type u_2} → [Fintype G] → (G → ℝ) → ℝ :=
+fun {G} [Fintype G] f => (∑ x, f x) / ↑(Fintype.card G)
+Frustration.avg_const.{u_2} {G : Type u_2} [AddGroup G] [Fintype G] (t : ℝ) : (Frustration.avg fun x => t) = t
+Frustration.avg_mul.{u_2} {G : Type u_2} [Fintype G] (f : G → ℝ) (t : ℝ) :
+  (Frustration.avg fun x => f x * t) = Frustration.avg f * t
+Frustration.mul_avg.{u_2} {G : Type u_2} [Fintype G] (t : ℝ) (f : G → ℝ) :
+  (Frustration.avg fun x => t * f x) = t * Frustration.avg f
+Frustration.avg_sub.{u_2} {G : Type u_2} [Fintype G] (f g : G → ℝ) :
+  (Frustration.avg fun x => f x - g x) = Frustration.avg f - Frustration.avg g
+Frustration.avg_sum.{u_1, u_2} {E : Type u_1} {G : Type u_2} [Fintype G] (U : Finset E) (f : E → G → ℝ) :
+  (Frustration.avg fun x => ∑ i ∈ U, f i x) = ∑ i ∈ U, Frustration.avg (f i)
+Frustration.avg_comm.{u_2} {G : Type u_2} [Fintype G] (f : G → G → ℝ) :
+  (Frustration.avg fun x => Frustration.avg (f x)) = Frustration.avg fun y => Frustration.avg fun x => f x y
+Frustration.avg_shift.{u_2} {G : Type u_2} [AddGroup G] [Fintype G] (x : G) (f : G → ℝ) :
+  (Frustration.avg fun y => f (x + y)) = Frustration.avg f
+Frustration.avg_mono.{u_2} {G : Type u_2} [Fintype G] {f g : G → ℝ} (h : ∀ (x : G), f x ≤ g x) :
+  Frustration.avg f ≤ Frustration.avg g
+Frustration.avg_nonneg.{u_2} {G : Type u_2} [AddGroup G] [Fintype G] {f : G → ℝ} (h : ∀ (x : G), 0 ≤ f x) :
+  0 ≤ Frustration.avg f
+Frustration.orthogonal.{u_2} {G : Type u_2} [AddGroup G] {a : Frustration.Spin G} [Fintype G] (b : Frustration.Spin G)
+  (h : ¬∀ (x : G), b.val x = a.val x) : (Frustration.avg fun x => a.val x * b.val x) = 0
+def Frustration.weight.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} → [inst : AddGroup G] → (E → Frustration.Spin G) → (E → ℝ) → Finset E → G → ℝ :=
+fun {E} {G} [AddGroup G] c t S x => ∏ i ∈ S, (1 + t i * (c i).val x)
+def Frustration.moment.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} →
+    [inst : AddGroup G] → [Fintype G] → (E → Frustration.Spin G) → Frustration.Spin G → (E → ℝ) → Finset E → ℝ :=
+fun {E} {G} [AddGroup G] [Fintype G] c a t S => Frustration.avg fun x => a.val x * Frustration.weight c t S x
+def Frustration.part.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} → [inst : AddGroup G] → [Fintype G] → (E → Frustration.Spin G) → (E → ℝ) → Finset E → ℝ :=
+fun {E} {G} [AddGroup G] [Fintype G] c t S => Frustration.avg (Frustration.weight c t S)
+def Frustration.corr.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} →
+    [inst : AddGroup G] → [Fintype G] → (E → Frustration.Spin G) → Frustration.Spin G → (E → ℝ) → Finset E → ℝ :=
+fun {E} {G} [AddGroup G] [Fintype G] c a t S => Frustration.moment c a t S / Frustration.part c t S
+def Frustration.gap.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} →
+    [inst : AddGroup G] →
+      [Fintype G] → (E → Frustration.Spin G) → Frustration.Spin G → Finset E → (E → ℝ) → (E → ℝ) → ℝ → ℝ :=
+fun {E} {G} [AddGroup G] [Fintype G] c a S t u e => Frustration.corr c a t S - e * Frustration.corr c a u S
+Frustration.fourier.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] [Fintype G] (c : E → Frustration.Spin G)
+  (a : Frustration.Spin G) (S : Finset E) (r s : E → ℝ) :
+  (Frustration.avg fun x => a.val x * ∏ i ∈ S, (r i * (c i).val x + s i)) =
+    ∑ B ∈ Frustration.reps c a S, (∏ i ∈ B, r i) * ∏ i ∈ S \ B, s i
+Frustration.high_temp.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] [Fintype G] (c : E → Frustration.Spin G)
+  (a : Frustration.Spin G) (S : Finset E) (t : E → ℝ) :
+  Frustration.moment c a t S = ∑ B ∈ Frustration.reps c a S, ∏ i ∈ B, t i
+Frustration.part_series.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] [Fintype G] (c : E → Frustration.Spin G)
+  (S : Finset E) (t : E → ℝ) : Frustration.part c t S = ∑ B ∈ Frustration.reps c Frustration.unitSpin S, ∏ i ∈ B, t i
+def Frustration.shortfall.{u_1} : {E : Type u_1} → (E → ℝ) → (E → ℝ) → ℝ → Finset E → ℝ :=
+fun {E} t u e B => ∏ i ∈ B, t i - e * ∏ i ∈ B, u i
+def Frustration.price.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} →
+    [inst : AddGroup G] → (E → Frustration.Spin G) → Frustration.Spin G → Finset E → (E → ℝ) → (E → ℝ) → ℝ → ℝ :=
+fun {E} {G} [AddGroup G] c a S t u e => ∑ B ∈ Frustration.atoms c a S, Frustration.shortfall t u e B
+def Frustration.active.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} → [inst : AddGroup G] → (E → Frustration.Spin G) → (E → ℝ) → (E → ℝ) → G → E → ℝ :=
+fun {E} {G} [AddGroup G] c t u y i => t i + u i * (c i).val y
+def Frustration.rest.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} → [inst : AddGroup G] → (E → Frustration.Spin G) → (E → ℝ) → (E → ℝ) → G → E → ℝ :=
+fun {E} {G} [AddGroup G] c t u y i => 1 + t i * (u i * (c i).val y)
+def Frustration.kernel.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} →
+    [inst : AddGroup G] → (E → Frustration.Spin G) → Frustration.Spin G → (E → ℝ) → (E → ℝ) → ℝ → Finset E → G → ℝ :=
+fun {E} {G} [AddGroup G] c a t u e B y => (1 - e * a.val y) * ∏ i ∈ B, Frustration.active c t u y i
+Frustration.core_cost.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {a : Frustration.Spin G} {B : Finset E} [Fintype G] (h : Frustration.Irred c a B) (t u : E → ℝ) (e : ℝ) :
+  Frustration.avg (Frustration.kernel c a t u e B) = Frustration.shortfall t u e B
+Frustration.doubled.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] [Fintype G] (c : E → Frustration.Spin G)
+  (a : Frustration.Spin G) (S : Finset E) (t u : E → ℝ) (y : G) :
+  (Frustration.avg fun x => a.val x * (Frustration.weight c t S x * Frustration.weight c u S (x + y))) =
+    ∑ B ∈ Frustration.reps c a S, (∏ i ∈ B, Frustration.active c t u y i) * ∏ i ∈ S \ B, Frustration.rest c t u y i
+def Frustration.term.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} →
+    [inst : AddGroup G] →
+      [Fintype G] → (E → Frustration.Spin G) → Frustration.Spin G → Finset E → (E → ℝ) → (E → ℝ) → ℝ → Finset E → ℝ :=
+fun {E} {G} [AddGroup G] [Fintype G] c a S t u e B =>
+  Frustration.avg fun y => Frustration.kernel c a t u e B y * ∏ i ∈ S \ B, Frustration.rest c t u y i
+Frustration.replica_identity.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] [Fintype G]
+  (c : E → Frustration.Spin G) (a : Frustration.Spin G) (S : Finset E) (t u : E → ℝ) (e : ℝ) :
+  Frustration.moment c a t S * Frustration.part c u S - e * (Frustration.part c t S * Frustration.moment c a u S) =
+    ∑ B ∈ Frustration.reps c a S, Frustration.term c a S t u e B
+def Frustration.Window.{u_1} : {E : Type u_1} → Finset E → (E → ℝ) → (E → ℝ) → Prop :=
+fun {E} S t u => ∀ i ∈ S, |u i| ≤ t i ∧ t i < 1
+def Frustration.floorFactor.{u_1} : {E : Type u_1} → (E → ℝ) → Finset E → ℝ :=
+fun {E} t S => ∏ i ∈ S, (1 - t i ^ 2)
+def Frustration.roofFactor.{u_1} : {E : Type u_1} → (E → ℝ) → Finset E → ℝ :=
+fun {E} t S => ∏ i ∈ S, (1 + t i ^ 2)
+def Frustration.doubleWeight.{u_1} : {E : Type u_1} → (E → ℝ) → Finset E → ℝ :=
+fun {E} t B => ∏ i ∈ B, 2 * t i
+def Frustration.cycles.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} → [inst : AddGroup G] → (E → Frustration.Spin G) → (E → ℝ) → Finset E → ℝ :=
+fun {E} {G} [AddGroup G] c t S => ∑ B ∈ Frustration.reps c Frustration.unitSpin S, Frustration.doubleWeight t B
+Frustration.t_nonneg.{u_1} {E : Type u_1} {S : Finset E} {t u : E → ℝ} (w : Frustration.Window S t u) {i : E}
+  (hi : i ∈ S) : 0 ≤ t i
+Frustration.t_window.{u_1} {E : Type u_1} {S : Finset E} {t u : E → ℝ} (w : Frustration.Window S t u) :
+  Frustration.Window S t t
+Frustration.price_piece_nonneg.{u_1} {E : Type u_1} {S B : Finset E} {t u : E → ℝ} {e : ℝ}
+  (w : Frustration.Window S t u) (he : |e| ≤ 1) (hB : B ⊆ S) : 0 ≤ Frustration.shortfall t u e B
+Frustration.price_nonneg.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {S : Finset E} {t u : E → ℝ} {e : ℝ}
+  (c : E → Frustration.Spin G) (a : Frustration.Spin G) (w : Frustration.Window S t u) (he : |e| ≤ 1) :
+  0 ≤ Frustration.price c a S t u e
+Frustration.sq_bound.{u_1} {E : Type u_1} {S : Finset E} {t u : E → ℝ} (w : Frustration.Window S t u) {i : E}
+  (hi : i ∈ S) : t i ^ 2 < 1
+Frustration.floor_pos.{u_1} {E : Type u_1} {S : Finset E} {t u : E → ℝ} (w : Frustration.Window S t u) :
+  0 < Frustration.floorFactor t S
+Frustration.roof_one.{u_1} {E : Type u_1} (t : E → ℝ) (S : Finset E) : 1 ≤ Frustration.roofFactor t S
+Frustration.active_range.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {S : Finset E} {t u : E → ℝ}
+  (c : E → Frustration.Spin G) (w : Frustration.Window S t u) (y : G) {i : E} (hi : i ∈ S) :
+  0 ≤ Frustration.active c t u y i ∧ Frustration.active c t u y i ≤ 2 * t i
+Frustration.rest_range.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {S : Finset E} {t u : E → ℝ}
+  (c : E → Frustration.Spin G) (w : Frustration.Window S t u) (y : G) {i : E} (hi : i ∈ S) :
+  1 - t i ^ 2 ≤ Frustration.rest c t u y i ∧ Frustration.rest c t u y i ≤ 1 + t i ^ 2
+Frustration.rest_prod.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {S : Finset E} {t u : E → ℝ}
+  (c : E → Frustration.Spin G) (w : Frustration.Window S t u) (y : G) (B : Finset E) :
+  Frustration.floorFactor t S ≤ ∏ i ∈ S \ B, Frustration.rest c t u y i ∧
+    ∏ i ∈ S \ B, Frustration.rest c t u y i ≤ Frustration.roofFactor t S
+Frustration.kernel_nonneg.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {S B : Finset E} {t u : E → ℝ} {e : ℝ}
+  (c : E → Frustration.Spin G) (a : Frustration.Spin G) (w : Frustration.Window S t u) (he : |e| ≤ 1) (hB : B ⊆ S)
+  (y : G) : 0 ≤ Frustration.kernel c a t u e B y
+Frustration.double_nonneg.{u_1} {E : Type u_1} {S B : Finset E} {t u : E → ℝ} (w : Frustration.Window S t u)
+  (hB : B ⊆ S) : 0 ≤ Frustration.doubleWeight t B
+Frustration.term_nonneg.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {S B : Finset E} {t u : E → ℝ} {e : ℝ}
+  [Fintype G] (c : E → Frustration.Spin G) (a : Frustration.Spin G) (w : Frustration.Window S t u) (he : |e| ≤ 1)
+  (hB : B ⊆ S) : 0 ≤ Frustration.term c a S t u e B
+Frustration.term_lower.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {a : Frustration.Spin G} {S B : Finset E} {t u : E → ℝ} {e : ℝ} [Fintype G] (w : Frustration.Window S t u)
+  (he : |e| ≤ 1) (hb : B ∈ Frustration.atoms c a S) :
+  Frustration.shortfall t u e B * Frustration.floorFactor t S ≤ Frustration.term c a S t u e B
+Frustration.term_upper.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {a : Frustration.Spin G} {S B D : Finset E} {t u : E → ℝ} {e : ℝ} [Fintype G] (w : Frustration.Window S t u)
+  (he : |e| ≤ 1) (hB : B ⊆ S) (hD : D ⊆ B) (hd : Frustration.Irred c a D) :
+  Frustration.term c a S t u e B ≤
+    Frustration.shortfall t u e D * Frustration.doubleWeight t (B \ D) * Frustration.roofFactor t S
+Frustration.part_pos.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {S : Finset E} {t u : E → ℝ} [Fintype G]
+  (c : E → Frustration.Spin G) (w : Frustration.Window S t u) : 0 < Frustration.part c u S
+Frustration.pack_reps.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] (c : E → Frustration.Spin G)
+  (a : Frustration.Spin G) (S : Finset E) :
+  ∃ f,
+    Set.InjOn f ↑(Frustration.reps c a S) ∧
+      ∀ B ∈ Frustration.reps c a S,
+        (f B).1 ∈ Frustration.atoms c a S ∧
+          (f B).2 ∈ Frustration.reps c Frustration.unitSpin S ∧ (f B).1 ⊆ B ∧ (f B).2 = B \ (f B).1
+Frustration.defect_lower.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {S : Finset E} {t u : E → ℝ} {e : ℝ}
+  [Fintype G] (c : E → Frustration.Spin G) (a : Frustration.Spin G) (w : Frustration.Window S t u) (he : |e| ≤ 1) :
+  Frustration.price c a S t u e * Frustration.floorFactor t S ≤
+    ∑ B ∈ Frustration.reps c a S, Frustration.term c a S t u e B
+Frustration.defect_upper.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {S : Finset E} {t u : E → ℝ} {e : ℝ}
+  [Fintype G] (c : E → Frustration.Spin G) (a : Frustration.Spin G) (w : Frustration.Window S t u) (he : |e| ≤ 1) :
+  ∑ B ∈ Frustration.reps c a S, Frustration.term c a S t u e B ≤
+    Frustration.price c a S t u e * Frustration.cycles c t S * Frustration.roofFactor t S
+Frustration.gap_factor.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {S : Finset E} {t u : E → ℝ} [Fintype G]
+  (c : E → Frustration.Spin G) (a : Frustration.Spin G) (w : Frustration.Window S t u) (e : ℝ) :
+  Frustration.gap c a S t u e * (Frustration.part c t S * Frustration.part c u S) =
+    ∑ B ∈ Frustration.reps c a S, Frustration.term c a S t u e B
+Frustration.gap_sandwich.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {S : Finset E} {t u : E → ℝ} {e : ℝ}
+  [Fintype G] (c : E → Frustration.Spin G) (a : Frustration.Spin G) (w : Frustration.Window S t u) (he : |e| ≤ 1) :
+  Frustration.price c a S t u e * Frustration.floorFactor t S / (Frustration.part c t S * Frustration.part c u S) ≤
+      Frustration.gap c a S t u e ∧
+    Frustration.gap c a S t u e ≤
+      Frustration.price c a S t u e * Frustration.cycles c t S * Frustration.roofFactor t S /
+        (Frustration.part c t S * Frustration.part c u S)
+Frustration.gap_nonneg.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {S : Finset E} {t u : E → ℝ} {e : ℝ}
+  [Fintype G] (c : E → Frustration.Spin G) (a : Frustration.Spin G) (w : Frustration.Window S t u) (he : |e| ≤ 1) :
+  0 ≤ Frustration.gap c a S t u e
+Frustration.domination.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {S : Finset E} {t u : E → ℝ} [Fintype G]
+  (c : E → Frustration.Spin G) (a : Frustration.Spin G) (w : Frustration.Window S t u) :
+  |Frustration.corr c a u S| ≤ Frustration.corr c a t S
+Frustration.gap_zero.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {S : Finset E} {t u : E → ℝ} {e : ℝ}
+  [Fintype G] (c : E → Frustration.Spin G) (a : Frustration.Spin G) (w : Frustration.Window S t u) (he : |e| ≤ 1) :
+  Frustration.gap c a S t u e = 0 ↔ Frustration.price c a S t u e = 0
+Frustration.saturation.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {S : Finset E} {t u : E → ℝ} {e : ℝ}
+  [Fintype G] (c : E → Frustration.Spin G) (a : Frustration.Spin G) (w : Frustration.Window S t u) (he : |e| ≤ 1) :
+  Frustration.corr c a t S = e * Frustration.corr c a u S ↔
+    ∀ B ∈ Frustration.atoms c a S, ∏ i ∈ B, t i = e * ∏ i ∈ B, u i
+Frustration.absolute_saturation.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {S : Finset E} {t u : E → ℝ}
+  [Fintype G] (c : E → Frustration.Spin G) (a : Frustration.Spin G) (w : Frustration.Window S t u) :
+  Frustration.corr c a t S = |Frustration.corr c a u S| ↔
+    ∃ e, |e| = 1 ∧ ∀ B ∈ Frustration.atoms c a S, ∏ i ∈ B, t i = e * ∏ i ∈ B, u i
+def Frustration.Visible.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} → [inst : AddGroup G] → (E → Frustration.Spin G) → Finset E → Prop :=
+fun {E} {G} [AddGroup G] c S => ∀ i ∈ S, ∃ x, (c i).val x ≠ 1
+def Frustration.Width.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} → [inst : AddGroup G] → (E → Frustration.Spin G) → Finset E → ℕ → Prop :=
+fun {E} {G} [AddGroup G] c S r => ∀ i ∈ S, ∀ D ∈ Frustration.atoms c (c i) S, D.card ≤ r
+def Frustration.Consistent.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} → [inst : AddGroup G] → (E → Frustration.Spin G) → Finset E → (E → ℝ) → Prop :=
+fun {E} {G} [AddGroup G] c S s => ∀ B ∈ Frustration.reps c Frustration.unitSpin S, ∏ i ∈ B, s i = 1
+Frustration.trivial_rep.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] (c : E → Frustration.Spin G)
+  (S : Finset E) : ∅ ∈ Frustration.reps c Frustration.unitSpin S
+Frustration.own_atom.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G} {S : Finset E}
+  (v : Frustration.Visible c S) {i : E} (hi : i ∈ S) : {i} ∈ Frustration.atoms c (c i) S
+Frustration.width_bound.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] (c : E → Frustration.Spin G)
+  (S : Finset E) : Frustration.Width c S (max 1 (S.card - 1))
+Frustration.erase_rep.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G} {B : Finset E}
+  {i : E} (hi : i ∈ B) (h : Frustration.Represents c Frustration.unitSpin B) :
+  Frustration.Represents c (c i) (B.erase i)
+Frustration.circuits_suffice.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {S T : Finset E} {s : E → ℝ} (ts : T ⊆ S) (hs : ∀ i ∈ T, s i * s i = 1)
+  (h : ∀ i ∈ T, ∀ D ∈ Frustration.atoms c (c i) S, D ⊆ T → ∏ j ∈ D, s j = s i) : Frustration.Consistent c T s
+Frustration.recover_signs.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {S : Finset E} [Fintype G] {s : E → ℝ} (hs : ∀ i ∈ S, s i * s i = 1) (hc : Frustration.Consistent c S s) :
+  ∃ y, ∀ i ∈ S, (c i).val y = s i
+Frustration.signs_characterization.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {S : Finset E} [Fintype G] {s : E → ℝ} (hs : ∀ i ∈ S, s i * s i = 1) :
+  (∃ y, ∀ i ∈ S, (c i).val y = s i) ↔ Frustration.Consistent c S s
+def Frustration.MatchesSigns.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} → [inst : AddGroup G] → (E → Frustration.Spin G) → Finset E → (E → ℝ) → (E → ℝ) → (E → ℝ) → ℝ → Prop :=
+fun {E} {G} [AddGroup G] c S t u s z => ∀ i ∈ S, |s i| = 1 ∧ Frustration.price c (c i) S t u (s i) ≤ z
+Frustration.piece_control.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {S D : Finset E} {t u s : E → ℝ} (w : Frustration.Window S t u) {z : ℝ} (hs : Frustration.MatchesSigns c S t u s z)
+  {i : E} (hi : i ∈ S) (hd : D ∈ Frustration.atoms c (c i) S) : Frustration.shortfall t u (s i) D ≤ z
+Frustration.signed_square {v : ℝ} (h : |v| = 1) : v * v = 1
+Frustration.positive_on_strong.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {S : Finset E} {t u : E → ℝ} {r : ℕ} {b : ℝ} {s : E → ℝ} (v : Frustration.Visible c S) (w : Frustration.Window S t u)
+  (hr : 1 ≤ r) (hb : 0 ≤ b) (hb' : b < 1) (hs : Frustration.MatchesSigns c S t u s (b ^ r)) {i : E} (hi : i ∈ S)
+  (ht : b < t i) : 0 < s i * u i
+Frustration.strong_product.{u_1} {E : Type u_1} {D : Finset E} {t : E → ℝ} {r : ℕ} {b : ℝ} (hb : 0 ≤ b) (hb' : b < 1)
+  (hr : 1 ≤ r) (hle : D.card ≤ r) (ht : ∀ j ∈ D, b < t j) : b ^ r < ∏ j ∈ D, t j
+Frustration.align_strong.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {S : Finset E} {t u : E → ℝ} {r : ℕ} {b : ℝ} {s : E → ℝ} (v : Frustration.Visible c S) (w : Frustration.Window S t u)
+  (hr : 1 ≤ r) (hw : Frustration.Width c S r) (hb : 0 ≤ b) (hb' : b < 1)
+  (hs : Frustration.MatchesSigns c S t u s (b ^ r)) : Frustration.Consistent c ({i ∈ S | b < t i}) s
+Frustration.reconstruct.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {S : Finset E} {t u : E → ℝ} {r : ℕ} {b : ℝ} {s : E → ℝ} [Fintype G] (v : Frustration.Visible c S)
+  (w : Frustration.Window S t u) (hr : 1 ≤ r) (hw : Frustration.Width c S r) (hb : 0 ≤ b) (hb' : b < 1)
+  (hs : Frustration.MatchesSigns c S t u s (b ^ r)) :
+  ∃ y, ∀ i ∈ S, |t i * (c i).val y - u i| ≤ 2 * b ∧ (b < t i → (c i).val y = s i ∧ |t i * (c i).val y - u i| ≤ b ^ r)
+def Frustration.loss.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} →
+    [inst : AddGroup G] →
+      [Fintype G] → (E → Frustration.Spin G) → Frustration.Spin G → Finset E → (E → ℝ) → (E → ℝ) → ℝ :=
+fun {E} {G} [AddGroup G] [Fintype G] c a S t u => Frustration.corr c a t S - |Frustration.corr c a u S|
+def Frustration.scale.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} → [inst : AddGroup G] → [Fintype G] → (E → Frustration.Spin G) → Finset E → (E → ℝ) → (E → ℝ) → ℝ :=
+fun {E} {G} [AddGroup G] [Fintype G] c S t u =>
+  Frustration.floorFactor t S / (Frustration.part c t S * Frustration.part c u S)
+Frustration.scale_pos.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {S : Finset E} {t u : E → ℝ} [Fintype G]
+  (c : E → Frustration.Spin G) (w : Frustration.Window S t u) : 0 < Frustration.scale c S t u
+Frustration.inverse_bound.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {S : Finset E} {t u : E → ℝ} {r : ℕ} {b : ℝ} [Fintype G] (v : Frustration.Visible c S) (w : Frustration.Window S t u)
+  (hr : 1 ≤ r) (hw : Frustration.Width c S r) (hb : 0 ≤ b) (hb' : b < 1)
+  (h : ∀ i ∈ S, Frustration.loss c (c i) S t u ≤ b ^ r * Frustration.scale c S t u) :
+  ∃ y, ∀ i ∈ S, |t i * (c i).val y - u i| ≤ 2 * b ∧ (b < t i → |t i * (c i).val y - u i| ≤ b ^ r)
+Frustration.gauge_covariance.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {S : Finset E} {t u : E → ℝ}
+  [Fintype G] (c : E → Frustration.Spin G) (a : Frustration.Spin G) (y : G) (h : ∀ i ∈ S, t i * (c i).val y = u i) :
+  Frustration.corr c a u S = a.val y * Frustration.corr c a t S
+Frustration.global_rigidity.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {S : Finset E} {t u : E → ℝ} [Fintype G] (v : Frustration.Visible c S) (w : Frustration.Window S t u) :
+  (∀ i ∈ S, Frustration.corr c (c i) t S = |Frustration.corr c (c i) u S|) ↔ ∃ y, ∀ i ∈ S, t i * (c i).val y = u i
+def Frustration.Circuit.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} → [inst : AddGroup G] → (E → Frustration.Spin G) → Finset E → Prop :=
+fun {E} {G} [AddGroup G] c S =>
+  2 ≤ S.card ∧
+    Frustration.Represents c Frustration.unitSpin S ∧
+      ∀ B ⊆ S, Frustration.Represents c Frustration.unitSpin B → B = ∅ ∨ B = S
+Frustration.circuit_visible.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {S : Finset E} (h : Frustration.Circuit c S) : Frustration.Visible c S
+Frustration.circuit_reps.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {S : Finset E} (h : Frustration.Circuit c S) {i : E} (hi : i ∈ S) : Frustration.reps c (c i) S = {{i}, S.erase i}
+Frustration.circuit_formula.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {S : Finset E} [Fintype G] (h : Frustration.Circuit c S) {i : E} (hi : i ∈ S) (t : E → ℝ) :
+  Frustration.corr c (c i) t S = (t i + ∏ j ∈ S.erase i, t j) / (1 + ∏ j ∈ S, t j)
+def Frustration.coord.{u_1} : {E : Type u_1} → E → Frustration.Spin (E → ZMod 2) :=
+fun {E} i => { val := fun x => if x i = 0 then 1 else -1, add := ⋯, self := ⋯ }
+def Frustration.star.{u_1} : {E : Type u_1} → Finset E → E → E → Frustration.Spin (E → ZMod 2) :=
+fun {E} S p i => if i = p then Frustration.bundle Frustration.coord (S.erase p) else Frustration.coord i
+Frustration.coords_independent.{u_1} {E : Type u_1} {D : Finset E}
+  (h : Frustration.Represents Frustration.coord Frustration.unitSpin D) : D = ∅
+Frustration.star_full.{u_1} {E : Type u_1} {S : Finset E} {p : E} (hp : p ∈ S) :
+  Frustration.Represents (Frustration.star S p) Frustration.unitSpin S
+Frustration.star_circuit.{u_1} {E : Type u_1} {S : Finset E} {p : E} (hp : p ∈ S) (hn : 2 ≤ S.card) :
+  Frustration.Circuit (Frustration.star S p) S
+def Frustration.Frustrated.{u_1} : {E : Type u_1} → Finset E → (E → ℝ) → Prop :=
+fun {E} S s => (∀ i ∈ S, |s i| = 1) ∧ ∏ i ∈ S, s i = -1
+def Frustration.reversedAt.{u_1} : {E : Type u_1} → E → E → ℝ :=
+fun {E} p i => if p = i then -1 else 1
+Frustration.one_reversal.{u_1} {E : Type u_1} {S : Finset E} {p : E} (hp : p ∈ S) :
+  Frustration.Frustrated S (Frustration.reversedAt p)
+Frustration.frustrated_distance.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {S : Finset E} {s : E → ℝ} {x : ℝ} (h : Frustration.Circuit c S) (hf : Frustration.Frustrated S s) (hx : 0 ≤ x)
+  (y : G) : ∃ i ∈ S, |x * (c i).val y - x * s i| = 2 * x
+Frustration.erase_sign.{u_1} {E : Type u_1} {S : Finset E} {s : E → ℝ} (hf : Frustration.Frustrated S s) {i : E}
+  (hi : i ∈ S) : ∏ j ∈ S.erase i, s j = -s i
+Frustration.circuit_loss.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {S : Finset E} {s : E → ℝ} {x : ℝ} [Fintype G] (h : Frustration.Circuit c S) (hf : Frustration.Frustrated S s)
+  (hx : 0 ≤ x) (hx' : x < 1) {i : E} (hi : i ∈ S) :
+  (Frustration.loss c (c i) S (fun x_1 => x) fun j => x * s j) =
+    2 * x ^ (S.card - 1) * (1 - x ^ 2) / (1 - (x ^ S.card) ^ 2)
+Frustration.model_sharp.{u_1} {E : Type u_1} {S : Finset E} {x : ℝ} [Fintype E] {p : E} (hp : p ∈ S) (hn : 2 ≤ S.card)
+  (hx : 0 < x) (hx' : x < 1) :
+  Frustration.Visible (Frustration.star S p) S ∧
+    (Frustration.Window S (fun x_1 => x) fun i => x * Frustration.reversedAt p i) ∧
+      (∀ i ∈ S,
+          (Frustration.loss (Frustration.star S p) (Frustration.star S p i) S (fun x_1 => x) fun j =>
+              x * Frustration.reversedAt p j) ≤
+            2 * x ^ (S.card - 1)) ∧
+        ∀ (y : E → ZMod 2), ∃ i ∈ S, |x * (Frustration.star S p i).val y - x * Frustration.reversedAt p i| = 2 * x
+Frustration.exponent_obstruction.{u_1} {E : Type u_1} {S : Finset E} [Fintype E] {p : E} (hp : p ∈ S) (hn : 2 ≤ S.card)
+  {k : ℕ} (hk : k < S.card - 1) {C : ℝ} (hC : 0 < C) :
+  ∃ x,
+    0 < x ∧
+      x < 1 ∧
+        ∀ (y : E → ZMod 2),
+          ∃ i ∈ S,
+            ∀ j ∈ S,
+              (C *
+                  Frustration.loss (Frustration.star S p) (Frustration.star S p j) S (fun x_1 => x) fun l =>
+                    x * Frustration.reversedAt p l) <
+                |x * (Frustration.star S p i).val y - x * Frustration.reversedAt p i| ^ k
+Frustration.factor_limit.{u_1, u_3} {E : Type u_1} {X : Type u_3} {l : Filter X} {T : X → E → ℝ} (S : Finset E)
+  (ht : ∀ i ∈ S, Filter.Tendsto (fun x => T x i) l (nhds 0)) :
+  Filter.Tendsto (fun x => Frustration.floorFactor (T x) S) l (nhds 1) ∧
+    Filter.Tendsto (fun x => Frustration.roofFactor (T x) S) l (nhds 1)
+Frustration.part_limit.{u_1, u_2, u_3} {E : Type u_1} {G : Type u_2} [AddGroup G] {X : Type u_3} {l : Filter X}
+  {T : X → E → ℝ} [Fintype G] (c : E → Frustration.Spin G) (S : Finset E)
+  (ht : ∀ i ∈ S, Filter.Tendsto (fun x => T x i) l (nhds 0)) :
+  Filter.Tendsto (fun x => Frustration.part c (T x) S) l (nhds 1)
+Frustration.cycle_limit.{u_1, u_2, u_3} {E : Type u_1} {G : Type u_2} [AddGroup G] {X : Type u_3} {l : Filter X}
+  {T : X → E → ℝ} [Fintype G] (c : E → Frustration.Spin G) (S : Finset E)
+  (ht : ∀ i ∈ S, Filter.Tendsto (fun x => T x i) l (nhds 0)) :
+  Filter.Tendsto (fun x => Frustration.cycles c (T x) S) l (nhds 1)
+Frustration.transfer.{u_1, u_2, u_3} {E : Type u_1} {G : Type u_2} [AddGroup G] {S : Finset E} {e : ℝ} {X : Type u_3}
+  {l : Filter X} {T U : X → E → ℝ} [Fintype G] (c : E → Frustration.Spin G) (a : Frustration.Spin G) (he : |e| ≤ 1)
+  (ht : ∀ i ∈ S, Filter.Tendsto (fun x => T x i) l (nhds 0)) (hu : ∀ i ∈ S, Filter.Tendsto (fun x => U x i) l (nhds 0))
+  (hw : ∀ᶠ (x : X) in l, Frustration.Window S (T x) (U x)) {z : X → ℝ} {L : ℝ} (hz : ∀ᶠ (x : X) in l, 0 ≤ z x)
+  (hp : Filter.Tendsto (fun x => Frustration.price c a S (T x) (U x) e / z x) l (nhds L)) :
+  Filter.Tendsto (fun x => Frustration.gap c a S (T x) (U x) e / z x) l (nhds L)
+def Frustration.ray.{u_1} : {E : Type u_1} → (E → ℝ) → (E → ℕ) → ℝ → E → ℝ :=
+fun {E} t d x i => t i * x ^ d i
+def Frustration.initial.{u_1, u_2} : {E : Type u_1} →
+  {G : Type u_2} →
+    [inst : AddGroup G] →
+      (E → Frustration.Spin G) → Frustration.Spin G → Finset E → (E → ℝ) → (E → ℝ) → ℝ → (E → ℕ) → ℕ → ℝ :=
+fun {E} {G} [AddGroup G] c a S t u e d m =>
+  ∑ B ∈ Frustration.atoms c a S, if ∑ i ∈ B, d i = m then Frustration.shortfall t u e B else 0
+Frustration.ray_zero.{u_1} {E : Type u_1} {d : E → ℕ} {i : E} (hd : 0 < d i) (t : E → ℝ) :
+  Filter.Tendsto (fun x => Frustration.ray t d x i) (nhdsWithin 0 (Set.Ioi 0)) (nhds 0)
+Frustration.ray_admissible.{u_1} {E : Type u_1} {S : Finset E} {t u : E → ℝ} {d : E → ℕ} (hd : ∀ i ∈ S, 0 < d i)
+  (h : ∀ i ∈ S, |u i| ≤ t i) :
+  ∀ᶠ (x : ℝ) in nhdsWithin 0 (Set.Ioi 0), Frustration.Window S (Frustration.ray t d x) (Frustration.ray u d x)
+Frustration.atom_ray.{u_1} {E : Type u_1} (t u : E → ℝ) (e : ℝ) (B : Finset E) (d : E → ℕ) (x : ℝ) :
+  Frustration.shortfall (Frustration.ray t d x) (Frustration.ray u d x) e B =
+    Frustration.shortfall t u e B * x ^ ∑ i ∈ B, d i
+Frustration.monomial_limit {m n : ℕ} {b : ℝ} (h : n < m → b = 0) :
+  Filter.Tendsto (fun x => b * x ^ n / x ^ m) (nhdsWithin 0 (Set.Ioi 0)) (nhds (if n = m then b else 0))
+Frustration.leading_defect.{u_1, u_2} {E : Type u_1} {G : Type u_2} [AddGroup G] {c : E → Frustration.Spin G}
+  {a : Frustration.Spin G} {S : Finset E} {t u : E → ℝ} {e : ℝ} [Fintype G] {d : E → ℕ} {m : ℕ} (hd : ∀ i ∈ S, 0 < d i)
+  (h : ∀ i ∈ S, |u i| ≤ t i) (he : |e| ≤ 1)
+  (hm : ∀ B ∈ Frustration.atoms c a S, ∑ i ∈ B, d i < m → Frustration.shortfall t u e B = 0) :
+  Filter.Tendsto (fun x => Frustration.gap c a S (Frustration.ray t d x) (Frustration.ray u d x) e / x ^ m)
+    (nhdsWithin 0 (Set.Ioi 0)) (nhds (Frustration.initial c a S t u e d m))
+'Frustration.sign_abs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.spin_abs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.mem_reps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.mem_atoms' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.atom_below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.neutral_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.no_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.avg_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.avg_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.mul_avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.avg_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.avg_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.avg_comm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.avg_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.avg_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.avg_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.orthogonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.fourier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.high_temp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.part_series' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.core_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.doubled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.replica_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.t_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.t_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.price_piece_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.price_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.sq_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.floor_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.roof_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.active_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.rest_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.rest_prod' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.kernel_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.double_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.term_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.term_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.term_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.part_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.pack_reps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.defect_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.defect_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.gap_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.gap_sandwich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.gap_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.domination' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.gap_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.saturation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.absolute_saturation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.trivial_rep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.own_atom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.width_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.erase_rep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.circuits_suffice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.recover_signs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.signs_characterization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.piece_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.signed_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.positive_on_strong' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.strong_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.align_strong' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.reconstruct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.scale_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.inverse_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.gauge_covariance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.global_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.circuit_visible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.circuit_reps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.circuit_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.coords_independent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.star_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.star_circuit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.one_reversal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.frustrated_distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.erase_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.circuit_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.model_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.exponent_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.factor_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.part_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.cycle_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.ray_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.ray_admissible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.atom_ray' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.monomial_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frustration.leading_defect' depends on axioms: [propext, Classical.choice, Quot.sound]

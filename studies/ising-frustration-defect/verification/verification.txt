@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Characters compiled  bf195caadfaba0578f7f462ec8e4fba343ead7108e714b15d4670e39e7518ce3
+Replicas compiled  328010ecaa4e2a999d3def53e6d4a223ad2d338ac8c3b68b35f0d079a76a6042
+Control compiled  a78b856e3273bf1d8ea19aefb51f21e026ed242a03f600a08f6043b5a39d0da4
+Defect compiled  de099fe6eeb1517ddbfd22f550361128a3d9263582b75a5fb51d4a269db19ac5
+Consistency compiled  56e3ad93269e12b212721e3d92d1798d82c0d835177ba6f2026f115c9b42d438
+Inverse compiled  01d4b4a6fab65738ed290b56d26aee3f21122272f4abd4b2f67c92297cc75556
+Circuit compiled  a364d082042ae4d7e2350d9c0dc3c00fb9f9a0e79f167d1f20e464521293e4d8
+Sharpness compiled  30e9773de22a67b7636e0b2b0a70fb347f9099d580cc282150d9cd64987814a4
+Rates compiled  5a6a6d191697e2753b5780fb77e3306e9010df593fad68c517763ec89a0ac423
+Main compiled  382f69ec261dda665f1aed95d5337dc6b0ffce7c7ed5bb2f54dfdf37aac0ea70
+Audit compiled  1c6400c0d4d020a9f07a6987fe45569bfb2c093a0c7d657a062f8efbedf81f1c
+87 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Rates
+replaying Sharpness
+replaying Circuit
+replaying Inverse
+replaying Consistency
+replaying Defect
+replaying Control
+replaying Replicas
+replaying Characters
+PASS: replay exit code 0.

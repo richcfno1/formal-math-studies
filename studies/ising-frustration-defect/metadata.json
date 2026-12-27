@@ -1,0 +1,107 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "ising-frustration-defect",
+  "title": "Sharp stability and gauge recovery for signed Ising correlations",
+  "summary": "A two-sided estimate indexed by minimal parity representations classifies equality in correlation domination and gives anisotropic leading terms. For N visible interactions the inverse bound recovers a common spin flip with exponent 1/(N − 1) for N ≥ 2. A circuit family attains this order.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Jean Ginibre, General formulation of Griffiths' inequalities, Communications in Mathematical Physics 16 (1970), 310–328.",
+      "url": "https://doi.org/10.1007/BF01646537",
+      "note": "General correlation inequality framework. Duplication and positivity are classical."
+    },
+    {
+      "citation": "Charles M. Newman, Disordered Ising Systems and Random Cluster Representations (1994), Section 1.",
+      "url": "https://doi.org/10.1007/978-94-015-8326-8_15",
+      "note": "Pair interactions with signed couplings, consistency constraints, signed path observable and FK comparison."
+    },
+    {
+      "citation": "T. Horiguchi and T. Morita, Upper and lower bounds to a correlation function for an Ising model with random interactions (1979).",
+      "url": "https://doi.org/10.1016/0375-9601(79)90814-4",
+      "note": "Correlation comparison under random interactions. There is no disorder average in the formal result here."
+    },
+    {
+      "citation": "Emilio De Santis, Strict Inequality for Phase Transition between Ferromagnetic and Frustrated Systems, Electronic Journal of Probability 6 (2001).",
+      "url": "https://doi.org/10.1214/EJP.v6-79",
+      "note": "Strict critical-point comparisons. The defect estimated here is a finite-model observable."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Charles M. Newman"
+    ],
+    "venue": "Disordered Ising Systems and Random Cluster Representations, in Probability and Phase Transition (1994), pp. 247–260",
+    "reference": "Section 1, equations (1.4)–(1.9), especially the signed connectivity identity (1.8). The finite quantitative inverse problem for arbitrary sign characters is formulated here.",
+    "url": "https://math.nyu.edu/~newman/disordered_ising_systems.pdf",
+    "doi": "10.1007/978-94-015-8326-8_15"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Checked local metadata, worktrees and open reviews. Searched for signed and ferromagnetic comparisons, strict correlation inequalities, high-temperature expansions, minimal paths, gauge rigidity, and inverse stability, including related references, later papers and arXiv. Web queries also targeted Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures. Index access and coverage were incomplete. No equivalent minimal-representation sandwich with a sharp gauge-recovery exponent was located. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Developed the inverse question, tested the sandwich by exact enumeration, formalized the estimates and witnesses, and wrote the technical notes. No independent scholarly review is implied."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Characters",
+      "Replicas",
+      "Control",
+      "Defect",
+      "Consistency",
+      "Inverse",
+      "Circuit",
+      "Sharpness",
+      "Rates",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Frustration.replica_identity",
+      "Frustration.gap_sandwich",
+      "Frustration.domination",
+      "Frustration.saturation",
+      "Frustration.absolute_saturation",
+      "Frustration.inverse_bound",
+      "Frustration.gauge_covariance",
+      "Frustration.global_rigidity",
+      "Frustration.star_circuit",
+      "Frustration.circuit_loss",
+      "Frustration.model_sharp",
+      "Frustration.exponent_obstruction",
+      "Frustration.transfer",
+      "Frustration.leading_defect"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 87,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "statistical-mechanics",
+    "ising-model",
+    "correlation-inequalities",
+    "inverse-problems",
+    "stability"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
