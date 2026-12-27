@@ -1,0 +1,126 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "attenuated-ray-ambiguity",
+  "title": "Invisible images, moment sweeps and optimal calibration in attenuated lattice tomography",
+  "summary": "For planar lattice images, cascaded weighted scans define packets that allow repeated channels. The joint kernel has an explicit parametrization, pixel support and dimension on directionally convex masks. A bounded nonnegative probe family attains the exact residual dimension for every survival pattern and the sharp fault threshold.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "L. Hajdu and R. Tijdeman, Algebraic aspects of discrete tomography, J. Reine Angew. Math. 534 (2001), 119–128, §3 Theorem 1.",
+      "url": "https://math.unideb.hu/sites/default/files/inline-files/disctom8.pdf#page=4",
+      "note": "Switching functions on rectangular grids for ordinary line sums, including a unique expansion in translates of the product."
+    },
+    {
+      "citation": "A. Stolk and K. J. Batenburg, An Algebraic Framework for Discrete Tomography: Revealing the Structure of Dependencies.",
+      "url": "https://arxiv.org/abs/0906.0711",
+      "note": "An algebraic treatment of projections and dependencies including finite convex domains."
+    },
+    {
+      "citation": "M. Ceko, L. Hajdu and R. Tijdeman, Error Correction for Discrete Tomography, Theorems 2.1 and 2.2.",
+      "url": "https://arxiv.org/pdf/2204.12349#page=4",
+      "note": "Error correction on ordinary line sums. Here errors occur on the extra scalar measurements, after the surviving registers have been specified."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Lajos Hajdu",
+      "Robert Tijdeman"
+    ],
+    "venue": "Algebraic aspects of discrete tomography, J. Reine Angew. Math. 534 (2001), 119–128",
+    "reference": "Section 3, Theorem 1, preprint p. 4. We pose the extension to weighted packet cascades, their ambiguity zones and simultaneous calibration here.",
+    "url": "https://math.unideb.hu/sites/default/files/inline-files/disctom8.pdf#page=4",
+    "doi": "10.1515/crll.2001.037"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Compared study metadata, worktrees, remote branches and PRs. Checked the primary text, later algebraic and error-correction work, and searches on attenuated discrete X-rays, moments, vanishing sums, switching components and nonunique pixels. Searches targeting arXiv, Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had uneven coverage. No matching result for these packet, support and calibration questions was located. This does not establish priority."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT developed the extension, wrote the Lean proofs and technical notes and tested independent finite projection matrices by rational elimination."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Sweep",
+      "Separation",
+      "Packets",
+      "Moments",
+      "Masks",
+      "Parametrization",
+      "Pixels",
+      "Rows",
+      "Drop",
+      "Universal",
+      "Faults",
+      "Calibration",
+      "Zone",
+      "Rectangles",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "RayMask.scan_weighted",
+      "RayMask.moment_register",
+      "RayMask.moments_iff",
+      "RayMask.coprime_tail",
+      "RayMask.readings",
+      "RayMask.packet_iff",
+      "RayMask.shrink_all",
+      "RayMask.factorization",
+      "RayMask.synth_injective",
+      "RayMask.ghosts_iff",
+      "RayMask.dimension",
+      "RayMask.same_data",
+      "RayMask.core_unique",
+      "RayMask.core_coordinates",
+      "RayMask.calibrated",
+      "RayMask.witness_row",
+      "RayMask.universal",
+      "RayMask.rank_floor",
+      "RayMask.thin",
+      "RayMask.suffix_collision",
+      "RayMask.necessary_probes",
+      "RayMask.sharp_probes",
+      "RayMask.design",
+      "RayMask.ghost_on",
+      "RayMask.simultaneous",
+      "RayMask.box_core",
+      "RayMask.rectangle",
+      "RayMask.pixel_ambiguity",
+      "RayMask.harmless_holes",
+      "RayMask.rectangular_design",
+      "RayMask.mixed_capacity",
+      "RayMask.missing_middle"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 160,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "discrete-tomography",
+    "inverse-problems",
+    "lattice-geometry",
+    "linear-algebra",
+    "moment-problems"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
