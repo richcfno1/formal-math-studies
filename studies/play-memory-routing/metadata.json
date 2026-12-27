@@ -2,7 +2,7 @@
   "$schema": "../../tools/schema/metadata.schema.json",
   "slug": "play-memory-routing",
   "title": "Optimal writing and exact discrimination of finite play memories",
-  "summary": "An outermost-violation algorithm writes interval specifications for finite play operators. It minimizes every directional subadditive motion cost, controls terminal state error by excess travel, and tracks an arbitrary asymmetric speed calendar without foresight. Common-threshold rounding gives exact finite tests for distinguishing signed superpositions, with a sharp failure for hard travel caps.",
+  "summary": "An outermost-violation algorithm writes interval specifications for finite play operators. It minimizes motion costs with nonnegative subadditive tolls that vanish at zero and are nondecreasing along each signed ray. Excess travel controls the terminal state error, and the algorithm tracks an arbitrary asymmetric speed calendar without foresight. Common-threshold rounding gives exact finite tests for distinguishing signed superpositions, with a failure example for hard travel caps.",
   "kind": "open-problem",
   "verdict": "resolved",
   "novelty_status": "unverified-novel",
