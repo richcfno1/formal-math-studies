@@ -1,0 +1,302 @@
+@[reducible] def TreeD.Merge : Type :=
+ℕ × ℕ
+@[reducible] def TreeD.Schedule : Type :=
+List TreeD.Merge
+def TreeD.Ordered : TreeD.Merge → Prop :=
+fun p => 0 < p.1 ∧ p.1 ≤ p.2
+def TreeD.leftOnly : (p : TreeD.Merge) → (k : ℕ) → Finset (Fin k → Fin p.1 ⊕ Fin p.2) :=
+fun p k => Finset.image (fun f i => Sum.inl (f i)) Finset.univ
+def TreeD.rightOnly : (p : TreeD.Merge) → (k : ℕ) → Finset (Fin k → Fin p.1 ⊕ Fin p.2) :=
+fun p k => Finset.image (fun f i => Sum.inr (f i)) Finset.univ
+def TreeD.crossing : (p : TreeD.Merge) → (k : ℕ) → Finset (Fin k → Fin p.1 ⊕ Fin p.2) :=
+fun p k => Finset.univ \ (TreeD.leftOnly p k ∪ TreeD.rightOnly p k)
+def TreeD.jumps : TreeD.Schedule → ℕ → List ℕ :=
+fun T k => List.map (fun p => (TreeD.crossing p k).card) T
+@[reducible] def TreeD.Stock : Type :=
+ℕ → ℕ
+@[reducible] def TreeD.Pool : Type :=
+ℕ → Finset ℕ
+@[reducible] def TreeD.Choice : Type :=
+Finset ℕ × Finset ℕ
+@[reducible] def TreeD.History : Type :=
+List TreeD.Choice
+def TreeD.takeA : TreeD.Merge → ℕ :=
+fun p => if p.1 = 1 then 0 else if p.1 = p.2 then 2 else 1
+def TreeD.takeB : TreeD.Merge → ℕ :=
+fun p => if p.2 = 1 ∨ p.1 = p.2 then 0 else 1
+def TreeD.need : TreeD.Merge → ℕ :=
+fun p => TreeD.takeA p + TreeD.takeB p
+def TreeD.Ready : TreeD.Stock → TreeD.Merge → Prop :=
+fun s p => TreeD.Ordered p ∧ TreeD.takeA p ≤ s p.1 ∧ TreeD.takeB p ≤ s p.2
+def TreeD.factor : TreeD.Stock → TreeD.Merge → ℕ :=
+fun s p => (s p.1).choose (TreeD.takeA p) * (s p.2).choose (TreeD.takeB p)
+def TreeD.step : TreeD.Stock → TreeD.Merge → TreeD.Stock :=
+fun s p z =>
+  if z = p.1 + p.2 then s z + 1
+  else if z = p.1 then s z - TreeD.takeA p else if z = p.2 then s z - TreeD.takeB p else s z
+def TreeD.legal : TreeD.Stock → TreeD.Schedule → Prop :=
+fun s x => List.brecOn (motive := fun x => TreeD.Stock → Prop) x TreeD.legal._f s
+def TreeD.endStock : TreeD.Stock → TreeD.Schedule → TreeD.Stock :=
+fun s x => List.brecOn (motive := fun x => TreeD.Stock → TreeD.Stock) x TreeD.endStock._f s
+def TreeD.weight : TreeD.Stock → TreeD.Schedule → ℕ :=
+fun s x => List.brecOn (motive := fun x => TreeD.Stock → ℕ) x TreeD.weight._f s
+def TreeD.blank : TreeD.Stock :=
+fun x => 0
+def TreeD.start : TreeD.Pool :=
+fun x => ∅
+def TreeD.stack : ℕ → ℕ → TreeD.Stock :=
+fun a m z => if z = a ∧ 1 < a then m else 0
+def TreeD.Complete : ℕ → TreeD.Schedule → Prop :=
+fun n T =>
+  List.length T + 1 = n ∧
+    TreeD.legal TreeD.blank T ∧ TreeD.endStock TreeD.blank T = TreeD.stack n 1 ∧ ∀ p ∈ T, p.1 + p.2 ≤ n
+def TreeD.options : TreeD.Pool → TreeD.Merge → Finset TreeD.Choice :=
+fun P p => Finset.powersetCard (TreeD.takeA p) (P p.1) ×ˢ Finset.powersetCard (TreeD.takeB p) (P p.2)
+def TreeD.advance : TreeD.Pool → ℕ → TreeD.Merge → TreeD.Choice → TreeD.Pool :=
+fun P t p D z =>
+  if z = p.1 + p.2 then insert t (P z) else if z = p.1 then P z \ D.1 else if z = p.2 then P z \ D.2 else P z
+def TreeD.histories : TreeD.Pool → ℕ → TreeD.Schedule → Finset TreeD.History :=
+fun P t x => List.brecOn (motive := fun x => TreeD.Pool → ℕ → Finset TreeD.History) x TreeD.histories._f P t
+def TreeD.trees : TreeD.Schedule → Finset TreeD.History :=
+fun T => TreeD.histories TreeD.start 1 T
+def TreeD.Tracks : TreeD.Pool → TreeD.Stock → ℕ → Prop :=
+fun P s t => ∀ (z : ℕ), (P z).card = s z ∧ ∀ j ∈ P z, j < t
+structure TreeD.Ranked (n : ℕ) : Type
+number of parameters: 1
+fields:
+  TreeD.Ranked.schedule : TreeD.Schedule
+  TreeD.Ranked.record : TreeD.History
+  TreeD.Ranked.complete : TreeD.Complete n self.schedule
+  TreeD.Ranked.membership : self.record ∈ TreeD.trees self.schedule
+constructor:
+  TreeD.Ranked.mk {n : ℕ} (schedule : TreeD.Schedule) (record : TreeD.History) (complete : TreeD.Complete n schedule)
+    (membership : record ∈ TreeD.trees schedule) : TreeD.Ranked n
+def TreeD.Same : {n : ℕ} → TreeD.Ranked n → TreeD.Ranked n → Prop :=
+fun {n} x y => ∀ (k : ℕ), 0 < k → TreeD.jumps x.schedule k = TreeD.jumps y.schedule k
+def TreeD.Small : {n : ℕ} → TreeD.Ranked n → TreeD.Ranked n → Prop :=
+fun {n} x y => TreeD.jumps x.schedule 2 = TreeD.jumps y.schedule 2 ∧ TreeD.jumps x.schedule 3 = TreeD.jumps y.schedule 3
+def TreeD.fiberEquiv : {n : ℕ} → (x : TreeD.Ranked n) → { y // TreeD.Same x y } ≃ ↥(TreeD.trees x.schedule) :=
+fun {n} x =>
+  { toFun := fun y => ⟨(↑y).record, ⋯⟩,
+    invFun := fun r => ⟨{ schedule := x.schedule, record := ↑r, complete := ⋯, membership := ⋯ }, ⋯⟩, left_inv := ⋯,
+    right_inv := ⋯ }
+def TreeD.ambiguity : {n : ℕ} → TreeD.Ranked n → ℕ :=
+fun {n} x => Nat.card { y // TreeD.Same x y }
+def TreeD.make : TreeD.Merge → ℕ → ℕ :=
+fun p z => if z = p.1 + p.2 then 1 else 0
+def TreeD.spend : TreeD.Merge → ℕ → ℕ :=
+fun p z => (if z = p.1 then TreeD.takeA p else 0) + if z = p.2 then TreeD.takeB p else 0
+def TreeD.births : TreeD.Schedule → TreeD.Stock :=
+fun T z => (List.map (fun p => TreeD.make p z) T).sum
+def TreeD.demand : TreeD.Schedule → TreeD.Stock :=
+fun T z => (List.map (fun p => TreeD.spend p z) T).sum
+def TreeD.Balance : TreeD.Stock → TreeD.Schedule → TreeD.Stock → Prop :=
+fun s T u => ∀ (z : ℕ), s z + TreeD.births T z = TreeD.demand T z + u z
+def TreeD.Early : TreeD.Schedule → Prop :=
+fun T => List.Pairwise (fun p q => q.1 + q.2 ≠ p.1 ∧ q.1 + q.2 ≠ p.2) T
+def TreeD.reorder : TreeD.Schedule → List TreeD.Merge :=
+fun T => List.mergeSort T fun p q => decide (p.1 + p.2 ≤ q.1 + q.2)
+def TreeD.pot : ℕ → TreeD.Stock → ℕ :=
+fun n s => ∏ z ∈ Finset.range (n + 1), (s z).factorial
+def TreeD.supply : TreeD.Stock → TreeD.Schedule → TreeD.Stock :=
+fun s T z => s z + TreeD.births T z
+def TreeD.debit : TreeD.Stock → ℕ → ℕ → TreeD.Stock :=
+fun s a k z => if z = a then s z - k else s z
+def TreeD.symmetry : TreeD.Merge → ℕ :=
+fun p => (TreeD.takeA p).factorial * (TreeD.takeB p).factorial
+def TreeD.ties : TreeD.Schedule → ℕ :=
+fun T => (List.map TreeD.symmetry T).prod
+def TreeD.leafSlots : TreeD.Schedule → ℕ :=
+fun T => (List.map (fun p => 2 - TreeD.need p) T).sum
+def TreeD.Builds : ℕ → ℕ → TreeD.Schedule → Prop :=
+fun a n T =>
+  List.length T + 1 = n ∧
+    TreeD.legal (TreeD.stack a n) T ∧
+      TreeD.endStock (TreeD.stack a n) T = TreeD.stack (a * n) 1 ∧ ∀ p ∈ T, p.1 + p.2 ≤ a * n
+def TreeD.batches : ℕ → ℕ → TreeD.Schedule :=
+fun a m => List.replicate m (a, a)
+def TreeD.finish : ℕ → ℕ → ℕ → TreeD.Schedule :=
+fun a m r => if r = 0 then [] else [(a, (a + a) * m)]
+def TreeD.Typed : TreeD.Pool → ℕ → Prop :=
+fun P t => (∀ (a b i : ℕ), i ∈ P a → i ∈ P b → a = b) ∧ ∀ (a i : ℕ), i ∈ P a → i < t
+def TreeD.live : TreeD.Pool → ℕ → Prop :=
+fun P i => ∃ a, i ∈ P a
+def TreeD.chosen : TreeD.Choice → ℕ → Prop :=
+fun D i => i ∈ D.1 ∨ i ∈ D.2
+def TreeD.uses : TreeD.History → ℕ → ℕ :=
+fun L i => (List.filter (fun D => decide (i ∈ D.1 ∨ i ∈ D.2)) L).length
+structure TreeD.Space.{u_1} (X : Type u_1) : Type u_1
+number of parameters: 1
+fields:
+  TreeD.Space.d : X → X → ℕ
+  TreeD.Space.sep : ∀ (x y : X), self.d x y = 0 ↔ x = y
+  TreeD.Space.sym : ∀ (x y : X), self.d x y = self.d y x
+  TreeD.Space.ultra : ∀ (x y z : X), self.d x z ≤ max (self.d x y) (self.d y z)
+  TreeD.Space.single : ∀ (x y z w : X), 0 < self.d x y → self.d x y = self.d z w → self.d x z ≤ self.d x y
+constructor:
+  TreeD.Space.mk.{u_1} {X : Type u_1} (d : X → X → ℕ) (sep : ∀ (x y : X), d x y = 0 ↔ x = y)
+    (sym : ∀ (x y : X), d x y = d y x) (ultra : ∀ (x y z : X), d x z ≤ max (d x y) (d y z))
+    (single : ∀ (x y z w : X), 0 < d x y → d x y = d z w → d x z ≤ d x y) : TreeD.Space X
+def TreeD.sphere.{u_1} : {X : Type u_1} → [Fintype X] → TreeD.Space X → X → ℕ → Finset X :=
+fun {X} [Fintype X] G x i => {y | G.d x y = i}
+def TreeD.clade.{u_1} : {X : Type u_1} → [Fintype X] → TreeD.Space X → ℕ → Finset X :=
+fun {X} [Fintype X] G i => {x | (TreeD.sphere G x i).Nonempty}
+def TreeD.pairMass.{u_1} : {X : Type u_1} → [Fintype X] → TreeD.Space X → ℕ → ℕ :=
+fun {X} [Fintype X] G i => ∑ x, (TreeD.sphere G x i).card
+def TreeD.joint.{u_1} : {X : Type u_1} → [Fintype X] → TreeD.Space X → ℕ → ℕ → ℕ :=
+fun {X} [Fintype X] G i j => ∑ x, (TreeD.sphere G x i).card * (TreeD.sphere G x j).card
+def TreeD.cooccur.{u_1} : {X : Type u_1} → [Fintype X] → TreeD.Space X → ℕ → ℕ → Prop :=
+fun {X} [Fintype X] G i j => ∃ x ∈ TreeD.clade G i, x ∈ TreeD.clade G j
+def TreeD.Observed.{u_1, u_2} : {X : Type u_1} →
+  {Y : Type u_2} → [Fintype X] → [Fintype Y] → TreeD.Space X → TreeD.Space Y → Prop :=
+fun {X} {Y} [Fintype X] [Fintype Y] G H =>
+  (∀ (i : ℕ), TreeD.pairMass G i = TreeD.pairMass H i) ∧
+    ∀ (i j : ℕ), 0 < i → i < j → (TreeD.cooccur G i j ↔ TreeD.cooccur H i j)
+def TreeD.parent.{u_1} : {X : Type u_1} → [Fintype X] → [Nontrivial X] → TreeD.Space X → X → ℕ :=
+fun {X} [Fintype X] [Nontrivial X] G x => Nat.find ⋯
+def TreeD.attached.{u_1} : {X : Type u_1} → [Fintype X] → [Nontrivial X] → TreeD.Space X → ℕ → Finset X :=
+fun {X} [Fintype X] [Nontrivial X] G i => {x | TreeD.parent G x = i}
+def TreeD.below.{u_1} : {X : Type u_1} → [Fintype X] → TreeD.Space X → ℕ → ℕ → Prop :=
+fun {X} [Fintype X] G j i => 0 < j ∧ j < i ∧ TreeD.cooccur G j i
+def TreeD.Isometric.{u_1, u_2} : {X : Type u_1} → {Y : Type u_2} → TreeD.Space X → TreeD.Space Y → Prop :=
+fun {X} {Y} G H => ∃ e, ∀ (x y : X), H.d (e x) (e y) = G.d x y
+def TreeD.feasible : TreeD.Stock → TreeD.Schedule → Bool :=
+fun s x => List.brecOn (motive := fun x => TreeD.Stock → Bool) x TreeD.feasible._f s
+def TreeD.nineA : TreeD.Schedule :=
+[(1, 1), (1, 1), (1, 1), (1, 1), (2, 2), (1, 4), (2, 2), (4, 5)]
+def TreeD.nineB : TreeD.Schedule :=
+[(1, 1), (1, 1), (1, 1), (1, 1), (2, 2), (2, 2), (1, 4), (4, 5)]
+TreeD.sufficient {n : ℕ} (x y : TreeD.Ranked n) : TreeD.Small x y ↔ TreeD.Same x y
+TreeD.formula {n : ℕ} (x : TreeD.Ranked n) : TreeD.ambiguity x = TreeD.weight TreeD.blank x.schedule
+TreeD.unique_rule {n : ℕ} (x : TreeD.Ranked n) :
+  TreeD.ambiguity x = 1 ↔
+    ∀ (A : TreeD.Schedule) (p : TreeD.Merge) (B : List TreeD.Merge),
+      x.schedule = A ++ p :: B → TreeD.factor (TreeD.endStock TreeD.blank A) p = 1
+TreeD.record_injective {n : ℕ} : Function.Injective TreeD.Ranked.record
+TreeD.child_once {n : ℕ} (x : TreeD.Ranked n) (hn : 1 < n) (i : ℕ) :
+  TreeD.uses x.record i = if 0 < i ∧ i < n - 1 then 1 else 0
+TreeD.leaf_count {n : ℕ} {T : TreeD.Schedule} (h : TreeD.Complete n T) (hn : 1 < n) : TreeD.leafSlots T = n
+TreeD.crossing_count (p : TreeD.Merge) {k : ℕ} (hk : 0 < k) :
+  (TreeD.crossing p k).card + (p.1 ^ k + p.2 ^ k) = (p.1 + p.2) ^ k
+TreeD.recover_schedule {T U : TreeD.Schedule} (ht : ∀ p ∈ T, TreeD.Ordered p) (hu : ∀ p ∈ U, TreeD.Ordered p)
+  (h2 : TreeD.jumps T 2 = TreeD.jumps U 2) (h3 : TreeD.jumps T 3 = TreeD.jumps U 3) : T = U
+TreeD.realization {n : ℕ} {T : TreeD.Schedule} (h : TreeD.Complete n T) : (TreeD.trees T).Nonempty
+TreeD.full_capacity {n : ℕ} {T : TreeD.Schedule} (h : TreeD.Complete n T) :
+  TreeD.weight TreeD.blank T * TreeD.ties T ≤ TreeD.pot n (TreeD.births T) ∧
+    (TreeD.weight TreeD.blank T * TreeD.ties T = TreeD.pot n (TreeD.births T) ↔ TreeD.Early T)
+TreeD.maximize {n : ℕ} (x : TreeD.Ranked n) :
+  ∃ y,
+    y.schedule = TreeD.reorder x.schedule ∧
+      ∀ (z : TreeD.Ranked n),
+        List.Perm z.schedule x.schedule →
+          TreeD.ambiguity z ≤ TreeD.ambiguity y ∧ (TreeD.ambiguity z = TreeD.ambiguity y ↔ TreeD.Early z.schedule)
+TreeD.reorder_complete {T : TreeD.Schedule} {n : ℕ} (h : TreeD.Complete n T) : TreeD.Complete n (TreeD.reorder T)
+TreeD.worst_case {n : ℕ} (hn : 1 < n) :
+  (∀ (x : TreeD.Ranked n), TreeD.ambiguity x ≤ (n - 2).factorial) ∧ ∃ x, n.factorial ≤ TreeD.ambiguity x * 16 ^ n
+TreeD.many_blocks {a n : ℕ} (ha : 1 < a) (hn : 0 < n) :
+  ∃ T, TreeD.Builds a n T ∧ n.factorial ^ 2 ≤ TreeD.weight (TreeD.stack a n) T * 16 ^ n
+TreeD.iff_observed.{u_1, u_2} {X : Type u_1} {Y : Type u_2} [Fintype X] [Fintype Y] (G : TreeD.Space X)
+  (H : TreeD.Space Y) [Nontrivial X] [Nontrivial Y] : TreeD.Isometric G H ↔ TreeD.Observed G H
+TreeD.iff_joint.{u_1, u_2} {X : Type u_1} {Y : Type u_2} [Fintype X] [Fintype Y] (G : TreeD.Space X) (H : TreeD.Space Y)
+  [Nontrivial X] [Nontrivial Y] : TreeD.Isometric G H ↔ ∀ (i j : ℕ), TreeD.joint G i j = TreeD.joint H i j
+TreeD.collision_five : ∃ x, TreeD.ambiguity x = 2 ∧ x.schedule = [(1, 1), (1, 1), (1, 2), (2, 3)]
+TreeD.pair_insufficient :
+  ∃ x y,
+    TreeD.jumps x.schedule 2 = TreeD.jumps y.schedule 2 ∧
+      TreeD.jumps x.schedule 3 ≠ TreeD.jumps y.schedule 3 ∧ TreeD.ambiguity x = 6 ∧ TreeD.ambiguity y = 12
+'TreeD.separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.crossing_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.pair_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.triple_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.recover_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.recover_schedule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.ordered_all' depends on axioms: [propext, Quot.sound]
+'TreeD.positive' depends on axioms: [propext]
+'TreeD.tracking' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.count_options' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.count_histories' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.cardinal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.realization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.small_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.weight_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.unique_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.step_balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.balance_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.perm_balance' depends on axioms: [propext, Quot.sound]
+'TreeD.born_zero' depends on axioms: [propext, Quot.sound]
+'TreeD.early_head' depends on axioms: [propext, Quot.sound]
+'TreeD.early_legal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.reorder_perm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.reorder_early' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.reorder_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.pot_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.ties_pos' does not depend on any axioms
+'TreeD.debit_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.supply_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.reserve_ready' depends on axioms: [propext]
+'TreeD.debit_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.choose_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.reserve_factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.product_tie' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.full_capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.maximize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.total_births' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.total_spent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.leaf_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.one_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.fac_merge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.fac_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.concatenate' depends on axioms: [propext]
+'TreeD.extra' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.batch_sizes' depends on axioms: [propext]
+'TreeD.batch_round' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.last_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.combine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.halving' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.many_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.old_or_new' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.typed_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.read_choice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.read_history' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.record_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.used_live' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.next_live' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.final_live' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.live_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.child_once' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.in_clade' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.shared' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.zero_column' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.active' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.close' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.transport' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.nested' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.row_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.restricted_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.clade_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.clade_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.occurs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.parent_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.decomposition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.below_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.attachment_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.distance_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.iso_joint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.joint_observed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.reconstruct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.iff_joint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.iff_observed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.worst_case' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.feasible_legal' depends on axioms: [propext]
+'TreeD.outside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.certify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.collision_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TreeD.pair_insufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
