@@ -1,0 +1,305 @@
+structure RingFlow.Profile (ι : Type) [Fintype ι] : Type
+number of parameters: 2
+fields:
+  RingFlow.Profile.s : Equiv.Perm ι
+  RingFlow.Profile.p : ι → ℝ
+  RingFlow.Profile.pos : ∀ (i : ι), 0 < self.p i
+  RingFlow.Profile.mass : ∑ i, self.p i = 1
+constructor:
+  RingFlow.Profile.mk {ι : Type} [Fintype ι] (s : Equiv.Perm ι) (p : ι → ℝ) (pos : ∀ (i : ι), 0 < p i)
+    (mass : ∑ i, p i = 1) : RingFlow.Profile ι
+structure RingFlow.Rates (ι : Type) : Type
+number of parameters: 1
+fields:
+  RingFlow.Rates.b : ι → ℝ
+  RingFlow.Rates.pos : ∀ (i : ι), 0 < self.b i
+constructor:
+  RingFlow.Rates.mk {ι : Type} (b : ι → ℝ) (pos : ∀ (i : ι), 0 < b i) : RingFlow.Rates ι
+def RingFlow.step : {ι : Type} → [inst : Fintype ι] → RingFlow.Profile ι → (ι → ℝ) → ι → ℝ :=
+fun {ι} [Fintype ι] P v i => P.p i + v i - v (P.s i)
+def RingFlow.Legal : {ι : Type} → [inst : Fintype ι] → RingFlow.Profile ι → (ι → ℝ) → Prop :=
+fun {ι} [Fintype ι] P v => (∀ (i : ι), 0 < v i) ∧ ∀ (i : ι), 0 < RingFlow.step P v i
+def RingFlow.balance : {ι : Type} → [inst : Fintype ι] → RingFlow.Profile ι → RingFlow.Rates ι → (ι → ℝ) →ₗ[ℝ] ι → ℝ :=
+fun {ι} [Fintype ι] P B => { toFun := fun v i => (1 + B.b i) * v (P.s i) - B.b i * v i, map_add' := ⋯, map_smul' := ⋯ }
+def RingFlow.Correct : {ι : Type} → [inst : Fintype ι] → RingFlow.Profile ι → RingFlow.Rates ι → (ι → ℝ) → Prop :=
+fun {ι} [Fintype ι] P B v => ∀ (i : ι), B.b i * RingFlow.step P v i = v (P.s i)
+def RingFlow.potential : {ι : Type} →
+  [inst : Fintype ι] → [Nonempty ι] → RingFlow.Profile ι → RingFlow.Rates ι → ι → ℝ :=
+fun {ι} [Fintype ι] [Nonempty ι] P B => Classical.choose ⋯
+def RingFlow.recover : {ι : Type} →
+  [inst : Fintype ι] → (P : RingFlow.Profile ι) → {v : ι → ℝ} → RingFlow.Legal P v → RingFlow.Rates ι :=
+fun {ι} [Fintype ι] P {v} hv => { b := fun i => v (P.s i) / RingFlow.step P v i, pos := ⋯ }
+def RingFlow.force : ℝ → ℝ → ℝ :=
+fun x v => Real.log ((x + v) / v)
+def RingFlow.cost : ℝ → ℝ → ℝ :=
+fun x v => x * (x + 2 * v)
+def RingFlow.affinity : {ι : Type} → [Fintype ι] → RingFlow.Rates ι → ℝ :=
+fun {ι} [Fintype ι] B => ∑ i, RingFlow.force 1 (B.b i)
+def RingFlow.budget : {ι : Type} → [inst : Fintype ι] → RingFlow.Profile ι → (ι → ℝ) → ℝ :=
+fun {ι} [Fintype ι] P v => ∑ i, RingFlow.force (P.p i) (v i)
+def RingFlow.score : {ι : Type} → [inst : Fintype ι] → RingFlow.Profile ι → (ι → ℝ) → ℝ :=
+fun {ι} [Fintype ι] P v => ∑ i, RingFlow.cost (P.p i) (v i)
+def RingFlow.noise : {ι : Type} → [inst : Fintype ι] → [Nonempty ι] → RingFlow.Profile ι → RingFlow.Rates ι → ℝ :=
+fun {ι} [Fintype ι] [Nonempty ι] P B => ∑ i, (1 + 2 * B.b i) * RingFlow.step P (RingFlow.potential P B) i ^ 2
+def RingFlow.span : ℝ → ℝ → ℝ :=
+fun k x => √(x ^ 2 + 4 * k)
+def RingFlow.root : ℝ → ℝ → ℝ :=
+fun k x => (RingFlow.span k x - x) / 2
+def RingFlow.dual : ℝ → ℝ → ℝ :=
+fun k x => x * RingFlow.span k x + 2 * k * RingFlow.force x (RingFlow.root k x)
+def RingFlow.loss : ℝ → ℝ → ℝ → ℝ :=
+fun x v w => 2 * x * (v - w) ^ 2 / (x + v)
+def RingFlow.center : {ι : Type} → [inst : Fintype ι] → RingFlow.Profile ι → ℝ → ι → ℝ :=
+fun {ι} [Fintype ι] P k i => RingFlow.root k (P.p i)
+def RingFlow.demand : {ι : Type} → [inst : Fintype ι] → RingFlow.Profile ι → ℝ → ℝ :=
+fun {ι} [Fintype ι] P k => RingFlow.budget P (RingFlow.center P k)
+def RingFlow.frontier : {ι : Type} → [inst : Fintype ι] → RingFlow.Profile ι → ℝ → ℝ :=
+fun {ι} [Fintype ι] P k => ∑ i, P.p i * RingFlow.span k (P.p i)
+def RingFlow.value : {ι : Type} → [inst : Fintype ι] → RingFlow.Profile ι → ℝ → ℝ :=
+fun {ι} [Fintype ι] P k => ∑ i, RingFlow.dual k (P.p i)
+def RingFlow.design : {ι : Type} → [inst : Fintype ι] → RingFlow.Profile ι → {k : ℝ} → 0 < k → RingFlow.Rates ι :=
+fun {ι} [Fintype ι] P {k} hk => RingFlow.recover P ⋯
+def RingFlow.defect : {ι : Type} → [inst : Fintype ι] → [Nonempty ι] → RingFlow.Profile ι → RingFlow.Rates ι → ℝ → ℝ :=
+fun {ι} [Fintype ι] [Nonempty ι] P B k => ∑ i, RingFlow.loss (P.p i) (RingFlow.potential P B i) (RingFlow.center P k i)
+structure RingFlow.Mixes {ι : Type} [Fintype ι] (P Q : RingFlow.Profile ι) (T : ι → ι → ℝ) : Prop
+number of parameters: 5
+fields:
+  RingFlow.Mixes.nn : ∀ (i j : ι), 0 ≤ T i j
+  RingFlow.Mixes.rows : ∀ (i : ι), ∑ j, T i j = 1
+  RingFlow.Mixes.cols : ∀ (j : ι), ∑ i, T i j = 1
+  RingFlow.Mixes.mean : ∀ (i : ι), ∑ j, T i j * P.p j = Q.p i
+constructor:
+  RingFlow.Mixes.mk {ι : Type} [Fintype ι] {P Q : RingFlow.Profile ι} {T : ι → ι → ℝ} (nn : ∀ (i j : ι), 0 ≤ T i j)
+    (rows : ∀ (i : ι), ∑ j, T i j = 1) (cols : ∀ (j : ι), ∑ i, T i j = 1)
+    (mean : ∀ (i : ι), ∑ j, T i j * P.p j = Q.p i) : RingFlow.Mixes P Q T
+def RingFlow.uniform : {ι : Type} → [inst : Fintype ι] → [Nonempty ι] → RingFlow.Profile ι → RingFlow.Profile ι :=
+fun {ι} [Fintype ι] [Nonempty ι] P => { s := P.s, p := fun x => 1 / ↑(Fintype.card ι), pos := ⋯, mass := ⋯ }
+def RingFlow.baseline : ℝ → ℝ → ℝ :=
+fun n A => (1 + 2 / (Real.exp (A / n) - 1)) / n
+def RingFlow.plus : {ι : Type} → [inst : Fintype ι] → RingFlow.Profile ι → RingFlow.Rates ι → ℝ → ι → ℝ :=
+fun {ι} [Fintype ι] P B t i => t * (1 + B.b i) / P.p i
+def RingFlow.minus : {ι : Type} → [inst : Fintype ι] → RingFlow.Profile ι → RingFlow.Rates ι → ℝ → ι → ℝ :=
+fun {ι} [Fintype ι] P B t i => t * B.b ((Equiv.symm P.s) i) / P.p i
+def RingFlow.stay : {ι : Type} → [inst : Fintype ι] → RingFlow.Profile ι → RingFlow.Rates ι → ℝ → ι → ℝ :=
+fun {ι} [Fintype ι] P B t i => 1 - RingFlow.plus P B t i - RingFlow.minus P B t i
+structure RingFlow.Clock {ι : Type} [Fintype ι] (P : RingFlow.Profile ι) (B : RingFlow.Rates ι) : Type
+number of parameters: 4
+fields:
+  RingFlow.Clock.t : ℝ
+  RingFlow.Clock.pos : 0 < self.t
+  RingFlow.Clock.idle : ∀ (i : ι), 0 ≤ RingFlow.stay P B self.t i
+constructor:
+  RingFlow.Clock.mk {ι : Type} [Fintype ι] {P : RingFlow.Profile ι} {B : RingFlow.Rates ι} (t : ℝ) (pos : 0 < t)
+    (idle : ∀ (i : ι), 0 ≤ RingFlow.stay P B t i) : RingFlow.Clock P B
+@[reducible] def RingFlow.Test : Type → Type :=
+fun ι => ι → ι → ℝ → ℝ
+def RingFlow.advance : {ι : Type} →
+  [inst : Fintype ι] →
+    {P : RingFlow.Profile ι} →
+      {B : RingFlow.Rates ι} → RingFlow.Clock P B → (ι → ℝ) → RingFlow.Test ι → RingFlow.Test ι :=
+fun {ι} [Fintype ι] {P} {B} C d F i j x =>
+  RingFlow.plus P B C.t j * F i (P.s j) (x + d j - C.t) +
+      RingFlow.minus P B C.t j * F i ((Equiv.symm P.s) j) (x - d ((Equiv.symm P.s) j) - C.t) +
+    RingFlow.stay P B C.t j * F i j (x - C.t)
+def RingFlow.paths : {ι : Type} →
+  [inst : Fintype ι] →
+    {P : RingFlow.Profile ι} → {B : RingFlow.Rates ι} → RingFlow.Clock P B → (ι → ℝ) → ℕ → RingFlow.Test ι → ℝ :=
+fun {ι} [Fintype ι] {P} {B} C d x x_1 =>
+  Nat.brecOn (motive := fun x => RingFlow.Test ι → ℝ) x (RingFlow.paths._f C d) x_1
+def RingFlow.inc : {ι : Type} → [inst : Fintype ι] → [Nonempty ι] → RingFlow.Profile ι → RingFlow.Rates ι → ι → ℝ :=
+fun {ι} [Fintype ι] [Nonempty ι] P B => RingFlow.step P (RingFlow.potential P B)
+def RingFlow.localVar : {ι : Type} →
+  [inst : Fintype ι] → [Nonempty ι] → {P : RingFlow.Profile ι} → {B : RingFlow.Rates ι} → RingFlow.Clock P B → ι → ℝ :=
+fun {ι} [Fintype ι] [Nonempty ι] {P} {B} C j =>
+  RingFlow.plus P B C.t j * RingFlow.inc P B j ^ 2 +
+      RingFlow.minus P B C.t j * RingFlow.inc P B ((Equiv.symm P.s) j) ^ 2 -
+    C.t ^ 2
+def RingFlow.Cycle : {ι : Type} → [inst : Fintype ι] → RingFlow.Profile ι → Prop :=
+fun {ι} [Fintype ι] P => ∀ (i j : ι), ∃ n, (⇑P.s)^[n] i = j
+def RingFlow.change : {ι : Type} → [inst : Fintype ι] → RingFlow.Profile ι → (ι → ℝ) → (ι → ℝ) → ι → ℝ :=
+fun {ι} [Fintype ι] P d g i => d i + g (P.s i) - g i
+def RingFlow.pinned : {ι : Type} → [inst : Fintype ι] → RingFlow.Profile ι → ι → (ι → ℝ) →ₗ[ℝ] ι → ℝ :=
+fun {ι} [Fintype ι] P a => { toFun := fun g i => g (P.s i) - g i + g a, map_add' := ⋯, map_smul' := ⋯ }
+def RingFlow.variance : {ι : Type} →
+  [inst : Fintype ι] → {P : RingFlow.Profile ι} → {B : RingFlow.Rates ι} → RingFlow.Clock P B → (ι → ℝ) → ℕ → ℝ :=
+fun {ι} [Fintype ι] {P} {B} C e n => RingFlow.paths C e n fun x x_1 x_2 => x_2 ^ 2
+def RingFlow.rate : {ι : Type} →
+  [inst : Fintype ι] → [Nonempty ι] → {P : RingFlow.Profile ι} → {B : RingFlow.Rates ι} → RingFlow.Clock P B → ℝ :=
+fun {ι} [Fintype ι] [Nonempty ι] {P} {B} C => C.t * RingFlow.noise P B - C.t ^ 2
+def RingFlow.measured : {ι : Type} →
+  [inst : Fintype ι] → {P : RingFlow.Profile ι} → {B : RingFlow.Rates ι} → RingFlow.Clock P B → (ι → ℝ) → ℕ → ℝ :=
+fun {ι} [Fintype ι] {P} {B} C e n => RingFlow.variance C e n / ↑n / C.t + C.t
+def RingFlow.Observes : {ι : Type} → [inst : Fintype ι] → RingFlow.Profile ι → RingFlow.Rates ι → (ι → ℝ) → ℝ → Prop :=
+fun {ι} [Fintype ι] P B e x => ∃ C, Filter.Tendsto (RingFlow.measured C e) Filter.atTop (nhds x)
+RingFlow.correct_exists {ι : Type} [Fintype ι] [Nonempty ι] (P : RingFlow.Profile ι) (B : RingFlow.Rates ι) :
+  ∃! v, RingFlow.Correct P B v
+RingFlow.recover_potential {ι : Type} [Fintype ι] [Nonempty ι] (P : RingFlow.Profile ι) {v : ι → ℝ}
+  (hv : RingFlow.Legal P v) : RingFlow.potential P (RingFlow.recover P hv) = v
+RingFlow.potential_inj {ι : Type} [Fintype ι] [Nonempty ι] (P : RingFlow.Profile ι) :
+  Function.Injective (RingFlow.potential P)
+RingFlow.affinity_eq {ι : Type} [Fintype ι] [Nonempty ι] (P : RingFlow.Profile ι) (B : RingFlow.Rates ι) :
+  RingFlow.affinity B = RingFlow.budget P (RingFlow.potential P B)
+RingFlow.noise_eq {ι : Type} [Fintype ι] [Nonempty ι] (P : RingFlow.Profile ι) (B : RingFlow.Rates ι) :
+  RingFlow.noise P B = RingFlow.score P (RingFlow.potential P B)
+RingFlow.tangent {x v w : ℝ} (hx : 0 < x) (hv : 0 < v) (hw : 0 < w) :
+  RingFlow.cost x w + RingFlow.loss x v w + 2 * (w * (x + w)) * (RingFlow.force x w - RingFlow.force x v) ≤
+    RingFlow.cost x v
+RingFlow.local_gap {k x v : ℝ} (hk : 0 < k) (hx : 0 < x) (hv : 0 < v) :
+  RingFlow.dual k x + RingFlow.loss x v (RingFlow.root k x) ≤ RingFlow.cost x v + 2 * k * RingFlow.force x v
+RingFlow.calibrate {ι : Type} [Fintype ι] [Nonempty ι] (P : RingFlow.Profile ι) {A : ℝ} (ha : 0 < A) :
+  ∃! k, 0 < k ∧ RingFlow.demand P k = A
+RingFlow.design_noise {ι : Type} [Fintype ι] [Nonempty ι] (P : RingFlow.Profile ι) {k : ℝ} (hk : 0 < k) :
+  RingFlow.noise P (RingFlow.design P hk) = RingFlow.frontier P k
+RingFlow.robust {ι : Type} [Fintype ι] [Nonempty ι] (P : RingFlow.Profile ι) (B : RingFlow.Rates ι) {k : ℝ}
+  (hk : 0 < k) : RingFlow.value P k + RingFlow.defect P B k ≤ RingFlow.noise P B + 2 * k * RingFlow.affinity B
+RingFlow.primal_gap {ι : Type} [Fintype ι] [Nonempty ι] (P : RingFlow.Profile ι) (B : RingFlow.Rates ι) {k : ℝ}
+  (hk : 0 < k) (ha : RingFlow.affinity B ≤ RingFlow.demand P k) :
+  RingFlow.frontier P k + RingFlow.defect P B k ≤ RingFlow.noise P B
+RingFlow.dual_gap {ι : Type} [Fintype ι] [Nonempty ι] (P : RingFlow.Profile ι) (B : RingFlow.Rates ι) {k : ℝ}
+  (hk : 0 < k) (hn : RingFlow.noise P B ≤ RingFlow.frontier P k) :
+  RingFlow.demand P k + RingFlow.defect P B k / (2 * k) ≤ RingFlow.affinity B
+RingFlow.pareto {ι : Type} [Fintype ι] [Nonempty ι] (P : RingFlow.Profile ι) (B : RingFlow.Rates ι) {k : ℝ}
+  (hk : 0 < k) :
+  RingFlow.affinity B ≤ RingFlow.demand P k ∧ RingFlow.noise P B ≤ RingFlow.frontier P k ↔ B = RingFlow.design P hk
+RingFlow.optimal {ι : Type} [Fintype ι] [Nonempty ι] (P : RingFlow.Profile ι) {A : ℝ} (ha : 0 < A) :
+  ∃! B,
+    RingFlow.affinity B = A ∧
+      ∀ (C : RingFlow.Rates ι), RingFlow.affinity C ≤ A → RingFlow.noise P B ≤ RingFlow.noise P C
+RingFlow.strict_mixing {ι : Type} [Fintype ι] [Nonempty ι] {P Q : RingFlow.Profile ι} {T : ι → ι → ℝ} {k : ℝ}
+  (m : RingFlow.Mixes P Q T) (hk : 0 < k) (hm : ∃ i j, 0 < T i j ∧ P.p j ≠ Q.p i) (B : RingFlow.Rates ι)
+  (ha : RingFlow.affinity B ≤ RingFlow.demand Q k) : RingFlow.frontier Q k < RingFlow.noise P B
+RingFlow.reordered {ι : Type} [Fintype ι] {P Q : RingFlow.Profile ι} (h : ∀ (i : ι), P.p i = Q.p i) (k : ℝ) :
+  RingFlow.frontier P k = RingFlow.frontier Q k ∧ RingFlow.demand P k = RingFlow.demand Q k
+RingFlow.comparison {ι : Type} [Fintype ι] [Nonempty ι] (P : RingFlow.Profile ι) (B : RingFlow.Rates ι) :
+  RingFlow.baseline (↑(Fintype.card ι)) (RingFlow.affinity B) ≤ RingFlow.noise P B ∧
+    (RingFlow.baseline (↑(Fintype.card ι)) (RingFlow.affinity B) = RingFlow.noise P B →
+      ∀ (i : ι), P.p i = 1 / ↑(Fintype.card ι))
+RingFlow.clock_exists {ι : Type} [Fintype ι] [Nonempty ι] (P : RingFlow.Profile ι) (B : RingFlow.Rates ι) :
+  Nonempty (RingFlow.Clock P B)
+RingFlow.final_law {ι : Type} [Fintype ι] {P : RingFlow.Profile ι} {B : RingFlow.Rates ι} (C : RingFlow.Clock P B)
+  (d : ι → ℝ) (n : ℕ) (g : ι → ℝ) : (RingFlow.paths C d n fun x i x_1 => g i) = ∑ i, P.p i * g i
+RingFlow.second {ι : Type} [Fintype ι] [Nonempty ι] {P : RingFlow.Profile ι} {B : RingFlow.Rates ι}
+  (C : RingFlow.Clock P B) (n : ℕ) :
+  (RingFlow.paths C (RingFlow.inc P B) n fun x x_1 x_2 => x_2 ^ 2) = ↑n * (C.t * RingFlow.noise P B - C.t ^ 2)
+RingFlow.gradient {ι : Type} [Fintype ι] [Nonempty ι] {P : RingFlow.Profile ι} {d e : ι → ℝ} (h : RingFlow.Cycle P)
+  (hd : ∑ i, d i = 1) (he : ∑ i, e i = 1) : ∃ g, e = RingFlow.change P d g
+RingFlow.telescope {ι : Type} [Fintype ι] {P : RingFlow.Profile ι} {B : RingFlow.Rates ι} (C : RingFlow.Clock P B)
+  (d g : ι → ℝ) (n : ℕ) (F : RingFlow.Test ι) :
+  RingFlow.paths C (RingFlow.change P d g) n F = RingFlow.paths C d n fun i j x => F i j (x + g j - g i)
+RingFlow.unit_mean {ι : Type} [Fintype ι] [Nonempty ι] {P : RingFlow.Profile ι} {B : RingFlow.Rates ι}
+  (C : RingFlow.Clock P B) {e : ι → ℝ} (h : RingFlow.Cycle P) (he : ∑ i, e i = 1) (n : ℕ) :
+  (RingFlow.paths C e n fun x x_1 x_2 => x_2) = 0
+RingFlow.deviation {ι : Type} [Fintype ι] [Nonempty ι] {P : RingFlow.Profile ι} {B : RingFlow.Rates ι}
+  (C : RingFlow.Clock P B) {e : ι → ℝ} (h : RingFlow.Cycle P) (he : ∑ i, e i = 1) :
+  ∃ R,
+    0 ≤ R ∧
+      ∀ (n : ℕ) (s : ℝ),
+        0 < s → |RingFlow.variance C e n - ↑n * RingFlow.rate C| ≤ 1 / s * (↑n * RingFlow.rate C) + (s + 1) * R
+RingFlow.long_run {ι : Type} [Fintype ι] [Nonempty ι] {P : RingFlow.Profile ι} {B : RingFlow.Rates ι}
+  (C : RingFlow.Clock P B) {e : ι → ℝ} (h : RingFlow.Cycle P) (he : ∑ i, e i = 1) :
+  Filter.Tendsto (fun n => RingFlow.variance C e n / ↑n) Filter.atTop (nhds (RingFlow.rate C))
+RingFlow.dispersion {ι : Type} [Fintype ι] [Nonempty ι] {P : RingFlow.Profile ι} {B : RingFlow.Rates ι}
+  (C : RingFlow.Clock P B) {e : ι → ℝ} (h : RingFlow.Cycle P) (he : ∑ i, e i = 1) :
+  Filter.Tendsto (RingFlow.measured C e) Filter.atTop (nhds (RingFlow.noise P B))
+RingFlow.identifies {ι : Type} [Fintype ι] [Nonempty ι] {P : RingFlow.Profile ι} {B : RingFlow.Rates ι} {e : ι → ℝ}
+  (h : RingFlow.Cycle P) (he : ∑ i, e i = 1) (x : ℝ) : RingFlow.Observes P B e x ↔ RingFlow.noise P B = x
+RingFlow.inverse_precision {ι : Type} [Fintype ι] [Nonempty ι] {P : RingFlow.Profile ι} {e : ι → ℝ}
+  (h : RingFlow.Cycle P) (he : ∑ i, e i = 1) {A : ℝ} (ha : 0 < A) :
+  ∃ k,
+    ∃ (hk : 0 < k),
+      RingFlow.demand P k = A ∧
+        RingFlow.affinity (RingFlow.design P hk) = A ∧
+          RingFlow.Observes P (RingFlow.design P hk) e (RingFlow.frontier P k) ∧
+            ∀ (D : RingFlow.Rates ι) (x : ℝ),
+              RingFlow.Observes P D e x →
+                RingFlow.affinity D ≤ A →
+                  RingFlow.frontier P k + RingFlow.defect P D k ≤ x ∧
+                    (x = RingFlow.frontier P k ↔ D = RingFlow.design P hk)
+RingFlow.edge_winding {ι : Type} [Fintype ι] [Nonempty ι] {P : RingFlow.Profile ι} {B : RingFlow.Rates ι}
+  [DecidableEq ι] (h : RingFlow.Cycle P) (C : RingFlow.Clock P B) (a : ι) :
+  have seam := fun i => if P.s i = P.s a then 1 else 0;
+  Filter.Tendsto (RingFlow.measured C seam) Filter.atTop (nhds (RingFlow.noise P B))
+'RingFlow.injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.correct_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.correct_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.corrected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.legal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.recover_potential' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.potential_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.unit_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.force_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.affinity_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.affinity_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.noise_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.noise_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.flat_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.root_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.root_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.root_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.root_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.root_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.force_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.local_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.loss_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.loss_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.center_legal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.center_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.design_affinity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.design_noise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.value_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.demand_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.frontier_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.demand_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.crossing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.calibrate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.defect_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.defect_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.robust' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.primal_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.dual_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.pareto' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.dual_log' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.dual_deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.dual_secant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.supporting' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.touching' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.row_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.mix_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.profile_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.strict_mixing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.reordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.flatten' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.uniform_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.clock_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.plus_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.minus_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.path_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.path_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.path_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.path_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.start_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.decompose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.final_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.drift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.local_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.centered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.pinned_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.pinned_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.gradient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.telescope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.unit_gradient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.unit_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.shift_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.deviation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.long_run' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.dispersion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.identifies' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.inverse_precision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RingFlow.edge_winding' depends on axioms: [propext, Classical.choice, Quot.sound]
