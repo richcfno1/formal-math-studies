@@ -1,0 +1,120 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "multipartite-relay-cuts",
+  "title": "Exact two-hop restoration for multipartite link failures",
+  "summary": "For weighted groups split into isolated shores, unrestricted fractional repair of a saturated demand matrix is equivalent to one two-hop plan valid for every matrix obeying the same endpoint bounds. A group cut test becomes a rate-prefix formula under a uniform capacity multiplier. Tight cuts force individual links and every nontrivial prefix size up to n−2 can be indispensable.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Rui Zhang-Shen, Valiant Load-Balancing: Building Networks That Can Support All Traffic Matrices, in Algorithms for Next Generation Networks, Chapter 2, Springer (2010), equation (2.2), p. 23.",
+      "url": "https://doi.org/10.1007/978-1-84882-765-3_2",
+      "note": "Heterogeneous splitting over intermediate nodes and a two-term link-capacity formula. This study allows splits to depend on the group and compares their performance with unrestricted routing."
+    },
+    {
+      "citation": "Moshe Babaioff and John Chuang, On the Optimality and Interconnection of Valiant Load-Balancing Networks, IEEE INFOCOM (2007), Theorems 5, 15 and 20.",
+      "url": "https://people.ischool.berkeley.edu/~chuang/pubs/VLB-infocom07.pdf",
+      "note": "Optimality for failures and interconnection designs. Here traffic requiring restoration stays within its original group, crossing an internal separation, and intergroup links provide the relays."
+    },
+    {
+      "citation": "David Gale, A Theorem on Flows in Networks, Pacific Journal of Mathematics 7(2), 1073–1082 (1957), Feasibility Theorem, p. 1075.",
+      "url": "https://msp.org/pjm/1957/7-2/pjm-v7-n2-p04-p.pdf",
+      "note": "Classical flow feasibility and cut criteria. The endpoint resource lemma used here is a special case with an elementary elimination proof."
+    },
+    {
+      "citation": "Jun-Ming Xu and Min Xu, The Forwarding Indices of Graphs – a Survey, arXiv:1204.2604v1 (2012), Section 1.",
+      "url": "https://arxiv.org/pdf/1204.2604",
+      "note": "Background on minimizing maximum edge load for all-pairs path systems. The present model uses fractional directed commodities with undirected capacities."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Rui Zhang-Shen"
+    ],
+    "venue": "Valiant Load-Balancing: Building Networks That Can Support All Traffic Matrices, in Algorithms for Next Generation Networks, Springer (2010)",
+    "reference": "Chapter 2, Section 2.2, equation (2.2), p. 23, and Section 2.3. The cut, prefix and rigidity conjecture for separated traffic is posed here.",
+    "url": "https://doi.org/10.1007/978-1-84882-765-3_2"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Scanned study metadata and active worktrees. Searched edge forwarding indices, complete and multipartite network failures, fractional multicommodity restoration, heterogeneous Valiant load balancing and related work on robust hose routing and shared protection. Reviewed primary sources and follow-up material including theses, with particular attention to whether optimal arbitrary flows imply a universal two-hop split. Queries included arXiv and web searches targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures. Several indexes restricted access or yielded limited results. The search found no exact match for the combined conjecture. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the multipartite model, tested it with a rational augmenting-path solver, developed the cut and prefix reductions, proved the saturation and sharpness assertions and formalized the results in Lean."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Credits",
+      "Resource",
+      "Shares",
+      "Fabric",
+      "Escape",
+      "Charges",
+      "Plan",
+      "RelayFlow",
+      "Prefix",
+      "Rigidity",
+      "Traffic",
+      "Optimum",
+      "Family",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Relay.distribution",
+      "Relay.share_test",
+      "Relay.separation",
+      "Relay.escape",
+      "Relay.demand_sum",
+      "Relay.charge_shares",
+      "Relay.safe_plan",
+      "Relay.utilization",
+      "Relay.route",
+      "Relay.prefix_test",
+      "Relay.saturated",
+      "Relay.tight_links",
+      "Relay.no_transit",
+      "Relay.no_outsider",
+      "Relay.exact_cuts",
+      "Relay.universality",
+      "Relay.optimum_iff",
+      "Relay.peak_plan",
+      "Relay.mandatory",
+      "Relay.twins_demand",
+      "Relay.attained",
+      "Relay.unique_tight",
+      "Relay.binding",
+      "Relay.indispensable"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 137,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "network-flows",
+    "robust-routing",
+    "load-balancing",
+    "multicommodity-flow",
+    "cut-conditions"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
