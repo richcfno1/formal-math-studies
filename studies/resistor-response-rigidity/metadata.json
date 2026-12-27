@@ -1,0 +1,111 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "resistor-response-rigidity",
+  "title": "Scalar shunt tomography with erasures and corrupted readings",
+  "summary": "Identify the binary response class from singleton and pair loads on a finite resistor network. Signed mask counts give sharp calibration and error correction guarantees, including distance n−1 for all unordered pairs on n ≥ 5 taps.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Simone Fiori and Jing Wang, External Identification of a Reciprocal Lossy Multiport Circuit under Measurement Uncertainties by Riemannian Gradient Descent, Energies 16(6), 2585 (2023), §§2.1–2.2, equations (3)–(4).",
+      "url": "https://doi.org/10.3390/en16062585",
+      "note": "Loaded admittance as a Schur complement. Their model has equal numbers of internal and external ports."
+    },
+    {
+      "citation": "Philipp del Hougne, Minimal-Ambiguity Scattering Matrix Estimation with Load-Tunable Ports, arXiv:2403.08074v1 (2024), equation (3) and Supplement SII, equations (S2)–(S3).",
+      "url": "https://arxiv.org/html/2403.08074v1",
+      "note": "Motivates changing known loads at inaccessible ports. Complex impedances, multiple sensors and sign ambiguities lead to a different inverse problem."
+    },
+    {
+      "citation": "Richard A. Brualdi and Bryan L. Shader, Matrices of Sign-Solvable Linear Systems, Chapter 2, L-matrices, pp. 18–34, Cambridge University Press (1995).",
+      "url": "https://doi.org/10.1017/CBO9780511574733.003",
+      "note": "The monochromatic row test is the classical signing criterion in transposed form. The realizability problem here is nonlinear and constrained by passive circuit equations."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Philipp del Hougne"
+    ],
+    "venue": "Minimal-Ambiguity Scattering Matrix Estimation with Load-Tunable Ports, arXiv:2403.08074v1 (2024)",
+    "reference": "Supplement SII, equations (S2)–(S3). The scalar resistive calibration and correction conjecture is formulated in this study.",
+    "url": "https://arxiv.org/html/2403.08074v1"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Scanned local study metadata and concurrent worktrees. Searched for multiport identification by switching loads, virtual VNA follow-ups, resistor network Green matrices, one-port inverse problems and qualitative full-rank patterns. Checked primary articles, preprints, citations and web queries targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures. Several indexes had restricted access or limited coverage. No exact prior match for the combined signed-mask realization and sharp correction theorem was found in these searches. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT developed the scalar model, compared existing methods, tested the design with rational arithmetic, and formalized the results in Lean. The project studies exact readings and adversarial replacements, with no experimental hardware claims."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Circuit",
+      "Green",
+      "Binary",
+      "Continuity",
+      "Masks",
+      "Twins",
+      "Distance",
+      "Errors",
+      "Complete",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Shunt.volt_bounds",
+      "Shunt.response_diff",
+      "Shunt.lipschitz",
+      "Shunt.kernel_flow",
+      "Shunt.contrast_eq",
+      "Shunt.binary_iff",
+      "Shunt.match_iff",
+      "Shunt.recover",
+      "Shunt.no_leak",
+      "Shunt.match_diff",
+      "Shunt.mixed_interval",
+      "Shunt.forced_iff",
+      "Shunt.star_match",
+      "Shunt.duo_exact",
+      "Shunt.attain_distance",
+      "Shunt.universal_distance",
+      "Shunt.pair_distance",
+      "Shunt.confusable_iff",
+      "Shunt.universal_correction",
+      "Shunt.pair_correction",
+      "Shunt.count_formula",
+      "Shunt.all_pairs_coverage",
+      "Shunt.complete_radius",
+      "Shunt.five_taps"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 129,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "inverse-problems",
+    "electrical-networks",
+    "combinatorics",
+    "error-correction",
+    "sign-patterns"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
