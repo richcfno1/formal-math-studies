@@ -1,0 +1,21 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Capacity compiled  1b00385361a32b659d8b1243c23d51a494d6c9d8b28e7fa5518b7368a756a7bd
+Rules compiled  ea31b9be4184ce0bad9df77402bb355a3c39d83674de7be80755829c0271ccc3
+Halves compiled  5abfc91660c3296d7cbe05d6c4d985edd9ef09e10fa3fdfc88bc1288ed3cbc3f
+Solution compiled  fe70495684338828a75410bc388d512828a16cfa19f5df1d84cf3a40aeb1558e
+Playable compiled  db8c86e83928c958832bded02afbd8a80267c3596bf46dd40b0e08596f6bf86f
+Triangle compiled  417fdf836e59236d2d77dbde16163da87c724d7e55878cbb178352553c7f3c07
+Policies compiled  d2a8aefcf48d17d4882576ecd062dd1d63d888bf0e4e74fa0e7401cb7d393f79
+Main compiled  bb3d9bc78115d369b1558e2bad5521edec917aec590d9633851fafd7969fd38e
+Audit compiled  801f66245b5fba3fdb63126cea9c2413da5e2f326296b02622480c956313dd9f
+114 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Policies
+replaying Triangle
+replaying Playable
+replaying Solution
+replaying Halves
+replaying Rules
+replaying Capacity
+PASS: replay exit code 0.

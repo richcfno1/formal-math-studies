@@ -1,0 +1,128 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "threshold-slow-nim",
+  "title": "Optimal play in Slow A-Nim with a minimum number of stacks",
+  "summary": "Two capacity ranks give every losing position, the exact optimal duration and all winning move sizes for play on at least k stacks. Lean determines precisely when Dufour and Heubach’s printed grid is correct and proves every allowed move size is indispensable.",
+  "kind": "conjecture",
+  "verdict": "disproved-with-nuance",
+  "novelty_status": "prior-art-found",
+  "prior_art": [
+    {
+      "citation": "M. Dufour and S. Heubach, INTEGERS 26 (2026), G3, Theorems 4, 5 and 8.",
+      "url": "https://math.colgate.edu/~integers/aag3/aag3.pdf",
+      "note": "The reduction criterion, playable game graph, and the special case k = n−1 are prior results. Conjecture 1 uses a different central row even in that special case."
+    },
+    {
+      "citation": "Shivam Patel, MathDB solution to The conjecture on P-positions for Slow SetNim with at least k playable stacks, 2026.",
+      "url": "https://mathdb.com/p/y09e18b52fb5/the-conjecture-on-p-positions-for-slow-setnim-with-at-least",
+      "note": "Already gives counterexamples for every k ≥ 3, including (1,1,2,2,2). The present novelty assessment concerns the complete corrected rule, exact parameter classification, clock, and move-size results. The bare disproof has prior art."
+    },
+    {
+      "citation": "E. Boros, V. Gurvich, N. B. Ho, K. Makino and P. Mursic, On the Sprague-Grundy function of Exact k-Nim, Discrete Applied Mathematics 239 (2018), 1–14, arXiv version Lemma 7.",
+      "url": "https://arxiv.org/abs/1508.04484",
+      "note": "The capacity inequalities characterizing the Tetris value are classical. This study applies the rank to the two half-height boards and proves the required facts directly."
+    },
+    {
+      "citation": "Computing Remoteness Functions of Moore, Wythoff, and Euclid’s games, arXiv:2311.02685.",
+      "url": "https://arxiv.org/abs/2311.02685",
+      "note": "Background on Smith remoteness and the convention of minimizing time to victory and maximizing time to defeat."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Matthieu Dufour",
+      "Silvia Heubach"
+    ],
+    "venue": "INTEGERS 26 (2026), Article G3, June 26, 2026",
+    "reference": "On the P-positions of some infinite families of Slow A-Nim, Section 6, Conjecture 1, page 23. See also Definition 2 on page 7, Theorems 4 and 5 and the separate Theorem 8 on pages 20–21.",
+    "url": "https://math.colgate.edu/~integers/aag3/aag3.pdf",
+    "doi": "10.5281/zenodo.20931511"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked the repository catalog and worktrees, the published article, arXiv version, linked papers and MathDB discussion. Used searches for Slow A-Nim, Slow SetNim, threshold and at-least-k play, Tetris values, remoteness, corrections and citations. Included domain-targeted searches for arXiv, zbMATH, Google Scholar, GitHub formalizations and OEIS. MathSciNet and Erdős Problems were blocked. Patel’s earlier disproof is credited. No complete threshold-game solution with these results located. Indexing is incomplete and priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "AI-assisted source investigation, finite experiments, proof development in Lean 4, tests and explanatory notes. The witness credited to Patel is reproduced from the source statement with an independent Lean proof."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": false,
+    "mathlib_rev": null,
+    "modules": [
+      "Capacity",
+      "Rules",
+      "Halves",
+      "Solution",
+      "Playable",
+      "Triangle",
+      "Policies",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Threshold.rank_iff",
+      "Threshold.path_iff",
+      "Threshold.prune_fixed",
+      "Threshold.project_iff",
+      "Threshold.unplayable",
+      "Threshold.losing_project",
+      "Threshold.losing_iff",
+      "Threshold.move_effect",
+      "Threshold.winning_sizes",
+      "Threshold.winning_speed",
+      "Threshold.clock_correct",
+      "Threshold.unique_clock",
+      "Threshold.prune_remote",
+      "Threshold.playable_clock",
+      "Threshold.grid",
+      "Threshold.grid_all",
+      "Threshold.printed_iff",
+      "Threshold.accurate_iff",
+      "Threshold.witness_failure",
+      "Threshold.residual",
+      "Threshold.delay_sizes",
+      "Threshold.same_iff",
+      "Threshold.indispensable",
+      "Threshold.static_iff",
+      "Threshold.five_stacks",
+      "Threshold.four_stacks",
+      "Threshold.reduction_matters"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 114,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "combinatorial-games",
+    "nim",
+    "normal-play",
+    "remoteness",
+    "extremal-combinatorics"
+  ],
+  "related_studies": [
+    "exact-slow-nim-critical-equality",
+    "four-move-slow-nim-remoteness"
+  ],
+  "audit_notes": [
+    {
+      "date": "2026-12-27",
+      "auditor": "ChatGPT",
+      "summary": "The related studies concern exact-cardinality moves. Here every size from k through the number of nonempty stacks is allowed. The printed central row, its natural correction, and the distinction between raw and reduced boards are formalized separately. The cap rank uses finite search and all results assume k positive."
+    }
+  ]
+}
