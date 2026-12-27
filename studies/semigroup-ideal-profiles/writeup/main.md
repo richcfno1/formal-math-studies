@@ -6,6 +6,8 @@ A numerical semigroup $S$ is a cofinite additive submonoid of $\mathbb N$ includ
 
 Casabella, D'Anna and García-Sánchez ask for bounds on width under inclusion in [Question 6.3](https://arxiv.org/pdf/2302.09647#page=19). Their [coordinate description and product bound](https://arxiv.org/abs/2302.09647) in Theorem 4.4 and Corollary 4.5 control the total size. We study how many ideals can be selected under a restriction on chains. This order matters. The relation defined by being a summand of another ideal, studied for example by [Bonzio and García-Sánchez](https://arxiv.org/abs/2407.21697), poses a different problem.
 
+The [trureturing solution by The Omega Institute](https://the-omega-institute.github.io/trureturing-mdbook/Problems/casabella-danna-garcia-sanchez-ideal-width.html) already gives the ordinary central coefficient bound, its fixed-parameter optimization, a cutoff maximizer and a Boolean lower bound. It also discusses the example in Section 5 below. We give an independent Lean development and ask which semigroups attain the optimum, how the answer changes with a bound on chain length, and what can be gained by accounting for small ranks individually.
+
 Let $W_h(S)$ denote the greatest size of a family with no chain of $h+2$ distinct members. Thus $W_0$ is width. Take $m=d+1$ with $d>0$. Write $g=dq+r$ with $0\le r<d$. Necessarily $q\ge1$. Put $P_t=1+z+\cdots+z^t$. Define
 
 $$
@@ -19,7 +21,7 @@ W_h(S)\ \le\ C_h(k)\ \le\ C_h(b)
    \ =\ W_h\big(m\mathbb N\ \cup\ \{n:n>mq+r\}\big).
 $$
 
-**Equality with the last value** holds precisely for the displayed semigroup, with one exception. If $d=2$ and $h=0$, every ordering of $b$ gives equality. In fact for every multiplicity-three semigroup the ordinary width is $1+\min(k_1,k_2)$. For $d=0$, the sole semigroup and its only normalized ideal are $\mathbb N$, giving one for all $h$.
+**Equality with the last value** holds precisely for the displayed semigroup, with one exception. If $d=2$ and $h=0$, equality holds exactly when $k$ is a permutation of $b$. In fact for every multiplicity-three semigroup the ordinary width is $1+\min(k_1,k_2)$. For $d=0$, the sole semigroup and its only normalized ideal are $\mathbb N$, giving one for all $h$.
 
 [Extremizers](../lean/Extremizers.lean) proves the general statement in `envelope`. [Main](../lean/Main.lean) removes the auxiliary coordinate for ordinary width. The coefficient notation above denotes a count of bounded integer vectors of the indicated sum. Lean uses that count directly. `Exact` combines attainment with a universal upper bound.
 
@@ -75,7 +77,7 @@ $$
 
 [RankBudget](../lean/RankBudget.lean) proves this without assuming rank unimodality of the ideal poset. For $g\ge2$ the two end ranks contribute at most one each. Replacing all other capacities by $B$ recovers the average bound of Remark 4.19. Keeping the small ranks can improve it.
 
-For the source example $S=\langle5,11,17,18\rangle$, the nonzero residue minima are $11,17,18,29$. Thus $k=(2,3,3,5)$ and $g=13$. There are 167 ideals. Using the formula in [Remark 4.19 of arXiv v2](https://arxiv.org/pdf/2302.09647v2) gives $165/12=13.75$. The numerical example there uses 11 as the denominator. This arithmetic difference does not change the reported width of 25.
+For the source example $S=\langle5,11,17,18\rangle$, the nonzero residue minima are $11,17,18,29$. Thus $k=(2,3,3,5)$ and $g=13$. There are 167 ideals. Using the formula in [Remark 4.19 of arXiv v2](https://arxiv.org/pdf/2302.09647v2) gives $\lceil165/12\rceil=14$. The paragraph immediately before Question 6.3 on page 19 uses 11 as the denominator. The trureturing note already points out this difference, which does not change the reported width of 25.
 
 The box ranks are
 
@@ -85,7 +87,7 @@ $$
 
 Capping at 17 gives 166, so width is at least 18. The box bound is 43 and the largest width for these parameters is 50. These calculations are repeated in the [independent test](../scripts/check.py).
 
-To determine the actual width, [Example](../lean/Example.lean) reduces stability under all generators to a finite predicate on four heights. [Cover](../lean/Cover.lean) uses kernel reduction to check the enumeration, a rank-five witness of size 25 and a cover by 25 ordered chains. An antichain uses at most one point of each chain. [ExampleWidth](../lean/ExampleWidth.lean) transfers both certificates to subsets of the naturals. No assumption about the existence of symmetric chains in the ideal poset enters this argument.
+To determine the actual width, [Example](../lean/Example.lean) reduces stability under all generators to a finite predicate on four heights. [Cover](../lean/Cover.lean) uses kernel reduction to check the enumeration, a witness of size 25 at coordinate weight five (inclusion rank eight) and a cover by 25 ordered chains. An antichain uses at most one point of each chain. [ExampleWidth](../lean/ExampleWidth.lean) transfers both certificates to subsets of the naturals. No assumption about the existence of symmetric chains in the ideal poset enters this argument.
 
 ## 6. Checks and limits
 

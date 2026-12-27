@@ -1,9 +1,9 @@
 {
   "$schema": "../../tools/schema/metadata.schema.json",
   "slug": "semigroup-ideal-profiles",
-  "title": "Sharp width profiles of normalized ideals at fixed genus and multiplicity",
-  "summary": "For inclusion of normalized numerical semigroup ideals, a central coefficient gives the exact maximum width at any fixed genus and multiplicity. We classify all maximizers, extend to bounded chain length, prove rank-sensitive lower bounds, and certify the motivating 167-ideal example.",
-  "kind": "open-problem",
+  "title": "Extremizers for bounded-chain families of normalized semigroup ideals",
+  "summary": "Classify all semigroups maximizing bounded-chain families of normalized ideals at fixed genus and multiplicity. Prove the sharp profile for every chain length, isolate a multiplicity-three exception for antichains, and improve the average lower bound using rank capacities.",
+  "kind": "conjecture",
   "verdict": "proved",
   "novelty_status": "unverified-novel",
   "prior_art": [
@@ -11,6 +11,11 @@
       "citation": "L. Casabella, M. D’Anna and P. A. García-Sánchez, Apéry Sets and the Ideal Class Monoid of a Numerical Semigroup (2023), Theorem 4.4, Corollary 4.5, Remark 4.19, Question 6.3.",
       "url": "https://arxiv.org/pdf/2302.09647#page=8",
       "note": "Kunz coordinates, box bound on total cardinality with equality cases, an average lower bound on width, and a stated width of 25 for the example. The width extremum and the equality problem differ from total cardinality."
+    },
+    {
+      "citation": "The Omega Institute, trureturing, Question 6.3 on the inclusion width of normalized ideals (2026-12-01).",
+      "url": "https://the-omega-institute.github.io/trureturing-mdbook/Problems/casabella-danna-garcia-sanchez-ideal-width.html",
+      "note": "Prior solution of the ordinary inclusion bound with the sharp fixed-parameter maximum and a cutoff maximizer, Boolean lower estimate, and correction of the numerical example. The classification of all maximizers, bounded-chain profiles and rank-capacity estimate are the focus here."
     },
     {
       "citation": "M. K. Srinivasan, Symmetric chains, Gelfand–Tsetlin chains, and the Terwilliger algebra of the binary Hamming scheme (2011).",
@@ -30,19 +35,19 @@
       "Pedro A. García-Sánchez"
     ],
     "venue": "Apéry Sets and the Ideal Class Monoid of a Numerical Semigroup, Mediterranean Journal of Mathematics (2023)",
-    "reference": "Question 6.3, arXiv:2302.09647v2, §6 p. 19, with Remark 4.19. The question concerns inclusion. The fixed-parameter extremal and chain-length refinements are posed in this study.",
+    "reference": "Question 6.3 in §6, p. 19 and Remark 4.19, arXiv:2302.09647v2. This study poses the equality classification and general chain-length problem beyond the known inclusion bound.",
     "url": "https://arxiv.org/pdf/2302.09647#page=19",
     "doi": "10.1007/s00009-023-02550-8"
   },
   "literature_search": {
     "checked_date": "2026-12-27",
-    "notes": "Checked study metadata, worktrees, branches and PRs. Read the arXiv text of Question 6.3 and checked journal metadata. Searched for later work on ideal class monoids, multiplicity three, inclusion width, antichains, Sperner products and citing work. Searches targeting Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had limited coverage. No prior classification of this fixed-genus, fixed-multiplicity width profile was found. Priority remains unverified."
+    "notes": "Checked study metadata, worktrees, branches and PRs. Read the arXiv text of Question 6.3 and checked journal metadata. Searched for later work on ideal class monoids, multiplicity three, inclusion width, antichains, Sperner products and citing work. Searches targeting Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had limited coverage. Independent review identified the 2026-12-01 trureturing treatment, including the h = 0 formula and the example. No prior classification of this fixed-genus, fixed-multiplicity width profile was found. Priority remains unverified."
   },
   "ai_research": {
     "models": [
       "chatgpt"
     ],
-    "details": "ChatGPT devised the sharp profile and equality arguments, wrote Lean proofs and generated a chain cover checked by kernel reduction. The independent Python matching calculation is not a premise."
+    "details": "ChatGPT derived and formalized the bounded-chain and equality arguments, wrote an independent proof of the known ordinary width formula and generated a kernel-checked chain cover. The independent Python matching calculation is not a premise."
   },
   "lean": {
     "toolchain": "leanprover/lean4:v4.37.1",
