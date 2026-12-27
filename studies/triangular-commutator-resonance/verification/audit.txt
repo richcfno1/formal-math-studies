@@ -1,0 +1,874 @@
+def Pinned.dim.{u_1, u_5} : {F : Type u_1} →
+  {X : Type u_5} → [inst : Field F] → [inst_1 : AddCommGroup X] → [inst_2 : Module F X] → Submodule F X → ℕ :=
+fun {F} {X} [Field F] [AddCommGroup X] [Module F X] S => Module.finrank F ↥S
+def Pinned.rk.{u_1, u_5, u_6} : {F : Type u_1} →
+  {X : Type u_5} →
+    {Y : Type u_6} →
+      [inst : Field F] →
+        [inst_1 : AddCommGroup X] →
+          [inst_2 : Module F X] → [inst_3 : AddCommGroup Y] → [inst_4 : Module F Y] → (X →ₗ[F] Y) → ℕ :=
+fun {F} {X} {Y} [Field F] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] L => Pinned.dim L.range
+def Pinned.PinnedPair.{u_1, u_2, u_3, u_4, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {V : Type u_3} →
+      {W : Type u_4} →
+        {X : Type u_5} →
+          {Y : Type u_6} →
+            [inst : Field F] →
+              [inst_1 : AddCommGroup U] →
+                [inst_2 : Module F U] →
+                  [inst_3 : AddCommGroup V] →
+                    [inst_4 : Module F V] →
+                      [inst_5 : AddCommGroup W] →
+                        [inst_6 : Module F W] →
+                          [inst_7 : AddCommGroup X] →
+                            [inst_8 : Module F X] →
+                              [inst_9 : AddCommGroup Y] →
+                                [inst_10 : Module F Y] →
+                                  (U →ₗ[F] X) →
+                                    (Y →ₗ[F] V) →
+                                      (U →ₗ[F] W) → (W →ₗ[F] V) → (X →ₗ[F] Y) → (X →ₗ[F] W) → (W →ₗ[F] Y) → Prop :=
+fun {F} {U} {V} {W} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup W]
+    [Module F W] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] i P D E M L R =>
+  L ∘ₗ i = D ∧ P ∘ₗ R = E ∧ R ∘ₗ L = M
+def Pinned.Profile.{u_1, u_2, u_3, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {V : Type u_3} →
+      {X : Type u_5} →
+        {Y : Type u_6} →
+          [inst : Field F] →
+            [inst_1 : AddCommGroup U] →
+              [inst_2 : Module F U] →
+                [inst_3 : AddCommGroup V] →
+                  [inst_4 : Module F V] →
+                    [inst_5 : AddCommGroup X] →
+                      [inst_6 : Module F X] →
+                        [inst_7 : AddCommGroup Y] →
+                          [inst_8 : Module F Y] →
+                            (U →ₗ[F] X) → (Y →ₗ[F] V) → (X →ₗ[F] Y) → Submodule F X → Submodule F Y → ℕ → Prop :=
+fun {F} {U} {V} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup X]
+    [Module F X] [AddCommGroup Y] [Module F Y] i P M K J capacity =>
+  K ≤ M.ker ∧
+    Disjoint i.range K ∧
+      M.range ≤ J ∧ Submodule.map P J = ⊤ ∧ Module.finrank F X + Pinned.dim J ≤ capacity + Pinned.rk M + Pinned.dim K
+def Pinned.Region.{u_1, u_2, u_3, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {V : Type u_3} →
+      {X : Type u_5} →
+        {Y : Type u_6} →
+          [inst : Field F] →
+            [inst_1 : AddCommGroup U] →
+              [inst_2 : Module F U] →
+                [inst_3 : AddCommGroup V] →
+                  [inst_4 : Module F V] →
+                    [inst_5 : AddCommGroup X] →
+                      [inst_6 : Module F X] →
+                        [inst_7 : AddCommGroup Y] →
+                          [inst_8 : Module F Y] → (U →ₗ[F] X) → (Y →ₗ[F] V) → (X →ₗ[F] Y) → ℕ → ℕ → ℕ → Prop :=
+fun {F} {U} {V} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup X]
+    [Module F X] [AddCommGroup Y] [Module F Y] i P M c a b =>
+  a ≤ Module.finrank F X ∧
+    b ≤ Module.finrank F Y ∧
+      Module.finrank F U + Pinned.rk M ≤ a + Pinned.rk (M ∘ₗ i) ∧
+        Module.finrank F V + Pinned.rk M ≤ b + Pinned.rk (P ∘ₗ M) ∧ a + b ≤ c + Pinned.rk M
+def Pinned.Compatible.{u_1, u_2, u_3, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {V : Type u_3} →
+      {X : Type u_5} →
+        {Y : Type u_6} →
+          [inst : Field F] →
+            [inst_1 : AddCommGroup U] →
+              [inst_2 : Module F U] →
+                [inst_3 : AddCommGroup V] →
+                  [inst_4 : Module F V] →
+                    [inst_5 : AddCommGroup X] →
+                      [inst_6 : Module F X] →
+                        [inst_7 : AddCommGroup Y] →
+                          [inst_8 : Module F Y] → (U →ₗ[F] X) → (Y →ₗ[F] V) → (X →ₗ[F] Y) → ℕ → Prop :=
+fun {F} {U} {V} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup X]
+    [Module F X] [AddCommGroup Y] [Module F Y] i P M c =>
+  Module.finrank F U + Module.finrank F V + Pinned.rk M ≤ c + Pinned.rk (M ∘ₗ i) + Pinned.rk (P ∘ₗ M)
+def Pinned.Gauge.{u_1, u_2, u_3, u_4, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {V : Type u_3} →
+      {W : Type u_4} →
+        {X : Type u_5} →
+          {Y : Type u_6} →
+            [inst : Field F] →
+              [inst_1 : AddCommGroup U] →
+                [inst_2 : Module F U] →
+                  [inst_3 : AddCommGroup V] →
+                    [inst_4 : Module F V] →
+                      [inst_5 : AddCommGroup W] →
+                        [inst_6 : Module F W] →
+                          [inst_7 : AddCommGroup X] →
+                            [inst_8 : Module F X] →
+                              [inst_9 : AddCommGroup Y] →
+                                [inst_10 : Module F Y] →
+                                  (U →ₗ[F] W) →
+                                    (W →ₗ[F] V) → (X →ₗ[F] W) → (X →ₗ[F] W) → (W →ₗ[F] Y) → (W →ₗ[F] Y) → Prop :=
+fun {F} {U} {V} {W} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup W]
+    [Module F W] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] D E L L' R R' =>
+  ∃ g, (∀ (u : U), g (D u) = D u) ∧ (∀ (w : W), E (g w) = E w) ∧ (∀ (x : X), g (L x) = L' x) ∧ ∀ (w : W), R' (g w) = R w
+def Pinned.ExactProfile.{u_1, u_2, u_3, u_4, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {V : Type u_3} →
+      {W : Type u_4} →
+        {X : Type u_5} →
+          {Y : Type u_6} →
+            [inst : Field F] →
+              [inst_1 : AddCommGroup U] →
+                [inst_2 : Module F U] →
+                  [inst_3 : AddCommGroup V] →
+                    [inst_4 : Module F V] →
+                      [inst_5 : AddCommGroup W] →
+                        [inst_6 : Module F W] →
+                          [inst_7 : AddCommGroup X] →
+                            [inst_8 : Module F X] →
+                              [inst_9 : AddCommGroup Y] →
+                                [inst_10 : Module F Y] →
+                                  (U →ₗ[F] X) →
+                                    (Y →ₗ[F] V) →
+                                      (U →ₗ[F] W) → (W →ₗ[F] V) → (X →ₗ[F] Y) → Submodule F X → Submodule F Y → Prop :=
+fun {F} {U} {V} {W} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup W]
+    [Module F W] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] i P D E M K J =>
+  K ≤ M.ker ∧
+    Submodule.comap i K = D.ker ∧
+      M.range ≤ J ∧
+        Submodule.map P J = E.range ∧
+          Module.finrank F X + Pinned.dim J ≤ Module.finrank F W + Pinned.rk M + Pinned.dim K
+def Pinned.Agrees.{u_1, u_2, u_3, u_4, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {V : Type u_3} →
+      {W : Type u_4} →
+        {X : Type u_5} →
+          {Y : Type u_6} →
+            [inst : Field F] →
+              [inst_1 : AddCommGroup U] →
+                [inst_2 : Module F U] →
+                  [inst_3 : AddCommGroup V] →
+                    [inst_4 : Module F V] →
+                      [inst_5 : AddCommGroup W] →
+                        [inst_6 : Module F W] →
+                          [inst_7 : AddCommGroup X] →
+                            [inst_8 : Module F X] →
+                              [inst_9 : AddCommGroup Y] →
+                                [inst_10 : Module F Y] →
+                                  (U →ₗ[F] X) → (Y →ₗ[F] V) → (U →ₗ[F] W) → (W →ₗ[F] V) → (X →ₗ[F] Y) → Prop :=
+fun {F} {U} {V} {W} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup W]
+    [Module F W] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] i P D E M =>
+  E ∘ₗ D = (P ∘ₗ M) ∘ₗ i ∧ D.ker ≤ (M ∘ₗ i).ker ∧ (P ∘ₗ M).range ≤ E.range
+def Pinned.Spectrum.{u_1, u_2, u_3, u_4, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {V : Type u_3} →
+      {W : Type u_4} →
+        {X : Type u_5} →
+          {Y : Type u_6} →
+            [inst : Field F] →
+              [inst_1 : AddCommGroup U] →
+                [inst_2 : Module F U] →
+                  [inst_3 : AddCommGroup V] →
+                    [inst_4 : Module F V] →
+                      [inst_5 : AddCommGroup W] →
+                        [inst_6 : Module F W] →
+                          [inst_7 : AddCommGroup X] →
+                            [inst_8 : Module F X] →
+                              [inst_9 : AddCommGroup Y] →
+                                [inst_10 : Module F Y] →
+                                  (U →ₗ[F] X) → (Y →ₗ[F] V) → (U →ₗ[F] W) → (W →ₗ[F] V) → (X →ₗ[F] Y) → ℕ → ℕ → Prop :=
+fun {F} {U} {V} {W} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup W]
+    [Module F W] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] i P D E M a b =>
+  a + Pinned.dim D.ker ≤ Module.finrank F X ∧
+    b ≤ Pinned.rk E + Pinned.dim P.ker ∧
+      Pinned.rk D + Pinned.rk M ≤ a + Pinned.rk (M ∘ₗ i) ∧
+        Pinned.rk E + Pinned.rk M ≤ b + Pinned.rk (P ∘ₗ M) ∧ a + b ≤ Module.finrank F W + Pinned.rk M
+def Pinned.Capacity.{u_1, u_2, u_3, u_4, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {V : Type u_3} →
+      {W : Type u_4} →
+        {X : Type u_5} →
+          {Y : Type u_6} →
+            [inst : Field F] →
+              [inst_1 : AddCommGroup U] →
+                [inst_2 : Module F U] →
+                  [inst_3 : AddCommGroup V] →
+                    [inst_4 : Module F V] →
+                      [inst_5 : AddCommGroup W] →
+                        [inst_6 : Module F W] →
+                          [inst_7 : AddCommGroup X] →
+                            [inst_8 : Module F X] →
+                              [inst_9 : AddCommGroup Y] →
+                                [inst_10 : Module F Y] →
+                                  (U →ₗ[F] X) → (Y →ₗ[F] V) → (U →ₗ[F] W) → (W →ₗ[F] V) → (X →ₗ[F] Y) → Prop :=
+fun {F} {U} {V} {W} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup W]
+    [Module F W] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] i P D E M =>
+  Pinned.rk D + Pinned.rk E + Pinned.rk M ≤ Module.finrank F W + Pinned.rk (M ∘ₗ i) + Pinned.rk (P ∘ₗ M)
+def Pinned.bracket.{u_1, u_2} : {F : Type u_1} →
+  {U : Type u_2} →
+    [inst : Field F] → [inst_1 : AddCommGroup U] → [inst_2 : Module F U] → (U →ₗ[F] U) → (U →ₗ[F] U) → U →ₗ[F] U :=
+fun {F} {U} [Field F] [AddCommGroup U] [Module F U] A B => A ∘ₗ B - B ∘ₗ A
+def Pinned.block.{u_1, u_2, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {X : Type u_5} →
+      {Y : Type u_6} →
+        [inst : Field F] →
+          [inst_1 : AddCommGroup U] →
+            [inst_2 : Module F U] →
+              [inst_3 : AddCommGroup X] →
+                [inst_4 : Module F X] →
+                  [inst_5 : AddCommGroup Y] →
+                    [inst_6 : Module F Y] →
+                      (U →ₗ[F] U) → (U →ₗ[F] Y) → (X →ₗ[F] U) → (X →ₗ[F] Y) → Y × U × X →ₗ[F] Y × U × X :=
+fun {F} {U} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y]
+    A r c d =>
+  LinearMap.coprod 0 ((r.coprod d).prod ((A.coprod c).prod 0))
+def Pinned.output.{u_1, u_2, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {X : Type u_5} →
+      {Y : Type u_6} →
+        [inst : Field F] →
+          [inst_1 : AddCommGroup U] →
+            [inst_2 : Module F U] →
+              [inst_3 : AddCommGroup X] →
+                [inst_4 : Module F X] →
+                  [inst_5 : AddCommGroup Y] → [inst_6 : Module F Y] → (U × X →ₗ[F] U × Y) → Y × U × X →ₗ[F] Y × U × X :=
+fun {F} {U} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y]
+    M =>
+  LinearMap.coprod 0 ((LinearMap.snd F U Y ∘ₗ M).prod ((LinearMap.fst F U Y ∘ₗ M).prod 0))
+def Pinned.stack.{u_1, u_2} : {F : Type u_1} →
+  {U : Type u_2} →
+    [inst : Field F] → [inst_1 : AddCommGroup U] → [inst_2 : Module F U] → (U →ₗ[F] U) → (U →ₗ[F] U) → U →ₗ[F] U × U :=
+fun {F} {U} [Field F] [AddCommGroup U] [Module F U] A B => A.prod B
+def Pinned.row.{u_1, u_2} : {F : Type u_1} →
+  {U : Type u_2} →
+    [inst : Field F] → [inst_1 : AddCommGroup U] → [inst_2 : Module F U] → (U →ₗ[F] U) → (U →ₗ[F] U) → U × U →ₗ[F] U :=
+fun {F} {U} [Field F] [AddCommGroup U] [Module F U] A B => (-B).coprod A
+def Pinned.firstFactor.{u_1, u_2, u_5} : {F : Type u_1} →
+  {U : Type u_2} →
+    {X : Type u_5} →
+      [inst : Field F] →
+        [inst_1 : AddCommGroup U] →
+          [inst_2 : Module F U] →
+            [inst_3 : AddCommGroup X] →
+              [inst_4 : Module F X] → (U →ₗ[F] U) → (U →ₗ[F] U) → (X →ₗ[F] U) → (X →ₗ[F] U) → U × X →ₗ[F] U × U :=
+fun {F} {U} {X} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] A B c d =>
+  (A.coprod c).prod (B.coprod d)
+def Pinned.lastFactor.{u_1, u_2, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {Y : Type u_6} →
+      [inst : Field F] →
+        [inst_1 : AddCommGroup U] →
+          [inst_2 : Module F U] →
+            [inst_3 : AddCommGroup Y] →
+              [inst_4 : Module F Y] → (U →ₗ[F] U) → (U →ₗ[F] U) → (U →ₗ[F] Y) → (U →ₗ[F] Y) → U × U →ₗ[F] U × Y :=
+fun {F} {U} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup Y] [Module F Y] A B s t =>
+  (Pinned.row A B).prod ((-t).coprod s)
+def Pinned.Completed.{u_1, u_2, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {X : Type u_5} →
+      {Y : Type u_6} →
+        [inst : Field F] →
+          [inst_1 : AddCommGroup U] →
+            [inst_2 : Module F U] →
+              [inst_3 : AddCommGroup X] →
+                [inst_4 : Module F X] →
+                  [inst_5 : AddCommGroup Y] →
+                    [inst_6 : Module F Y] → (U →ₗ[F] U) → (U →ₗ[F] U) → (U × X →ₗ[F] U × Y) → Prop :=
+fun {F} {U} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y]
+    A B M =>
+  ∃ s t c d e f, Pinned.bracket (Pinned.block A s c e) (Pinned.block B t d f) = Pinned.output M
+def Pinned.Fiber.{u_1, u_2, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {X : Type u_5} →
+      {Y : Type u_6} →
+        [inst : Field F] →
+          [inst_1 : AddCommGroup U] →
+            [inst_2 : Module F U] →
+              [inst_3 : AddCommGroup X] →
+                [inst_4 : Module F X] →
+                  [inst_5 : AddCommGroup Y] →
+                    [inst_6 : Module F Y] →
+                      (U →ₗ[F] U) →
+                        (U →ₗ[F] U) → (U × X →ₗ[F] U × Y) → (U × X →ₗ[F] U × U) → (U × U →ₗ[F] U × Y) → Prop :=
+fun {F} {U} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y]
+    A B M L R =>
+  ∃ s t c d e f,
+    Pinned.bracket (Pinned.block A s c e) (Pinned.block B t d f) = Pinned.output M ∧
+      Pinned.firstFactor A B c d = L ∧ Pinned.lastFactor A B s t = R
+def Pinned.inner.{u_1, u_2, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {X : Type u_5} →
+      {Y : Type u_6} →
+        [inst : Field F] →
+          [inst_1 : AddCommGroup U] →
+            [inst_2 : Module F U] →
+              [inst_3 : AddCommGroup X] →
+                [inst_4 : Module F X] →
+                  [inst_5 : AddCommGroup Y] → [inst_6 : Module F Y] → (U × X →ₗ[F] U × Y) → U →ₗ[F] U :=
+fun {F} {U} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y]
+    M =>
+  (LinearMap.fst F U Y ∘ₗ M) ∘ₗ LinearMap.inl F U X
+def Pinned.leftRank.{u_1, u_2, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {X : Type u_5} →
+      {Y : Type u_6} →
+        [inst : Field F] →
+          [inst_1 : AddCommGroup U] →
+            [inst_2 : Module F U] →
+              [inst_3 : AddCommGroup X] →
+                [inst_4 : Module F X] → [inst_5 : AddCommGroup Y] → [inst_6 : Module F Y] → (U × X →ₗ[F] U × Y) → ℕ :=
+fun {F} {U} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y]
+    M =>
+  Pinned.rk (M ∘ₗ LinearMap.inl F U X)
+def Pinned.topRank.{u_1, u_2, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {X : Type u_5} →
+      {Y : Type u_6} →
+        [inst : Field F] →
+          [inst_1 : AddCommGroup U] →
+            [inst_2 : Module F U] →
+              [inst_3 : AddCommGroup X] →
+                [inst_4 : Module F X] → [inst_5 : AddCommGroup Y] → [inst_6 : Module F Y] → (U × X →ₗ[F] U × Y) → ℕ :=
+fun {F} {U} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y]
+    M =>
+  Pinned.rk (LinearMap.fst F U Y ∘ₗ M)
+def Pinned.Boundary.{u_1, u_2, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {X : Type u_5} →
+      {Y : Type u_6} →
+        [inst : Field F] →
+          [inst_1 : AddCommGroup U] →
+            [inst_2 : Module F U] →
+              [inst_3 : AddCommGroup X] →
+                [inst_4 : Module F X] →
+                  [inst_5 : AddCommGroup Y] →
+                    [inst_6 : Module F Y] → (U →ₗ[F] U) → (U →ₗ[F] U) → (U × X →ₗ[F] U × Y) → Prop :=
+fun {F} {U} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y]
+    A B M =>
+  Pinned.bracket A B = Pinned.inner M ∧
+    (Pinned.stack A B).ker ≤ (M ∘ₗ LinearMap.inl F U X).ker ∧ (LinearMap.fst F U Y ∘ₗ M).range ≤ (Pinned.row A B).range
+def Pinned.slack.{u_1, u_2} : {F : Type u_1} →
+  {U : Type u_2} →
+    [inst : Field F] → [inst_1 : AddCommGroup U] → [inst_2 : Module F U] → (U →ₗ[F] U) → (U →ₗ[F] U) → ℕ :=
+fun {F} {U} [Field F] [AddCommGroup U] [Module F U] A B =>
+  2 * Module.finrank F U - (Pinned.rk (Pinned.stack A B) + Pinned.rk (Pinned.row A B))
+def Pinned.Same.{u_1, u_2, u_3, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {V : Type u_3} →
+      {X : Type u_5} →
+        {Y : Type u_6} →
+          [inst : Field F] →
+            [inst_1 : AddCommGroup U] →
+              [inst_2 : Module F U] →
+                [inst_3 : AddCommGroup V] →
+                  [inst_4 : Module F V] →
+                    [inst_5 : AddCommGroup X] →
+                      [inst_6 : Module F X] →
+                        [inst_7 : AddCommGroup Y] →
+                          [inst_8 : Module F Y] → (U →ₗ[F] X) → (Y →ₗ[F] V) → (X →ₗ[F] Y) → (X →ₗ[F] Y) → Prop :=
+fun {F} {U} {V} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup X]
+    [Module F X] [AddCommGroup Y] [Module F Y] i P M N =>
+  N ∘ₗ i = M ∘ₗ i ∧ P ∘ₗ N = P ∘ₗ M
+def Pinned.Ranks.{u_1, u_2, u_3, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {V : Type u_3} →
+      {X : Type u_5} →
+        {Y : Type u_6} →
+          [inst : Field F] →
+            [inst_1 : AddCommGroup U] →
+              [inst_2 : Module F U] →
+                [inst_3 : AddCommGroup V] →
+                  [inst_4 : Module F V] →
+                    [inst_5 : AddCommGroup X] →
+                      [inst_6 : Module F X] →
+                        [inst_7 : AddCommGroup Y] →
+                          [inst_8 : Module F Y] → (U →ₗ[F] X) → (Y →ₗ[F] V) → (X →ₗ[F] Y) → ℕ → Prop :=
+fun {F} {U} {V} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup X]
+    [Module F X] [AddCommGroup Y] [Module F Y] i P M a =>
+  Pinned.rk (M ∘ₗ i) + Pinned.rk (P ∘ₗ M) ≤ a + Pinned.rk ((P ∘ₗ M) ∘ₗ i) ∧
+    a + Pinned.rk i ≤ Module.finrank F X + Pinned.rk (M ∘ₗ i) ∧ a ≤ Pinned.rk (P ∘ₗ M) + Pinned.dim P.ker
+def Pinned.Fixed.{u_1, u_2, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {X : Type u_5} →
+      {Y : Type u_6} →
+        [inst : Field F] →
+          [inst_1 : AddCommGroup U] →
+            [inst_2 : Module F U] →
+              [inst_3 : AddCommGroup X] →
+                [inst_4 : Module F X] →
+                  [inst_5 : AddCommGroup Y] →
+                    [inst_6 : Module F Y] → (U × X →ₗ[F] U × Y) → (U × X →ₗ[F] U × Y) → Prop :=
+fun {F} {U} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y]
+    M N =>
+  Pinned.Same (LinearMap.inl F U X) (LinearMap.fst F U Y) M N
+def Pinned.limitRank.{u_1, u_2, u_5, u_6} : {F : Type u_1} →
+  {U : Type u_2} →
+    {X : Type u_5} →
+      {Y : Type u_6} →
+        [inst : Field F] →
+          [inst_1 : AddCommGroup U] →
+            [inst_2 : Module F U] →
+              [inst_3 : AddCommGroup X] →
+                [inst_4 : Module F X] →
+                  [inst_5 : AddCommGroup Y] →
+                    [inst_6 : Module F Y] → (U →ₗ[F] U) → (U →ₗ[F] U) → (U × X →ₗ[F] U × Y) → ℕ :=
+fun {F} {U} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y]
+    A B M =>
+  Pinned.leftRank M + Pinned.topRank M + Pinned.slack A B
+def Pinned.Upper.{u_1, u_2} : {I : Type u_1} → {F : Type u_2} → [Field F] → [PartialOrder I] → Matrix I I F → Prop :=
+fun {I} {F} [Field F] [PartialOrder I] A => ∀ (i j : I), ¬i ≤ j → A i j = 0
+def Pinned.Strict.{u_1, u_2} : {I : Type u_1} → {F : Type u_2} → [Field F] → [PartialOrder I] → Matrix I I F → Prop :=
+fun {I} {F} [Field F] [PartialOrder I] A => ∀ (i j : I), ¬i < j → A i j = 0
+def Pinned.Diag.{u_1, u_2} : {I : Type u_1} →
+  {F : Type u_2} → [Field F] → [PartialOrder I] → (I → F) → Matrix I I F → Prop :=
+fun {I} {F} [Field F] [PartialOrder I] a A => Pinned.Upper A ∧ ∀ (i : I), A i i = a i
+def Pinned.Separate.{u_1, u_2} : {I : Type u_1} → {F : Type u_2} → [PartialOrder I] → (I → F) → (I → F) → Prop :=
+fun {I} {F} [PartialOrder I] a b => ∀ (i j : I), i < j → a i ≠ a j ∨ b i ≠ b j
+def Pinned.Solves.{u_1, u_2} : {I : Type u_1} →
+  {F : Type u_2} →
+    [Field F] →
+      [Fintype I] → [PartialOrder I] → (I → F) → (I → F) → Matrix I I F → Matrix I I F → Matrix I I F → Prop :=
+fun {I} {F} [Field F] [Fintype I] [PartialOrder I] a b Z A B => Pinned.Diag a A ∧ Pinned.Diag b B ∧ A * B - B * A = Z
+def Pinned.Onto.{u_1, u_2} : {I : Type u_1} →
+  {F : Type u_2} → [Field F] → [Fintype I] → [PartialOrder I] → (I → F) → (I → F) → Prop :=
+fun {I} {F} [Field F] [Fintype I] [PartialOrder I] a b =>
+  ∀ (Z : Matrix I I F), Pinned.Strict Z → ∃ A B, Pinned.Solves a b Z A B
+def Pinned.position.{u_1} : {I : Type u_1} → [Fintype I] → [PartialOrder I] → I → ℕ :=
+fun {I} [Fintype I] [PartialOrder I] i => {k | k ≤ i}.card
+def Pinned.gap.{u_1} : {I : Type u_1} → [Fintype I] → [PartialOrder I] → I → I → ℕ :=
+fun {I} [Fintype I] [PartialOrder I] i j => Pinned.position j - Pinned.position i
+def Pinned.interior.{u_1} : {I : Type u_1} → [Fintype I] → [PartialOrder I] → I → I → Finset I :=
+fun {I} [Fintype I] [PartialOrder I] i j => {k | i < k ∧ k < j}
+def Pinned.rest.{u_1, u_2} : {I : Type u_1} →
+  {F : Type u_2} → [Field F] → [Fintype I] → [PartialOrder I] → Matrix I I F → Matrix I I F → I → I → F :=
+fun {I} {F} [Field F] [Fintype I] [PartialOrder I] A B i j => ∑ k ∈ Pinned.interior i j, A i k * B k j
+def Pinned.Reads.{u_1, u_2} : {I : Type u_1} →
+  {F : Type u_2} → [Fintype I] → [PartialOrder I] → Matrix I I F → Matrix I I F → ℕ → Prop :=
+fun {I} {F} [Fintype I] [PartialOrder I] A B n => ∀ (i j : I), i < j → Pinned.gap i j ≤ n → A i j = B i j
+def Pinned.FreeAt.{u_1, u_2} : {I : Type u_1} → {F : Type u_2} → (I → F) → Matrix I I F → Matrix I I F → I → I → F :=
+fun {I} {F} a A B i j => if a i = a j then B i j else A i j
+def Pinned.Follows.{u_1, u_2} : {I : Type u_1} →
+  {F : Type u_2} →
+    [Field F] →
+      [Fintype I] →
+        [PartialOrder I] → (I → F) → (I → F) → Matrix I I F → Matrix I I F → Matrix I I F → Matrix I I F → ℕ → Prop :=
+fun {I} {F} [Field F] [Fintype I] [PartialOrder I] a b Z T A B n =>
+  Pinned.Diag a A ∧
+    Pinned.Diag b B ∧
+      ∀ (i j : I), i < j → Pinned.gap i j ≤ n → (A * B - B * A) i j = Z i j ∧ Pinned.FreeAt a A B i j = T i j
+def Pinned.completion.{u_1, u_2} : {I : Type u_1} →
+  {F : Type u_2} →
+    [Field F] →
+      [Fintype I] →
+        [PartialOrder I] → (I → F) → (I → F) → Matrix I I F → Matrix I I F → Matrix I I F → Matrix I I F → Prop :=
+fun {I} {F} [Field F] [Fintype I] [PartialOrder I] a b Z T A B =>
+  Pinned.Solves a b Z A B ∧ ∀ (i j : I), i < j → Pinned.FreeAt a A B i j = T i j
+def Pinned.Edges.{u_3} : (I : Type u_3) → [PartialOrder I] → Type (max 0 u_3) :=
+fun I [PartialOrder I] => { p // p.1 < p.2 }
+def Pinned.Solutions.{u_1, u_2} : {I : Type u_1} →
+  {F : Type u_2} →
+    [Field F] → [Fintype I] → [PartialOrder I] → (I → F) → (I → F) → Matrix I I F → Type (max 0 u_1 u_2) :=
+fun {I} {F} [Field F] [Fintype I] [PartialOrder I] a b Z => { p // Pinned.Solves a b Z p.1 p.2 }
+def Pinned.readFree.{u_1, u_2} : {I : Type u_1} →
+  {F : Type u_2} →
+    [inst : Field F] →
+      [inst_1 : Fintype I] →
+        [inst_2 : PartialOrder I] → {Z : Matrix I I F} → {a b : I → F} → Pinned.Solutions a b Z → Pinned.Edges I → F :=
+fun {I} {F} [Field F] [Fintype I] [PartialOrder I] {Z} {a b} s p => Pinned.FreeAt a (↑s).1 (↑s).2 (↑p).1 (↑p).2
+def Pinned.assign.{u_1, u_2} : {I : Type u_1} →
+  {F : Type u_2} → [Field F] → [inst : PartialOrder I] → (Pinned.Edges I → F) → Matrix I I F :=
+fun {I} {F} [Field F] [PartialOrder I] t => Matrix.of fun i j => if h : i < j then t ⟨(i, j), h⟩ else 0
+def Pinned.BoundedHeight.{u_3} : (I : Type u_3) → [PartialOrder I] → ℕ → Prop :=
+fun I [PartialOrder I] n => ∀ (S : Finset I), IsChain (fun x1 x2 => x1 ≤ x2) ↑S → S.card ≤ n
+def Pinned.Many.{u_1, u_2, u_5, u_6, u_7} : {F : Type u_1} →
+  {U : Type u_2} →
+    {X : Type u_5} →
+      {Y : Type u_6} →
+        [inst : Field F] →
+          [inst_1 : AddCommGroup U] →
+            [inst_2 : Module F U] →
+              [inst_3 : AddCommGroup X] →
+                [inst_4 : Module F X] →
+                  [inst_5 : AddCommGroup Y] →
+                    [inst_6 : Module F Y] →
+                      {Λ : Type u_7} → [Fintype Λ] → (Λ → U →ₗ[F] U) → (Λ → U →ₗ[F] U) → (U × X →ₗ[F] U × Y) → Prop :=
+fun {F} {U} {X} {Y} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y]
+    {Λ} [Fintype Λ] A B M =>
+  ∃ N, (∀ (j : Λ), Pinned.Completed (A j) (B j) (N j)) ∧ ∑ j, N j = M
+def Pinned.collect.{u_1, u_4, u_5, u_7} : {F : Type u_1} →
+  {W : Type u_4} →
+    {X : Type u_5} →
+      [inst : Field F] →
+        [inst_1 : AddCommGroup W] →
+          [inst_2 : Module F W] →
+            [inst_3 : AddCommGroup X] → [inst_4 : Module F X] → {Λ : Type u_7} → (Λ → X →ₗ[F] W) → X →ₗ[F] Λ → W :=
+fun {F} {W} {X} [Field F] [AddCommGroup W] [Module F W] [AddCommGroup X] [Module F X] {Λ} L => LinearMap.pi L
+def Pinned.combine.{u_1, u_4, u_6, u_7} : {F : Type u_1} →
+  {W : Type u_4} →
+    {Y : Type u_6} →
+      [inst : Field F] →
+        [inst_1 : AddCommGroup W] →
+          [inst_2 : Module F W] →
+            [inst_3 : AddCommGroup Y] →
+              [inst_4 : Module F Y] → {Λ : Type u_7} → [Fintype Λ] → (Λ → W →ₗ[F] Y) → (Λ → W) →ₗ[F] Y :=
+fun {F} {W} {Y} [Field F] [AddCommGroup W] [Module F W] [AddCommGroup Y] [Module F Y] {Λ} [Fintype Λ] R =>
+  ∑ j, R j ∘ₗ LinearMap.proj j
+def Pinned.columns.{u_1, u_2, u_7} : {F : Type u_1} →
+  {U : Type u_2} →
+    [inst : Field F] →
+      [inst_1 : AddCommGroup U] →
+        [inst_2 : Module F U] → {Λ : Type u_7} → (Λ → U →ₗ[F] U) → (Λ → U →ₗ[F] U) → U →ₗ[F] Λ → U × U :=
+fun {F} {U} [Field F] [AddCommGroup U] [Module F U] {Λ} A B => Pinned.collect fun j => Pinned.stack (A j) (B j)
+def Pinned.rows.{u_1, u_2, u_7} : {F : Type u_1} →
+  {U : Type u_2} →
+    [inst : Field F] →
+      [inst_1 : AddCommGroup U] →
+        [inst_2 : Module F U] →
+          {Λ : Type u_7} → [Fintype Λ] → (Λ → U →ₗ[F] U) → (Λ → U →ₗ[F] U) → (Λ → U × U) →ₗ[F] U :=
+fun {F} {U} [Field F] [AddCommGroup U] [Module F U] {Λ} [Fintype Λ] A B =>
+  Pinned.combine fun j => Pinned.row (A j) (B j)
+def Pinned.pureCorner.{u_7, u_8, u_9, u_10} : (F : Type u_7) →
+  [inst : Field F] →
+    (U : Type u_8) →
+      [inst_1 : AddCommGroup U] →
+        [inst_2 : Module F U] →
+          {X : Type u_9} →
+            {Y : Type u_10} →
+              [inst_3 : AddCommGroup X] →
+                [inst_4 : Module F X] →
+                  [inst_5 : AddCommGroup Y] → [inst_6 : Module F Y] → (X →ₗ[F] Y) → U × X →ₗ[F] U × Y :=
+fun F [Field F] U [AddCommGroup U] [Module F U] {X} {Y} [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] C =>
+  LinearMap.inr F U Y ∘ₗ C ∘ₗ LinearMap.snd F U X
+def Pinned.Exterior.{u_1, u_2, u_3, u_4} : {I : Type u_1} →
+  {F : Type u_2} →
+    [inst : Field F] →
+      [Fintype I] →
+        [PartialOrder I] →
+          {X : Type u_3} →
+            {Y : Type u_4} →
+              [inst_3 : AddCommGroup X] →
+                [inst_4 : Module F X] →
+                  [inst_5 : AddCommGroup Y] →
+                    [inst_6 : Module F Y] → (I → F) → (I → F) → ((I → F) × X →ₗ[F] (I → F) × Y) → Prop :=
+fun {I} {F} [Field F] [Fintype I] [PartialOrder I] {X} {Y} [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] a
+    b M =>
+  ∃ A B, Pinned.Diag a A ∧ Pinned.Diag b B ∧ Pinned.Completed A.mulVecLin B.mulVecLin M
+def Pinned.AvoidZero.{u_1, u_2} : {I : Type u_1} → {F : Type u_2} → [Field F] → (I → F) → (I → F) → Prop :=
+fun {I} {F} [Field F] a b => ∀ (i : I), a i ≠ 0 ∨ b i ≠ 0
+Pinned.pinned_profile.{u_1, u_2, u_3, u_4, u_5, u_6} {F : Type u_1} {U : Type u_2} {V : Type u_3} {W : Type u_4}
+  {X : Type u_5} {Y : Type u_6} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup W]
+  [Module F W] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] {E : W →ₗ[F] V} {P : Y →ₗ[F] V}
+  {M : X →ₗ[F] Y} [FiniteDimensional F W] [FiniteDimensional F Y] [FiniteDimensional F X] {i : U →ₗ[F] X}
+  {D : U →ₗ[F] W} (hi : Function.Injective ⇑i) (hd : Function.Injective ⇑D) (he : Function.Surjective ⇑E)
+  (hc : E ∘ₗ D = (P ∘ₗ M) ∘ₗ i) (K : Submodule F X) (J : Submodule F Y) :
+  (∃ L R, Pinned.PinnedPair i P D E M L R ∧ L.ker = K ∧ R.range = J) ↔ Pinned.Profile i P M K J (Module.finrank F W)
+Pinned.rank_spectrum.{u_1, u_2, u_3, u_4, u_5, u_6} {F : Type u_1} {U : Type u_2} {V : Type u_3} {W : Type u_4}
+  {X : Type u_5} {Y : Type u_6} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup W]
+  [Module F W] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] [FiniteDimensional F W]
+  [FiniteDimensional F X] [FiniteDimensional F Y] {i : U →ₗ[F] X} {P : Y →ₗ[F] V} {M : X →ₗ[F] Y} {D : U →ₗ[F] W}
+  {E : W →ₗ[F] V} (hi : Function.Injective ⇑i) (hp : Function.Surjective ⇑P) (hd : Function.Injective ⇑D)
+  (he : Function.Surjective ⇑E) (hc : E ∘ₗ D = (P ∘ₗ M) ∘ₗ i) (a b : ℕ) :
+  (∃ L R, Pinned.PinnedPair i P D E M L R ∧ Pinned.rk L = a ∧ Pinned.rk R = b) ↔
+    Pinned.Region i P M (Module.finrank F W) a b
+Pinned.gauge_iff.{u_1, u_2, u_3, u_4, u_5, u_6} {F : Type u_1} {U : Type u_2} {V : Type u_3} {W : Type u_4}
+  {X : Type u_5} {Y : Type u_6} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup W]
+  [Module F W] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] {i : U →ₗ[F] X} {P : Y →ₗ[F] V}
+  {D : U →ₗ[F] W} {E : W →ₗ[F] V} {M : X →ₗ[F] Y} [FiniteDimensional F W] {L L' : X →ₗ[F] W} {R R' : W →ₗ[F] Y}
+  (h : Pinned.PinnedPair i P D E M L R) (h' : Pinned.PinnedPair i P D E M L' R') :
+  Pinned.Gauge D E L L' R R' ↔ L.ker = L'.ker ∧ R.range = R'.range
+Pinned.singular_profile.{u_1, u_2, u_3, u_4, u_5, u_6} {F : Type u_1} {U : Type u_2} {V : Type u_3} {W : Type u_4}
+  {X : Type u_5} {Y : Type u_6} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup W]
+  [Module F W] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] {i : U →ₗ[F] X} {P : Y →ₗ[F] V}
+  {D : U →ₗ[F] W} {E : W →ₗ[F] V} {M : X →ₗ[F] Y} [FiniteDimensional F W] [FiniteDimensional F X]
+  [FiniteDimensional F Y] (hi : Function.Injective ⇑i) (K : Submodule F X) (J : Submodule F Y) :
+  (∃ L R, Pinned.PinnedPair i P D E M L R ∧ L.ker = K ∧ R.range = J) ↔
+    E ∘ₗ D = (P ∘ₗ M) ∘ₗ i ∧ Pinned.ExactProfile i P D E M K J
+Pinned.full_spectrum.{u_1, u_2, u_3, u_4, u_5, u_6} {F : Type u_1} {U : Type u_2} {V : Type u_3} {W : Type u_4}
+  {X : Type u_5} {Y : Type u_6} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup W]
+  [Module F W] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] {i : U →ₗ[F] X} {P : Y →ₗ[F] V}
+  {D : U →ₗ[F] W} {E : W →ₗ[F] V} {M : X →ₗ[F] Y} [FiniteDimensional F W] [FiniteDimensional F U]
+  [FiniteDimensional F X] [FiniteDimensional F Y] (hi : Function.Injective ⇑i) (hp : Function.Surjective ⇑P) (a b : ℕ) :
+  (∃ L R, Pinned.PinnedPair i P D E M L R ∧ Pinned.rk L = a ∧ Pinned.rk R = b) ↔
+    Pinned.Agrees i P D E M ∧ Pinned.Spectrum i P D E M a b
+Pinned.minimum_ranks.{u_1, u_2, u_3, u_4, u_5, u_6} {F : Type u_1} {U : Type u_2} {V : Type u_3} {W : Type u_4}
+  {X : Type u_5} {Y : Type u_6} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup W]
+  [Module F W] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] {i : U →ₗ[F] X} {P : Y →ₗ[F] V}
+  {D : U →ₗ[F] W} {E : W →ₗ[F] V} {M : X →ₗ[F] Y} [FiniteDimensional F W] [FiniteDimensional F U]
+  [FiniteDimensional F X] [FiniteDimensional F Y] (hi : Function.Injective ⇑i) (ha : Pinned.Agrees i P D E M)
+  (hc : Pinned.Capacity i P D E M) :
+  Pinned.Spectrum i P D E M (Pinned.rk D + Pinned.rk M - Pinned.rk (M ∘ₗ i))
+    (Pinned.rk E + Pinned.rk M - Pinned.rk (P ∘ₗ M))
+Pinned.product_test.{u_1, u_2, u_3, u_4, u_5, u_6} {F : Type u_1} {U : Type u_2} {V : Type u_3} {W : Type u_4}
+  {X : Type u_5} {Y : Type u_6} [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup W]
+  [Module F W] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] {i : U →ₗ[F] X} {P : Y →ₗ[F] V}
+  {D : U →ₗ[F] W} {E : W →ₗ[F] V} {M : X →ₗ[F] Y} [FiniteDimensional F W] [FiniteDimensional F U]
+  [FiniteDimensional F X] [FiniteDimensional F Y] (hi : Function.Injective ⇑i) (hp : Function.Surjective ⇑P) :
+  (∃ L R, Pinned.PinnedPair i P D E M L R) ↔ Pinned.Agrees i P D E M ∧ Pinned.Capacity i P D E M
+Pinned.block_product.{u_1, u_2, u_5, u_6} {F : Type u_1} {U : Type u_2} {X : Type u_5} {Y : Type u_6} [Field F]
+  [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] (A B : U →ₗ[F] U)
+  (s t : U →ₗ[F] Y) (c d : X →ₗ[F] U) (e f : X →ₗ[F] Y) :
+  Pinned.bracket (Pinned.block A s c e) (Pinned.block B t d f) =
+    Pinned.output (Pinned.lastFactor A B s t ∘ₗ Pinned.firstFactor A B c d)
+Pinned.fiber_pinned.{u_1, u_2, u_5, u_6} {F : Type u_1} {U : Type u_2} {X : Type u_5} {Y : Type u_6} [Field F]
+  [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] {A B : U →ₗ[F] U}
+  {M : U × X →ₗ[F] U × Y} {L : U × X →ₗ[F] U × U} {R : U × U →ₗ[F] U × Y} :
+  Pinned.Fiber A B M L R ↔
+    Pinned.PinnedPair (LinearMap.inl F U X) (LinearMap.fst F U Y) (Pinned.stack A B) (Pinned.row A B) M L R
+Pinned.commutator_image.{u_1, u_2, u_5, u_6} {F : Type u_1} {U : Type u_2} {X : Type u_5} {Y : Type u_6} [Field F]
+  [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] {A B : U →ₗ[F] U}
+  {M : U × X →ₗ[F] U × Y} [FiniteDimensional F U] [FiniteDimensional F X] [FiniteDimensional F Y] :
+  Pinned.Completed A B M ↔ Pinned.Boundary A B M ∧ Pinned.rk M ≤ Pinned.leftRank M + Pinned.topRank M + Pinned.slack A B
+Pinned.commutator_spectrum.{u_1, u_2, u_5, u_6} {F : Type u_1} {U : Type u_2} {X : Type u_5} {Y : Type u_6} [Field F]
+  [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] {A B : U →ₗ[F] U}
+  {M : U × X →ₗ[F] U × Y} [FiniteDimensional F U] [FiniteDimensional F X] [FiniteDimensional F Y] (a b : ℕ) :
+  (∃ L R, Pinned.Fiber A B M L R ∧ Pinned.rk L = a ∧ Pinned.rk R = b) ↔
+    Pinned.Boundary A B M ∧
+      Pinned.Spectrum (LinearMap.inl F U X) (LinearMap.fst F U Y) (Pinned.stack A B) (Pinned.row A B) M a b
+Pinned.commutator_orbits.{u_1, u_2, u_5, u_6} {F : Type u_1} {U : Type u_2} {X : Type u_5} {Y : Type u_6} [Field F]
+  [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] {A B : U →ₗ[F] U}
+  {M : U × X →ₗ[F] U × Y} [FiniteDimensional F U] [FiniteDimensional F X] [FiniteDimensional F Y]
+  (K : Submodule F (U × X)) (J : Submodule F (U × Y)) :
+  (∃ L R, Pinned.Fiber A B M L R ∧ L.ker = K ∧ R.range = J) ↔
+    Pinned.bracket A B = Pinned.inner M ∧
+      Pinned.ExactProfile (LinearMap.inl F U X) (LinearMap.fst F U Y) (Pinned.stack A B) (Pinned.row A B) M K J
+Pinned.same_orbit.{u_1, u_2, u_5, u_6} {F : Type u_1} {U : Type u_2} {X : Type u_5} {Y : Type u_6} [Field F]
+  [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] {A B : U →ₗ[F] U}
+  {M : U × X →ₗ[F] U × Y} {L : U × X →ₗ[F] U × U} {R : U × U →ₗ[F] U × Y} [FiniteDimensional F U]
+  {L' : U × X →ₗ[F] U × U} {R' : U × U →ₗ[F] U × Y} (h : Pinned.Fiber A B M L R) (h' : Pinned.Fiber A B M L' R') :
+  Pinned.Gauge (Pinned.stack A B) (Pinned.row A B) L L' R R' ↔ L.ker = L'.ker ∧ R.range = R'.range
+Pinned.transverse_image.{u_1, u_2, u_5, u_6} {F : Type u_1} {U : Type u_2} {X : Type u_5} {Y : Type u_6} [Field F]
+  [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] {A B : U →ₗ[F] U}
+  {M : U × X →ₗ[F] U × Y} [FiniteDimensional F U] [FiniteDimensional F X] [FiniteDimensional F Y]
+  (hd : Function.Injective ⇑(Pinned.stack A B)) (he : Function.Surjective ⇑(Pinned.row A B)) :
+  Pinned.Completed A B M ↔ Pinned.bracket A B = Pinned.inner M ∧ Pinned.rk M ≤ Pinned.leftRank M + Pinned.topRank M
+Pinned.resize.{u_1, u_2, u_3, u_5, u_6} {F : Type u_1} {U : Type u_2} {V : Type u_3} {X : Type u_5} {Y : Type u_6}
+  [Field F] [AddCommGroup U] [Module F U] [AddCommGroup V] [Module F V] [AddCommGroup X] [Module F X] [AddCommGroup Y]
+  [Module F Y] {i : U →ₗ[F] X} {P : Y →ₗ[F] V} {M : X →ₗ[F] Y} [FiniteDimensional F X] [FiniteDimensional F Y] {a : ℕ}
+  (h : Pinned.Ranks i P M a) :
+  ∃ N, Pinned.Same i P M N ∧ Pinned.rk N = a ∧ Pinned.rk (M - N) ≤ Pinned.rk M - a + (a - Pinned.rk M)
+Pinned.attainable_rank.{u_1, u_2, u_5, u_6} {F : Type u_1} {U : Type u_2} {X : Type u_5} {Y : Type u_6} [Field F]
+  [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] [FiniteDimensional F X]
+  [FiniteDimensional F Y] [FiniteDimensional F U] {A B : U →ₗ[F] U} {Z : U × X →ₗ[F] U × Y} (a k : ℕ) :
+  (∃ N, Pinned.Fixed Z N ∧ Pinned.Completed A B N ∧ Pinned.rk N = a ∧ Pinned.rk (Z - N) ≤ k) ↔
+    Pinned.Boundary A B Z ∧
+      Pinned.Ranks (LinearMap.inl F U X) (LinearMap.fst F U Y) Z a ∧
+        a ≤ Pinned.limitRank A B Z ∧ Pinned.rk Z - a + (a - Pinned.rk Z) ≤ k
+Pinned.repair_test.{u_1, u_2, u_5, u_6} {F : Type u_1} {U : Type u_2} {X : Type u_5} {Y : Type u_6} [Field F]
+  [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] [FiniteDimensional F X]
+  [FiniteDimensional F Y] [FiniteDimensional F U] {A B : U →ₗ[F] U} {Z : U × X →ₗ[F] U × Y} (k : ℕ) :
+  (∃ N, Pinned.Fixed Z N ∧ Pinned.Completed A B N ∧ Pinned.rk (Z - N) ≤ k) ↔
+    Pinned.Boundary A B Z ∧ Pinned.rk Z ≤ Pinned.limitRank A B Z + k
+Pinned.collision.{u_1, u_2} {I : Type u_1} {F : Type u_2} [Field F] [Fintype I] [PartialOrder I] {A B : Matrix I I F}
+  {i j : I} (ha : Pinned.Upper A) (hb : Pinned.Upper B) (hai : A i i = 0) (hbi : B i i = 0) (haj : A j j = 0)
+  (hbj : B j j = 0) (hg : ∀ (k : I), i < k → k < j → A k k ≠ 0 ∨ B k k ≠ 0) [DecidableEq I]
+  (he : A * B - B * A = Matrix.single i j 1) : False
+Pinned.onto_separate.{u_1, u_2} {I : Type u_1} {F : Type u_2} [Field F] [Fintype I] [PartialOrder I] {a b : I → F}
+  (h : Pinned.Onto a b) : Pinned.Separate a b
+Pinned.fill_free.{u_1, u_2} {I : Type u_1} {F : Type u_2} [Field F] [Fintype I] [PartialOrder I] {Z : Matrix I I F}
+  {a b : I → F} (hs : Pinned.Separate a b) (hz : Pinned.Strict Z) (T : Matrix I I F) :
+  ∃ A B, Pinned.completion a b Z T A B
+Pinned.determined.{u_1, u_2} {I : Type u_1} {F : Type u_2} [Field F] [Fintype I] [PartialOrder I] {A B Z : Matrix I I F}
+  {a b : I → F} {T C D : Matrix I I F} (hs : Pinned.Separate a b) (h : Pinned.completion a b Z T A B)
+  (g : Pinned.completion a b Z T C D) : A = C ∧ B = D
+Pinned.onto_iff.{u_1, u_2} {I : Type u_1} {F : Type u_2} [Field F] [Fintype I] [PartialOrder I] {a b : I → F} :
+  Pinned.Onto a b ↔ Pinned.Separate a b
+Pinned.free_bijection.{u_1, u_2} {I : Type u_1} {F : Type u_2} [Field F] [Fintype I] [PartialOrder I] {Z : Matrix I I F}
+  {a b : I → F} (hs : Pinned.Separate a b) (hz : Pinned.Strict Z) : Function.Bijective Pinned.readFree
+Pinned.solution_count.{u_1, u_2} {I : Type u_1} {F : Type u_2} [Field F] [Fintype I] [PartialOrder I] {Z : Matrix I I F}
+  {a b : I → F} (hs : Pinned.Separate a b) (hz : Pinned.Strict Z) :
+  Nat.card (Pinned.Solutions a b Z) = Nat.card F ^ Nat.card (Pinned.Edges I)
+Pinned.palette.{u_1, u_2} {I : Type u_1} {F : Type u_2} [Field F] [Fintype I] [PartialOrder I] (T : Finset (F × F)) :
+  (∃ a b, (∀ (i : I), (a i, b i) ∈ T) ∧ Pinned.Onto a b) ↔ Pinned.BoundedHeight I T.card
+Pinned.field_threshold.{u_1, u_3} {I : Type u_1} [Fintype I] [PartialOrder I] (F : Type u_3) [Field F] [Fintype F] :
+  (∃ a b, Pinned.Onto a b) ↔ Pinned.BoundedHeight I (Fintype.card F ^ 2)
+Pinned.many_product.{u_1, u_2, u_5, u_6, u_7} {F : Type u_1} {U : Type u_2} {X : Type u_5} {Y : Type u_6} [Field F]
+  [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] {Λ : Type u_7} [Fintype Λ]
+  {A B : Λ → U →ₗ[F] U} {M : U × X →ₗ[F] U × Y} :
+  Pinned.Many A B M ↔
+    ∃ L R, Pinned.PinnedPair (LinearMap.inl F U X) (LinearMap.fst F U Y) (Pinned.columns A B) (Pinned.rows A B) M L R
+Pinned.many_test.{u_1, u_2, u_5, u_6, u_7} {F : Type u_1} {U : Type u_2} {X : Type u_5} {Y : Type u_6} [Field F]
+  [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] {Λ : Type u_7} [Fintype Λ]
+  {A B : Λ → U →ₗ[F] U} {M : U × X →ₗ[F] U × Y} [FiniteDimensional F U] [FiniteDimensional F X]
+  [FiniteDimensional F Y] :
+  Pinned.Many A B M ↔
+    Pinned.Agrees (LinearMap.inl F U X) (LinearMap.fst F U Y) (Pinned.columns A B) (Pinned.rows A B) M ∧
+      Pinned.rk (Pinned.columns A B) + Pinned.rk (Pinned.rows A B) + Pinned.rk M ≤
+        Fintype.card Λ * (2 * Module.finrank F U) + Pinned.leftRank M + Pinned.topRank M
+Pinned.many_transverse.{u_1, u_2, u_5, u_6, u_7} {F : Type u_1} {U : Type u_2} {X : Type u_5} {Y : Type u_6} [Field F]
+  [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] {Λ : Type u_7} [Fintype Λ]
+  {A B : Λ → U →ₗ[F] U} {M : U × X →ₗ[F] U × Y} [FiniteDimensional F U] [FiniteDimensional F X] [FiniteDimensional F Y]
+  (hd : Function.Injective ⇑(Pinned.columns A B)) (he : Function.Surjective ⇑(Pinned.rows A B)) :
+  Pinned.Many A B M ↔
+    ∑ j, Pinned.bracket (A j) (B j) = Pinned.inner M ∧
+      2 * Module.finrank F U + Pinned.rk M ≤
+        Fintype.card Λ * (2 * Module.finrank F U) + Pinned.leftRank M + Pinned.topRank M
+Pinned.repeated.{u_1, u_2, u_5, u_6} {F : Type u_1} {U : Type u_2} {X : Type u_5} {Y : Type u_6} [Field F]
+  [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] {M : U × X →ₗ[F] U × Y}
+  [FiniteDimensional F U] [FiniteDimensional F X] [FiniteDimensional F Y] (m : ℕ) [NeZero m] (D E : U →ₗ[F] U)
+  (hd : Function.Injective ⇑(Pinned.stack D E)) (he : Function.Surjective ⇑(Pinned.row D E)) :
+  Pinned.Many (fun x => D) (fun x => E) M ↔
+    m • Pinned.bracket D E = Pinned.inner M ∧
+      2 * Module.finrank F U + Pinned.rk M ≤ m * (2 * Module.finrank F U) + Pinned.leftRank M + Pinned.topRank M
+Pinned.pure_image.{u_1, u_2, u_5, u_6} {F : Type u_1} {U : Type u_2} {X : Type u_5} {Y : Type u_6} [Field F]
+  [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] [FiniteDimensional F U]
+  [FiniteDimensional F X] [FiniteDimensional F Y] (A B : U →ₗ[F] U) (C : X →ₗ[F] Y) :
+  Pinned.Completed A B (Pinned.pureCorner F U C) ↔ Pinned.bracket A B = 0 ∧ Pinned.rk C ≤ Pinned.slack A B
+Pinned.zero_middle.{u_1, u_2, u_5, u_6} {F : Type u_1} {U : Type u_2} {X : Type u_5} {Y : Type u_6} [Field F]
+  [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] [FiniteDimensional F U]
+  [FiniteDimensional F X] [FiniteDimensional F Y] (C : X →ₗ[F] Y) :
+  Pinned.Completed 0 0 (Pinned.pureCorner F U C) ↔ Pinned.rk C ≤ 2 * Module.finrank F U
+Pinned.pure_width.{u_1, u_2, u_5, u_6} {F : Type u_1} {U : Type u_2} {X : Type u_5} {Y : Type u_6} [Field F]
+  [AddCommGroup U] [Module F U] [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y] [FiniteDimensional F U]
+  [FiniteDimensional F X] [FiniteDimensional F Y] (m : ℕ) [NeZero m] (A B : U →ₗ[F] U)
+  (hd : Function.Injective ⇑(Pinned.stack A B)) (he : Function.Surjective ⇑(Pinned.row A B))
+  (hc : Pinned.bracket A B = 0) (C : X →ₗ[F] Y) :
+  Pinned.Many (fun x => A) (fun x => B) (Pinned.pureCorner F U C) ↔
+    2 * Module.finrank F U + Pinned.rk C ≤ m * (2 * Module.finrank F U)
+Pinned.width_family.{u_7} (F : Type u_7) [Field F] (m n : ℕ) [NeZero m] :
+  Pinned.Many (fun x => LinearMap.id) (fun x => 0) (Pinned.pureCorner F F LinearMap.id) ↔ 2 + n ≤ 2 * m
+Pinned.exterior_image.{u_1, u_2, u_3, u_4} {I : Type u_1} {F : Type u_2} [Field F] [Fintype I] [PartialOrder I]
+  {a b : I → F} {X : Type u_3} {Y : Type u_4} [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y]
+  [FiniteDimensional F X] [FiniteDimensional F Y] (hs : Pinned.Separate a b) (h0 : Pinned.AvoidZero a b)
+  (M : (I → F) × X →ₗ[F] (I → F) × Y) :
+  Pinned.Exterior a b M ↔
+    (∃ Z, Pinned.Strict Z ∧ Z.mulVecLin = Pinned.inner M) ∧ Pinned.rk M ≤ Pinned.leftRank M + Pinned.topRank M
+Pinned.pure_obstruction.{u_1, u_2, u_3, u_4} {I : Type u_1} {F : Type u_2} [Field F] [Fintype I] [PartialOrder I]
+  {a b : I → F} {X : Type u_3} {Y : Type u_4} [AddCommGroup X] [Module F X] [AddCommGroup Y] [Module F Y]
+  [FiniteDimensional F X] [FiniteDimensional F Y] (hs : Pinned.Separate a b) (h0 : Pinned.AvoidZero a b)
+  (C : X →ₗ[F] Y) : Pinned.Exterior a b (Pinned.pureCorner F (I → F) C) ↔ Pinned.rk C = 0
+'Pinned.zero_on' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.split_section' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.pseudo_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.project_away' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.nullity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.rank_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.rank_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.dim_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.dim_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.sylvester' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.disjoint_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.rank_bump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.best_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.seed_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.exact_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.seed_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.exact_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.profile_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.profile_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.pinned_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.fill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.dim_sup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.dim_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.dim_bot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.dim_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.injective_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.surjective_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.least_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.kernel_options' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.image_options' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.rank_spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.pinned_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.gauge_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.factor_equivalence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.gauge_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.corner_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.singular_seed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.exact_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.singular_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.singular_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.meet_fiber' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.join_fiber' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.projection_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.singular_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.singular_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.agrees_of_pinned' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.full_spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.minimum_ranks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.product_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.scalar_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.block_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.output_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.output_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.corner_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.block_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.first_pin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.last_pin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.first_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.last_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.fiber_pinned' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.completed_fiber' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.boundary_agrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.slack_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.commutator_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.commutator_spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.commutator_orbits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.same_orbit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.transverse_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.same_trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.same_ranks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.add_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.rank_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.diff_triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.diff_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.meets_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.lower_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.ranks_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.raise_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.same_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.resize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.fixed_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.fixed_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.attainable_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.repair_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.on_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.mul_off' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.mul_diag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.strict_comm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.bracket_matrix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.diagonal_action' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.maximal_nonzero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.triangular_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.stack_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.row_surjective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.support_below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.lift_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.collision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.matrix_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.shift_diag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.onto_separate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.position_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.gap_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.gaps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.product_entry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.comm_entry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.rest_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.scalar_solve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.scalar_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.step_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.gap_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.fill_free' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.determined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.onto_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.free_bijection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.solution_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.level_labels' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.palette' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.field_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.combine_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.combine_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.collect_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.combine_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.many_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.many_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.many_transverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.repeated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.pure_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.pure_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.pure_ranks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.pure_rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.pure_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.zero_middle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.pure_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.width_family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.exterior_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pinned.pure_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]

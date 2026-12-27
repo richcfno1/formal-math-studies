@@ -1,0 +1,131 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "triangular-commutator-resonance",
+  "title": "Commutator images with pinned diagonal pairs and repeated end blocks",
+  "summary": "For finite posets over arbitrary fields, pinned diagonal pairs give every strict incidence commutator exactly when they separate comparable vertices. With repeated exterior blocks, a rank inequality and two linear compatibility tests determine the image. Lean also classifies factor orbits, rank spectra, nearest corner repairs and sums of constrained commutators.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Y. Tian and S. Cheng, The maximal and minimal ranks of A − BXC with applications, New York Journal of Mathematics 9 (2003), Theorems 2.4 and 2.5.",
+      "url": "https://nyjm.albany.edu/j/2003/9-18p.pdf",
+      "note": "Classical extremal rank formulas for a free matrix block. The present question imposes commutator realizability and bounds the change from a specified corner."
+    },
+    {
+      "citation": "S. Panja and S. Prasad, The image of polynomials and Waring type problems on upper triangular matrix algebras, Journal of Algebra (2023).",
+      "url": "https://arxiv.org/abs/2206.08827",
+      "note": "Images and additive widths with freely variable triangular operands. Here each summand may have its own prescribed middle operators."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Ivan Gonzales Gargate",
+      "Thiago Castilho de Mello"
+    ],
+    "venue": "Israel Journal of Mathematics 252 (2022), 337–354",
+    "reference": "Images of multilinear polynomials on n × n upper triangular matrices over infinite fields, Theorem 4.3, arXiv:2106.12726v1, p. 8. This study poses the fixed-data incidence and repeated-end problems.",
+    "doi": "10.1007/s11856-022-2350-2",
+    "url": "https://arxiv.org/pdf/2106.12726v1#page=8"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Compared all 178 catalog entries and sibling worktrees. Searched web, arXiv, related references and work citing the source for prescribed diagonal commutators, finite-field triangular images, incidence algebras, rank completion, constrained products and Waring problems. Searches targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had limited indexing or blocked access. No matching classification was identified for the pinned incidence images, repeated-end fibers and constrained widths. Rank inequalities and unconstrained completion have extensive antecedents. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated and tested the constrained problems, developed the algebraic arguments, wrote and audited the Lean proofs, and implemented independent binary experiments."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Cuts",
+      "Surgery",
+      "Bridge",
+      "Spectrum",
+      "Gauge",
+      "Singular",
+      "Intervals",
+      "Complete",
+      "Blocks",
+      "Border",
+      "Resize",
+      "RepairCorner",
+      "Incidence",
+      "Collision",
+      "Recursion",
+      "FreeEntries",
+      "Palette",
+      "Waring",
+      "Ends",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Pinned.pinned_profile",
+      "Pinned.rank_spectrum",
+      "Pinned.gauge_iff",
+      "Pinned.singular_profile",
+      "Pinned.full_spectrum",
+      "Pinned.minimum_ranks",
+      "Pinned.product_test",
+      "Pinned.block_product",
+      "Pinned.fiber_pinned",
+      "Pinned.commutator_image",
+      "Pinned.commutator_spectrum",
+      "Pinned.commutator_orbits",
+      "Pinned.same_orbit",
+      "Pinned.transverse_image",
+      "Pinned.resize",
+      "Pinned.attainable_rank",
+      "Pinned.repair_test",
+      "Pinned.collision",
+      "Pinned.onto_separate",
+      "Pinned.fill_free",
+      "Pinned.determined",
+      "Pinned.onto_iff",
+      "Pinned.free_bijection",
+      "Pinned.solution_count",
+      "Pinned.palette",
+      "Pinned.field_threshold",
+      "Pinned.many_product",
+      "Pinned.many_test",
+      "Pinned.many_transverse",
+      "Pinned.repeated",
+      "Pinned.pure_image",
+      "Pinned.zero_middle",
+      "Pinned.pure_width",
+      "Pinned.width_family",
+      "Pinned.exterior_image",
+      "Pinned.pure_obstruction"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 136,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "linear-algebra",
+    "commutators",
+    "incidence-algebras",
+    "matrix-completion",
+    "polynomial-images",
+    "posets"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
