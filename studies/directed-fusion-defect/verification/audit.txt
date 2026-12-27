@@ -1,0 +1,398 @@
+structure Fusion.Graph.{u_2} (ι : Type u_2) : Type u_2
+number of parameters: 1
+fields:
+  Fusion.Graph.w : ι → ι → ℝ
+  Fusion.Graph.pos : ∀ (i j : ι), 0 ≤ self.w i j
+constructor:
+  Fusion.Graph.mk.{u_2} {ι : Type u_2} (w : ι → ι → ℝ) (pos : ∀ (i j : ι), 0 ≤ w i j) : Fusion.Graph ι
+structure Fusion.Mass.{u_2} (ι : Type u_2) : Type u_2
+number of parameters: 1
+fields:
+  Fusion.Mass.m : ι → ℝ
+  Fusion.Mass.pos : ∀ (i : ι), 0 < self.m i
+constructor:
+  Fusion.Mass.mk.{u_2} {ι : Type u_2} (m : ι → ℝ) (pos : ∀ (i : ι), 0 < m i) : Fusion.Mass ι
+@[reducible] def Fusion.Flow.{u_2} : Type u_2 → Type u_2 :=
+fun ι => ι → ι → ℝ
+def Fusion.Graph.box.{u_1} : {ι : Type u_1} → Fusion.Graph ι → Fusion.Flow ι → Prop :=
+fun {ι} G q => 0 ≤ q ∧ q ≤ G.w
+def Fusion.Graph.tight.{u_1} : {ι : Type u_1} → Fusion.Graph ι → Fusion.Flow ι → (ι → ℝ) → Prop :=
+fun {ι} G q x => G.box q ∧ ∀ (i j : ι), x j < x i → q i j = G.w i j ∧ q j i = 0
+def Fusion.Graph.greedy.{u_1} : {ι : Type u_1} → Fusion.Graph ι → (ι → ℝ) → Fusion.Flow ι :=
+fun {ι} G x i j => if x j < x i then G.w i j else 0
+def Fusion.Graph.lag.{u_1} : {ι : Type u_1} → Fusion.Graph ι → (ι → ℝ) → Fusion.Flow ι → ι → ι → ℝ :=
+fun {ι} G x q i j => G.w i j * max (x i - x j) 0 - q i j * (x i - x j)
+def Fusion.divg.{u_1} : {ι : Type u_1} → Fusion.Flow ι → [Fintype ι] → ι → ℝ :=
+fun {ι} q [Fintype ι] i => ∑ j, (q i j - q j i)
+def Fusion.pair.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → (ι → ℝ) → ℝ :=
+fun {ι} [Fintype ι] u v => ∑ i, u i * v i
+def Fusion.Graph.energy.{u_1} : {ι : Type u_1} → Fusion.Graph ι → (ι → ℝ) → [Fintype ι] → ℝ :=
+fun {ι} G x [Fintype ι] => ∑ i, ∑ j, G.w i j * max (x i - x j) 0
+def Fusion.Graph.slack.{u_1} : {ι : Type u_1} → Fusion.Graph ι → (ι → ℝ) → Fusion.Flow ι → [Fintype ι] → ℝ :=
+fun {ι} G x q [Fintype ι] => G.energy x - Fusion.pair x (Fusion.divg q)
+def Fusion.toward.{u_1} : {ι : Type u_1} → Fusion.Flow ι → Fusion.Flow ι → ℝ → Fusion.Flow ι :=
+fun {ι} q r a i j => q i j + a * (r i j - q i j)
+def Fusion.back.{u_1} : {ι : Type u_1} → Fusion.Mass ι → (ι → ℝ) → Fusion.Flow ι → [Fintype ι] → ι → ℝ :=
+fun {ι} M y q [Fintype ι] i => y i - Fusion.divg q i / M.m i
+def Fusion.dual.{u_1} : {ι : Type u_1} → Fusion.Mass ι → (ι → ℝ) → Fusion.Flow ι → [Fintype ι] → ℝ :=
+fun {ι} M y q [Fintype ι] => ∑ i, (y i * Fusion.divg q i - Fusion.divg q i ^ 2 / (2 * M.m i))
+def Fusion.bend.{u_1} : {ι : Type u_1} → Fusion.Mass ι → Fusion.Flow ι → Fusion.Flow ι → [Fintype ι] → ℝ :=
+fun {ι} M q r [Fintype ι] => ∑ i, (Fusion.divg r i - Fusion.divg q i) ^ 2 / (2 * M.m i)
+def Fusion.shift.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → (ι → ℝ) → Fusion.Flow ι → ι → ℝ :=
+fun {ι} [Fintype ι] M x q i => x i + Fusion.divg q i / M.m i
+def Fusion.KKT.{u_1} : {ι : Type u_1} →
+  [Fintype ι] → Fusion.Mass ι → Fusion.Graph ι → (ι → ℝ) → (ι → ℝ) → Fusion.Flow ι → Prop :=
+fun {ι} [Fintype ι] M G y x q => G.tight q x ∧ y = Fusion.shift M x q
+def Fusion.dist2.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → (ι → ℝ) → (ι → ℝ) → ℝ :=
+fun {ι} [Fintype ι] M x z => ∑ i, M.m i * (x i - z i) ^ 2 / 2
+def Fusion.objective.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → Fusion.Graph ι → (ι → ℝ) → (ι → ℝ) → ℝ :=
+fun {ι} [Fintype ι] M G y x => Fusion.dist2 M y x + G.energy x
+def Fusion.solves.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → Fusion.Graph ι → (ι → ℝ) → (ι → ℝ) → Prop :=
+fun {ι} [Fintype ι] M G y x => ∀ (z : ι → ℝ), Fusion.objective M G y x ≤ Fusion.objective M G y z
+def Fusion.prox.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → Fusion.Graph ι → (ι → ℝ) → ι → ℝ :=
+fun {ι} [Fintype ι] M G y => ⋯.choose
+def Fusion.below.{u_1} : {ι : Type u_1} → Fusion.Mass ι → Fusion.Graph ι → ι → ι → ι → ℝ :=
+fun {ι} M G i j k => G.w i k / M.m i - G.w j k / M.m j
+def Fusion.above.{u_1} : {ι : Type u_1} → Fusion.Mass ι → Fusion.Graph ι → ι → ι → ι → ℝ :=
+fun {ι} M G i j k => G.w k j / M.m j - G.w k i / M.m i
+def Fusion.term.{u_1} : {ι : Type u_1} → Fusion.Mass ι → Fusion.Graph ι → ι → ι → ι → ℝ :=
+fun {ι} M G i j k =>
+  if k = i then G.w i j / M.m j
+  else if k = j then G.w i j / M.m i else min (Fusion.below M G i j k) (Fusion.above M G i j k)
+def Fusion.contribution.{u_1} : {ι : Type u_1} → Fusion.Mass ι → Fusion.Flow ι → ι → ι → ι → ℝ :=
+fun {ι} M q a b c => (q a c - q c a) / M.m a - (q b c - q c b) / M.m b
+def Fusion.margin.{u_1} : {ι : Type u_1} → Fusion.Mass ι → Fusion.Graph ι → ι → ι → [Fintype ι] → ℝ :=
+fun {ι} M G i j [Fintype ι] => ∑ k, Fusion.term M G i j k
+def Fusion.stairs.{u_1} : {ι : Type u_1} → Fusion.Mass ι → Fusion.Graph ι → ι → ι → ℝ → ι → ℝ :=
+fun {ι} M G i j d a =>
+  if a = i then d else if a = j then 0 else if Fusion.below M G i j a ≤ Fusion.above M G i j a then -1 else d + 1
+def Fusion.jump.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → Fusion.Graph ι → ι → ι → (ι → ℝ) → ℝ :=
+fun {ι} [Fintype ι] M G i j y => max (Fusion.prox M G y i - Fusion.prox M G y j) 0
+def Fusion.respects.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → Fusion.Graph ι → ι → ι → Prop :=
+fun {ι} [Fintype ι] M G i j => ∀ (y : ι → ℝ), Fusion.prox M G y j < Fusion.prox M G y i → y j < y i
+def Fusion.edge.{u_1} : {ι : Type u_1} → Fusion.Graph ι → ι → ι → Prop :=
+fun {ι} G i j => i ≠ j ∧ 0 < G.w i j + G.w j i
+def Fusion.safe.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → Fusion.Graph ι → Fusion.Graph ι → Prop :=
+fun {ι} [Fintype ι] M G H => ∀ (i j : ι), Fusion.edge G i j → 0 ≤ Fusion.margin M H i j
+def Fusion.stable.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → Fusion.Graph ι → Fusion.Graph ι → Prop :=
+fun {ι} [Fintype ι] M G H => ∀ (x : ι → ℝ) (q : Fusion.Flow ι), G.tight q x → G.tight q (Fusion.prox M H x)
+def Fusion.exactPair.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → Fusion.Graph ι → Fusion.Graph ι → Prop :=
+fun {ι} [Fintype ι] M G H => ∀ (y : ι → ℝ), Fusion.prox M (G + H) y = Fusion.prox M H (Fusion.prox M G y)
+def Fusion.aggregate.{u_1} : {ι : Type u_1} → List (Fusion.Graph ι) → Fusion.Graph ι :=
+fun {ι} x => List.brecOn x Fusion.aggregate._f
+def Fusion.run.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → List (Fusion.Graph ι) → (ι → ℝ) → ι → ℝ :=
+fun {ι} [Fintype ι] M x x_1 => List.brecOn (motive := fun x => (ι → ℝ) → ι → ℝ) x (Fusion.run._f M) x_1
+def Fusion.certified.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → List (Fusion.Graph ι) → Prop :=
+fun {ι} [Fintype ι] M x => List.brecOn x (Fusion.certified._f M)
+def Fusion.exactRun.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → List (Fusion.Graph ι) → Prop :=
+fun {ι} [Fintype ι] M L => ∀ (y : ι → ℝ), Fusion.prox M (Fusion.aggregate L) y = Fusion.run M L y
+structure Fusion.Scale : Type
+number of parameters: 0
+fields:
+  Fusion.Scale.t : ℝ
+  Fusion.Scale.pos : 0 ≤ self.t
+constructor:
+  Fusion.Scale.mk (t : ℝ) (pos : 0 ≤ t) : Fusion.Scale
+def Fusion.scale.{u_1} : {ι : Type u_1} → Fusion.Scale → Fusion.Graph ι → Fusion.Graph ι :=
+fun {ι} a G => { w := fun i j => a.t * G.w i j, pos := ⋯ }
+inductive Fusion.Vary.{u_1} : {ι : Type u_1} → List (Fusion.Graph ι) → List (Fusion.Graph ι) → Prop
+number of parameters: 1
+constructors:
+Fusion.Vary.empty : ∀ {ι : Type u_1}, Fusion.Vary [] []
+Fusion.Vary.next : ∀ {ι : Type u_1} {L U : List (Fusion.Graph ι)} (G : Fusion.Graph ι) (a : Fusion.Scale),
+  Fusion.Vary L U → Fusion.Vary (G :: L) (Fusion.scale a G :: U)
+def Fusion.robust.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → List (Fusion.Graph ι) → Prop :=
+fun {ι} [Fintype ι] M L => ∀ (U : List (Fusion.Graph ι)), Fusion.Vary L U → Fusion.exactRun M U
+structure Fusion.Band.{u_2} (ι : Type u_2) : Type u_2
+number of parameters: 1
+fields:
+  Fusion.Band.lo : Fusion.Graph ι
+  Fusion.Band.hi : Fusion.Graph ι
+  Fusion.Band.ordered : self.lo.w ≤ self.hi.w
+constructor:
+  Fusion.Band.mk.{u_2} {ι : Type u_2} (lo hi : Fusion.Graph ι) (ordered : lo.w ≤ hi.w) : Fusion.Band ι
+def Fusion.Band.admits.{u_1} : {ι : Type u_1} → Fusion.Band ι → Fusion.Graph ι → Prop :=
+fun {ι} B H => B.lo.w ≤ H.w ∧ H.w ≤ B.hi.w
+def Fusion.Band.hostile.{u_1} : {ι : Type u_1} → Fusion.Band ι → ι → ι → Fusion.Graph ι :=
+fun {ι} B i j => { w := fun a b => if a = j ∨ b = i then B.hi.w a b else B.lo.w a b, pos := ⋯ }
+structure Fusion.Noise.{u_2} (ι : Type u_2) : Type u_2
+number of parameters: 1
+fields:
+  Fusion.Noise.e : ι → ℝ
+  Fusion.Noise.pos : ∀ (i : ι), 0 ≤ self.e i
+constructor:
+  Fusion.Noise.mk.{u_2} {ι : Type u_2} (e : ι → ℝ) (pos : ∀ (i : ι), 0 ≤ e i) : Fusion.Noise ι
+def Fusion.Noise.near.{u_1} : {ι : Type u_1} → Fusion.Noise ι → (ι → ℝ) → (ι → ℝ) → Prop :=
+fun {ι} E x y => ∀ (k : ι), |y k - x k| ≤ E.e k
+def Fusion.Noise.radius.{u_1} : {ι : Type u_1} →
+  Fusion.Noise ι → Fusion.Band ι → Fusion.Mass ι → ι → ι → [Fintype ι] → ℝ :=
+fun {ι} E B M i j [Fintype ι] => max (E.e i + E.e j - Fusion.margin M (B.hostile i j) i j) 0
+def Fusion.priority.{u_1} : {ι : Type u_1} → Fusion.Graph ι → (ι → ℝ) → ι → Fusion.Flow ι :=
+fun {ι} G x j a b => if x b < x a ∨ x b = x a ∧ a = j then G.w a b else 0
+def Fusion.loss.{u_1} : {ι : Type u_1} → Fusion.Graph ι → ι → ι → Fusion.Flow ι → (ι → ℝ) → ℝ :=
+fun {ι} G i j q z => (G.w i j - q i j + q j i) * max (z i - z j) 0
+def Fusion.deficit.{u_1} : {ι : Type u_1} →
+  [Fintype ι] → Fusion.Mass ι → Fusion.Band ι → Fusion.Band ι → Fusion.Noise ι → ι → ι → ℝ :=
+fun {ι} [Fintype ι] M A B E i j => (A.hi.w i j + A.hi.w j i) * E.radius B M i j
+def Fusion.observed.{u_1} : {ι : Type u_1} →
+  [Fintype ι] → Fusion.Mass ι → Fusion.Band ι → Fusion.Band ι → Fusion.Noise ι → ι → ι → ℝ → Prop :=
+fun {ι} [Fintype ι] M A B E i j v =>
+  ∃ G H u z w r,
+    A.admits G ∧ B.admits H ∧ Fusion.KKT M G u z r ∧ E.near z w ∧ Fusion.loss G i j r (Fusion.prox M H w) = v
+def Fusion.secure.{u_1} : {ι : Type u_1} →
+  [Fintype ι] → Fusion.Mass ι → Fusion.Band ι → Fusion.Band ι → Fusion.Noise ι → Prop :=
+fun {ι} [Fintype ι] M A B E =>
+  ∀ (F : Fusion.Graph ι),
+    A.admits F →
+      ∀ (D : Fusion.Graph ι),
+        B.admits D → ∀ (z w : ι → ℝ) (r : Fusion.Flow ι), F.tight r z → E.near z w → F.tight r (Fusion.prox M D w)
+structure Fusion.Window.{u_2} (ι : Type u_2) : Type u_2
+number of parameters: 1
+fields:
+  Fusion.Window.graph : Fusion.Band ι
+  Fusion.Window.noise : Fusion.Noise ι
+constructor:
+  Fusion.Window.mk.{u_2} {ι : Type u_2} (graph : Fusion.Band ι) (noise : Fusion.Noise ι) : Fusion.Window ι
+structure Fusion.Action.{u_2} (ι : Type u_2) : Type u_2
+number of parameters: 1
+fields:
+  Fusion.Action.graph : Fusion.Graph ι
+  Fusion.Action.bias : ι → ℝ
+constructor:
+  Fusion.Action.mk.{u_2} {ι : Type u_2} (graph : Fusion.Graph ι) (bias : ι → ℝ) : Fusion.Action ι
+def Fusion.Window.admits.{u_1} : {ι : Type u_1} → Fusion.Window ι → Fusion.Action ι → Prop :=
+fun {ι} A a => A.graph.admits a.graph ∧ ∀ (i : ι), |a.bias i| ≤ A.noise.e i
+inductive Fusion.Draw.{u_1} : {ι : Type u_1} → List (Fusion.Window ι) → List (Fusion.Action ι) → Prop
+number of parameters: 1
+constructors:
+Fusion.Draw.done : ∀ {ι : Type u_1}, Fusion.Draw [] []
+Fusion.Draw.cons : ∀ {ι : Type u_1} {A : Fusion.Window ι} {a : Fusion.Action ι} {L : List (Fusion.Window ι)}
+  {U : List (Fusion.Action ι)}, A.admits a → Fusion.Draw L U → Fusion.Draw (A :: L) (a :: U)
+def Fusion.totals.{u_1} : {ι : Type u_1} → List (Fusion.Action ι) → Fusion.Action ι :=
+fun {ι} x => List.brecOn x Fusion.totals._f
+def Fusion.bounds.{u_1} : {ι : Type u_1} → List (Fusion.Window ι) → Fusion.Window ι :=
+fun {ι} x => List.brecOn x Fusion.bounds._f
+def Fusion.feed.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → List (Fusion.Action ι) → (ι → ℝ) → ι → ℝ :=
+fun {ι} [Fintype ι] M x x_1 => List.brecOn (motive := fun x => (ι → ℝ) → ι → ℝ) x (Fusion.feed._f M) x_1
+def Fusion.agrees.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → List (Fusion.Action ι) → Prop :=
+fun {ι} [Fintype ι] M U =>
+  ∀ (y : ι → ℝ), Fusion.prox M (Fusion.totals U).graph (y + (Fusion.totals U).bias) = Fusion.feed M U y
+def Fusion.reliable.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → List (Fusion.Window ι) → Prop :=
+fun {ι} [Fintype ι] M L => ∀ (U : List (Fusion.Action ι)), Fusion.Draw L U → Fusion.agrees M U
+def Fusion.preserves.{u_1} : {ι : Type u_1} →
+  [Fintype ι] → Fusion.Mass ι → Fusion.Action ι → List (Fusion.Action ι) → Prop :=
+fun {ι} [Fintype ι] M a U =>
+  ∀ (x : ι → ℝ) (q : Fusion.Flow ι),
+    a.graph.tight q x → a.graph.tight q (Fusion.prox M (Fusion.totals U).graph (x + (Fusion.totals U).bias))
+def Fusion.Example.unitMass : Fusion.Mass (Fin 3) :=
+{ m := fun x => 1, pos := Fusion.Example.unitMass._proof_1 }
+def Fusion.Example.arc : Fin 3 → Fusion.Graph (Fin 3) :=
+fun b => { w := fun i j => if i = 0 ∧ j = b then 1 else 0, pos := ⋯ }
+def Fusion.Example.complete : Fusion.Graph (Fin 3) :=
+{ w := fun x x_1 => 1, pos := ⋯ }
+def Fusion.clearance.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → Fusion.Window ι → Fusion.Window ι → Prop :=
+fun {ι} [Fintype ι] M A T =>
+  ∀ (i j : ι), Fusion.edge A.graph.hi i j → T.noise.e i + T.noise.e j ≤ Fusion.margin M (T.graph.hostile i j) i j
+def Fusion.inspect.{u_1} : {ι : Type u_1} → [Fintype ι] → Fusion.Mass ι → List (Fusion.Window ι) → Prop :=
+fun {ι} [Fintype ι] M x => List.brecOn x (Fusion.inspect._f M)
+Fusion.Graph.slack_zero.{u_1} {ι : Type u_1} (G : Fusion.Graph ι) (x : ι → ℝ) (q : Fusion.Flow ι) [Fintype ι]
+  (h : G.box q) : G.slack x q = 0 ↔ G.tight q x
+Fusion.dual_tight.{u_1} {ι : Type u_1} (G : Fusion.Graph ι) (M : Fusion.Mass ι) (y : ι → ℝ) (q : Fusion.Flow ι)
+  [Fintype ι] (hq : G.box q) (h : ∀ (v : Fusion.Flow ι), G.box v → Fusion.dual M y v ≤ Fusion.dual M y q) :
+  G.tight q (Fusion.back M y q)
+Fusion.KKT.growth.{u_1} {ι : Type u_1} [Fintype ι] {M : Fusion.Mass ι} {G : Fusion.Graph ι} {y x : ι → ℝ} (z : ι → ℝ)
+  {q : Fusion.Flow ι} (h : Fusion.KKT M G y x q) :
+  Fusion.dist2 M x z ≤ Fusion.objective M G y z - Fusion.objective M G y x
+Fusion.exists_fit.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (G : Fusion.Graph ι) (y : ι → ℝ) :
+  ∃ z q, Fusion.KKT M G y z q
+Fusion.minimizing.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (G : Fusion.Graph ι) (y x : ι → ℝ) :
+  Fusion.solves M G y x ↔ Fusion.prox M G y = x
+Fusion.optimal_flow.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (G : Fusion.Graph ι) (y : ι → ℝ) :
+  ∃ q, Fusion.KKT M G y (Fusion.prox M G y) q
+Fusion.inverse.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (G : Fusion.Graph ι) (x : ι → ℝ) (q : Fusion.Flow ι)
+  (h : G.tight q x) : Fusion.prox M G (Fusion.shift M x q) = x
+Fusion.converse.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (G : Fusion.Graph ι) (x : ι → ℝ)
+  (q : Fusion.Flow ι) (h : G.box q) : Fusion.prox M G (Fusion.shift M x q) = x ↔ G.tight q x
+Fusion.margin_bound.{u_1} {ι : Type u_1} (M : Fusion.Mass ι) (G : Fusion.Graph ι) (i j : ι) [Fintype ι]
+  {q : Fusion.Flow ι} {x : ι → ℝ} (h : G.tight q x) (hij : x j < x i) :
+  Fusion.margin M G i j ≤ Fusion.divg q i / M.m i - Fusion.divg q j / M.m j
+Fusion.sharp_margin.{u_1} {ι : Type u_1} (M : Fusion.Mass ι) (G : Fusion.Graph ι) (i j : ι) [Fintype ι] (hne : i ≠ j)
+  {d : ℝ} (hd : 0 < d) {q : Fusion.Flow ι} (h : G.tight q (Fusion.stairs M G i j d)) :
+  Fusion.margin M G i j = Fusion.divg q i / M.m i - Fusion.divg q j / M.m j
+Fusion.envelope.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (G : Fusion.Graph ι) (i j : ι) (hne : i ≠ j)
+  (a : ℝ) : IsGreatest {b | ∃ y, y i - y j = a ∧ Fusion.jump M G i j y = b} (max (a - Fusion.margin M G i j) 0)
+Fusion.respects_iff.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (G : Fusion.Graph ι) (i j : ι) (hne : i ≠ j) :
+  Fusion.respects M G i j ↔ 0 ≤ Fusion.margin M G i j
+Fusion.no_cancel.{u_1} {ι : Type u_1} (G H : Fusion.Graph ι) (q r : Fusion.Flow ι) (x : ι → ℝ) [Fintype ι] (a : G.box q)
+  (b : H.box r) : (G + H).tight (q + r) x ↔ G.tight q x ∧ H.tight r x
+Fusion.reversal.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (H : Fusion.Graph ι) (i j : ι) (hne : i ≠ j)
+  (hd : Fusion.margin M H i j < 0) : ∃ x, x i < x j ∧ Fusion.prox M H x j < Fusion.prox M H x i
+Fusion.stable_iff.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (G H : Fusion.Graph ι) :
+  Fusion.stable M G H ↔ Fusion.safe M G H
+Fusion.pair_iff.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (G H : Fusion.Graph ι) :
+  Fusion.exactPair M G H ↔ Fusion.safe M G H
+Fusion.suffix.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (G : Fusion.Graph ι) (L : List (Fusion.Graph ι))
+  (h : Fusion.exactRun M (G :: L)) : Fusion.exactRun M L
+Fusion.cascade.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (L : List (Fusion.Graph ι)) :
+  Fusion.exactRun M L ↔ Fusion.certified M L
+Fusion.scale_pair.{u_1} {ι : Type u_1} (G H : Fusion.Graph ι) (a b : Fusion.Scale) (M : Fusion.Mass ι) [Fintype ι]
+  (ha : 0 < a.t) (hb : 0 < b.t) : Fusion.exactPair M (Fusion.scale a G) (Fusion.scale b H) ↔ Fusion.safe M G H
+Fusion.semigroup_iff.{u_1} {ι : Type u_1} (G : Fusion.Graph ι) (a b : Fusion.Scale) (M : Fusion.Mass ι) [Fintype ι]
+  (ha : 0 < a.t) (hb : 0 < b.t) :
+  (∀ (y : ι → ℝ),
+      Fusion.prox M (Fusion.scale { t := a.t + b.t, pos := ⋯ } G) y =
+        Fusion.prox M (Fusion.scale b G) (Fusion.prox M (Fusion.scale a G) y)) ↔
+    Fusion.safe M G G
+Fusion.uniform.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (L : List (Fusion.Graph ι)) :
+  Fusion.robust M L ↔ List.Pairwise (Fusion.safe M) L
+Fusion.Band.robust_pair.{u_1} {ι : Type u_1} (B : Fusion.Band ι) (M : Fusion.Mass ι) [Fintype ι] (A : Fusion.Band ι) :
+  (∀ (G : Fusion.Graph ι), A.admits G → ∀ (F : Fusion.Graph ι), B.admits F → Fusion.exactPair M G F) ↔
+    ∀ (a b : ι), Fusion.edge A.hi a b → 0 ≤ Fusion.margin M (B.hostile a b) a b
+Fusion.Noise.sharp.{u_1} {ι : Type u_1} (E : Fusion.Noise ι) (B : Fusion.Band ι) (M : Fusion.Mass ι) (i j : ι)
+  [Fintype ι] (hne : i ≠ j) :
+  IsGreatest {v | ∃ H x y, B.admits H ∧ E.near x y ∧ x i ≤ x j ∧ Fusion.jump M H i j y = v} (E.radius B M i j)
+Fusion.loss_sum.{u_1} {ι : Type u_1} (G : Fusion.Graph ι) (x : ι → ℝ) [Fintype ι] (q : Fusion.Flow ι) :
+  G.slack x q = ∑ a, ∑ b, Fusion.loss G a b q x
+Fusion.sharp_loss.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (A B : Fusion.Band ι) (E : Fusion.Noise ι)
+  {i j : ι} (hne : i ≠ j) : IsGreatest {v | Fusion.observed M A B E i j v} (Fusion.deficit M A B E i j)
+Fusion.total_bound.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (A B : Fusion.Band ι) (E : Fusion.Noise ι)
+  {G H : Fusion.Graph ι} {x y : ι → ℝ} {q : Fusion.Flow ι} (hg : A.admits G) (hh : B.admits H) (hq : G.tight q x)
+  (hn : E.near x y) : G.slack (Fusion.prox M H y) q ≤ ∑ i, ∑ j, Fusion.deficit M A B E i j
+Fusion.secure_iff.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (A B : Fusion.Band ι) (E : Fusion.Noise ι) :
+  Fusion.secure M A B E ↔ ∀ (i j : ι), Fusion.edge A.hi i j → E.e i + E.e j ≤ Fusion.margin M (B.hostile i j) i j
+Fusion.sums.{u_1} {ι : Type u_1} (L : List (Fusion.Window ι)) (a : Fusion.Action ι) :
+  (Fusion.bounds L).admits a ↔ ∃ U, Fusion.Draw L U ∧ Fusion.totals U = a
+Fusion.reduction.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (A : Fusion.Window ι)
+  (L : List (Fusion.Window ι)) :
+  Fusion.reliable M (A :: L) ↔
+    Fusion.secure M A.graph (Fusion.bounds L).graph (Fusion.bounds L).noise ∧ Fusion.reliable M L
+Fusion.Example.masked :
+  Fusion.exactRun Fusion.Example.unitMass [Fusion.Example.arc 1, Fusion.Example.arc 2, Fusion.Example.complete] ∧
+    ¬Fusion.robust Fusion.Example.unitMass [Fusion.Example.arc 1, Fusion.Example.arc 2, Fusion.Example.complete]
+Fusion.uncertain.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (L : List (Fusion.Window ι)) :
+  Fusion.reliable M L ↔ Fusion.inspect M L
+Fusion.failure.{u_1} {ι : Type u_1} [Fintype ι] (M : Fusion.Mass ι) (L : List (Fusion.Window ι)) :
+  ¬Fusion.inspect M L ↔
+    ∃ U y,
+      Fusion.Draw L U ∧
+        Fusion.objective M (Fusion.totals U).graph (y + (Fusion.totals U).bias)
+            (Fusion.prox M (Fusion.totals U).graph (y + (Fusion.totals U).bias)) <
+          Fusion.objective M (Fusion.totals U).graph (y + (Fusion.totals U).bias) (Fusion.feed M U y)
+'Fusion.Graph.greedy_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Graph.lag_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Graph.tight_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.parts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Graph.slack_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Graph.slack_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Graph.slack_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Graph.toward_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.divg_toward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.slope_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.dual_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.dist_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.dist_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.KKT.growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.KKT.solves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.KKT.only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.exists_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.optimal_flow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.minimizing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.onto' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.shift_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.converse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.inner_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.term_eq_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.term_eq_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.contribution_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.margin_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.stair_ends' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.inner_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.sharp_margin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.one_side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.envelope_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.respects_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.overlay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.total_flow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.total_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.total_slack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.no_cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.chain_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.joint_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.flip_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.no_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.retain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.crossed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.reversal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.stable_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.pair_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.graph_ext' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.plus_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.zero_plus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.peel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.suffix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.cascade' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.scale_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.scale_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.scaled_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.scale_term' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.min_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.term_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.scale_margin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.margin_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.scale_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.semigroup_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.erase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.isolate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.trivial_safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.uniform_safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Band.member' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Band.term_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Band.worst' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Band.robust_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Noise.same' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Noise.tie' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Noise.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Noise.attain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Noise.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.priority_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.tie_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.loss_attain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.aligned' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.paired' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.loss_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.loss_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.sharp_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.total_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.secure_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Action.ext' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Window.inhabited' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Window.at_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Window.combine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Window.cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Window.separate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Draw.legal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.sums' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.commute_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.thread' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.link' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.decompose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.recursion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.tail_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Example.unsafe_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Example.last_safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Example.first_safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.Example.masked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.uncertain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Fusion.failure' depends on axioms: [propext, Classical.choice, Quot.sound]

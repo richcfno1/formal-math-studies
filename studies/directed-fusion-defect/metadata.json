@@ -1,0 +1,133 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "directed-fusion-defect",
+  "title": "Exact composition and sharp defects for directed graph denoisers",
+  "summary": "For weighted one-sided graph total variation with positive vertex masses, a sharp ordered-pair margin characterizes when any given sequence of denoisers equals the joint proximal map on all data. Suffix tests cover independent arc intervals and additive errors. A separate criterion handles arbitrary layer scales, and the worst directional contribution to the duality gap is attained.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "C. Kirisits, O. Scherzer and E. Setterqvist, Invariant φ-Minimal Sets and Total Variation Denoising on Graphs, Section 5 (2019).",
+      "url": "https://doi.org/10.1137/19M124126X",
+      "note": "Graph ROF semigroup property, connections to gradient flow and examples of failure."
+    },
+    {
+      "citation": "Y.-L. Yu, On Decomposing the Proximal Map, NeurIPS 2013, Theorem 1 and Proposition 2.",
+      "url": "https://papers.nips.cc/paper/4863-on-decomposing-the-proximal-map.pdf#page=3",
+      "note": "Subgradient preservation as a sufficient condition for exact decomposition."
+    },
+    {
+      "citation": "S. Chatterjee and D. Ghoshal, Pointwise Minmax Representations for Total Variation Denoising on Graphs, arXiv:2611.25287.",
+      "url": "https://arxiv.org/abs/2611.25287",
+      "note": "Pointwise representations and asymmetric penalties. The present tests concern exact composition, ordered gaps and residuals."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Clemens Kirisits",
+      "Otmar Scherzer",
+      "Eric Setterqvist"
+    ],
+    "venue": "SIAM Journal on Imaging Sciences 12(4), 1643–1668 (2019)",
+    "reference": "Invariant φ-Minimal Sets and Total Variation Denoising on Graphs, Proposition 5.2(3), equation (5.3), and Theorem 5.4. This study poses the heterogeneous composition and uncertainty problems.",
+    "doi": "10.1137/19M124126X",
+    "url": "https://www.csc.univie.ac.at/paper/KirSchSet19a.pdf#page=16"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked local metadata, worktrees and open pull requests. Queried arXiv, web indexes, related and citing work for graph ROF semigroups, MINSUB, agglomeration, nearly isotonic regression, splitting and decomposition of proximity operators. Targeted Scholar, zbMATH, MathSciNet, OEIS, Erdos Problems and formal-conjectures queries have uneven coverage. Did not locate this suffix criterion with independent capacity and bias boxes or its sharp edgewise loss formula. Priority unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT posed the extensions, developed and formalized the proofs, checked the literature, tested small ordered partitions and prepared documentation."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Arcs",
+      "Dual",
+      "Fidelity",
+      "Prox",
+      "Margin",
+      "Extremal",
+      "Envelope",
+      "Overlay",
+      "Compatible",
+      "Cascade",
+      "Dilations",
+      "Uniform",
+      "Uncertain",
+      "Noise",
+      "EdgeLoss",
+      "Obstruction",
+      "Ranges",
+      "Bundles",
+      "ChainRule",
+      "Masking",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Fusion.Graph.slack_zero",
+      "Fusion.dual_tight",
+      "Fusion.KKT.growth",
+      "Fusion.exists_fit",
+      "Fusion.minimizing",
+      "Fusion.optimal_flow",
+      "Fusion.inverse",
+      "Fusion.converse",
+      "Fusion.margin_bound",
+      "Fusion.sharp_margin",
+      "Fusion.envelope",
+      "Fusion.respects_iff",
+      "Fusion.no_cancel",
+      "Fusion.reversal",
+      "Fusion.stable_iff",
+      "Fusion.pair_iff",
+      "Fusion.suffix",
+      "Fusion.cascade",
+      "Fusion.scale_pair",
+      "Fusion.semigroup_iff",
+      "Fusion.uniform",
+      "Fusion.Band.robust_pair",
+      "Fusion.Noise.sharp",
+      "Fusion.loss_sum",
+      "Fusion.sharp_loss",
+      "Fusion.total_bound",
+      "Fusion.secure_iff",
+      "Fusion.sums",
+      "Fusion.reduction",
+      "Fusion.Example.masked",
+      "Fusion.uncertain",
+      "Fusion.failure"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 118,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "convex-optimization",
+    "total-variation",
+    "graph-theory",
+    "proximal-operators",
+    "robust-optimization"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
