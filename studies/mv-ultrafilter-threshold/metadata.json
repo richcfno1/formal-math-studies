@@ -1,0 +1,148 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "mv-ultrafilter-threshold",
+  "title": "The quarter threshold for approximate MV-homomorphisms on real cubes",
+  "summary": "An addition defect below 1/4 and exact negation force a unique ultrafilter evaluation within twice the defect. A partition obstruction gives an exact two-parameter threshold and sharp counterexamples on the full three-dimensional cube.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Jean B. Nganou, Stone MV-algebras and strongly complete MV-algebras (2015)",
+      "url": "https://arxiv.org/abs/1502.02207",
+      "note": "Ultrafilter evaluations and maximal ideals in the profinite setting. The present domain permits arbitrary real truth values."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Jean B. Nganou"
+    ],
+    "venue": "arXiv:1502.02207 (2015)",
+    "reference": "Stone MV-algebras and strongly complete MV-algebras, Section 4, Definition 4.1, Proposition 4.2 and Theorem 4.3, pp. 12-13. The stability question is posed here.",
+    "url": "https://arxiv.org/pdf/1502.02207#page=12"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked arXiv, scholarly web results and related work on MV-algebra products, maximal ideals, judgment aggregation, approximate homomorphisms and Ulam stability. Searches targeting Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had incomplete coverage. No matching resolution identified. Priority unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT posed the question, checked related work, tested examples and wrote the proofs and exposition. No external peer review claimed."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Laws",
+      "Coalitions",
+      "Evaluation",
+      "Doubling",
+      "Carry",
+      "Score",
+      "Critical",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "MVRepair.good_mark",
+      "MVRepair.good_flip",
+      "MVRepair.flip_flip",
+      "MVRepair.good_plus",
+      "MVRepair.mark_compl",
+      "MVRepair.mark_union",
+      "MVRepair.mark_zero",
+      "MVRepair.complement",
+      "MVRepair.mark_one",
+      "MVRepair.binary_split",
+      "MVRepair.union_bound",
+      "MVRepair.absorbed",
+      "MVRepair.track_unique",
+      "MVRepair.subset_loss",
+      "MVRepair.union_loss",
+      "MVRepair.extract",
+      "MVRepair.obstruction",
+      "MVRepair.triple_cost",
+      "MVRepair.subcritical",
+      "MVRepair.value_spec",
+      "MVRepair.eval_flip",
+      "MVRepair.eval_plus",
+      "MVRepair.eval_exact",
+      "MVRepair.eval_wins",
+      "MVRepair.eval_loses",
+      "MVRepair.eval_tracks",
+      "MVRepair.eval_separation",
+      "MVRepair.cap_excess",
+      "MVRepair.propagate",
+      "MVRepair.repair_bound",
+      "MVRepair.uniform_repair",
+      "MVRepair.exact_representation",
+      "MVRepair.good_carry",
+      "MVRepair.carry_score",
+      "MVRepair.before_third",
+      "MVRepair.cross_quarter",
+      "MVRepair.two_step",
+      "MVRepair.doubled_repair",
+      "MVRepair.score_zero",
+      "MVRepair.score_tie",
+      "MVRepair.score_bottom",
+      "MVRepair.score_top",
+      "MVRepair.score_flip",
+      "MVRepair.score_mid",
+      "MVRepair.score_range",
+      "MVRepair.score_mono",
+      "MVRepair.score_lower",
+      "MVRepair.score_upper",
+      "MVRepair.total_range",
+      "MVRepair.total_le",
+      "MVRepair.total_strict",
+      "MVRepair.total_neg",
+      "MVRepair.coordinate_left",
+      "MVRepair.coordinate_right",
+      "MVRepair.total_plus",
+      "MVRepair.tie_break",
+      "MVRepair.panel_approx",
+      "MVRepair.panel_single",
+      "MVRepair.panel_split",
+      "MVRepair.panel_triple",
+      "MVRepair.track_or_partition",
+      "MVRepair.critical_partition",
+      "MVRepair.gap_of_mismatch",
+      "MVRepair.quarter",
+      "MVRepair.unique_repair",
+      "MVRepair.panel_distance",
+      "MVRepair.sharp_boundary",
+      "MVRepair.sharp_quarter",
+      "MVRepair.product_repair"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 69,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "mathematical-logic",
+    "mv-algebras",
+    "ultrafilters",
+    "stability"
+  ],
+  "related_studies": [],
+  "audit_notes": [
+    {
+      "date": "2026-12-27",
+      "summary": "Verified estimates on the full unit cube, including non-Boolean ties in the three-coordinate example. The Boolean splitting hypothesis is automatic with tolerance equal to the addition defect. The constant 2 in the repair norm has no asserted optimality."
+    }
+  ]
+}

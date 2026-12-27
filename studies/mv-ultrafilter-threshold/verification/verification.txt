@@ -1,0 +1,22 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Laws compiled  046feb5dfa35bcf6db0510bfc1be467934f2ba8c0823f4a7f3bfec143ab06bef
+Coalitions compiled  dd10e4822e5d1dc1871ec33b4928e0795cb245825cccb830a07a43c7be0aee9a
+Evaluation compiled  7d69f070422857e3bb94cc4ce16beead8b1af253b008ce494dd2878cca3cb59b
+Doubling compiled  5410e6bdb04dfaff23b2eda979b878431caa03d042a1cb6a65ccf658ad848047
+Carry compiled  922232eca901cf9b64cc11657d5d5395c1704c1adfdaf682dcfa045f98f031da
+Score compiled  426bbbd764262c08ce7bf021456f0cc1cb633ee7127d8061e9c8141e5acac852
+Critical compiled  4c37df598fff5066a6604a279816a1d2c224e8bd670feb4b69fae3bc90f54eaf
+Main compiled  36652524496d48e0e30e197778d82260782b271498a089d3435139d0fbacc617
+Audit compiled  e522c6ea274f578948de3bd0ccf8b86f814765865a25a7c1a53a37b32e3112ca
+69 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Critical
+replaying Score
+replaying Carry
+replaying Doubling
+replaying Evaluation
+replaying Coalitions
+replaying Laws
+PASS: replay exit code 0.
