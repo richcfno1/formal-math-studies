@@ -1,0 +1,645 @@
+def Approval.Regular : (ℕ → ℝ) → Prop :=
+fun a => a 0 = 1 ∧ (∀ (n : ℕ), 0 ≤ a n) ∧ Antitone a
+def Approval.points : (ℕ → ℝ) → ℕ → ℝ :=
+fun a s => ∑ i ∈ Finset.range s, a i
+def Approval.harm : ℕ → ℝ :=
+fun s => 1 / (↑s + 1)
+def Approval.count : {C : Type} → [DecidableEq C] → Finset C → Finset C → ℕ :=
+fun {C} [DecidableEq C] W B => (W ∩ B).card
+def Approval.score : {C V : Type} → [DecidableEq C] → [Fintype V] → (ℕ → ℝ) → (V → Finset C) → Finset C → ℝ :=
+fun {C V} [DecidableEq C] [Fintype V] a A W => ∑ v, Approval.points a (Approval.count W (A v))
+def Approval.welfare : {C V : Type} → [DecidableEq C] → [Fintype V] → (V → Finset C) → Finset C → ℝ :=
+fun {C V} [DecidableEq C] [Fintype V] A W => ∑ v, ↑(Approval.count W (A v))
+def Approval.Winner : {C V : Type} → [DecidableEq C] → [Fintype V] → (ℕ → ℝ) → (V → Finset C) → Finset C → Prop :=
+fun {C V} [DecidableEq C] [Fintype V] a A W =>
+  ∀ (T : Finset C), T.card = W.card → Approval.score a A T ≤ Approval.score a A W
+def Approval.Efficient : {C V : Type} → [DecidableEq C] → [Fintype V] → (V → Finset C) → Finset C → Prop :=
+fun {C V} [DecidableEq C] [Fintype V] A U =>
+  ∀ (T : Finset C), T.card = U.card → Approval.welfare A T ≤ Approval.welfare A U
+def Approval.replace : {C : Type} → [DecidableEq C] → Finset C → C → C → Finset C :=
+fun {C} [DecidableEq C] W i j => insert j (W.erase i)
+def Approval.Stable : {C V : Type} → [DecidableEq C] → [Fintype V] → (ℕ → ℝ) → (V → Finset C) → Finset C → Prop :=
+fun {C V} [DecidableEq C] [Fintype V] a A W =>
+  ∀ i ∈ W, ∀ j ∉ W, Approval.score a A (Approval.replace W i j) ≤ Approval.score a A W
+def Approval.gain : {C : Type} → [DecidableEq C] → (ℕ → ℝ) → Finset C → Finset C → C → C → ℝ :=
+fun {C} [DecidableEq C] a W B i j =>
+  Approval.points a (Approval.count (Approval.replace W i j) B) - Approval.points a (Approval.count W B)
+def Approval.charge : (ℕ → ℝ) → ℕ → ℕ → ℕ → ℕ → ℕ → ℝ :=
+fun a s z d t x => ↑z * (↑t - ↑x) * a s - (↑d - ↑z) * ↑x * a (s - 1)
+def Approval.num : ℕ → ℕ → ℕ → ℝ → ℝ :=
+fun r d s x => ↑s + x * (↑d + ↑r - ↑s)
+def Approval.den : ℕ → ℕ → ℕ → ℝ → ℝ :=
+fun r d s x => ↑d + ↑(min r s) + x * (↑r - ↑(min r s))
+def Approval.piece : (ℕ → ℝ) → ℕ → ℕ → ℕ → ℝ :=
+fun a r d s => Approval.num r d s (a s) / Approval.den r d s (a s)
+def Approval.profile : (ℕ → ℝ) → ℕ → ℕ → ℝ :=
+fun a r d => (Finset.image (Approval.piece a r d) (Finset.range (d + r + 1))).min' ⋯
+def Approval.residual : (ℕ → ℝ) → ℕ → ℕ → ℝ → ℕ → ℕ → ℕ → ℝ :=
+fun a r d q s y z =>
+  (↑d - ↑z) * (↑s - q * ↑y) * (1 - a (s - 1)) + ↑z * (Approval.num r d s (a s) - q * Approval.den r d s (a s)) +
+    ↑z * q * (1 - a s) * (↑(min r s) - ↑y)
+def Approval.ExactBallot : (ℕ → ℝ) → ℕ → ℕ → ℕ → ℕ → ℕ → Prop :=
+fun a r d s y z =>
+  (z = d ∨ s = 0 ∨ a (s - 1) = 1) ∧
+    (z = 0 ∨ Approval.piece a r d s = Approval.profile a r d) ∧ (z = 0 ∨ a s = 1 ∨ y = min r s)
+def Approval.Shape : {C : Type} → [DecidableEq C] → Finset C → Finset C → ℕ → ℕ → Prop :=
+fun {C} [DecidableEq C] W U r d => W.card = d + r ∧ U.card = d + r ∧ (W ∩ U).card = r
+def Approval.losses : {C V : Type} →
+  [DecidableEq C] → [Fintype V] → (ℕ → ℝ) → (V → Finset C) → Finset C → Finset C → Finset C → ℝ :=
+fun {C V} [DecidableEq C] [Fintype V] a A W U D =>
+  ∑ j ∈ U \ W, ∑ i ∈ D, (Approval.score a A W - Approval.score a A (Approval.replace W i j))
+def Approval.slack : {C V : Type} →
+  [DecidableEq C] → [Fintype V] → (ℕ → ℝ) → (V → Finset C) → Finset C → Finset C → ℕ → ℕ → ℝ → ℝ :=
+fun {C V} [DecidableEq C] [Fintype V] a A W U r d q =>
+  ∑ v, Approval.residual a r d q (Approval.count W (A v)) (Approval.count (W ∩ U) (A v)) (Approval.count (U \ W) (A v))
+def Approval.bloc : {C : Type} →
+  [inst : DecidableEq C] → [inst_1 : Fintype C] → (B : Finset C) → (b t : ℕ) → Fin b ⊕ Fin t × ↥Bᶜ → Finset C :=
+fun {C} [DecidableEq C] [Fintype C] B b t x =>
+  match x with
+  | Sum.inl val => B
+  | Sum.inr x => {↑x.2}
+def Approval.ratios : (ℕ → ℝ) → ℕ → ℕ → Set ℝ :=
+fun a r d =>
+  {q |
+    ∃ C V x x x_1 A W U,
+      Approval.Shape W U r d ∧
+        Approval.Winner a A W ∧
+          Approval.Efficient A U ∧ 0 < Approval.welfare A U ∧ Approval.welfare A W / Approval.welfare A U = q}
+def Approval.RationalShare : ℝ → Prop :=
+fun x => ∃ b t, 0 < b ∧ ↑t = ↑b * x
+def Approval.top : ℕ → ℕ → ℕ :=
+fun k s => k + s * s
+def Approval.base : ℕ → ℕ → ℕ → ℕ :=
+fun r d s => d + r + s * (d + min r s)
+def Approval.cutoff : ℕ → ℕ → ℕ :=
+fun r s => if s < r then s * (s + 1) else s * s + 3 * s + 1
+def Approval.Crossing : ℕ → ℕ → ℕ → Prop :=
+fun r d s => (0 < s → Approval.cutoff r (s - 1) ≤ d + r) ∧ d + r ≤ Approval.cutoff r s
+def Approval.atMost : (ℕ → ℝ) → ℕ → ℕ → Set ℝ :=
+fun a k D => {q | ∃ r d, d + r = k ∧ d ≤ D ∧ q ∈ Approval.ratios a r d}
+structure Approval.Extremal {C V : Type} [DecidableEq C] [Fintype V] (A : V → Finset C) (W U : Finset C) (r d : ℕ) :
+  Prop
+number of parameters: 9
+fields:
+  Approval.Extremal.shape : Approval.Shape W U r d
+  Approval.Extremal.dist : 0 < d
+  Approval.Extremal.size : 2 ≤ d + r
+  Approval.Extremal.stable : Approval.Stable Approval.harm A W
+  Approval.Extremal.positive : 0 < Approval.welfare A U
+  Approval.Extremal.tight : Approval.welfare A W = Approval.profile Approval.harm r d * Approval.welfare A U
+constructor:
+  Approval.Extremal.mk {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {r d : ℕ}
+    (shape : Approval.Shape W U r d) (dist : 0 < d) (size : 2 ≤ d + r) (stable : Approval.Stable Approval.harm A W)
+    (positive : 0 < Approval.welfare A U)
+    (tight : Approval.welfare A W = Approval.profile Approval.harm r d * Approval.welfare A U) :
+    Approval.Extremal A W U r d
+def Approval.fans : {C V : Type} → [DecidableEq C] → [Fintype V] → (V → Finset C) → C → Finset V :=
+fun {C V} [DecidableEq C] [Fintype V] A i => {v | i ∈ A v}
+def Approval.weight : {C V : Type} → [DecidableEq C] → (V → Finset C) → Finset C → C → V → ℝ :=
+fun {C V} [DecidableEq C] A W j v => if j ∈ A v then Approval.harm (Approval.count W (A v)) else 1
+def Approval.mass : {C V : Type} → [DecidableEq C] → [Fintype V] → (V → Finset C) → Finset C → C → ℝ :=
+fun {C V} [DecidableEq C] [Fintype V] A W j => ∑ v ∈ Approval.fans A j, Approval.weight A W j v
+def Approval.Canonical : {C V : Type} →
+  [DecidableEq C] → [Fintype V] → (V → Finset C) → Finset C → Finset C → ℕ → ℕ → Prop :=
+fun {C V} [DecidableEq C] [Fintype V] A W U r d =>
+  ∃ S ⊆ W,
+    ∃ F,
+      Approval.Crossing r d S.card ∧
+        (U ∩ S).card = min r S.card ∧
+          F.card = S.card + 1 ∧
+            (∀ j ∈ U \ W, Approval.fans A j = F) ∧
+              (∀ i ∈ S, Approval.fans A i = F) ∧
+                (∀ i ∈ W \ S, (Approval.fans A i).card = 1 ∧ Disjoint (Approval.fans A i) F) ∧
+                  ∀ v ∉ F, Approval.count W (A v) = 1
+def Approval.represented : {C V : Type} → [DecidableEq C] → [Fintype V] → (V → Finset C) → Finset C → ℕ :=
+fun {C V} [DecidableEq C] [Fintype V] A W => {v | 0 < Approval.count W (A v)}.card
+@[reducible] def Approval.Partition.Place : ℕ → Type :=
+fun s => Fin (s + 2) × Fin s
+@[reducible] def Approval.Partition.Candidate : ℕ → Type :=
+fun s => Approval.Partition.Place s ⊕ Approval.Partition.Place s
+@[reducible] def Approval.Partition.Voter : ℕ → Type :=
+fun s => Fin (s + 2) ⊕ Approval.Partition.Place s
+def Approval.Partition.left : (s : ℕ) → Finset (Approval.Partition.Candidate s) :=
+fun s => Finset.map Function.Embedding.inl Finset.univ
+def Approval.Partition.right : (s : ℕ) → Finset (Approval.Partition.Candidate s) :=
+fun s => Finset.map Function.Embedding.inr Finset.univ
+def Approval.Partition.supporters : {s : ℕ} → Approval.Partition.Candidate s → Finset (Approval.Partition.Voter s) :=
+fun {s} x =>
+  match x with
+  | Sum.inl x => {Sum.inl x.1, Sum.inr x}
+  | Sum.inr val => Finset.map Function.Embedding.inl Finset.univ
+def Approval.Partition.poll : {s : ℕ} → Approval.Partition.Voter s → Finset (Approval.Partition.Candidate s) :=
+fun {s} v => {x | v ∈ Approval.Partition.supporters x}
+def Approval.Partition.rate : {s : ℕ} → Approval.Partition.Voter s → ℝ :=
+fun {s} x =>
+  match x with
+  | Sum.inl val => Approval.harm s
+  | Sum.inr val => 1
+def Approval.Unanimous : {C V : Type} → [DecidableEq C] → [Fintype V] → (V → Finset C) → Finset C → Finset C → Prop :=
+fun {C V} [DecidableEq C] [Fintype V] A W U => ∀ j ∈ U \ W, ∀ l ∈ U \ W, Approval.fans A j = Approval.fans A l
+def Approval.Five.left : Finset (Fin 10) :=
+{0, 1, 2, 3, 4}
+def Approval.Five.right : Finset (Fin 10) :=
+{5, 6, 7, 8, 9}
+def Approval.Five.better : Finset (Fin 10) :=
+{2, 3, 4, 5, 6}
+def Approval.Five.poll : Fin 12 → Finset (Fin 10) :=
+fun v =>
+  match ↑v with
+  | 0 => {0, 5, 7, 8, 9}
+  | 1 => {0, 6}
+  | 2 => {0, 5, 6, 7, 8, 9}
+  | 3 => {1, 5, 7, 8, 9}
+  | 4 => {1, 6}
+  | 5 => {1, 5, 6, 7, 8, 9}
+  | 6 => {2}
+  | 7 => {2}
+  | 8 => {3}
+  | 9 => {3}
+  | x => {4}
+def Approval.Five.twice : Finset (Fin 10) → ℕ :=
+fun T =>
+  ∑ v,
+    if Approval.count T (Approval.Five.poll v) = 0 then 0
+    else if Approval.count T (Approval.Five.poll v) = 1 then 2 else 3
+Approval.Winner.stable {C V : Type} [DecidableEq C] [Fintype V] {a : ℕ → ℝ} {A : V → Finset C} {W : Finset C}
+  (hw : Approval.Winner a A W) : Approval.Stable a A W
+Approval.harm_regular : Approval.Regular Approval.harm
+Approval.count_le {C : Type} [DecidableEq C] (W B : Finset C) : Approval.count W B ≤ W.card
+Approval.count_add {C : Type} [DecidableEq C] {S T : Finset C} (h : Disjoint S T) (B : Finset C) :
+  Approval.count (S ∪ T) B = Approval.count S B + Approval.count T B
+Approval.count_split {C : Type} [DecidableEq C] {W U : Finset C} (B : Finset C) :
+  Approval.count W B = Approval.count (W \ U) B + Approval.count (W ∩ U) B
+Approval.welfare_nonneg {C V : Type} [DecidableEq C] [Fintype V] (A : V → Finset C) (W : Finset C) :
+  0 ≤ Approval.welfare A W
+Approval.gain_eq {C : Type} [DecidableEq C] {W B : Finset C} {a : ℕ → ℝ} {i j : C} (hi : i ∈ W) (hj : j ∉ W) :
+  Approval.gain a W B i j =
+    if j ∈ B then if i ∈ B then 0 else a (Approval.count W B) else if i ∈ B then -a (Approval.count W B - 1) else 0
+Approval.sum_choice {C : Type} [DecidableEq C] (D B : Finset C) (p q : ℝ) :
+  (∑ i ∈ D, if i ∈ B then p else q) = ↑(Approval.count D B) * p + (↑D.card - ↑(Approval.count D B)) * q
+Approval.ballot_charge {C : Type} [DecidableEq C] {W D J : Finset C} {a : ℕ → ℝ} (hD : D ⊆ W) (hJ : Disjoint J W)
+  (B : Finset C) :
+  ∑ j ∈ J, ∑ i ∈ D, Approval.gain a W B i j =
+    Approval.charge a (Approval.count W B) (Approval.count J B) J.card D.card (Approval.count D B)
+Approval.charge_balance {C V : Type} [DecidableEq C] [Fintype V] {W D J : Finset C} {a : ℕ → ℝ} {A : V → Finset C}
+  (hD : D ⊆ W) (hJ : Disjoint J W) :
+  ∑ v, Approval.charge a (Approval.count W (A v)) (Approval.count J (A v)) J.card D.card (Approval.count D (A v)) =
+    ∑ j ∈ J, ∑ i ∈ D, (Approval.score a A (Approval.replace W i j) - Approval.score a A W)
+Approval.profile_attained (a : ℕ → ℝ) (r d : ℕ) : ∃ s ≤ d + r, Approval.piece a r d s = Approval.profile a r d
+Approval.profile_le {r d s : ℕ} (a : ℕ → ℝ) (hs : s ≤ d + r) : Approval.profile a r d ≤ Approval.piece a r d s
+Approval.Regular.le_one {a : ℕ → ℝ} (ha : Approval.Regular a) (s : ℕ) : a s ≤ 1
+Approval.den_pos {d : ℕ} (hd : 0 < d) (r s : ℕ) {x : ℝ} (hx : 0 ≤ x) : 0 < Approval.den r d s x
+Approval.num_pos {a : ℕ → ℝ} {r d s : ℕ} (ha : Approval.Regular a) (hd : 0 < d) (hs : s ≤ d + r) :
+  0 < Approval.num r d s (a s)
+Approval.profile_pos {a : ℕ → ℝ} {d : ℕ} (ha : Approval.Regular a) (hd : 0 < d) (r : ℕ) : 0 < Approval.profile a r d
+Approval.profile_le_one {a : ℕ → ℝ} {d : ℕ} (ha : Approval.Regular a) (hd : 0 < d) (r : ℕ) : Approval.profile a r d ≤ 1
+Approval.admissible {a : ℕ → ℝ} {r d : ℕ} {q : ℝ} (ha : Approval.Regular a) (hd : 0 < d) :
+  q ≤ Approval.profile a r d ↔ ∀ s ≤ d + r, q * Approval.den r d s (a s) ≤ Approval.num r d s (a s)
+Approval.decompose (a : ℕ → ℝ) (r d x y z : ℕ) (q : ℝ) :
+  Approval.residual a r d q (x + y) y z =
+    ↑d * (↑(x + y) - q * (↑z + ↑y)) + Approval.charge a (x + y) z d d x + (1 - q) * Approval.charge a (x + y) z d r y
+Approval.residual_parts {a : ℕ → ℝ} {r d s y z : ℕ} {q : ℝ} (ha : Approval.Regular a) (hd : 0 < d) (hq : 0 ≤ q)
+  (hc : q ≤ Approval.profile a r d) (hs : s ≤ d + r) (hy : y ≤ min r s) (hz : z ≤ d) :
+  0 ≤ (↑d - ↑z) * (↑s - q * ↑y) * (1 - a (s - 1)) ∧
+    0 ≤ ↑z * (Approval.num r d s (a s) - q * Approval.den r d s (a s)) ∧ 0 ≤ ↑z * q * (1 - a s) * (↑(min r s) - ↑y)
+Approval.residual_nonneg {a : ℕ → ℝ} {r d s y z : ℕ} {q : ℝ} (ha : Approval.Regular a) (hd : 0 < d) (hq : 0 ≤ q)
+  (hc : q ≤ Approval.profile a r d) (hs : s ≤ d + r) (hy : y ≤ min r s) (hz : z ≤ d) :
+  0 ≤ Approval.residual a r d q s y z
+Approval.residual_zero {a : ℕ → ℝ} {r d s y z : ℕ} (ha : Approval.Regular a) (hd : 0 < d)
+  (ht : Approval.profile a r d < 1) (hs : s ≤ d + r) (hy : y ≤ min r s) (hz : z ≤ d) :
+  Approval.residual a r d (Approval.profile a r d) s y z = 0 ↔ Approval.ExactBallot a r d s y z
+Approval.Shape.left {C : Type} [DecidableEq C] {W U : Finset C} {r d : ℕ} (h : Approval.Shape W U r d) :
+  (W \ U).card = d
+Approval.Shape.right {C : Type} [DecidableEq C] {W U : Finset C} {r d : ℕ} (h : Approval.Shape W U r d) :
+  (U \ W).card = d
+Approval.Shape.limits {C : Type} [DecidableEq C] {W U : Finset C} {r d : ℕ} (h : Approval.Shape W U r d)
+  (B : Finset C) :
+  Approval.count W B ≤ d + r ∧ Approval.count (W ∩ U) B ≤ min r (Approval.count W B) ∧ Approval.count (U \ W) B ≤ d
+Approval.accounting {C V : Type} [DecidableEq C] [Fintype V] {W U : Finset C} {r d : ℕ} (h : Approval.Shape W U r d)
+  (a : ℕ → ℝ) (A : V → Finset C) (q : ℝ) :
+  ↑d * (Approval.welfare A W - q * Approval.welfare A U) =
+    Approval.slack a A W U r d q + Approval.losses a A W U (W \ U) + (1 - q) * Approval.losses a A W U (W ∩ U)
+Approval.slack_nonneg {C V : Type} [DecidableEq C] [Fintype V] {W U : Finset C} {a : ℕ → ℝ} {A : V → Finset C} {r d : ℕ}
+  {q : ℝ} (h : Approval.Shape W U r d) (ha : Approval.Regular a) (hd : 0 < d) (hq : 0 ≤ q)
+  (hc : q ≤ Approval.profile a r d) : 0 ≤ Approval.slack a A W U r d q
+Approval.loss_nonneg {C V : Type} [DecidableEq C] [Fintype V] {W U D : Finset C} {a : ℕ → ℝ} {A : V → Finset C}
+  (hw : Approval.Stable a A W) (hD : D ⊆ W) : 0 ≤ Approval.losses a A W U D
+Approval.stable_bound {C V : Type} [DecidableEq C] [Fintype V] {W U : Finset C} {a : ℕ → ℝ} {A : V → Finset C} {r d : ℕ}
+  (h : Approval.Shape W U r d) (ha : Approval.Regular a) (hd : 0 < d) (hw : Approval.Stable a A W) :
+  Approval.profile a r d * Approval.welfare A U ≤ Approval.welfare A W
+Approval.loss_zero {C V : Type} [DecidableEq C] [Fintype V] {W U D : Finset C} {a : ℕ → ℝ} {A : V → Finset C}
+  (hw : Approval.Stable a A W) (hD : D ⊆ W) :
+  Approval.losses a A W U D = 0 ↔
+    ∀ j ∈ U \ W, ∀ i ∈ D, Approval.score a A W = Approval.score a A (Approval.replace W i j)
+Approval.equality_iff {C V : Type} [DecidableEq C] [Fintype V] {W U : Finset C} {a : ℕ → ℝ} {A : V → Finset C} {r d : ℕ}
+  (h : Approval.Shape W U r d) (ha : Approval.Regular a) (hd : 0 < d) (ht : Approval.profile a r d < 1)
+  (hw : Approval.Stable a A W) :
+  Approval.welfare A W = Approval.profile a r d * Approval.welfare A U ↔
+    (∀ (v : V),
+        Approval.ExactBallot a r d (Approval.count W (A v)) (Approval.count (W ∩ U) (A v))
+          (Approval.count (U \ W) (A v))) ∧
+      ∀ j ∈ U \ W, ∀ i ∈ W, Approval.score a A W = Approval.score a A (Approval.replace W i j)
+Approval.approximate_bound {C V : Type} [DecidableEq C] [Fintype V] {W U : Finset C} {a : ℕ → ℝ} {A : V → Finset C}
+  {r d : ℕ} {ε : ℝ} (h : Approval.Shape W U r d) (ha : Approval.Regular a) (hd : 0 < d)
+  (hw : ∀ j ∈ U \ W, ∀ i ∈ W, Approval.score a A (Approval.replace W i j) ≤ Approval.score a A W + ε) :
+  Approval.profile a r d * Approval.welfare A U ≤ Approval.welfare A W + (↑d + (1 - Approval.profile a r d) * ↑r) * ε
+Approval.bloc_sum {C : Type} [DecidableEq C] [Fintype C] (B W : Finset C) (b t : ℕ) (g : ℕ → ℝ) (h0 : g 0 = 0)
+  (h1 : g 1 = 1) :
+  ∑ v, g (Approval.count W (Approval.bloc B b t v)) =
+    ↑b * g (Approval.count W B) + ↑t * (↑W.card - ↑(Approval.count W B))
+Approval.bloc_score {C : Type} [DecidableEq C] [Fintype C] {a : ℕ → ℝ} (ha : Approval.Regular a) (B W : Finset C)
+  (b t : ℕ) :
+  Approval.score a (Approval.bloc B b t) W =
+    ↑b * Approval.points a (Approval.count W B) + ↑t * (↑W.card - ↑(Approval.count W B))
+Approval.bloc_welfare {C : Type} [DecidableEq C] [Fintype C] (B W : Finset C) (b t : ℕ) :
+  Approval.welfare (Approval.bloc B b t) W = ↑b * ↑(Approval.count W B) + ↑t * (↑W.card - ↑(Approval.count W B))
+Approval.committees (r d s : ℕ) (hs : s ≤ d + r) :
+  ∃ W U B, Approval.Shape W U r d ∧ Approval.count W B = s ∧ Approval.count U B = d + min r s ∧ B.card = d + s
+Approval.support_line {a : ℕ → ℝ} {s : ℕ} {x : ℝ} (ha : Approval.Regular a) (hlo : a s ≤ x) (hhi : x ≤ a (s - 1))
+  (n : ℕ) : Approval.points a n - x * ↑n ≤ Approval.points a s - x * ↑s
+Approval.bloc_wins {C : Type} [DecidableEq C] [Fintype C] {W B : Finset C} {a : ℕ → ℝ} {b t s : ℕ} {x : ℝ}
+  (ha : Approval.Regular a) (hW : Approval.count W B = s) (hm : ↑t = ↑b * x) (hlo : a s ≤ x) (hhi : x ≤ a (s - 1)) :
+  Approval.Winner a (Approval.bloc B b t) W
+Approval.bloc_efficient {C : Type} [DecidableEq C] [Fintype C] {U B : Finset C} {b t : ℕ}
+  (hu : Approval.count U B = min U.card B.card) (ht : t ≤ b) : Approval.Efficient (Approval.bloc B b t) U
+Approval.realize {a : ℕ → ℝ} {r d b t s : ℕ} {x : ℝ} (ha : Approval.Regular a) (hd : 0 < d) (hs : s ≤ d + r)
+  (hb : 0 < b) (hm : ↑t = ↑b * x) (hlo : a s ≤ x) (hhi : x ≤ a (s - 1)) :
+  Approval.num r d s x / Approval.den r d s x ∈ Approval.ratios a r d
+Approval.piece_attained {a : ℕ → ℝ} {r d b t s : ℕ} (ha : Approval.Regular a) (hd : 0 < d) (hs : s ≤ d + r) (hb : 0 < b)
+  (hm : ↑t = ↑b * a s) : Approval.piece a r d s ∈ Approval.ratios a r d
+Approval.ratios_bound {a : ℕ → ℝ} {r d : ℕ} (ha : Approval.Regular a) (hd : 0 < d) {q : ℝ}
+  (h : q ∈ Approval.ratios a r d) : Approval.profile a r d ≤ q
+Approval.slope_between {x y : ℝ} (hx : 0 ≤ x) (h : x < y) : ∃ b t z, 0 < b ∧ ↑t = ↑b * z ∧ x < z ∧ z < y
+Approval.strict_contact {a : ℕ → ℝ} {r d : ℕ} {q : ℝ} (ha : Approval.Regular a) (hd : 0 < d)
+  (hq : Approval.profile a r d < q) (h1 : q ≤ 1) :
+  ∃ s ≤ d + r, Approval.num r d s (a s) < q * Approval.den r d s (a s) ∧ a s < a (s - 1)
+Approval.beat_bound {a : ℕ → ℝ} {r d : ℕ} {q : ℝ} (ha : Approval.Regular a) (hd : 0 < d)
+  (hq : Approval.profile a r d < q) : ∃ v ∈ Approval.ratios a r d, v < q
+Approval.exact_profile {a : ℕ → ℝ} {d : ℕ} (ha : Approval.Regular a) (r : ℕ) (hd : 0 < d) :
+  IsGLB (Approval.ratios a r d) (Approval.profile a r d)
+Approval.ratio_rational {a : ℕ → ℝ} {r d : ℕ} {x : ℝ} (h : x ∈ Approval.ratios a r d) : Approval.RationalShare x
+Approval.contact_rational {a : ℕ → ℝ} {r d s : ℕ} (ha : Approval.Regular a) (hd : 0 < d) (hs : s ≤ d + r)
+  (ht : Approval.piece a r d s < 1) (hq : Approval.RationalShare (Approval.piece a r d s)) :
+  Approval.RationalShare (a s)
+Approval.attainment_iff {a : ℕ → ℝ} {r d : ℕ} (ha : Approval.Regular a) (hd : 0 < d) (ht : Approval.profile a r d < 1) :
+  Approval.profile a r d ∈ Approval.ratios a r d ↔
+    ∀ s ≤ d + r, Approval.piece a r d s = Approval.profile a r d → Approval.RationalShare (a s)
+Approval.two_seats {a : ℕ → ℝ} (ha : Approval.Regular a) (h : a 1 < 1) :
+  Approval.profile a 0 2 = (1 + a 1) / 2 ∧
+    (Approval.profile a 0 2 ∈ Approval.ratios a 0 2 ↔ Approval.RationalShare (a 1))
+Approval.base_pos {d : ℕ} (hd : 0 < d) (r s : ℕ) : 0 < Approval.base r d s
+Approval.harmonic_piece {d : ℕ} (hd : 0 < d) (r s : ℕ) :
+  Approval.piece Approval.harm r d s = ↑(Approval.top (d + r) s) / ↑(Approval.base r d s)
+Approval.harmonic_attained {r d s : ℕ} (hd : 0 < d) (hs : s ≤ d + r) :
+  Approval.piece Approval.harm r d s ∈ Approval.ratios Approval.harm r d
+Approval.harmonic_exact {d : ℕ} (r : ℕ) (hd : 0 < d) :
+  IsLeast (Approval.ratios Approval.harm r d) (Approval.profile Approval.harm r d)
+Approval.harmonic_nontrivial {r d : ℕ} (hd : 0 < d) (hk : 2 ≤ d + r) : Approval.profile Approval.harm r d < 1
+Approval.cutoff_strict (r : ℕ) : StrictMono (Approval.cutoff r)
+Approval.step_test {d : ℕ} (hd : 0 < d) (r s : ℕ) :
+  (Approval.piece Approval.harm r d (s + 1) ≤ Approval.piece Approval.harm r d s ↔ Approval.cutoff r s ≤ d + r) ∧
+    (Approval.piece Approval.harm r d s ≤ Approval.piece Approval.harm r d (s + 1) ↔ d + r ≤ Approval.cutoff r s)
+Approval.crossing_min {r d s : ℕ} (hd : 0 < d) (hc : Approval.Crossing r d s) (n : ℕ) :
+  Approval.piece Approval.harm r d s ≤ Approval.piece Approval.harm r d n
+Approval.minimizer_iff {r d s : ℕ} (hd : 0 < d) (hs : s ≤ d + r) :
+  Approval.piece Approval.harm r d s = Approval.profile Approval.harm r d ↔ Approval.Crossing r d s
+Approval.adjacent {r d s t : ℕ} (h : Approval.Crossing r d s) (h' : Approval.Crossing r d t) (hst : s < t) :
+  t = s + 1 ∧ Approval.cutoff r s = d + r
+Approval.harmonic_value {r d s : ℕ} (hd : 0 < d) (hs : s ≤ d + r) (hc : Approval.Crossing r d s) :
+  IsLeast (Approval.ratios Approval.harm r d) (↑(Approval.top (d + r) s) / ↑(Approval.base r d s))
+Approval.unrestricted_contact {k s : ℕ} (hk : 0 < k) (hs : s ≤ k) :
+  Approval.piece Approval.harm 0 k s = Approval.profile Approval.harm 0 k ↔
+    s * (s + 1) ≤ k + 1 ∧ k + 1 ≤ (s + 1) * (s + 2)
+Approval.den_mono {a : ℕ → ℝ} {r d R D : ℕ} (ha : Approval.Regular a) (hk : d + r = D + R) (hl : d ≤ D) (s : ℕ) :
+  Approval.den r d s (a s) ≤ Approval.den R D s (a s)
+Approval.distance_mono {a : ℕ → ℝ} {r d R D : ℕ} (ha : Approval.Regular a) (hd : 0 < d) (hk : d + r = D + R)
+  (hl : d ≤ D) : Approval.profile a R D ≤ Approval.profile a r d
+Approval.within_distance {a : ℕ → ℝ} {R D : ℕ} {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C}
+  {W U : Finset C} (ha : Approval.Regular a) (hw : Approval.Stable a A W) (hD : 0 < D) (hW : W.card = D + R)
+  (hU : U.card = D + R) (hl : (W \ U).card ≤ D) : Approval.profile a R D * Approval.welfare A U ≤ Approval.welfare A W
+Approval.atMost_lower {a : ℕ → ℝ} {D : ℕ} (ha : Approval.Regular a) (hD : 0 < D) (R : ℕ) :
+  Approval.profile a R D ∈ lowerBounds (Approval.atMost a (D + R) D)
+Approval.distance_exact {a : ℕ → ℝ} {D : ℕ} (ha : Approval.Regular a) (hD : 0 < D) (R : ℕ) :
+  IsGLB (Approval.atMost a (D + R) D) (Approval.profile a R D)
+Approval.pav_distance {D : ℕ} (hD : 0 < D) (R : ℕ) :
+  IsLeast (Approval.atMost Approval.harm (D + R) D) (Approval.profile Approval.harm R D)
+Approval.pav_value {k s : ℕ} (hk : 0 < k) (hlo : s * (s + 1) ≤ k + 1) (hhi : k + 1 ≤ (s + 1) * (s + 2)) :
+  IsLeast (Approval.atMost Approval.harm k k) ((↑k + ↑s ^ 2) / (↑k * (↑s + 1)))
+Approval.welfare_step {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {b t : ℕ}
+  (h : ↑b * Approval.welfare A W < ↑t * Approval.welfare A U) :
+  ↑b * Approval.welfare A W + 1 ≤ ↑t * Approval.welfare A U
+Approval.rounded_bound {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {r d b t : ℕ}
+  {ε : ℝ} {a : ℕ → ℝ} (h : Approval.Shape W U r d) (ha : Approval.Regular a) (hd : 0 < d)
+  (hw : ∀ j ∈ U \ W, ∀ i ∈ W, Approval.score a A (Approval.replace W i j) ≤ Approval.score a A W + ε) (hb : 0 < b)
+  (he : ↑t = ↑b * Approval.profile a r d) (ht : ↑b * (↑d + (1 - Approval.profile a r d) * ↑r) * ε < 1) :
+  Approval.profile a r d * Approval.welfare A U ≤ Approval.welfare A W
+Approval.pav_rounding {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {r d : ℕ} {ε : ℝ}
+  (h : Approval.Shape W U r d) (hd : 0 < d)
+  (hw :
+    ∀ j ∈ U \ W,
+      ∀ i ∈ W, Approval.score Approval.harm A (Approval.replace W i j) ≤ Approval.score Approval.harm A W + ε)
+  (hε : 0 ≤ ε) (ht : ↑W.card ^ 2 * (↑W.card + 1) * ε < 1) :
+  Approval.profile Approval.harm r d * Approval.welfare A U ≤ Approval.welfare A W
+Approval.mem_fans {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {i : C} {v : V} :
+  v ∈ Approval.fans A i ↔ i ∈ A v
+Approval.weight_pos {C V : Type} [DecidableEq C] (A : V → Finset C) (W : Finset C) (j : C) (v : V) :
+  0 < Approval.weight A W j v
+Approval.Extremal.test {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {r d : ℕ}
+  (e : Approval.Extremal A W U r d) (v : V) :
+  Approval.ExactBallot Approval.harm r d (Approval.count W (A v)) (Approval.count (W ∩ U) (A v))
+    (Approval.count (U \ W) (A v))
+Approval.Extremal.nonfan {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {j : C} {r d : ℕ}
+  (e : Approval.Extremal A W U r d) (hj : j ∈ U \ W) {v : V} (hv : j ∉ A v) : Approval.count W (A v) ≤ 1
+Approval.Extremal.fan {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {j : C} {r d : ℕ}
+  (e : Approval.Extremal A W U r d) (hj : j ∈ U \ W) {v : V} (hv : j ∈ A v) :
+  0 < Approval.count W (A v) ∧
+    Approval.count W (A v) < W.card ∧
+      Approval.Crossing r d (Approval.count W (A v)) ∧ Approval.count (W ∩ U) (A v) = min r (Approval.count W (A v))
+Approval.Extremal.equal_mass {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {i j : C}
+  {r d : ℕ} (e : Approval.Extremal A W U r d) (hj : j ∈ U \ W) (hi : i ∈ W) :
+  ∑ v ∈ Approval.fans A i, Approval.weight A W j v = Approval.mass A W j
+Approval.equal_set {V : Type} {S T : Finset V} {w : V → ℝ} (hw : ∀ (v : V), 0 < w v) (hs : S ⊆ T)
+  (he : ∑ v ∈ S, w v = ∑ v ∈ T, w v) : S = T
+Approval.Extremal.fans_nonempty {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {j : C}
+  {r d : ℕ} (e : Approval.Extremal A W U r d) (hj : j ∈ U \ W) : (Approval.fans A j).Nonempty
+Approval.Extremal.private_exists {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {j : C}
+  {r d : ℕ} (e : Approval.Extremal A W U r d) (hj : j ∈ U \ W) : ∃ i ∈ W, ∃ u ∈ Approval.fans A i, u ∉ Approval.fans A j
+Approval.Extremal.mass_lower {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {j : C}
+  {r d : ℕ} (e : Approval.Extremal A W U r d) (hj : j ∈ U \ W) : 1 ≤ Approval.mass A W j
+Approval.Extremal.mass_identity {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {j : C}
+  {r d : ℕ} (e : Approval.Extremal A W U r d) (hj : j ∈ U \ W) :
+  (↑W.card + 1) * Approval.mass A W j =
+    ∑ v, (↑(Approval.count W (A v)) * Approval.weight A W j v + if j ∈ A v then Approval.weight A W j v else 0)
+Approval.Extremal.voter_cap {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {j : C}
+  {r d : ℕ} (e : Approval.Extremal A W U r d) (hj : j ∈ U \ W) (v : V) :
+  (↑(Approval.count W (A v)) * Approval.weight A W j v + if j ∈ A v then Approval.weight A W j v else 0) ≤ 1
+Approval.Extremal.mass_upper {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {j : C}
+  {r d : ℕ} (e : Approval.Extremal A W U r d) (hj : j ∈ U \ W) : (↑W.card + 1) * Approval.mass A W j ≤ ↑(Fintype.card V)
+Approval.Extremal.population {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {r d : ℕ}
+  (e : Approval.Extremal A W U r d) : W.card + 1 ≤ Fintype.card V
+Approval.Extremal.mass_one {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {j : C}
+  {r d : ℕ} (e : Approval.Extremal A W U r d) (hn : Fintype.card V = W.card + 1) (hj : j ∈ U \ W) :
+  Approval.mass A W j = 1
+Approval.Extremal.private_count {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {j : C}
+  {r d : ℕ} (e : Approval.Extremal A W U r d) (hn : Fintype.card V = W.card + 1) (hj : j ∈ U \ W) {v : V}
+  (hv : j ∉ A v) : Approval.count W (A v) = 1
+Approval.Extremal.column {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {i j : C}
+  {r d : ℕ} (e : Approval.Extremal A W U r d) (hn : Fintype.card V = W.card + 1) (hj : j ∈ U \ W) (hi : i ∈ W) :
+  Approval.fans A i = Approval.fans A j ∨
+    (Approval.fans A i).card = 1 ∧ Disjoint (Approval.fans A i) (Approval.fans A j)
+Approval.Extremal.same_choices {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {j : C}
+  {r d : ℕ} (e : Approval.Extremal A W U r d) (hn : Fintype.card V = W.card + 1) (hj : j ∈ U \ W) {v u : V}
+  (hv : v ∈ Approval.fans A j) (hu : u ∈ Approval.fans A j) : W ∩ A v = W ∩ A u
+Approval.Extremal.bloc_card {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {j : C}
+  {r d : ℕ} (e : Approval.Extremal A W U r d) (hn : Fintype.card V = W.card + 1) (hj : j ∈ U \ W) {v : V}
+  (hv : v ∈ Approval.fans A j) : (Approval.fans A j).card = Approval.count W (A v) + 1
+Approval.Extremal.common_fans {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {j : C}
+  {r d : ℕ} (e : Approval.Extremal A W U r d) (hn : Fintype.card V = W.card + 1) (hj : j ∈ U \ W) {l : C}
+  (hl : l ∈ U \ W) : Approval.fans A j = Approval.fans A l
+Approval.Extremal.canonical {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {r d : ℕ}
+  (e : Approval.Extremal A W U r d) (hn : Fintype.card V = W.card + 1) : Approval.Canonical A W U r d
+Approval.welfare_columns {C V : Type} [DecidableEq C] [Fintype V] (A : V → Finset C) (T : Finset C) :
+  Approval.welfare A T = ∑ i ∈ T, ↑(Approval.fans A i).card
+Approval.canonical_tight {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {r d : ℕ}
+  (h : Approval.Shape W U r d) (hd : 0 < d) (hc : Approval.Canonical A W U r d) :
+  Approval.welfare A W = Approval.profile Approval.harm r d * Approval.welfare A U
+Approval.minimal_iff {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {r d : ℕ}
+  (h : Approval.Shape W U r d) (hd : 0 < d) (hk : 2 ≤ d + r) (hw : Approval.Stable Approval.harm A W)
+  (hu : 0 < Approval.welfare A U) (hn : Fintype.card V = W.card + 1) :
+  Approval.welfare A W = Approval.profile Approval.harm r d * Approval.welfare A U ↔ Approval.Canonical A W U r d
+Approval.minimal_witness {r d s : ℕ} (hd : 0 < d) (hk : 2 ≤ d + r) (hs : s ≤ d + r) (hc : Approval.Crossing r d s) :
+  ∃ V x A W U,
+    Fintype.card V = d + r + 1 ∧
+      Approval.Winner Approval.harm A W ∧
+        Approval.Efficient A U ∧
+          Approval.Extremal A W U r d ∧
+            Approval.Canonical A W U r d ∧
+              Approval.welfare A W = ↑(Approval.top (d + r) s) ∧ Approval.welfare A U = ↑(Approval.base r d s)
+Approval.sharp_size {d : ℕ} (r : ℕ) (hd : 0 < d) (hk : 2 ≤ d + r) :
+  ∃ V x A W U,
+    Fintype.card V = d + r + 1 ∧
+      Approval.Winner Approval.harm A W ∧ Approval.Efficient A U ∧ Approval.Extremal A W U r d
+Approval.Extremal.represented_mass {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {j : C}
+  {r d : ℕ} (e : Approval.Extremal A W U r d) (hj : j ∈ U \ W) :
+  ↑(Approval.represented A W) = (↑W.card + 1) * Approval.mass A W j
+Approval.Extremal.min_weight {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {j : C}
+  {r d t : ℕ} (e : Approval.Extremal A W U r d) (hj : j ∈ U \ W) (ht : d + r < Approval.cutoff r t) (v : V) :
+  Approval.harm t ≤ Approval.weight A W j v
+Approval.Extremal.mass_gap {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {j : C}
+  {r d t : ℕ} (e : Approval.Extremal A W U r d) (hj : j ∈ U \ W) (ht : d + r < Approval.cutoff r t)
+  (hm : 1 < Approval.mass A W j) : 1 + Approval.harm t ≤ Approval.mass A W j
+Approval.Extremal.gap {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {r d t : ℕ}
+  (e : Approval.Extremal A W U r d) (ht : d + r < Approval.cutoff r t) :
+  Approval.represented A W = W.card + 1 ∨ (W.card + 1) * (t + 2) ≤ Approval.represented A W * (t + 1)
+Approval.Partition.mem_poll {s : ℕ} {x : Approval.Partition.Candidate s} {v : Approval.Partition.Voter s} :
+  x ∈ Approval.Partition.poll v ↔ v ∈ Approval.Partition.supporters x
+Approval.Partition.columns {s : ℕ} (x : Approval.Partition.Candidate s) :
+  Approval.fans Approval.Partition.poll x = Approval.Partition.supporters x
+Approval.Partition.shape (s : ℕ) :
+  Approval.Shape (Approval.Partition.left s) (Approval.Partition.right s) 0 (s * (s + 2))
+Approval.Partition.row_group {s : ℕ} (i : Fin (s + 2)) :
+  Approval.count (Approval.Partition.left s) (Approval.Partition.poll (Sum.inl i)) = s
+Approval.Partition.row_private {s : ℕ} (x : Approval.Partition.Place s) :
+  Approval.count (Approval.Partition.left s) (Approval.Partition.poll (Sum.inr x)) = 1
+Approval.Partition.uniform {s : ℕ} (x : Approval.Partition.Candidate s) :
+  ∑ v ∈ Approval.fans Approval.Partition.poll x, Approval.Partition.rate v = 1 + Approval.harm s
+Approval.Partition.total {s : ℕ} (T : Finset (Approval.Partition.Candidate s)) :
+  ∑ v, Approval.Partition.rate v * ↑(Approval.count T (Approval.Partition.poll v)) = ↑T.card * (1 + Approval.harm s)
+Approval.Partition.winning (s : ℕ) : Approval.Winner Approval.harm Approval.Partition.poll (Approval.Partition.left s)
+Approval.Partition.voter_count {s : ℕ} (hs : 0 < s) :
+  Approval.represented Approval.Partition.poll (Approval.Partition.left s) = (s + 2) * (s + 1)
+Approval.Partition.totals (s : ℕ) :
+  Approval.welfare Approval.Partition.poll (Approval.Partition.left s) = 2 * (↑s * (↑s + 2)) ∧
+    Approval.welfare Approval.Partition.poll (Approval.Partition.right s) = (↑s + 2) * (↑s * (↑s + 2))
+Approval.Partition.optimum (s : ℕ) : Approval.Efficient Approval.Partition.poll (Approval.Partition.right s)
+Approval.Partition.attained {s : ℕ} (hs : 0 < s) :
+  have k := s * (s + 2);
+  k < Approval.cutoff 0 s ∧
+    Approval.Winner Approval.harm Approval.Partition.poll (Approval.Partition.left s) ∧
+      Approval.Efficient Approval.Partition.poll (Approval.Partition.right s) ∧
+        Approval.Extremal Approval.Partition.poll (Approval.Partition.left s) (Approval.Partition.right s) 0 k ∧
+          k + 1 < Approval.represented Approval.Partition.poll (Approval.Partition.left s) ∧
+            (k + 1) * (s + 2) = Approval.represented Approval.Partition.poll (Approval.Partition.left s) * (s + 1)
+Approval.Extremal.unanimous {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {r d : ℕ}
+  (e : Approval.Extremal A W U r d) (hk : Approval.cutoff r 1 < d + r) : Approval.Unanimous A W U
+Approval.Extremal.column_total {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {i j : C}
+  {r d : ℕ} (e : Approval.Extremal A W U r d) (hu : Approval.Unanimous A W U) (hj : j ∈ U \ W) (hi : i ∈ W ∪ U) :
+  ∑ v ∈ Approval.fans A i, Approval.weight A W j v = Approval.mass A W j
+Approval.Extremal.weighted_count {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {j : C}
+  {r d : ℕ} (e : Approval.Extremal A W U r d) (hu : Approval.Unanimous A W U) (hj : j ∈ U \ W) (T : Finset C)
+  (ht : T ⊆ W ∪ U) : ∑ v, Approval.weight A W j v * ↑(Approval.count T (A v)) = ↑T.card * Approval.mass A W j
+Approval.Extremal.global_score {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {r d : ℕ}
+  (e : Approval.Extremal A W U r d) (hu : Approval.Unanimous A W U) {T : Finset C} (ht : T ⊆ W ∪ U)
+  (hc : T.card = W.card) : Approval.score Approval.harm A T ≤ Approval.score Approval.harm A W
+Approval.Extremal.nested {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {i j l : C}
+  {r d : ℕ} (e : Approval.Extremal A W U r d) (hu : Approval.Unanimous A W U) (hj : j ∈ U \ W) (hi : i ∈ W \ U)
+  (hl : l ∈ U) : Approval.fans A i ∩ Approval.fans A j ⊆ Approval.fans A l ∩ Approval.fans A j
+Approval.Extremal.order_columns {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {i l : C}
+  {r d : ℕ} (e : Approval.Extremal A W U r d) (hu : Approval.Unanimous A W U) (hi : i ∈ W \ U) (hl : l ∈ U) :
+  ↑(Approval.fans A i).card ≤ ↑(Approval.fans A l).card
+Approval.Extremal.global_welfare {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {r d : ℕ}
+  (e : Approval.Extremal A W U r d) (hu : Approval.Unanimous A W U) {T : Finset C} (ht : T ⊆ W ∪ U)
+  (hc : T.card = U.card) : Approval.welfare A T ≤ Approval.welfare A U
+Approval.Extremal.global {C V : Type} [DecidableEq C] [Fintype V] {A : V → Finset C} {W U : Finset C} {r d : ℕ}
+  (e : Approval.Extremal A W U r d) (hk : 6 ≤ W.card) (hall : ∀ (i : C), i ∈ W ∪ U) :
+  Approval.Winner Approval.harm A W ∧ Approval.Efficient A U
+Approval.Five.scaled (T : Finset (Fin 10)) (h : ∀ (v : Fin 12), Approval.count T (Approval.Five.poll v) ≤ 2) :
+  ↑(Approval.Five.twice T) = 2 * Approval.score Approval.harm Approval.Five.poll T
+Approval.Five.checks :
+  (∀ (v : Fin 12), Approval.count Approval.Five.left (Approval.Five.poll v) ≤ 2) ∧
+    Approval.Five.twice Approval.Five.left = 24 ∧
+      (∀ (v : Fin 12), Approval.count Approval.Five.better (Approval.Five.poll v) ≤ 2) ∧
+        Approval.Five.twice Approval.Five.better = 26 ∧
+          (∀ i ∈ Approval.Five.left,
+              ∀ j ∉ Approval.Five.left,
+                (∀ (v : Fin 12), Approval.count (Approval.replace Approval.Five.left i j) (Approval.Five.poll v) ≤ 2) ∧
+                  Approval.Five.twice (Approval.replace Approval.Five.left i j) = 24) ∧
+            (∀ (i : Fin 10), (Approval.fans Approval.Five.poll i).card ≤ 4) ∧
+              ∑ v, Approval.count Approval.Five.left (Approval.Five.poll v) = 12 ∧
+                ∑ v, Approval.count Approval.Five.right (Approval.Five.poll v) = 20
+Approval.Five.counterexample :
+  Approval.Extremal Approval.Five.poll Approval.Five.left Approval.Five.right 0 5 ∧
+    Approval.Efficient Approval.Five.poll Approval.Five.right ∧
+      (∀ (i : Fin 10), i ∈ Approval.Five.left ∪ Approval.Five.right) ∧
+        ¬Approval.Winner Approval.harm Approval.Five.poll Approval.Five.left
+Approval.thiele_profile {a : ℕ → ℝ} {d : ℕ} (ha : Approval.Regular a) (r : ℕ) (hd : 0 < d) :
+  IsGLB (Approval.ratios a r d) (Approval.profile a r d) ∧
+    IsGLB (Approval.atMost a (d + r) d) (Approval.profile a r d) ∧
+      (Approval.profile a r d < 1 →
+        (Approval.profile a r d ∈ Approval.ratios a r d ↔
+          ∀ s ≤ d + r, Approval.piece a r d s = Approval.profile a r d → Approval.RationalShare (a s)))
+Approval.pav_profile {r d s : ℕ} (hd : 0 < d) (hs : s ≤ d + r) (hc : Approval.Crossing r d s) :
+  IsLeast (Approval.ratios Approval.harm r d) (↑(Approval.top (d + r) s) / ↑(Approval.base r d s)) ∧
+    IsLeast (Approval.atMost Approval.harm (d + r) d) (↑(Approval.top (d + r) s) / ↑(Approval.base r d s))
+Approval.pav_remainder {k : ℕ} (hk : 0 < k) {u : ℝ} (hu : 0 ≤ u) (hu2 : u ^ 2 = ↑k) :
+  2 / u - 2 / ↑k < Approval.profile Approval.harm 0 k ∧ Approval.profile Approval.harm 0 k ≤ 2 / u - 1 / ↑k
+Approval.five_seats : IsLeast (Approval.atMost Approval.harm 5 5) (3 / 5)
+'Approval.Winner.stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.harm_regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.count_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.count_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.count_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.welfare_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.gain_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.sum_choice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.ballot_charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.charge_balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.profile_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.profile_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Regular.le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.den_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.num_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.profile_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.profile_le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.admissible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.decompose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.residual_parts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.residual_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.residual_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Shape.left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Shape.right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Shape.limits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.accounting' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.slack_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.loss_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.stable_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.loss_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.equality_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.approximate_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.bloc_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.bloc_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.bloc_welfare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.committees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.support_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.bloc_wins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.bloc_efficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.piece_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.ratios_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.slope_between' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.strict_contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.beat_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.exact_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.ratio_rational' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.contact_rational' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.attainment_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.two_seats' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.base_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.harmonic_piece' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.harmonic_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.harmonic_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.harmonic_nontrivial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.cutoff_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.step_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.crossing_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.minimizer_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.adjacent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.harmonic_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.unrestricted_contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.den_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.distance_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.within_distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.atMost_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.distance_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.pav_distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.pav_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.welfare_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.rounded_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.pav_rounding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.mem_fans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.weight_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.nonfan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.fan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.equal_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.equal_set' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.fans_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.private_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.mass_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.mass_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.voter_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.mass_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.population' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.mass_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.private_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.column' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.same_choices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.bloc_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.common_fans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.canonical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.welfare_columns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.canonical_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.minimal_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.minimal_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.sharp_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.represented_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.min_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.mass_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Partition.mem_poll' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Partition.columns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Partition.shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Partition.row_group' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Partition.row_private' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Partition.uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Partition.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Partition.winning' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Partition.voter_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Partition.totals' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Partition.optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Partition.attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.unanimous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.column_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.weighted_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.global_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.nested' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.order_columns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.global_welfare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Extremal.global' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Five.scaled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Five.checks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.Five.counterexample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.thiele_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.pav_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.pav_remainder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Approval.five_seats' depends on axioms: [propext, Classical.choice, Quot.sound]
