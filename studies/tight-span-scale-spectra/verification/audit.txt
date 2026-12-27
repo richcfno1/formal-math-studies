@@ -1,0 +1,450 @@
+@[reducible] def SpanScale.MatrixOn : Type → Type :=
+fun X => X → X → ℝ
+structure SpanScale.Law {X : Type} (D : SpanScale.MatrixOn X) : Prop
+number of parameters: 2
+fields:
+  SpanScale.Law.diag : ∀ (a : X), D a a = 0
+  SpanScale.Law.symm : ∀ (a b : X), D a b = D b a
+  SpanScale.Law.tri : ∀ (a b c : X), D a c ≤ D a b + D b c
+constructor:
+  SpanScale.Law.mk {X : Type} {D : SpanScale.MatrixOn X} (diag : ∀ (a : X), D a a = 0)
+    (symm : ∀ (a b : X), D a b = D b a) (tri : ∀ (a b c : X), D a c ≤ D a b + D b c) : SpanScale.Law D
+def SpanScale.MetricLaw : {X : Type} → SpanScale.MatrixOn X → Prop :=
+fun {X} D => SpanScale.Law D ∧ ∀ (a b : X), a ≠ b → 0 < D a b
+def SpanScale.Dominates : {X : Type} → SpanScale.MatrixOn X → (X → ℝ) → Prop :=
+fun {X} D f => ∀ (a b : X), D a b ≤ f a + f b
+def SpanScale.Tight : {X : Type} → SpanScale.MatrixOn X → (X → ℝ) → Prop :=
+fun {X} D f => SpanScale.Dominates D f ∧ ∀ (a : X), ∃ b, D a b = f a + f b
+def SpanScale.Near : {X : Type} → (X → ℝ) → (X → ℝ) → ℝ → Prop :=
+fun {X} f g s => ∀ (x : X), f x ≤ g x + s
+def SpanScale.Bounded : {X Y : Type} → SpanScale.MatrixOn Y → (Y → X → ℝ) → Prop :=
+fun {X Y} U F => ∀ (a b : Y), SpanScale.Near (F a) (F b) (U a b)
+def SpanScale.Fits : {X Y : Type} → SpanScale.MatrixOn X → SpanScale.MatrixOn Y → SpanScale.MatrixOn Y → Prop :=
+fun {X Y} D L U =>
+  ∃ F, (∀ (a : Y), SpanScale.Tight D (F a)) ∧ SpanScale.Bounded U F ∧ ∀ (a b : Y), ∃ x, F a x + L a b ≤ F b x
+def SpanScale.scaled : {Y : Type} → SpanScale.MatrixOn Y → ℝ → SpanScale.MatrixOn Y :=
+fun {Y} d t a b => t * d a b
+def SpanScale.Embeds : {X Y : Type} → SpanScale.MatrixOn X → SpanScale.MatrixOn Y → ℝ → Prop :=
+fun {X Y} D d t => SpanScale.Fits D (SpanScale.scaled d t) (SpanScale.scaled d t)
+@[reducible] def SpanScale.Pin : Type → Type :=
+fun Y => (Y × Y) × Bool
+def SpanScale.src : {Y : Type} → SpanScale.Pin Y → Y :=
+fun {Y} i => if i.2 = true then i.1.2 else i.1.1
+def SpanScale.mate : {Y : Type} → SpanScale.Pin Y → SpanScale.Pin Y :=
+fun {Y} i => (i.1, !i.2)
+def SpanScale.offset : {X Y : Type} →
+  SpanScale.MatrixOn X → SpanScale.MatrixOn Y → (SpanScale.Pin Y → X) → SpanScale.Pin Y → ℝ :=
+fun {X Y} D L x i => D (x i) (x (SpanScale.mate i)) - L i.1.1 i.1.2
+def SpanScale.need : {X Y : Type} →
+  SpanScale.MatrixOn X → SpanScale.MatrixOn Y → (SpanScale.Pin Y → X) → SpanScale.Pin Y → SpanScale.Pin Y → ℝ :=
+fun {X Y} D U x i j => D (x i) (x j) - U (SpanScale.src i) (SpanScale.src j)
+def SpanScale.Feasible : {X Y : Type} →
+  SpanScale.MatrixOn X → SpanScale.MatrixOn Y → SpanScale.MatrixOn Y → (SpanScale.Pin Y → X) → Prop :=
+fun {X Y} D L U x =>
+  ∃ p,
+    (∀ (i : SpanScale.Pin Y), p i + p (SpanScale.mate i) ≤ SpanScale.offset D L x i) ∧
+      ∀ (i j : SpanScale.Pin Y), SpanScale.need D U x i j ≤ p i + p j
+def SpanScale.Potential : {I : Type} → SpanScale.MatrixOn I → Prop :=
+fun {I} w => ∃ q, ∀ (i j : I), w i j ≤ q i - q j
+def SpanScale.gain : {X Y : Type} →
+  SpanScale.MatrixOn X →
+    SpanScale.MatrixOn Y → SpanScale.MatrixOn Y → (SpanScale.Pin Y → X) → SpanScale.MatrixOn (SpanScale.Pin Y) :=
+fun {X Y} D L U x i j => SpanScale.need D U x i (SpanScale.mate j) - SpanScale.offset D L x j
+def SpanScale.close : {I : Type} → SpanScale.MatrixOn I → List I → SpanScale.MatrixOn I :=
+fun {I} w x => List.brecOn x (SpanScale.close._f w)
+@[reducible] def SpanScale.Form : Type :=
+ℝ × ℝ
+def SpanScale.value : SpanScale.Form → ℝ → ℝ :=
+fun a t => a.1 + t * a.2
+def SpanScale.combine : Finset SpanScale.Form → Finset SpanScale.Form → Finset SpanScale.Form :=
+fun A B => Finset.image (fun p => (p.1.1 + p.2.1, p.1.2 + p.2.2)) (A ×ˢ B)
+def SpanScale.Peak : Finset SpanScale.Form → ℝ → ℝ → Prop :=
+fun A t v => (∀ a ∈ A, SpanScale.value a t ≤ v) ∧ ∃ a ∈ A, SpanScale.value a t = v
+def SpanScale.forms : {I : Type} → (I → I → SpanScale.Form) → List I → I → I → Finset SpanScale.Form :=
+fun {I} g x => List.brecOn (motive := fun x => I → I → Finset SpanScale.Form) x (SpanScale.forms._f g)
+def SpanScale.itinerary : {I : Type} → [Fintype I] → List I :=
+fun {I} [Fintype I] => Finset.univ.toList
+def SpanScale.cuts : {I : Type} → [Fintype I] → (I → I → SpanScale.Form) → Finset SpanScale.Form :=
+fun {I} [Fintype I] g => Finset.univ.biUnion fun i => SpanScale.forms g SpanScale.itinerary i i
+def SpanScale.clip : SpanScale.Form → SpanScale.Form → SpanScale.Form :=
+fun a b =>
+  if 0 < a.2 then (b.1, min b.2 (-a.1 / a.2))
+  else if a.2 < 0 then (max b.1 (-a.1 / a.2), b.2) else if a.1 ≤ 0 then b else (1, 0)
+def SpanScale.inside : SpanScale.Form → ℝ → Prop :=
+fun b t => b.1 ≤ t ∧ t ≤ b.2
+def SpanScale.window : SpanScale.Form → List SpanScale.Form → SpanScale.Form :=
+fun b x => List.brecOn x (SpanScale.window._f b)
+def SpanScale.pencil : {X Y : Type} →
+  SpanScale.MatrixOn X →
+    SpanScale.MatrixOn Y → (SpanScale.Pin Y → X) → SpanScale.Pin Y → SpanScale.Pin Y → SpanScale.Form :=
+fun {X Y} D d x i j =>
+  (D (x i) (x (SpanScale.mate j)) - D (x j) (x (SpanScale.mate j)),
+    d j.1.1 j.1.2 - d (SpanScale.src i) (SpanScale.src (SpanScale.mate j)))
+def SpanScale.component : {X Y : Type} →
+  [Fintype Y] → SpanScale.MatrixOn X → SpanScale.MatrixOn Y → ℝ → (SpanScale.Pin Y → X) → SpanScale.Form :=
+fun {X Y} [Fintype Y] D d R x => SpanScale.window (0, R) (SpanScale.cuts (SpanScale.pencil D d x)).toList
+def SpanScale.TreeLaw : {X : Type} → SpanScale.MatrixOn X → Prop :=
+fun {X} D => ∀ (a b c d : X), D a b + D c d ≤ max (D a c + D b d) (D a d + D b c)
+def SpanScale.spine : {I : Type} → (I → ℝ) → ℝ → SpanScale.MatrixOn (I × Bool) :=
+fun {I} c H x y => if x = y then 0 else 2 * H + |c x.1 - c y.1|
+def SpanScale.Thin : {X : Type} → SpanScale.MatrixOn X → ℝ → Prop :=
+fun {X} D e => ∀ (a b c d : X), D a b + D c d ≤ max (D a c + D b d) (D a d + D b c) + e
+def SpanScale.Leaves : {Y : Type} → SpanScale.MatrixOn Y → ℝ → Prop :=
+fun {Y} U e => (∀ (a : Y), ∃ b, a ≠ b) ∧ ∀ (a b c : Y), a ≠ b → a ≠ c → U b c + 3 * e < U a b + U a c
+@[reducible] def SpanScale.Four : Type :=
+Bool × Bool
+def SpanScale.quartet : SpanScale.MatrixOn SpanScale.Four :=
+fun a b => if a = b then 0 else if a.1 = b.1 then 2 else 3
+def SpanScale.locate : {I : Type} → I → I → SpanScale.Four → I × Bool :=
+fun {I} i j b => (if b.1 = true then j else i, b.2)
+def SpanScale.site : {I : Type} → (I → ℕ) → (I → ℝ) → ℝ → I × Bool → ℝ :=
+fun {I} r f H i => 4 * H * ↑(r i.1) + if i.2 = true then f i.1 else 0
+def SpanScale.enumerateSites : {I : Type} → [Fintype I] → I → ℕ :=
+fun {I} [Fintype I] i => ↑((Fintype.equivFin I) i)
+def SpanScale.host : {I : Type} → [Fintype I] → (I → ℝ) → ℝ → SpanScale.MatrixOn ((I × Bool) × Bool) :=
+fun {I} [Fintype I] f H => SpanScale.spine (SpanScale.site SpanScale.enumerateSites f H) H
+def SpanScale.Star : {Y : Type} → SpanScale.MatrixOn Y → Prop :=
+fun {Y} d => ∃ w, (∀ (i : Y), 0 ≤ w i) ∧ ∀ (i j : Y), i ≠ j → d i j = w i + w j
+def SpanScale.Tagged : {X Y : Type} → SpanScale.MatrixOn X → SpanScale.MatrixOn Y → (Y → X) → ℝ → Prop :=
+fun {X Y} D d x s => ∃ p, (∀ (a : Y), 0 ≤ p a) ∧ ∀ (a b : Y), a ≠ b → D (x a) (x b) = p a + p b + s * d a b
+def SpanScale.Three : Type → Prop :=
+fun Y => ∀ (a : Y), ∃ b c, a ≠ b ∧ a ≠ c ∧ b ≠ c
+def SpanScale.square : SpanScale.MatrixOn SpanScale.Four :=
+fun a b => if a = b then 0 else if a.1 = b.1 then 4 else 2
+def SpanScale.star4 : SpanScale.MatrixOn (Bool × Bool) :=
+SpanScale.spine (fun x => 0) (3 / 2)
+SpanScale.positive {X : Type} {D : SpanScale.MatrixOn X} (hd : SpanScale.Law D) (a b : X) : 0 ≤ D a b
+SpanScale.scale_law {X : Type} {D : SpanScale.MatrixOn X} (hd : SpanScale.Law D) {t : ℝ} (ht : 0 ≤ t) :
+  SpanScale.Law (SpanScale.scaled D t)
+SpanScale.nonnegative {X : Type} {D : SpanScale.MatrixOn X} {f : X → ℝ} (hd : SpanScale.Law D)
+  (hf : SpanScale.Dominates D f) (a : X) : 0 ≤ f a
+SpanScale.lipschitz {X : Type} {D : SpanScale.MatrixOn X} {f : X → ℝ} (hd : SpanScale.Law D) (hf : SpanScale.Tight D f)
+  (a b : X) : f a ≤ f b + D a b
+SpanScale.directed {X : Type} {D : SpanScale.MatrixOn X} {f g : X → ℝ} (hg : SpanScale.Tight D g) {s : ℝ} :
+  (∃ x, f x + s ≤ g x) ↔ ∃ a b, f a + g b + s ≤ D a b
+SpanScale.reverse_witness {X : Type} {D : SpanScale.MatrixOn X} {f g : X → ℝ} (hf : SpanScale.Tight D f)
+  (hg : SpanScale.Tight D g) {s : ℝ} (h : ∃ x, f x + s ≤ g x) : ∃ x, g x + s ≤ f x
+SpanScale.tight_minimal {X : Type} {D : SpanScale.MatrixOn X} {f g : X → ℝ} (hf : SpanScale.Tight D f)
+  (hg : SpanScale.Dominates D g) (h : g ≤ f) : g = f
+SpanScale.lower_one {X : Type} [Fintype X] {D : SpanScale.MatrixOn X} (hd : SpanScale.Law D) (i : X) {f : X → ℝ}
+  (hf : SpanScale.Dominates D f) :
+  ∃ g ≤ f, SpanScale.Dominates D g ∧ (∀ (j : X), j ≠ i → g j = f j) ∧ ∃ j, D i j = g i + g j
+SpanScale.sweep {X Y : Type} [Fintype X] {D : SpanScale.MatrixOn X} {U : SpanScale.MatrixOn Y} (hd : SpanScale.Law D)
+  (hu : SpanScale.Law U) (s : Finset X) {F : Y → X → ℝ} (hf : ∀ (a : Y), SpanScale.Dominates D (F a))
+  (hb : SpanScale.Bounded U F) :
+  ∃ G ≤ F,
+    (∀ (a : Y), SpanScale.Dominates D (G a)) ∧ SpanScale.Bounded U G ∧ ∀ i ∈ s, ∀ (a : Y), ∃ j, D i j = G a i + G a j
+SpanScale.tighten {X Y : Type} [Fintype X] {D : SpanScale.MatrixOn X} {U : SpanScale.MatrixOn Y} (hd : SpanScale.Law D)
+  (hu : SpanScale.Law U) {F : Y → X → ℝ} (hf : ∀ (a : Y), SpanScale.Dominates D (F a)) (hb : SpanScale.Bounded U F) :
+  ∃ G ≤ F, (∀ (a : Y), SpanScale.Tight D (G a)) ∧ SpanScale.Bounded U G
+SpanScale.interpolate {X Y I : Type} {D : SpanScale.MatrixOn X} {U : SpanScale.MatrixOn Y} [Fintype X] [Fintype I]
+  [Nonempty I] (hd : SpanScale.Law D) (hu : SpanScale.Law U) (v : I → Y) (x : I → X) (p : I → ℝ)
+  (h : ∀ (i j : I), D (x i) (x j) ≤ p i + p j + U (v i) (v j)) :
+  ∃ G, (∀ (a : Y), SpanScale.Tight D (G a)) ∧ SpanScale.Bounded U G ∧ ∀ (i : I), G (v i) (x i) ≤ p i
+SpanScale.trim_sufficient {X Y : Type} {D : SpanScale.MatrixOn X} {U : SpanScale.MatrixOn Y} [Fintype X] [Fintype Y]
+  [Nonempty Y] (hd : SpanScale.Law D) (hu : SpanScale.Law U) (x : Y → X) (p : Y → ℝ) (hp : ∀ (i : Y), 0 ≤ p i)
+  (h : ∀ (i j : Y), i ≠ j → D (x i) (x j) = p i + p j + U i j) : SpanScale.Fits D U U
+SpanScale.flip_twice {Y : Type} (i : SpanScale.Pin Y) : SpanScale.mate (SpanScale.mate i) = i
+SpanScale.offset_flip {X Y : Type} {D : SpanScale.MatrixOn X} (hd : SpanScale.Law D) (L : SpanScale.MatrixOn Y)
+  (x : SpanScale.Pin Y → X) (i : SpanScale.Pin Y) : SpanScale.offset D L x (SpanScale.mate i) = SpanScale.offset D L x i
+SpanScale.pin_necessity {X Y : Type} {D : SpanScale.MatrixOn X} {L U : SpanScale.MatrixOn Y} (hd : SpanScale.Law D)
+  (h : SpanScale.Fits D L U) : ∃ x, SpanScale.Feasible D L U x
+SpanScale.pin_test {X Y : Type} {D : SpanScale.MatrixOn X} {L U : SpanScale.MatrixOn Y} [Fintype X] [Fintype Y]
+  [Nonempty Y] (hd : SpanScale.Law D) (hu : SpanScale.Law U) : SpanScale.Fits D L U ↔ ∃ x, SpanScale.Feasible D L U x
+SpanScale.dual {X Y : Type} {D : SpanScale.MatrixOn X} {L U : SpanScale.MatrixOn Y} {x : SpanScale.Pin Y → X}
+  (hd : SpanScale.Law D) (hu : SpanScale.Law U) :
+  SpanScale.Feasible D L U x ↔ SpanScale.Potential (SpanScale.gain D L U x)
+SpanScale.dominates_edge {I : Type} (w : SpanScale.MatrixOn I) (s : List I) (i j : I) : w i j ≤ SpanScale.close w s i j
+SpanScale.route_upper {I : Type} {w : SpanScale.MatrixOn I} {q : I → ℝ} (hq : ∀ (i j : I), w i j ≤ q i - q j)
+  (s : List I) (i j : I) : SpanScale.close w s i j ≤ q i - q j
+SpanScale.triangle {I : Type} {w : SpanScale.MatrixOn I} {s : List I} (hn : ∀ (i : I), SpanScale.close w s i i ≤ 0)
+  {k : I} (hk : k ∈ s) (i j : I) : SpanScale.close w s i k + SpanScale.close w s k j ≤ SpanScale.close w s i j
+SpanScale.potential_test {I : Type} [Nonempty I] (w : SpanScale.MatrixOn I) {s : List I} (hs : ∀ (i : I), i ∈ s) :
+  SpanScale.Potential w ↔ ∀ (i : I), SpanScale.close w s i i ≤ 0
+SpanScale.peak_add {A B : Finset SpanScale.Form} {t u v : ℝ} (ha : SpanScale.Peak A t u) (hb : SpanScale.Peak B t v) :
+  SpanScale.Peak (SpanScale.combine A B) t (u + v)
+SpanScale.peak_union {A B : Finset SpanScale.Form} {t u v : ℝ} (ha : SpanScale.Peak A t u) (hb : SpanScale.Peak B t v) :
+  SpanScale.Peak (A ∪ B) t (max u v)
+SpanScale.route_peak {t : ℝ} {I : Type} (g : I → I → SpanScale.Form) (w : SpanScale.MatrixOn I)
+  (h : ∀ (i j : I), SpanScale.value (g i j) t = w i j) (s : List I) (i j : I) :
+  SpanScale.Peak (SpanScale.forms g s i j) t (SpanScale.close w s i j)
+SpanScale.finite_test {t : ℝ} {I : Type} [Fintype I] [Nonempty I] (g : I → I → SpanScale.Form)
+  (w : SpanScale.MatrixOn I) (h : ∀ (i j : I), SpanScale.value (g i j) t = w i j) :
+  SpanScale.Potential w ↔ ∀ a ∈ SpanScale.cuts g, SpanScale.value a t ≤ 0
+SpanScale.clip_ok (a b : SpanScale.Form) (t : ℝ) :
+  SpanScale.inside (SpanScale.clip a b) t ↔ SpanScale.value a t ≤ 0 ∧ SpanScale.inside b t
+SpanScale.window_ok (b : SpanScale.Form) (l : List SpanScale.Form) (t : ℝ) :
+  SpanScale.inside (SpanScale.window b l) t ↔ SpanScale.inside b t ∧ ∀ a ∈ l, SpanScale.value a t ≤ 0
+SpanScale.pencil_ok {X Y : Type} (D : SpanScale.MatrixOn X) (d : SpanScale.MatrixOn Y) (x : SpanScale.Pin Y → X) (t : ℝ)
+  (i j : SpanScale.Pin Y) :
+  SpanScale.value (SpanScale.pencil D d x i j) t = SpanScale.gain D (SpanScale.scaled d t) (SpanScale.scaled d t) x i j
+SpanScale.component_test {X Y : Type} {D : SpanScale.MatrixOn X} {d : SpanScale.MatrixOn Y} [Fintype Y] [Nonempty Y]
+  (hd : SpanScale.Law D) (hy : SpanScale.Law d) (R t : ℝ) (x : SpanScale.Pin Y → X) :
+  SpanScale.inside (SpanScale.component D d R x) t ↔
+    0 ≤ t ∧ t ≤ R ∧ SpanScale.Feasible D (SpanScale.scaled d t) (SpanScale.scaled d t) x
+SpanScale.spectrum_window {X Y : Type} {D : SpanScale.MatrixOn X} {d : SpanScale.MatrixOn Y} [Fintype Y] [Nonempty Y]
+  [Fintype X] (hd : SpanScale.Law D) (hy : SpanScale.Law d) (R t : ℝ) :
+  0 ≤ t ∧ t ≤ R ∧ SpanScale.Embeds D d t ↔ ∃ x, SpanScale.inside (SpanScale.component D d R x) t
+SpanScale.diameter_bound {X Y : Type} {D : SpanScale.MatrixOn X} {d : SpanScale.MatrixOn Y} (hd : SpanScale.Law D)
+  {t : ℝ} (hf : SpanScale.Embeds D d t) (a b : Y) : ∃ x y, t * d a b ≤ D x y
+SpanScale.bounded_scale {X Y : Type} {D : SpanScale.MatrixOn X} {d : SpanScale.MatrixOn Y} [Fintype X] [Nonempty X]
+  (hd : SpanScale.Law D) {a b : Y} (hp : 0 < d a b) : ∃ R, 0 ≤ R ∧ ∀ (t : ℝ), SpanScale.Embeds D d t → t ≤ R
+SpanScale.finite_spectrum {X Y : Type} {D : SpanScale.MatrixOn X} {d : SpanScale.MatrixOn Y} [Fintype X] [Nonempty X]
+  [Fintype Y] [Nonempty Y] (hd : SpanScale.Law D) (hy : SpanScale.Law d) {a b : Y} (hp : 0 < d a b) :
+  ∃ B,
+    B.card ≤ Fintype.card (SpanScale.Pin Y → X) ∧
+      ∀ (t : ℝ), 0 ≤ t ∧ SpanScale.Embeds D d t ↔ ∃ b ∈ B, SpanScale.inside b t
+SpanScale.zero_scale {X Y : Type} {D : SpanScale.MatrixOn X} [Nonempty X] (hd : SpanScale.Law D)
+  (d : SpanScale.MatrixOn Y) : SpanScale.Embeds D d 0
+SpanScale.best_scale {X Y : Type} {D : SpanScale.MatrixOn X} {d : SpanScale.MatrixOn Y} [Fintype X] [Nonempty X]
+  [Fintype Y] [Nonempty Y] (hd : SpanScale.Law D) (hy : SpanScale.Law d) {a b : Y} (hp : 0 < d a b) :
+  ∃ t, 0 ≤ t ∧ SpanScale.Embeds D d t ∧ ∀ (u : ℝ), SpanScale.Embeds D d u → u ≤ t
+SpanScale.spine_edge {I : Type} {H : ℝ} (c : I → ℝ) {x y : I × Bool} (e : x ≠ y) :
+  SpanScale.spine c H x y = 2 * H + |c x.1 - c y.1|
+SpanScale.spine_nonneg {I : Type} {H : ℝ} (c : I → ℝ) (hH : 0 < H) (x y : I × Bool) : 0 ≤ SpanScale.spine c H x y
+SpanScale.spine_metric {I : Type} {H : ℝ} (c : I → ℝ) (hH : 0 < H) : SpanScale.MetricLaw (SpanScale.spine c H)
+SpanScale.line_tree : SpanScale.TreeLaw fun a b => |a - b|
+SpanScale.distinct_tree {X : Type} {D : SpanScale.MatrixOn X} (h : SpanScale.Law D)
+  (test :
+    ∀ (a b c d : X),
+      a ≠ b → c ≠ d → a ≠ c → a ≠ d → b ≠ c → b ≠ d → D a b + D c d ≤ max (D a c + D b d) (D a d + D b c)) :
+  SpanScale.TreeLaw D
+SpanScale.spine_tree {I : Type} {H : ℝ} (c : I → ℝ) (hH : 0 < H) : SpanScale.TreeLaw (SpanScale.spine c H)
+SpanScale.cherry_intervals {a b c d p q r u H s : ℝ} (ab : a ≤ b) (cd : c ≤ d) (hs : 0 < s) (hp : 0 ≤ p) (hq : 0 ≤ q)
+  (A : 2 * H + |a - b| = p + q + 2 * s) (B : 2 * H + |c - d| = r + u + 2 * s) (C : 2 * H + |a - c| = p + r + 3 * s)
+  (D : 2 * H + |a - d| = p + u + 3 * s) (E : 2 * H + |b - c| = q + r + 3 * s) (F : 2 * H + |b - d| = q + u + 3 * s) :
+  c - b = s ∧ q + s = H ∧ r + s = H ∧ s ≤ H ∨ a - d = s ∧ p + s = H ∧ u + s = H ∧ s ≤ H
+SpanScale.ordered_pair (f : Bool → ℝ) : ∃ a b, a ≠ b ∧ f a ≤ f b
+SpanScale.cherry_gap {I : Type} (c : I → ℝ) {H s : ℝ} (hs : 0 < s) (x : Bool × Bool → I × Bool) (p : Bool × Bool → ℝ)
+  (hx : Function.Injective x) (hp : ∀ (i : Bool × Bool), 0 ≤ p i)
+  (h :
+    ∀ (i j : Bool × Bool), i ≠ j → SpanScale.spine c H (x i) (x j) = p i + p j + if i.1 = j.1 then 2 * s else 3 * s) :
+  s ≤ H ∧ ∃ i j, |c i - c j| = s
+SpanScale.cross_bound {X Y : Type} {D : SpanScale.MatrixOn X} {U : SpanScale.MatrixOn Y} {F : Y → X → ℝ}
+  (ht : ∀ (a : Y), SpanScale.Tight D (F a)) (hb : SpanScale.Bounded U F) (a b : Y) (x y : X) :
+  D x y ≤ F a x + F b y + U a b
+SpanScale.facing {X Y : Type} {D : SpanScale.MatrixOn X} {U : SpanScale.MatrixOn Y} {e : ℝ} {F : Y → X → ℝ}
+  (hu : SpanScale.Law U) (he : 0 ≤ e) (htree : SpanScale.Thin D e) (h : SpanScale.Leaves U e)
+  (ht : ∀ (a : Y), SpanScale.Tight D (F a)) (hb : SpanScale.Bounded U F) (hl : ∀ (a b : Y), ∃ x, F a x + U a b ≤ F b x)
+  {a b : Y} (hab : a ≠ b) {x : X} (hx : F a x + U a b ≤ F b x) (c : Y) (hac : a ≠ c) : F a x + U a c ≤ F c x + e
+SpanScale.separate {X Y : Type} {D : SpanScale.MatrixOn X} {U : SpanScale.MatrixOn Y} {e : ℝ} {F : Y → X → ℝ}
+  (hu : SpanScale.Law U) (htree : SpanScale.Thin D e) (h : SpanScale.Leaves U e)
+  (ht : ∀ (a : Y), SpanScale.Tight D (F a)) (hb : SpanScale.Bounded U F) {a b : Y} (hab : a ≠ b) {x y : X}
+  (hx : F a x + U a b ≤ F b x + e) (hy : F b y + U b a ≤ F a y + e) : F a x + F b y + U a b ≤ D x y + 3 * e
+SpanScale.lift_leaves {X Y : Type} {D : SpanScale.MatrixOn X} {U : SpanScale.MatrixOn Y} {e : ℝ} (hd : SpanScale.Law D)
+  (hu : SpanScale.Law U) (he : 0 ≤ e) (htree : SpanScale.Thin D e) (h : SpanScale.Leaves U e)
+  (hf : SpanScale.Fits D U U) :
+  ∃ x p,
+    (∀ (i : Y), 0 ≤ p i) ∧
+      ∀ (a b : Y), a ≠ b → D (x a) (x b) ≤ p a + p b + U a b ∧ p a + p b + U a b ≤ D (x a) (x b) + 3 * e
+SpanScale.trim_iff {X Y : Type} {D : SpanScale.MatrixOn X} {U : SpanScale.MatrixOn Y} [Fintype X] [Fintype Y]
+  [Nonempty Y] (hd : SpanScale.Law D) (hu : SpanScale.Law U) (htree : SpanScale.TreeLaw D) (h : SpanScale.Leaves U 0) :
+  SpanScale.Fits D U U ↔
+    ∃ x p, Function.Injective x ∧ (∀ (a : Y), 0 ≤ p a) ∧ ∀ (a b : Y), a ≠ b → D (x a) (x b) = p a + p b + U a b
+SpanScale.q_upper (a b : SpanScale.Four) : SpanScale.quartet a b ≤ 3
+SpanScale.q_lower {a b : SpanScale.Four} (h : a ≠ b) : 2 ≤ SpanScale.quartet a b
+SpanScale.q_diag (a : SpanScale.Four) : SpanScale.quartet a a = 0
+SpanScale.quartet_metric : SpanScale.MetricLaw SpanScale.quartet
+SpanScale.quartet_leaves {s : ℝ} (hs : 0 < s) : SpanScale.Leaves (SpanScale.scaled SpanScale.quartet s) 0
+SpanScale.quartet_value (a b : SpanScale.Four) (s : ℝ) (h : a ≠ b) :
+  SpanScale.scaled SpanScale.quartet s a b = if a.1 = b.1 then 2 * s else 3 * s
+SpanScale.spine_necessary {I : Type} {c : I → ℝ} {H s : ℝ} [Fintype I] (hH : 0 < H) (hs : 0 < s)
+  (hf : SpanScale.Embeds (SpanScale.spine c H) SpanScale.quartet s) : s ≤ H ∧ ∃ i j, |c i - c j| = s
+SpanScale.locations {I : Type} {c : I → ℝ} {s : ℝ} {i j : I} (hs : 0 < s) (he : |c i - c j| = s) {a b : SpanScale.Four}
+  (h : a ≠ b) :
+  SpanScale.locate i j a ≠ SpanScale.locate i j b ∧
+    |c (SpanScale.locate i j a).1 - c (SpanScale.locate i j b).1| = if a.1 = b.1 then 0 else s
+SpanScale.spine_sufficient {I : Type} {c : I → ℝ} {H s : ℝ} [Fintype I] (hH : 0 < H) (hs : 0 < s) (hm : s ≤ H)
+  (h : ∃ i j, |c i - c j| = s) : SpanScale.Embeds (SpanScale.spine c H) SpanScale.quartet s
+SpanScale.spine_test {I : Type} {c : I → ℝ} {H s : ℝ} [Fintype I] (hH : 0 < H) (hs : 0 < s) :
+  SpanScale.Embeds (SpanScale.spine c H) SpanScale.quartet s ↔ s ≤ H ∧ ∃ i j, |c i - c j| = s
+SpanScale.distant_sites {I : Type} {r : I → ℕ} {f : I → ℝ} {H : ℝ} (hH : 0 < H) (h : ∀ (i : I), 0 ≤ f i ∧ f i ≤ H)
+  {i j : I × Bool} (hr : r i.1 < r j.1) : H < SpanScale.site r f H j - SpanScale.site r f H i
+SpanScale.local_gap {I : Type} {r : I → ℕ} {f : I → ℝ} {H s : ℝ} (hH : 0 < H) (h : ∀ (i : I), 0 ≤ f i ∧ f i ≤ H)
+  (hi : Function.Injective r) (hs : 0 < s) (hm : s ≤ H) :
+  (∃ i j, |SpanScale.site r f H i - SpanScale.site r f H j| = s) ↔ ∃ i, f i = s
+SpanScale.enumerate_inj {I : Type} [Fintype I] : Function.Injective SpanScale.enumerateSites
+SpanScale.realize_list {I : Type} [Fintype I] (f : I → ℝ) {H : ℝ} (hH : 0 < H) (h : ∀ (i : I), 0 ≤ f i ∧ f i ≤ H) :
+  SpanScale.MetricLaw (SpanScale.host f H) ∧
+    SpanScale.TreeLaw (SpanScale.host f H) ∧
+      ∀ (s : ℝ), 0 < s → (SpanScale.Embeds (SpanScale.host f H) SpanScale.quartet s ↔ ∃ i, f i = s)
+SpanScale.arbitrary_spectrum (A : Finset ℝ) (ha : ∀ a ∈ A, 0 < a) :
+  have J := ↥(insert 0 A);
+  ∃ D, SpanScale.MetricLaw D ∧ SpanScale.TreeLaw D ∧ ∀ (s : ℝ), 0 < s → (SpanScale.Embeds D SpanScale.quartet s ↔ s ∈ A)
+SpanScale.leaves_scaled {Y : Type} {d : SpanScale.MatrixOn Y} (hl : SpanScale.Leaves d 0) {s : ℝ} (hs : 0 < s) :
+  SpanScale.Leaves (SpanScale.scaled d s) 0
+SpanScale.two_sizes {X Y : Type} {D : SpanScale.MatrixOn X} {d : SpanScale.MatrixOn Y} (hy : SpanScale.Law d)
+  (h3 : SpanScale.Three Y) {x : Y → X} {s t : ℝ} (hs : SpanScale.Tagged D d x s) (ht : SpanScale.Tagged D d x t)
+  (hne : t ≠ s) : SpanScale.Star d
+SpanScale.tags_iff {X Y : Type} {D : SpanScale.MatrixOn X} {d : SpanScale.MatrixOn Y} [Fintype X] [Fintype Y]
+  [Nonempty Y] (hd : SpanScale.Law D) (ht : SpanScale.TreeLaw D) (hy : SpanScale.Law d) (hl : SpanScale.Leaves d 0)
+  {s : ℝ} (hs : 0 < s) : SpanScale.Embeds D d s ↔ ∃ x, SpanScale.Tagged D d x s
+SpanScale.finite_nonstar {X Y : Type} {D : SpanScale.MatrixOn X} {d : SpanScale.MatrixOn Y} [Fintype X] [Fintype Y]
+  [Nonempty Y] (hd : SpanScale.Law D) (ht : SpanScale.TreeLaw D) (hy : SpanScale.Law d) (hl : SpanScale.Leaves d 0)
+  (h3 : SpanScale.Three Y) (hn : ¬SpanScale.Star d) :
+  ∃ S, S.card ≤ Fintype.card (Y → X) ∧ ∀ (s : ℝ), s ∈ S ↔ 0 < s ∧ SpanScale.Embeds D d s
+SpanScale.shrink_star {X Y : Type} {D : SpanScale.MatrixOn X} {d : SpanScale.MatrixOn Y} [Fintype X] [Fintype Y]
+  [Nonempty Y] (hd : SpanScale.Law D) (ht : SpanScale.TreeLaw D) (hy : SpanScale.Law d) (hl : SpanScale.Leaves d 0)
+  (hw : SpanScale.Star d) {s t : ℝ} (hs : 0 < s) (hst : s ≤ t) (hf : SpanScale.Embeds D d t) : SpanScale.Embeds D d s
+SpanScale.interval_star {X Y : Type} {D : SpanScale.MatrixOn X} {d : SpanScale.MatrixOn Y} [Fintype X] [Fintype Y]
+  [Nonempty Y] [Nonempty X] (hd : SpanScale.Law D) (ht : SpanScale.TreeLaw D) (hy : SpanScale.Law d)
+  (hl : SpanScale.Leaves d 0) (hw : SpanScale.Star d) : ∃ R, 0 ≤ R ∧ ∀ (s : ℝ), 0 ≤ s → (SpanScale.Embeds D d s ↔ s ≤ R)
+SpanScale.canonical {X : Type} {D : SpanScale.MatrixOn X} (hd : SpanScale.Law D) : SpanScale.Fits D D D
+SpanScale.transfer {X Y Z : Type} {D : SpanScale.MatrixOn X} {B : SpanScale.MatrixOn Z} {L U : SpanScale.MatrixOn Y}
+  [Fintype Z] [Fintype Y] [Nonempty Y] (hd : SpanScale.Law D) (hz : SpanScale.Law B) (hu : SpanScale.Law U) (f : X → Z)
+  {u v : ℝ} (up : ∀ (a b : X), B (f a) (f b) ≤ D a b + u) (down : ∀ (a b : X), D a b ≤ B (f a) (f b) + v)
+  (hf : SpanScale.Fits D L U) : SpanScale.Fits B (fun i j => L i j - (u + v)) U
+SpanScale.monotone {X Y : Type} {D : SpanScale.MatrixOn X} {L U L' : SpanScale.MatrixOn Y}
+  (hl : ∀ (i j : Y), L' i j ≤ L i j) (hf : SpanScale.Fits D L U) : SpanScale.Fits D L' U
+SpanScale.four_obstruction {X Y : Type} {D : SpanScale.MatrixOn X} {L U : SpanScale.MatrixOn Y} {e : ℝ}
+  (h : SpanScale.Thin D e) (hf : SpanScale.Fits D L U) (a b c d : Y) :
+  L a b + L c d ≤ max (U a c + U b d) (U a d + U b c) + e
+SpanScale.square_metric : SpanScale.MetricLaw SpanScale.square
+SpanScale.collapsed_metric : SpanScale.MetricLaw SpanScale.star4 ∧ SpanScale.TreeLaw SpanScale.star4
+SpanScale.host_change (a b : SpanScale.Four) :
+  SpanScale.star4 a b ≤ SpanScale.square a b + 1 ∧ SpanScale.square a b ≤ SpanScale.star4 a b + 1
+SpanScale.sharp_transfer (e : ℝ) :
+  SpanScale.Fits SpanScale.star4 (fun i j => SpanScale.square i j - e) SpanScale.square ↔ 2 ≤ e
+SpanScale.sup_version {X Y : Type} {D : SpanScale.MatrixOn X} {L U : SpanScale.MatrixOn Y} (hu : SpanScale.Law U) :
+  SpanScale.Fits D L U ↔
+    ∃ F,
+      (∀ (a : Y), SpanScale.Tight D (F a)) ∧
+        (∀ (a b : Y) (x : X), |F a x - F b x| ≤ U a b) ∧ ∀ (a b : Y), ∃ x, L a b ≤ |F a x - F b x|
+SpanScale.embedding_test {X Y : Type} {D : SpanScale.MatrixOn X} {L U : SpanScale.MatrixOn Y} [Fintype X] [Fintype Y]
+  [Nonempty Y] (hd : SpanScale.Law D) (hu : SpanScale.Law U) :
+  SpanScale.Fits D L U ↔
+    ∃ x, ∀ (i : SpanScale.Pin Y), SpanScale.close (SpanScale.gain D L U x) SpanScale.itinerary i i ≤ 0
+SpanScale.tree_alternatives {X Y : Type} {D : SpanScale.MatrixOn X} {d : SpanScale.MatrixOn Y} [Fintype X] [Fintype Y]
+  [Nonempty Y] [Nonempty X] (hd : SpanScale.Law D) (ht : SpanScale.TreeLaw D) (hy : SpanScale.Law d)
+  (hl : SpanScale.Leaves d 0) (h3 : SpanScale.Three Y) :
+  (SpanScale.Star d ∧ ∃ R, 0 ≤ R ∧ ∀ (s : ℝ), 0 ≤ s → (SpanScale.Embeds D d s ↔ s ≤ R)) ∨
+    ¬SpanScale.Star d ∧ ∃ S, ∀ (s : ℝ), s ∈ S ↔ 0 < s ∧ SpanScale.Embeds D d s
+SpanScale.quartet_not_star : ¬SpanScale.Star SpanScale.quartet
+'SpanScale.MatrixOn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.Law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.MetricLaw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.Dominates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.Tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.Near' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.Bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.Fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.scaled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.Embeds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.Pin' does not depend on any axioms
+'SpanScale.src' does not depend on any axioms
+'SpanScale.mate' does not depend on any axioms
+'SpanScale.offset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.need' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.Feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.Potential' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.close' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.Form' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.combine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.Peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.forms' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.itinerary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.clip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.pencil' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.component' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.TreeLaw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.spine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.Thin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.Leaves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.Four' does not depend on any axioms
+'SpanScale.quartet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.locate' does not depend on any axioms
+'SpanScale.site' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.enumerateSites' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.host' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.Star' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.Tagged' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.Three' does not depend on any axioms
+'SpanScale.square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.star4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.scale_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.nonnegative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.lipschitz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.directed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.reverse_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.tight_minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.lower_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.sweep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.tighten' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.interpolate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.trim_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.flip_twice' depends on axioms: [propext]
+'SpanScale.offset_flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.pin_necessity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.pin_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.dual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.dominates_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.route_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.potential_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.peak_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.peak_union' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.route_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.finite_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.clip_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.window_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.pencil_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.component_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.spectrum_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.diameter_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.bounded_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.finite_spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.zero_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.best_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.spine_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.spine_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.spine_metric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.line_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.distinct_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.spine_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.cherry_intervals' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.ordered_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.cherry_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.cross_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.facing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.separate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.lift_leaves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.trim_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.q_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.q_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.q_diag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.quartet_metric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.quartet_leaves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.quartet_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.spine_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.locations' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.spine_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.spine_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.distant_sites' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.local_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.enumerate_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.realize_list' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.arbitrary_spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.leaves_scaled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.two_sizes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.tags_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.finite_nonstar' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.shrink_star' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.interval_star' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.canonical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.monotone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.four_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.square_metric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.collapsed_metric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.host_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.sharp_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.sup_version' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.embedding_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.tree_alternatives' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpanScale.quartet_not_star' depends on axioms: [propext, Classical.choice, Quot.sound]
