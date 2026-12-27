@@ -1,0 +1,305 @@
+inductive WeylWalk.Step : Type
+number of parameters: 0
+constructors:
+WeylWalk.Step.U : WeylWalk.Step
+WeylWalk.Step.D : WeylWalk.Step
+@[reducible] def WeylWalk.Word : Type :=
+List WeylWalk.Step
+def WeylWalk.flip : WeylWalk.Step → WeylWalk.Step :=
+fun x =>
+  match x with
+  | WeylWalk.Step.U => WeylWalk.Step.D
+  | WeylWalk.Step.D => WeylWalk.Step.U
+def WeylWalk.dual : WeylWalk.Word → List WeylWalk.Step :=
+fun w => (List.map WeylWalk.flip w).reverse
+def WeylWalk.next : WeylWalk.Step → ℕ → ℕ :=
+fun x x_1 =>
+  match x, x_1 with
+  | WeylWalk.Step.U, i => i + 1
+  | WeylWalk.Step.D, i => i - 1
+def WeylWalk.weight : ℕ → WeylWalk.Step → ℕ → ℕ :=
+fun N x x_1 =>
+  match x, x_1 with
+  | WeylWalk.Step.U, i => if N ∣ i + 1 then 0 else 1
+  | WeylWalk.Step.D, i => i
+def WeylWalk.target : WeylWalk.Word → ℕ → ℕ :=
+fun x x_1 => List.brecOn (motive := fun x => ℕ → ℕ) x WeylWalk.target._f x_1
+def WeylWalk.gain : ℕ → WeylWalk.Word → ℕ → ℕ :=
+fun N x x_1 => List.brecOn (motive := fun x => ℕ → ℕ) x (WeylWalk.gain._f N) x_1
+def WeylWalk.Alive : ℕ → ℕ → WeylWalk.Word → ℕ → Prop :=
+fun p N w i => ¬p ∣ WeylWalk.gain N w i
+def WeylWalk.Agree : ℕ → ℕ → WeylWalk.Word → WeylWalk.Word → ℕ → Prop :=
+fun p N w v i =>
+  WeylWalk.gain N w i ≡ WeylWalk.gain N v i [MOD p] ∧
+    (WeylWalk.Alive p N w i → WeylWalk.target w i = WeylWalk.target v i)
+def WeylWalk.Tests : ℕ → ℕ → WeylWalk.Word → WeylWalk.Word → Prop :=
+fun p N w v => ∀ i < p, WeylWalk.Agree p N w v i
+def WeylWalk.operator : {R : Type} → R → R → WeylWalk.Step → R :=
+fun {R} u d x =>
+  match x with
+  | WeylWalk.Step.U => u
+  | WeylWalk.Step.D => d
+def WeylWalk.act : {R : Type} → [Ring R] → R → R → WeylWalk.Word → R :=
+fun {R} [Ring R] u d x => List.brecOn x (WeylWalk.act._f u d)
+def WeylWalk.Same : (K : Type) → [Field K] → ℕ → ℕ → WeylWalk.Word → WeylWalk.Word → Prop :=
+fun K [Field K] A B w v =>
+  ∀ (T : Type) [inst_1 : Ring T] [Algebra K T] (u d : T),
+    d * u = u * d + 1 → (A ≠ 0 → u ^ A = 0) → (B ≠ 0 → d ^ B = 0) → WeylWalk.act u d w = WeylWalk.act u d v
+@[reducible] def WeylWalk.Tape : Type → Type :=
+fun K => ℕ → K
+def WeylWalk.basis : (K : Type) → [Field K] → ℕ → WeylWalk.Tape K :=
+fun K [Field K] n i => if i = n then 1 else 0
+def WeylWalk.raise : (K : Type) → [inst : Field K] → ℕ → Module.End K (WeylWalk.Tape K) :=
+fun K [Field K] N =>
+  {
+    toFun := fun f x =>
+      match x with
+      | 0 => 0
+      | n.succ => if N ∣ n + 1 then 0 else f n,
+    map_add' := ⋯, map_smul' := ⋯ }
+def WeylWalk.lower : (K : Type) → [inst : Field K] → Module.End K (WeylWalk.Tape K) :=
+fun K [Field K] => { toFun := fun f n => ↑(n + 1) * f (n + 1), map_add' := ⋯, map_smul' := ⋯ }
+def WeylWalk.gen : (K : Type) → [inst : Field K] → WeylWalk.Step → FreeAlgebra K WeylWalk.Step :=
+fun K [Field K] => FreeAlgebra.ι K
+inductive WeylWalk.Relations : (K : Type) →
+  [inst : Field K] → ℕ → ℕ → FreeAlgebra K WeylWalk.Step → FreeAlgebra K WeylWalk.Step → Prop
+number of parameters: 4
+constructors:
+WeylWalk.Relations.exchange : ∀ {K : Type} [inst : Field K] {A B : ℕ},
+  WeylWalk.Relations K A B (WeylWalk.gen K WeylWalk.Step.D * WeylWalk.gen K WeylWalk.Step.U)
+    (WeylWalk.gen K WeylWalk.Step.U * WeylWalk.gen K WeylWalk.Step.D + 1)
+WeylWalk.Relations.upper : ∀ {K : Type} [inst : Field K] {A B : ℕ},
+  A ≠ 0 → WeylWalk.Relations K A B (WeylWalk.gen K WeylWalk.Step.U ^ A) 0
+WeylWalk.Relations.lower : ∀ {K : Type} [inst : Field K] {A B : ℕ},
+  B ≠ 0 → WeylWalk.Relations K A B (WeylWalk.gen K WeylWalk.Step.D ^ B) 0
+@[reducible] def WeylWalk.QuotientW : (K : Type) → [Field K] → ℕ → ℕ → Type :=
+fun K [Field K] A B => RingQuot (WeylWalk.Relations K A B)
+def WeylWalk.generator : (K : Type) → [inst : Field K] → (A B : ℕ) → WeylWalk.Step → WeylWalk.QuotientW K A B :=
+fun K [Field K] A B s => (RingQuot.mkAlgHom K (WeylWalk.Relations K A B)) (WeylWalk.gen K s)
+def WeylWalk.image : (K : Type) → [inst : Field K] → (A B : ℕ) → WeylWalk.Word → WeylWalk.QuotientW K A B :=
+fun K [Field K] A B =>
+  WeylWalk.act (WeylWalk.generator K A B WeylWalk.Step.U) (WeylWalk.generator K A B WeylWalk.Step.D)
+def WeylWalk.delta : WeylWalk.Step → ℤ :=
+fun x =>
+  match x with
+  | WeylWalk.Step.U => 1
+  | WeylWalk.Step.D => -1
+def WeylWalk.net : WeylWalk.Word → ℤ :=
+fun x => List.brecOn x WeylWalk.net._f
+def WeylWalk.dip : WeylWalk.Word → ℤ :=
+fun x => List.brecOn x WeylWalk.dip._f
+def WeylWalk.rise : WeylWalk.Word → ℤ :=
+fun x => List.brecOn x WeylWalk.rise._f
+def WeylWalk.Active : ℕ → WeylWalk.Word → Prop :=
+fun p w => ∃ i < p, WeylWalk.Alive p p w i
+def WeylWalk.ups : ℕ → WeylWalk.Word :=
+fun n => List.replicate n WeylWalk.Step.U
+def WeylWalk.downs : ℕ → WeylWalk.Word :=
+fun n => List.replicate n WeylWalk.Step.D
+def WeylWalk.Shape : WeylWalk.Word → ℤ → ℤ → ℤ → Prop :=
+fun w l h s => WeylWalk.dip w = l ∧ WeylWalk.rise w = h ∧ WeylWalk.net w = s
+def WeylWalk.shortest : ℤ → ℤ → ℤ → ℤ :=
+fun l h s => 2 * (l + h) - |s|
+def WeylWalk.route : ℤ → ℤ → ℤ → WeylWalk.Word :=
+fun l h s =>
+  if 0 ≤ s then WeylWalk.downs l.toNat ++ WeylWalk.ups (l + h).toNat ++ WeylWalk.downs (h - s).toNat
+  else WeylWalk.ups h.toNat ++ WeylWalk.downs (l + h).toNat ++ WeylWalk.ups (l + s).toNat
+def WeylWalk.isolate : ℕ → ℕ → WeylWalk.Word :=
+fun p i => WeylWalk.ups (p - 1 - i) ++ WeylWalk.downs (p - 1)
+def WeylWalk.falls : WeylWalk.Word → ℕ :=
+fun x => List.brecOn x WeylWalk.falls._f
+def WeylWalk.forbidden : ℕ → WeylWalk.Word → Finset ℕ :=
+fun p x => List.brecOn x (WeylWalk.forbidden._f p)
+def WeylWalk.excluded : ℕ → WeylWalk.Word → Finset ℕ :=
+fun p w => {i ∈ Finset.range p | ¬WeylWalk.Alive p 0 w i}
+def WeylWalk.trap : Finset ℕ → ℕ → WeylWalk.Word :=
+fun E j => if j ∈ E then [WeylWalk.Step.D, WeylWalk.Step.U] else []
+def WeylWalk.weave : Finset ℕ → ℕ → WeylWalk.Word :=
+fun E x => Nat.brecOn x (WeylWalk.weave._f E)
+def WeylWalk.sweep : Finset ℕ → ℕ → WeylWalk.Word :=
+fun E p => WeylWalk.trap E 0 ++ WeylWalk.weave E (p - 1)
+def WeylWalk.pattern : Finset ℕ → ℕ → ℕ → WeylWalk.Word :=
+fun E p s => WeylWalk.sweep E p ++ WeylWalk.ups (s - (p - 1))
+def WeylWalk.amplitude : (K : Type) → [inst : Field K] → WeylWalk.Word → K → Polynomial K :=
+fun K [Field K] x x_1 => List.brecOn (motive := fun x => K → Polynomial K) x (WeylWalk.amplitude._f K) x_1
+def WeylWalk.window : ℕ → ℕ → ℕ → Finset ℕ :=
+fun p N s => {i ∈ Finset.range p | N = 0 ∨ i + s < N}
+def WeylWalk.hold : ℕ → ℕ → WeylWalk.Word :=
+fun i x => Nat.brecOn x (WeylWalk.hold._f i)
+def WeylWalk.Separates : (K : Type) → [Field K] → ℕ → ℕ → ℕ → ℕ → Finset ℕ → Prop :=
+fun K [Field K] p N s k T =>
+  ∀ (w v : WeylWalk.Word),
+    WeylWalk.net w = ↑s →
+      WeylWalk.net v = ↑s →
+        WeylWalk.falls w = k →
+          WeylWalk.falls v = k → (∀ i ∈ T, WeylWalk.Agree p N w v i) → WeylWalk.image K N p w = WeylWalk.image K N p v
+def WeylWalk.longWord : ℕ → WeylWalk.Word :=
+fun p => WeylWalk.downs (p - 1) ++ [WeylWalk.Step.U, WeylWalk.Step.D] ++ WeylWalk.ups (p - 1)
+def WeylWalk.shortWord : ℕ → WeylWalk.Word :=
+fun p => WeylWalk.downs (p - 1) ++ WeylWalk.ups (p - 1)
+WeylWalk.classify (K : Type) [Field K] {p : ℕ} [CharP K p] (hp : Nat.Prime p) (w v : WeylWalk.Word) :
+  (WeylWalk.image K p 0 w = WeylWalk.image K p 0 v ↔ WeylWalk.Tests p 0 (WeylWalk.dual w) (WeylWalk.dual v)) ∧
+    (WeylWalk.image K 0 p w = WeylWalk.image K 0 p v ↔ WeylWalk.Tests p 0 w v) ∧
+      (WeylWalk.image K p p w = WeylWalk.image K p p v ↔ WeylWalk.Tests p p w v)
+WeylWalk.motivating_pair (K : Type) [Field K] {p : ℕ} (hp : Nat.Prime p) :
+  WeylWalk.image K 0 0 (WeylWalk.longWord p) ≠ WeylWalk.image K 0 0 (WeylWalk.shortWord p) ∧
+    WeylWalk.image K p 0 (WeylWalk.longWord p) = WeylWalk.image K p 0 (WeylWalk.shortWord p) ∧
+      WeylWalk.image K 0 p (WeylWalk.longWord p) = WeylWalk.image K 0 p (WeylWalk.shortWord p) ∧
+        WeylWalk.image K p p (WeylWalk.longWord p) = WeylWalk.image K p p (WeylWalk.shortWord p)
+WeylWalk.word_tests (K : Type) [Field K] (p N : ℕ) [CharP K p] (hp : 0 < p) (h : p ∣ N) (w v : WeylWalk.Word) :
+  WeylWalk.image K N p w = WeylWalk.image K N p v ↔ WeylWalk.Tests p N w v
+WeylWalk.dual_tests (K : Type) [Field K] (p N : ℕ) [CharP K p] (hp : 0 < p) (h : p ∣ N) (w v : WeylWalk.Word) :
+  WeylWalk.image K p N w = WeylWalk.image K p N v ↔ WeylWalk.Tests p N (WeylWalk.dual w) (WeylWalk.dual v)
+WeylWalk.separate_columns {p : ℕ} {R : Type} [Ring R] {u d : R} (K : Type) [Field K] [CharP K p] [Algebra K R]
+  (h : d * u = u * d + 1) (z : R) (k : ℕ) (hk : k < p) (he : ∀ i ≤ k, z * (u ^ i * d ^ k) = 0) : z = 0
+WeylWalk.transfer (K : Type) [Field K] {A B : ℕ} {R : Type} [Ring R] [Algebra K R] (u d : R) (he : d * u = u * d + 1)
+  (hu : A ≠ 0 → u ^ A = 0) (hd : B ≠ 0 → d ^ B = 0) :
+  ∃ F, ∀ (w : WeylWalk.Word), F (WeylWalk.image K A B w) = WeylWalk.act u d w
+WeylWalk.zero_iff {p N : ℕ} (K : Type) [Field K] [CharP K p] (hp : Nat.Prime p) (h : p ∣ N) (w : WeylWalk.Word) :
+  WeylWalk.image K N p w = 0 ↔ ∀ i < p, ¬WeylWalk.Alive p N w i
+WeylWalk.indispensable {p i N : ℕ} (K : Type) [Field K] [CharP K p] (hp : Nat.Prime p) (h : p ∣ N) (hi : i < p) :
+  WeylWalk.image K N p (WeylWalk.isolate p i) ≠ WeylWalk.image K N p (WeylWalk.downs p) ∧
+    (∀ j < p, j ≠ i → WeylWalk.Agree p N (WeylWalk.isolate p i) (WeylWalk.downs p) j) ∧
+      List.length (WeylWalk.isolate p i) = 2 * (p - 1) - i
+WeylWalk.active_image {p : ℕ} (K : Type) [Field K] [CharP K p] (hp : Nat.Prime p) (w : WeylWalk.Word) :
+  WeylWalk.image K p p w ≠ 0 ↔ WeylWalk.dip w + WeylWalk.rise w < ↑p
+WeylWalk.visible {p : ℕ} {w : WeylWalk.Word} {K : Type} [Field K] [CharP K p] (hp : Nat.Prime p) {v : WeylWalk.Word}
+  (he : WeylWalk.image K p p w = WeylWalk.image K p p v) (ha : WeylWalk.Active p w) :
+  WeylWalk.dip w = WeylWalk.dip v ∧ WeylWalk.rise w = WeylWalk.rise v ∧ WeylWalk.net w = WeylWalk.net v
+WeylWalk.supported_lengths (K : Type) [Field K] {p : ℕ} [CharP K p] (hp : Nat.Prime p) (l h s k : ℤ) :
+  (∃ w, WeylWalk.image K p p w ≠ 0 ∧ WeylWalk.Shape w l h s ∧ ↑(List.length w) = k) ↔
+    0 ≤ l ∧ 0 ≤ h ∧ -l ≤ s ∧ s ≤ h ∧ l + h < ↑p ∧ (l + h = 0 → k = 0) ∧ WeylWalk.shortest l h s ≤ k ∧ 2 ∣ k - s
+WeylWalk.minimum_mask {p : ℕ} (hp : Nat.Prime p) (w : WeylWalk.Word) :
+  WeylWalk.net w + 2 * ↑(WeylWalk.excluded p w).card ≤ ↑(List.length w)
+WeylWalk.least_pattern {p : ℕ} {E : Finset ℕ} (hp : Nat.Prime p) (he : E ⊆ Finset.range p) {s : ℕ} (hs : p - 1 ≤ s) :
+  IsLeast {n | ∃ w, WeylWalk.net w = ↑s ∧ WeylWalk.excluded p w = E ∧ List.length w = n} (s + 2 * E.card)
+WeylWalk.compression (K : Type) [Field K] {p : ℕ} [CharP K p] {T : Finset ℕ} {w v : WeylWalk.Word} (hp : Nat.Prime p)
+  (ht : T ⊆ Finset.range p) (hn : WeylWalk.net w = WeylWalk.net v) (hs : WeylWalk.falls w = WeylWalk.falls v)
+  (hc : WeylWalk.falls w ≤ T.card) :
+  WeylWalk.image K 0 p w = WeylWalk.image K 0 p v ↔ ∀ i ∈ T, WeylWalk.gain 0 w i ≡ WeylWalk.gain 0 v i [MOD p]
+WeylWalk.trim {p N i s : ℕ} {w : WeylWalk.Word} (hp : Nat.Prime p) (h : p ∣ N) (hi : i < p) (hs : WeylWalk.net w = ↑s) :
+  WeylWalk.Alive p N w i ↔ WeylWalk.Alive p 0 w i ∧ i ∈ WeylWalk.window p N s
+WeylWalk.window_test {p N s : ℕ} {w v : WeylWalk.Word} (K : Type) [Field K] [CharP K p] (hp : Nat.Prime p) (h : p ∣ N)
+  (hw : WeylWalk.net w = ↑s) (hv : WeylWalk.net v = ↑s) :
+  WeylWalk.image K N p w = WeylWalk.image K N p v ↔
+    ∀ i ∈ WeylWalk.window p N s, WeylWalk.gain 0 w i ≡ WeylWalk.gain 0 v i [MOD p]
+WeylWalk.sample_iff {p N s k : ℕ} {T : Finset ℕ} (K : Type) [Field K] [CharP K p] (hp : Nat.Prime p) (h : p ∣ N)
+  (hs : p - 1 ≤ s) (ht : T ⊆ WeylWalk.window p N s) :
+  WeylWalk.Separates K p N s k T ↔ min k (WeylWalk.window p N s).card ≤ T.card
+WeylWalk.least_falls {p N s : ℕ} {E : Finset ℕ} (hp : Nat.Prime p) (hs : p - 1 ≤ s) (he : E ⊆ WeylWalk.window p N s) :
+  IsLeast
+    {k | ∃ w, WeylWalk.net w = ↑s ∧ WeylWalk.falls w = k ∧ ∀ j ∈ WeylWalk.window p N s, ¬WeylWalk.Alive p 0 w j ↔ j ∈ E}
+    E.card
+WeylWalk.shortest_unique {p N s : ℕ} {w v : WeylWalk.Word} {E : Finset ℕ} (K : Type) [Field K] [CharP K p]
+  (hp : Nat.Prime p) (h : p ∣ N) (he : E ⊆ WeylWalk.window p N s) (hw : WeylWalk.net w = ↑s) (hv : WeylWalk.net v = ↑s)
+  (fw : WeylWalk.falls w = E.card) (fv : WeylWalk.falls v = E.card) (ew : ∀ i ∈ E, ¬WeylWalk.Alive p N w i)
+  (ev : ∀ i ∈ E, ¬WeylWalk.Alive p N v i) : WeylWalk.image K N p w = WeylWalk.image K N p v
+'WeylWalk.dual_dual' depends on axioms: [propext, Quot.sound]
+'WeylWalk.target_append' does not depend on any axioms
+'WeylWalk.gain_append' depends on axioms: [propext]
+'WeylWalk.alive_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.alive_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.agree_live' depends on axioms: [propext]
+'WeylWalk.agree_dead' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.act_append' depends on axioms: [propext]
+'WeylWalk.dual_act' depends on axioms: [propext, Quot.sound]
+'WeylWalk.swap_same' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.raise_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.raise_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.lower_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.hit_basis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.word_basis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.raise_kills' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.raise_nil' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.lower_kills' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.lower_nil' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.commute_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.commute_right' depends on axioms: [propext]
+'WeylWalk.commute_left' depends on axioms: [propext, Quot.sound]
+'WeylWalk.step_column' depends on axioms: [propext]
+'WeylWalk.word_column' depends on axioms: [propext, Quot.sound]
+'WeylWalk.separate_columns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.quotient_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.dual_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.rel_comm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.rel_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.rel_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.presented' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.word_tests' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.dual_tests' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.extrema' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.net_append' depends on axioms: [propext]
+'WeylWalk.dip_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.rise_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.live_target' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.live_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.live_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.corridor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.active_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.same_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.visible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.cost_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.parity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.no_movement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.up_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.down_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.route_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.pad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.lengths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.target_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.live_ups' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.pred_residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.live_downs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.kill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.act_down' depends on axioms: [propext]
+'WeylWalk.zero_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.isolate_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.indispensable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.active_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.length_net' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.forbidden_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.hits_residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.excluded_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.excluded_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.minimum_mask' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.output_displacement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.trap_net' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.weave_net' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.weave_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.trap_live' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.trap_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.match_level' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.weave_live' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.sweep_live' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.pattern_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.least_pattern' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.amplitude_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.amplitude_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.interpolate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.equal_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.gain_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.compression' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.barrier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.live_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.window_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.window_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.trim' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.trim_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.window_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.hold_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.pattern_falls' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.build' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.enough' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.sample_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.least_falls' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.shortest_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.classify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.supported_lengths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.act_up' depends on axioms: [propext]
+'WeylWalk.source_difference' depends on axioms: [propext]
+'WeylWalk.source_separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WeylWalk.motivating_pair' depends on axioms: [propext, Classical.choice, Quot.sound]

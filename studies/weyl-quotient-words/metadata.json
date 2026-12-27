@@ -1,0 +1,104 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "weyl-quotient-words",
+  "title": "Word identities in three modular Weyl quotients",
+  "summary": "A finite walk test characterizes equal words when either or both pth powers of the Weyl generators vanish. The proofs also give exact observation counts, shortest words with prescribed zero columns, rigidity of their images and the full length spectrum of surviving interval patterns.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Darij Grinberg, Tom Roby, Stephan Wagner and Mei Yin, Monomial identities in the Weyl algebra, arXiv:2405.20492v4, 15 December 2026, Section 10.2, Question 10.5, pp. 62–63.",
+      "url": "https://arxiv.org/pdf/2405.20492v4#page=63",
+      "note": "Poses the three quotient problems and recalls two faithful actions. The section also gives the motivating pair of words."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Darij Grinberg",
+      "Tom Roby",
+      "Stephan Wagner",
+      "Mei Yin"
+    ],
+    "venue": "Monomial identities in the Weyl algebra, arXiv:2405.20492v4, 15 December 2026",
+    "reference": "Section 10.2, Question 10.5, pp. 62–63.",
+    "doi": "10.48550/arXiv.2405.20492",
+    "url": "https://arxiv.org/pdf/2405.20492v4#page=63"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked all 178 base studies, branches and concurrent worktree subjects. Searched for the question, the authors, the title, citations and positive-characteristic word identities in Weyl quotients. Included arXiv and searches targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems, GitHub, formal-conjectures and MathOverflow. Coverage of restricted indexes was limited. No earlier solution of Question 10.5 or equivalent sharp sampling theorem was identified. The source already describes faithful modules, so the basic test has a short informal proof. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT developed the scan, column argument, quotient presentation, sampling theorem, extremal walks, proofs and exact checks. The optional Nanoda driver follows the implementation used by other studies in this repository."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Scan",
+      "Shift",
+      "Universal",
+      "Presented",
+      "Corridor",
+      "Lengths",
+      "Witness",
+      "LossCount",
+      "Masks",
+      "Interpolate",
+      "Barriers",
+      "Sampling",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "WeylWalk.classify",
+      "WeylWalk.motivating_pair",
+      "WeylWalk.word_tests",
+      "WeylWalk.dual_tests",
+      "WeylWalk.separate_columns",
+      "WeylWalk.transfer",
+      "WeylWalk.zero_iff",
+      "WeylWalk.indispensable",
+      "WeylWalk.active_image",
+      "WeylWalk.visible",
+      "WeylWalk.supported_lengths",
+      "WeylWalk.minimum_mask",
+      "WeylWalk.least_pattern",
+      "WeylWalk.compression",
+      "WeylWalk.trim",
+      "WeylWalk.window_test",
+      "WeylWalk.sample_iff",
+      "WeylWalk.least_falls",
+      "WeylWalk.shortest_unique"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 109,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "weyl-algebra",
+    "positive-characteristic",
+    "word-identities",
+    "interpolation",
+    "walks",
+    "sparse-observation"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
