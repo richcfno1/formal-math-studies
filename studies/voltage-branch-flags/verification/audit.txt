@@ -1,0 +1,672 @@
+@[reducible] def Ramification.Plane.{u_3, u_4} : (k : Type u_3) →
+  (V : Type u_4) → [inst : Field k] → [inst_1 : AddCommGroup V] → [Module k V] → Type u_4 :=
+fun k V [Field k] [AddCommGroup V] [Module k V] => Submodule k V
+def Ramification.ht.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} → [inst : Field k] → [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → Ramification.Plane k V → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] H => Module.finrank k ↥H
+def Ramification.adjoin.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → Ramification.Plane k V → V → Ramification.Plane k V :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] H x => H ⊔ k ∙ x
+def Ramification.aggregate.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → Ramification.Plane k V → List V → Ramification.Plane k V :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] H x =>
+  List.brecOn (motive := fun x => Ramification.Plane k V → Ramification.Plane k V) x Ramification.aggregate._f H
+inductive Ramification.Walk.{u_2} : {V : Type u_2} → [AddCommGroup V] → List V → V → V → Prop
+number of parameters: 4
+constructors:
+Ramification.Walk.refl : ∀ {V : Type u_2} [inst : AddCommGroup V] {xs : List V} {u : V}, Ramification.Walk xs u u
+Ramification.Walk.step : ∀ {V : Type u_2} [inst : AddCommGroup V] {xs : List V} {u v x : V},
+  Ramification.Walk xs u v → x ∈ xs → Ramification.Walk xs u (v + x)
+def Ramification.sheets.{u_2} : {V : Type u_2} →
+  [inst : AddCommGroup V] →
+    (p : ℕ) → [inst_1 : Fact (Nat.Prime p)] → [inst_2 : Module (ZMod p) V] → List V → Ramification.Plane (ZMod p) V :=
+fun {V} [AddCommGroup V] p [Fact (Nat.Prime p)] [Module (ZMod p) V] xs => Ramification.aggregate ⊥ xs
+structure Ramification.Band.{u_3, u_4} (k : Type u_3) (V : Type u_4) [Field k] [AddCommGroup V] [Module k V] : Type u_4
+number of parameters: 5
+fields:
+  Ramification.Band.pole : V
+  Ramification.Band.room : Ramification.Plane k V
+  Ramification.Band.punctured : Bool
+constructor:
+  Ramification.Band.mk.{u_3, u_4} {k : Type u_3} {V : Type u_4} [Field k] [AddCommGroup V] [Module k V] (pole : V)
+    (room : Ramification.Plane k V) (punctured : Bool) : Ramification.Band k V
+def Ramification.allowed.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] → [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → Ramification.Band k V → V → Prop :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] b x => x - b.pole ∈ b.room ∧ (b.punctured = true → x ≠ 0)
+def Ramification.slice.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → [Fintype V] → V → Ramification.Plane k V → Ramification.Plane k V → Finset V :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] [Fintype V] a U H => {x | x ∈ H ∧ x - a ∈ U}
+def Ramification.bins.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → [Fintype V] → Ramification.Band k V → Ramification.Plane k V → Finset V :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] [Fintype V] b H =>
+  if b.punctured = true then (Ramification.slice b.pole b.room H).erase 0 else Ramification.slice b.pole b.room H
+def Ramification.deduction.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} → [inst : Field k] → [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → Ramification.Band k V → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] b => if b.punctured = true ∧ b.pole ∈ b.room then 1 else 0
+def Ramification.volume.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] → [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → [Fintype k] → Ramification.Band k V → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] [Fintype k] b =>
+  Fintype.card k ^ Ramification.ht b.room - Ramification.deduction b
+def Ramification.capacity.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → [Fintype k] → Ramification.Band k V → Ramification.Plane k V → ℕ → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] [Fintype k] b J r =>
+  (if b.pole ∈ J then Fintype.card k ^ (r + Ramification.ht b.room - Ramification.ht J) else 0) -
+    Ramification.deduction b
+def Ramification.fits.{u_3, u_4} : {I : Type u_3} →
+  {α : Type u_4} → (I → Finset α) → (I → ℕ) → (I → ℕ) → List I → α → Prop :=
+fun {I} {α} E d r w x => ∀ i ∈ w, r i = if x ∈ E i then d i else d i + 1
+def Ramification.tally.{u_3} : {I : Type u_3} → ℕ → (I → ℕ) → (I → ℕ) → (I → ℕ) → List I → ℕ → ℕ :=
+fun {I} N M d r x x_1 => List.brecOn (motive := fun x => ℕ → ℕ) x (Ramification.tally._f N M d r) x_1
+inductive Ramification.Job.{u_3, u_4} : (k : Type u_3) →
+  (V : Type u_4) → [inst : Field k] → [inst_1 : AddCommGroup V] → [Module k V] → Type u_4
+number of parameters: 5
+constructors:
+Ramification.Job.loose : {k : Type u_3} →
+  {V : Type u_4} →
+    [inst : Field k] → [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → Ramification.Band k V → Ramification.Job k V
+Ramification.Job.fixed : {k : Type u_3} →
+  {V : Type u_4} → [inst : Field k] → [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → V → Ramification.Job k V
+structure Ramification.Test.{u_3, u_4} (k : Type u_3) (V : Type u_4) [Field k] [AddCommGroup V] [Module k V] : Type u_4
+number of parameters: 5
+fields:
+  Ramification.Test.job : Ramification.Job k V
+  Ramification.Test.after : Ramification.Plane k V → ℕ
+constructor:
+  Ramification.Test.mk.{u_3, u_4} {k : Type u_3} {V : Type u_4} [Field k] [AddCommGroup V] [Module k V]
+    (job : Ramification.Job k V) (after : Ramification.Plane k V → ℕ) : Ramification.Test k V
+def Ramification.anchor.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} → [inst : Field k] → [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → Ramification.Job k V → V :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] x =>
+  match x with
+  | Ramification.Job.loose b => b.pole
+  | Ramification.Job.fixed z => z
+def Ramification.values.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → [Fintype V] → Ramification.Job k V → Finset V :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] [Fintype V] x =>
+  match x with
+  | Ramification.Job.loose b => Ramification.bins b ⊤
+  | Ramification.Job.fixed z => {z}
+def Ramification.follows.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → Ramification.Test k V → Ramification.Test k V → Prop :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] i j =>
+  ∀ (b c : Ramification.Band k V), i.job = Ramification.Job.loose b → j.job = Ramification.Job.loose c → b.room ≤ c.room
+def Ramification.aligned.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → Ramification.Plane k V → Ramification.Plane k V → List (Ramification.Test k V) → Prop :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] H B ts =>
+  ∀ t ∈ ts, ∀ (b : Ramification.Band k V), t.job = Ramification.Job.loose b → H ⊔ b.room = B ⊔ b.room
+def Ramification.watch.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → List (Ramification.Test k V) → List (Ramification.Plane k V) :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] x => List.brecOn x Ramification.watch._f
+def Ramification.signature.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → Ramification.Plane k V → Ramification.Plane k V → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] H L => Ramification.ht (H ⊔ L)
+def Ramification.records.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] →
+          Ramification.Plane k V → List (Ramification.Plane k V) → (Ramification.Plane k V → ℕ) → Prop :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] H w d => ∀ L ∈ w, d L = Ramification.signature H L
+def Ramification.weight.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] →
+          [Fintype k] →
+            Ramification.Plane k V →
+              (Ramification.Plane k V → ℕ) → Ramification.Test k V → List (Ramification.Test k V) → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] [Fintype k] B d t ts =>
+  match t.job with
+  | Ramification.Job.fixed z => if ∀ L ∈ Ramification.watch ts, t.after L = d (Ramification.adjoin L z) then 1 else 0
+  | Ramification.Job.loose b =>
+    Ramification.tally (Ramification.volume b) (fun L => Ramification.capacity b (B ⊔ L ⊔ b.room) (d L)) d t.after
+      (Ramification.watch ts) 0
+def Ramification.lot.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] →
+          [Fintype V] → Ramification.Plane k V → Ramification.Test k V → List (Ramification.Test k V) → Finset V :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] [Fintype V] H t ts =>
+  {x ∈ Ramification.values t.job | Ramification.records (Ramification.adjoin H x) (Ramification.watch ts) t.after}
+def Ramification.prepend.{u_2} : {V : Type u_2} → Finset V → (V → Finset (List V)) → Finset (List V) :=
+fun {V} s f => s.biUnion fun x => Finset.image (List.cons x) (f x)
+def Ramification.words.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → [Fintype V] → Ramification.Plane k V → List (Ramification.Test k V) → Finset (List V) :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] [Fintype V] H x =>
+  List.brecOn (motive := fun x => Ramification.Plane k V → Finset (List V)) x Ramification.words._f H
+def Ramification.score.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] →
+          [Fintype k] → Ramification.Plane k V → (Ramification.Plane k V → ℕ) → List (Ramification.Test k V) → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] [Fintype k] B d x =>
+  List.brecOn (motive := fun x => Ramification.Plane k V → (Ramification.Plane k V → ℕ) → ℕ) x Ramification.score._f B d
+def Ramification.lastRecord.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] →
+          (Ramification.Plane k V → ℕ) → List (Ramification.Test k V) → Ramification.Plane k V → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] d x =>
+  List.brecOn (motive := fun x => (Ramification.Plane k V → ℕ) → Ramification.Plane k V → ℕ) x
+    Ramification.lastRecord._f d
+def Ramification.compulsory.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → Ramification.Plane k V → Ramification.Band k V → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] B b => if b.pole ∈ B ⊔ b.room then 0 else 1
+def Ramification.ceiling.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → Ramification.Plane k V → Ramification.Band k V → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] B b => Ramification.ht (Ramification.adjoin B b.pole ⊔ b.room)
+def Ramification.floorStep.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → Ramification.Plane k V → Ramification.Band k V → ℕ → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] B b r => r + Ramification.compulsory B b
+def Ramification.topStep.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → Ramification.Plane k V → Ramification.Band k V → ℕ → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] B b r => min (r + 1) (Ramification.ceiling B b)
+def Ramification.compatible.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → List (Ramification.Band k V) → List V → Prop :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] bs xs => List.Forall₂ (fun b x => x - b.pole ∈ b.room) bs xs
+def Ramification.nested.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] → [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → List (Ramification.Band k V) → Prop :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] bs => List.Pairwise (fun b c => b.room ≤ c.room) bs
+def Ramification.agrees.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → Ramification.Plane k V → Ramification.Plane k V → List (Ramification.Band k V) → Prop :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] H B bs => ∀ b ∈ bs, H ⊔ b.room = B ⊔ b.room
+def Ramification.debt.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → Ramification.Plane k V → List (Ramification.Band k V) → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] B x =>
+  List.brecOn (motive := fun x => Ramification.Plane k V → ℕ) x Ramification.debt._f B
+def Ramification.upper.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → Ramification.Plane k V → ℕ → List (Ramification.Band k V) → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] B r x =>
+  List.brecOn (motive := fun x => Ramification.Plane k V → ℕ → ℕ) x Ramification.upper._f B r
+def Ramification.attainable.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → Ramification.Plane k V → List (Ramification.Band k V) → ℕ → Prop :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] H bs r =>
+  ∃ xs, Ramification.compatible bs xs ∧ Ramification.ht (Ramification.aggregate H xs) = r
+def Ramification.cuts.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → ℕ → Ramification.Plane k V → List (Ramification.Band k V) → Prop :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] r B x =>
+  List.brecOn (motive := fun x => Ramification.Plane k V → Prop) x (Ramification.cuts._f r) B
+def Ramification.inside.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → Ramification.Plane k V → Ramification.Band k V → Ramification.Band k V :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] K b =>
+  { pole := if h : ∃ x ∈ K, x - b.pole ∈ b.room then h.choose else 0, room := K ⊓ b.room, punctured := b.punctured }
+def Ramification.meets.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → Ramification.Plane k V → List (Ramification.Band k V) → Prop :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] K bs => ∀ b ∈ bs, b.pole ∈ K ⊔ b.room
+structure Ramification.Entry.{u_3, u_4} (k : Type u_3) (V : Type u_4) [Field k] [AddCommGroup V] [Module k V] : Type u_4
+number of parameters: 5
+fields:
+  Ramification.Entry.band : Ramification.Band k V
+  Ramification.Entry.height : ℕ
+constructor:
+  Ramification.Entry.mk.{u_3, u_4} {k : Type u_3} {V : Type u_4} [Field k] [AddCommGroup V] [Module k V]
+    (band : Ramification.Band k V) (height : ℕ) : Ramification.Entry k V
+def Ramification.row.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → Ramification.Entry k V → Ramification.Test k V :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] u =>
+  { job := Ramification.Job.loose u.band, after := fun x => u.height }
+def Ramification.registry.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → List (Ramification.Entry k V) → List (Ramification.Test k V) :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] us => List.map Ramification.row us
+def Ramification.finish.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] → [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → ℕ → List (Ramification.Entry k V) → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] r x =>
+  List.brecOn (motive := fun x => ℕ → ℕ) x Ramification.finish._f r
+def Ramification.poles.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] → [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → List (Ramification.Entry k V) → List V :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] us => List.map (fun u => u.band.pole) us
+def Ramification.ordered.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] → [inst_1 : AddCommGroup V] → [inst_2 : Module k V] → List (Ramification.Entry k V) → Prop :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] us => List.Pairwise (fun u v => u.band.room ≤ v.band.room) us
+def Ramification.alignedWith.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] →
+          Ramification.Plane k V → Ramification.Plane k V → List (Ramification.Entry k V) → Prop :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] H B us => ∀ u ∈ us, H ⊔ u.band.room = B ⊔ u.band.room
+def Ramification.lists.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] →
+          [Fintype V] → Ramification.Plane k V → List (Ramification.Entry k V) → Finset (List V) :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] [Fintype V] H us => Ramification.words H (Ramification.registry us)
+def Ramification.balanced.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] →
+          [Fintype V] → Ramification.Plane k V → List (Ramification.Entry k V) → V → Finset (List V) :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] [Fintype V] H us z => {xs ∈ Ramification.lists H us | xs.sum = z}
+def Ramification.cap.{u_2} : {V : Type u_2} → [AddCommGroup V] → V → List V → List V :=
+fun {V} [AddCommGroup V] z xs => xs ++ [z - xs.sum]
+def Ramification.usable.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] →
+          [Fintype V] →
+            Ramification.Plane k V → List (Ramification.Entry k V) → Ramification.Entry k V → V → Finset (List V) :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] [Fintype V] H us u z =>
+  {xs ∈ Ramification.lists H us | u.band.punctured = true → xs.sum ≠ z}
+def Ramification.gate.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → ℕ → List (Ramification.Entry k V) → Ramification.Entry k V → V → Prop :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] r us u z =>
+  Ramification.finish r us = u.height ∧ z - (Ramification.poles us).sum - u.band.pole ∈ u.band.room
+def Ramification.chargedAux.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → [Fintype k] → Ramification.Plane k V → ℕ → V → List (Ramification.Entry k V) → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] [Fintype k] B r z x =>
+  List.brecOn x (Ramification.chargedAux._f B r z)
+def Ramification.charged.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → [Fintype k] → Ramification.Plane k V → ℕ → V → List (Ramification.Entry k V) → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] [Fintype k] B r z us => Ramification.chargedAux B r z us.reverse
+structure Ramification.Piece.{u_3, u_4} (k : Type u_3) (V : Type u_4) [Field k] [AddCommGroup V] [Module k V] : Type u_4
+number of parameters: 5
+fields:
+  Ramification.Piece.entries : List (Ramification.Entry k V)
+  Ramification.Piece.total : Option V
+constructor:
+  Ramification.Piece.mk.{u_3, u_4} {k : Type u_3} {V : Type u_4} [Field k] [AddCommGroup V] [Module k V]
+    (entries : List (Ramification.Entry k V)) (total : Option V) : Ramification.Piece k V
+def Ramification.slots.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → List (Ramification.Piece k V) → List (Ramification.Entry k V) :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] ds => List.flatMap Ramification.Piece.entries ds
+def Ramification.seeded.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → Ramification.Plane k V → List (Ramification.Piece k V) → Prop :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] H ds => ∀ d ∈ ds, ∀ (z : V), d.total = some z → z ∈ H
+def Ramification.pieceWords.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → [Fintype V] → Ramification.Plane k V → Ramification.Piece k V → Finset (List V) :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] [Fintype V] H d =>
+  match d.total with
+  | none => Ramification.lists H d.entries
+  | some z => Ramification.balanced H d.entries z
+def Ramification.pieceCount.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → [Fintype k] → Ramification.Plane k V → ℕ → Ramification.Piece k V → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] [Fintype k] B r d =>
+  match d.total with
+  | none => Ramification.score B (fun x => r) (Ramification.registry d.entries)
+  | some z => Ramification.charged B r z d.entries
+def Ramification.jointWords.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] →
+          [Fintype V] → Ramification.Plane k V → List (Ramification.Piece k V) → Finset (List (List V)) :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] [Fintype V] H x =>
+  List.brecOn (motive := fun x => Ramification.Plane k V → Finset (List (List V))) x Ramification.jointWords._f H
+def Ramification.productCount.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] → [Fintype k] → Ramification.Plane k V → ℕ → List (Ramification.Piece k V) → ℕ :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] [Fintype k] B r x =>
+  List.brecOn (motive := fun x => Ramification.Plane k V → ℕ → ℕ) x Ramification.productCount._f B r
+def Ramification.transitiveWords.{u_2} : {V : Type u_2} →
+  [inst : AddCommGroup V] →
+    (p : ℕ) →
+      [inst_1 : Fact (Nat.Prime p)] →
+        [inst_2 : Module (ZMod p) V] → [Fintype V] → List (Ramification.Piece (ZMod p) V) → Finset (List (List V)) :=
+fun {V} [AddCommGroup V] p [Fact (Nat.Prime p)] [Module (ZMod p) V] [Fintype V] ds =>
+  {ys ∈ Ramification.jointWords ⊥ ds | ∀ (u v : V), Ramification.Walk ys.flatten u v}
+def Ramification.surface.{u_1, u_2} : {k : Type u_1} →
+  {V : Type u_2} →
+    [inst : Field k] →
+      [inst_1 : AddCommGroup V] →
+        [inst_2 : Module k V] →
+          List (Ramification.Entry k V) → List (Ramification.Entry k V) → List (Ramification.Piece k V) :=
+fun {k} {V} [Field k] [AddCommGroup V] [Module k V] a b =>
+  [{ entries := a, total := none }, { entries := b, total := some 0 }]
+def Ramification.presentation.{u_2} : {V : Type u_2} → [AddCommGroup V] → ℕ → List V → List V → Prop :=
+fun {V} [AddCommGroup V] g xs ys =>
+  xs.length = 2 * g ∧ (∀ (u v : V), Ramification.Walk (xs ++ ys) u v) ∧ ys.sum = 0 ∧ ∀ y ∈ ys, y ≠ 0
+def Ramification.follow.{u_2} : {V : Type u_2} → [AddCommGroup V] → V → List V → V :=
+fun {V} [AddCommGroup V] u x => List.brecOn (motive := fun x => V → V) x Ramification.follow._f u
+def Ramification.mainFace.{u_2} : {V : Type u_2} → [AddCommGroup V] → List V → List V → List V :=
+fun {V} [AddCommGroup V] xs ys => xs ++ List.map Neg.neg xs.reverse ++ ys
+def Ramification.polygons.{u_2} : {V : Type u_2} →
+  [inst : AddCommGroup V] → (p : ℕ) → [inst_1 : Fact (Nat.Prime p)] → [Module (ZMod p) V] → List V → ℕ :=
+fun {V} [AddCommGroup V] p [Fact (Nat.Prime p)] [Module (ZMod p) V] zs =>
+  Nat.card (V ⧸ Ramification.sheets p [Ramification.follow 0 zs])
+def Ramification.punctureCells.{u_2} : {V : Type u_2} →
+  [inst : AddCommGroup V] → (p : ℕ) → [inst_1 : Fact (Nat.Prime p)] → [Module (ZMod p) V] → List V → ℕ :=
+fun {V} [AddCommGroup V] p [Fact (Nat.Prime p)] [Module (ZMod p) V] ys =>
+  (List.map (fun y => Ramification.polygons p [-y]) ys).sum
+def Ramification.euler.{u_2} : {V : Type u_2} →
+  [inst : AddCommGroup V] →
+    (p : ℕ) → [inst_1 : Fact (Nat.Prime p)] → [Module (ZMod p) V] → [Fintype V] → List V → List V → ℤ :=
+fun {V} [AddCommGroup V] p [Fact (Nat.Prime p)] [Module (ZMod p) V] [Fintype V] xs ys =>
+  ↑(Fintype.card V) - (↑xs.length + ↑ys.length) * ↑(Fintype.card V) +
+      ↑(Ramification.polygons p (Ramification.mainFace xs ys)) +
+    ↑(Ramification.punctureCells p ys)
+def Ramification.conjugates.{u_2} : {V : Type u_2} → [AddCommGroup V] → Equiv.Perm V → List V → List V → Prop :=
+fun {V} [AddCommGroup V] σ xs ys => List.Forall₂ (fun x y => ∀ (u : V), σ (u + x) = σ u + y) xs ys
+def Ramification.equivalent.{u_2} : {V : Type u_2} → [AddCommGroup V] → List V → List V → Prop :=
+fun {V} [AddCommGroup V] xs ys => ∃ σ, Ramification.conjugates σ xs ys
+def Ramification.normalized.{u_2} : {V : Type u_2} →
+  [inst : AddCommGroup V] →
+    (p : ℕ) →
+      [inst_1 : Fact (Nat.Prime p)] →
+        [inst_2 : Module (ZMod p) V] →
+          (σ : Equiv.Perm V) →
+            {xs ys : List V} →
+              Ramification.conjugates σ xs ys → (∀ (u v : V), Ramification.Walk xs u v) → V ≃ₗ[ZMod p] V :=
+fun {V} [AddCommGroup V] p [Fact (Nat.Prime p)] [Module (ZMod p) V] σ {xs ys} h hc =>
+  let f := { toFun := fun v => σ v - σ 0, map_zero' := ⋯, map_add' := ⋯ };
+  { toFun := ⇑f, map_add' := ⋯, map_smul' := ⋯, invFun := fun v => (Equiv.symm σ) (v + σ 0), left_inv := ⋯,
+    right_inv := ⋯ }
+def Ramification.relabel.{u_2} : {V : Type u_2} →
+  [inst : AddCommGroup V] →
+    (p : ℕ) →
+      [inst_1 : Fact (Nat.Prime p)] →
+        [inst_2 : Module (ZMod p) V] → (Γ : Subgroup (V ≃ₗ[ZMod p] V)) → [Fintype ↥Γ] → List V → Finset (List V) :=
+fun {V} [AddCommGroup V] p [Fact (Nat.Prime p)] [Module (ZMod p) V] Γ [Fintype ↥Γ] xs =>
+  Finset.image (fun g => List.map (⇑↑g) xs) Finset.univ
+def Ramification.singletonTest.{u_2, u_3} : {V : Type u_2} →
+  [inst : AddCommGroup V] →
+    (k : Type u_3) → [inst_1 : Field k] → [inst_2 : Module k V] → V → ℕ → Ramification.Test k V :=
+fun {V} [AddCommGroup V] k [Field k] [Module k V] z r => { job := Ramification.Job.fixed z, after := fun x => r }
+Ramification.walk_iff.{u_2} {V : Type u_2} [AddCommGroup V] (p : ℕ) [Fact (Nat.Prime p)] [Module (ZMod p) V]
+  (xs : List V) (u v : V) : Ramification.Walk xs u v ↔ v - u ∈ Ramification.sheets p xs
+Ramification.component_count.{u_2} {V : Type u_2} [AddCommGroup V] (p : ℕ) [Fact (Nat.Prime p)] [Module (ZMod p) V]
+  [Finite V] (xs : List V) :
+  Nat.card (V ⧸ Ramification.sheets p xs) = p ^ (Module.finrank (ZMod p) V - Ramification.ht (Ramification.sheets p xs))
+Ramification.weight_count.{u_1, u_2} {k : Type u_1} {V : Type u_2} [Field k] [AddCommGroup V] [Module k V] [Fintype V]
+  [Fintype k] (H B : Ramification.Plane k V) (d : Ramification.Plane k V → ℕ) (t : Ramification.Test k V)
+  (ts : List (Ramification.Test k V)) (hr : Ramification.records H (Ramification.watch (t :: ts)) d)
+  (ha : Ramification.aligned H B (t :: ts)) : (Ramification.lot H t ts).card = Ramification.weight B d t ts
+Ramification.transfer.{u_1, u_2} {k : Type u_1} {V : Type u_2} [Field k] [AddCommGroup V] [Module k V] [Fintype V]
+  [Fintype k] (H B : Ramification.Plane k V) (d : Ramification.Plane k V → ℕ) (ts : List (Ramification.Test k V))
+  (hn : List.Pairwise Ramification.follows ts) (hr : Ramification.records H (Ramification.watch ts) d)
+  (ha : Ramification.aligned H B ts) : (Ramification.words H ts).card = Ramification.score B d ts
+Ramification.trajectory_count.{u_1, u_2} {k : Type u_1} {V : Type u_2} [Field k] [AddCommGroup V] [Module k V]
+  [Fintype V] [Fintype k] (H : Ramification.Plane k V) (ts : List (Ramification.Test k V))
+  (hn : List.Pairwise Ramification.follows ts) :
+  (Ramification.words H ts).card = Ramification.score H (Ramification.signature H) ts
+Ramification.spectrum_exact.{u_1, u_2} {k : Type u_1} {V : Type u_2} [Field k] [AddCommGroup V] [Module k V] [Fintype V]
+  (H B : Ramification.Plane k V) (bs : List (Ramification.Band k V)) (hn : Ramification.nested bs)
+  (ha : Ramification.agrees H B bs) (r : ℕ) :
+  Ramification.attainable H bs r ↔
+    Ramification.ht H + Ramification.debt B bs ≤ r ∧ r ≤ Ramification.upper B (Ramification.ht H) bs
+Ramification.full_criterion.{u_1, u_2} {k : Type u_1} {V : Type u_2} [Field k] [AddCommGroup V] [Module k V] [Fintype V]
+  (H : Ramification.Plane k V) (bs : List (Ramification.Band k V)) (hn : Ramification.nested bs) :
+  (∃ xs, Ramification.compatible bs xs ∧ Ramification.aggregate H xs = ⊤) ↔
+    Module.finrank k V ≤ Ramification.ht H + bs.length ∧ Ramification.cuts (Module.finrank k V) H bs
+Ramification.target_criterion.{u_1, u_2} {k : Type u_1} {V : Type u_2} [Field k] [AddCommGroup V] [Module k V]
+  [Fintype V] (H K : Ramification.Plane k V) (bs : List (Ramification.Band k V)) (hn : Ramification.nested bs) :
+  (∃ xs, Ramification.compatible bs xs ∧ Ramification.aggregate H xs = K) ↔
+    H ≤ K ∧
+      Ramification.meets K bs ∧
+        Ramification.ht K ≤ Ramification.ht H + bs.length ∧
+          Ramification.cuts (Ramification.ht K) H (List.map (Ramification.inside K) bs)
+Ramification.charged_count.{u_1, u_2} {k : Type u_1} {V : Type u_2} [Field k] [AddCommGroup V] [Module k V] [Fintype k]
+  [Fintype V] (H B : Ramification.Plane k V) (z : V) (us : List (Ramification.Entry k V)) (ho : Ramification.ordered us)
+  (ha : Ramification.alignedWith H B us) (hz : z ∈ H) :
+  (Ramification.balanced H us z).card = Ramification.charged B (Ramification.ht H) z us
+Ramification.factorization.{u_1, u_2} {k : Type u_1} {V : Type u_2} [Field k] [AddCommGroup V] [Module k V] [Fintype V]
+  [Fintype k] (H B : Ramification.Plane k V) (ds : List (Ramification.Piece k V))
+  (ho : Ramification.ordered (Ramification.slots ds)) (ha : Ramification.alignedWith H B (Ramification.slots ds))
+  (hs : Ramification.seeded H ds) :
+  (Ramification.jointWords H ds).card = Ramification.productCount B (Ramification.ht H) ds
+Ramification.transitive_count.{u_2} {V : Type u_2} [AddCommGroup V] (p : ℕ) [Fact (Nat.Prime p)] [Module (ZMod p) V]
+  [Fintype V] (ds : List (Ramification.Piece (ZMod p) V)) (ho : Ramification.ordered (Ramification.slots ds))
+  (hs : Ramification.seeded ⊥ ds) :
+  (Ramification.transitiveWords p ds).card =
+    if Ramification.finish 0 (Ramification.slots ds) = Module.finrank (ZMod p) V then Ramification.productCount ⊥ 0 ds
+    else 0
+Ramification.surface_mem.{u_2} {V : Type u_2} [AddCommGroup V] (p : ℕ) [Fact (Nat.Prime p)] [Module (ZMod p) V]
+  [Fintype V] (g : ℕ) (a b : List (Ramification.Entry (ZMod p) V)) (ha : a.length = 2 * g)
+  (hb : ∀ u ∈ b, u.band.punctured = true) (xs ys : List V) :
+  [xs, ys] ∈ Ramification.transitiveWords p (Ramification.surface a b) ↔
+    xs ∈ Ramification.lists ⊥ a ∧
+      ys ∈ Ramification.lists (Ramification.sheets p xs) b ∧ Ramification.presentation g xs ys
+Ramification.surface_formula.{u_2} {V : Type u_2} [AddCommGroup V] (p : ℕ) [Fact (Nat.Prime p)] [Module (ZMod p) V]
+  [Fintype V] (a b : List (Ramification.Entry (ZMod p) V)) (ho : Ramification.ordered (a ++ b)) :
+  (Ramification.transitiveWords p (Ramification.surface a b)).card =
+    if Ramification.finish (Ramification.finish 0 a) b = Module.finrank (ZMod p) V then
+      Ramification.score ⊥ (fun x => 0) (Ramification.registry a) *
+        Ramification.charged (Ramification.aggregate ⊥ (Ramification.poles a)) (Ramification.finish 0 a) 0 b
+    else 0
+Ramification.branched_euler.{u_2} {V : Type u_2} [AddCommGroup V] (p : ℕ) [Fact (Nat.Prime p)] [Module (ZMod p) V]
+  [Fintype V] (g : ℕ) (xs ys : List V) (h : Ramification.presentation g xs ys) :
+  Ramification.euler p xs ys =
+    (2 - 2 * ↑g) * ↑(Fintype.card V) - ↑ys.length * (↑(Fintype.card V) - ↑p ^ (Module.finrank (ZMod p) V - 1))
+Ramification.fibre_rigidity.{u_2} {V : Type u_2} [AddCommGroup V] (p : ℕ) [Fact (Nat.Prime p)] [Module (ZMod p) V]
+  (xs ys : List V) (hc : ∀ (u v : V), Ramification.Walk xs u v) :
+  Ramification.equivalent xs ys ↔ ∃ T, ys = List.map (⇑T) xs
+Ramification.unmarked_count.{u_2} {V : Type u_2} [AddCommGroup V] (p : ℕ) [Fact (Nat.Prime p)] [Module (ZMod p) V]
+  (Γ : Subgroup (V ≃ₗ[ZMod p] V)) [Fintype ↥Γ] (C : Finset (List V))
+  (hc : ∀ xs ∈ C, ∀ (u v : V), Ramification.Walk xs u v) (hs : ∀ xs ∈ C, ∀ (T : ↥Γ), List.map (⇑↑T) xs ∈ C) :
+  C.card = (Finset.image (Ramification.relabel p Γ) C).card * Fintype.card ↥Γ
+Ramification.fixed_obstruction.{u_1, u_2} {k : Type u_1} {V : Type u_2} [Field k] [AddCommGroup V] [Module k V]
+  [Fintype V] (H J : Ramification.Plane k V) (z : V) (he : Ramification.ht H = Ramification.ht J) (ha : z ∈ H)
+  (hb : z ∉ J) :
+  (Ramification.words H [Ramification.singletonTest k z (Ramification.ht H)]).card = 1 ∧
+    (Ramification.words J [Ramification.singletonTest k z (Ramification.ht H)]).card = 0
+Ramification.cover_exists.{u_2} {V : Type u_2} [AddCommGroup V] (p : ℕ) [Fact (Nat.Prime p)] [Module (ZMod p) V]
+  [Fintype V] (g : ℕ) (a b : List (Ramification.Entry (ZMod p) V)) (ho : Ramification.ordered (a ++ b))
+  (ha : a.length = 2 * g) (hb : ∀ u ∈ b, u.band.punctured = true) :
+  (∃ xs ys,
+      xs ∈ Ramification.lists ⊥ a ∧
+        ys ∈ Ramification.lists (Ramification.sheets p xs) b ∧ Ramification.presentation g xs ys) ↔
+    Ramification.finish (Ramification.finish 0 a) b = Module.finrank (ZMod p) V ∧
+      0 < Ramification.score ⊥ (fun x => 0) (Ramification.registry a) ∧
+        0 < Ramification.charged (Ramification.aggregate ⊥ (Ramification.poles a)) (Ramification.finish 0 a) 0 b
+'Ramification.adjoin_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.adjoin_of_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.into_adjoin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.adjoin_exchange' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.adjoin_coset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.aggregate_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.aggregate_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.ht_adjoin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.ht_meet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.card_plane' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.walk_chain' does not depend on any axioms
+'Ramification.walk_repeat' does not depend on any axioms
+'Ramification.sheets_span' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.walk_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.walk_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.component_index' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.connected_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.component_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.face_returns' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.mem_slice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.slice_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.slice_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.mem_bins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.bin_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.full_bin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.capacity_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.tally_aux' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.tally_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.advance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.watch_bot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.watch_chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.ordinary_height' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.fixed_records' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.nested_bins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.bounded_bins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.lot_loose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.weight_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.prepend_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.prepend_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.words_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.words_len' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.terminal_height' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.trajectory_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.trajectory_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.ht_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.stay_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.grow_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.one_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.step_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.upper_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.agrees_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.attainable_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.debt_realized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.upper_realized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.spectrum_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.spectrum_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.upper_cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.full_criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.inside_pole' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.inside_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.inside_words' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.inside_nested' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.meets_of_word' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.target_criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.registry_watch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.registry_follows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.registry_aligned' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.registry_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.lists_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.lists_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.lists_len' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.lists_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.lists_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.lists_snoc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.lists_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.sum_poles' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.align_after' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.sum_contained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.cap_injective' depends on axioms: [propext]
+'Ramification.cap_condition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.closing_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.closing_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.ordered_snoc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.charged_snoc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.charged_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.empty_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.piece_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.piece_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.piece_advance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.seed_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.joint_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.piece_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.factorization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.finish_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.joint_height' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.joint_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.component_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.joint_connected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.transitive_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.surface_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.surface_seeded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.actual_branches' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.surface_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.surface_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.surface_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.follow_sum' depends on axioms: [propext]
+'Ramification.face_translation' depends on axioms: [propext]
+'Ramification.identity_faces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.ramified_cells' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.branched_euler' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.conjugates_edge' depends on axioms: [propext, Quot.sound]
+'Ramification.translates' depends on axioms: [propext, Quot.sound]
+'Ramification.conjugates_map' depends on axioms: [propext, Quot.sound]
+'Ramification.fibre_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.map_determined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.relabel_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.relabel_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.relabel_map' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.relabel_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.unmarked_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.singleton_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.fixed_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.first_branch_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ramification.cover_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
