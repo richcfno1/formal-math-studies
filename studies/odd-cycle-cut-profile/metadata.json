@@ -1,0 +1,153 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "odd-cycle-cut-profile",
+  "title": "Distance from bipartiteness above the three-eighths degree threshold",
+  "summary": "For finite triangle-free nonbipartite supports with arbitrary positive vertex masses, this study determines the exact joint range of minimum weighted degree d > 3/8 and the deletion cost r. It proves linear stability at both ends, sharpness at every admissible integer order and degree for the lower bound, and two distinct thresholds for the minimum number of atoms under binary and real edge capacities.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Roland Häggkvist, Odd Cycles of Specified Length in Non-Bipartite Graphs, North-Holland Mathematics Studies 62 (1982), 89–99, second assertion of the abstract.",
+      "url": "https://doi.org/10.1016/S0304-0208(08)73552-7",
+      "note": "The five-cycle homomorphism theorem above minimum degree 3n/8. We reprove the structural reduction directly for real vertex masses."
+    },
+    {
+      "citation": "Jian Wang, Weihua Yang and Fan Zhao, Triangle-free Graphs with Large Minimum Common Degree, arXiv:2408.05547v1 (2024), Theorems 1.2 and 1.3.",
+      "url": "https://arxiv.org/abs/2408.05547v1",
+      "note": "Statements of the classical 2n/5 bipartite and 3n/8 homomorphism thresholds and examples at equality."
+    },
+    {
+      "citation": "József Balogh, Felix Christian Clemen and Bernard Lidický, Max Cuts in Triangle-free Graphs, arXiv:2103.14179v1 (2021), Conjecture 1 and Theorem 2(b).",
+      "url": "https://arxiv.org/abs/2103.14179v1",
+      "note": "The distance normalization and the classical upper bound in a density range including sufficiently large ordinary graphs studied here. Our questions concern the joint profile, stability and minimum realization sizes."
+    },
+    {
+      "citation": "Peter Christian Heinig, The Erdős bipartification conjecture is true in the special case of Andrásfai graphs, arXiv:0907.3928v3 (2009), Conjecture 6, p. 7.",
+      "url": "https://arxiv.org/pdf/0907.3928v3#page=7",
+      "note": "The proposed upper bound for homomorphic preimages includes the five-cycle case. We only use the five-cycle template."
+    },
+    {
+      "citation": "Cui Xinghui, certXiv 2612.00112v5 (16 December 2026), abstract and balanced pentagon blow-up result.",
+      "url": "https://certxiv.org/abs/certxiv:2612.00112v5",
+      "note": "Reports a Lean formalization of the exact edge-deletion cost for balanced integral five-cycle blow-ups, coinciding with our case n = 5D/2 at equality."
+    },
+    {
+      "citation": "Solved conjectures project, A sharp cut in every three-colourable triangle-free graph, theorem and scope note (December 2026).",
+      "url": "https://itsdavis.com/solved-conjectures/results/erdos-23-vega/three-colours/",
+      "note": "Reports the weighted upper bound over a larger class of product-weighted graphs. Its page describes partial formalization. Our argument uses no external certificate."
+    },
+    {
+      "citation": "Formal Conjectures, Erdos23.blowupC5_tight, and the linked proof in YuguangTong/formal-conjectures-proofs, SmallCases.lean, revision c6e4b131.",
+      "url": "https://github.com/YuguangTong/formal-conjectures-proofs/blob/c6e4b131d584b2ea3cf4d2a8510c80ccc1cbacda/FormalConjecturesProofs/Erdos23/SmallCases.lean#L96",
+      "note": "A Lean proof of the lower bound for the balanced integral five-cycle example with 5k vertices, minimum degree 2k and deletion cost k²."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Roland Häggkvist"
+    ],
+    "venue": "Odd Cycles of Specified Length in Non-Bipartite Graphs, North-Holland Mathematics Studies 62 (1982), 89–99",
+    "reference": "Second assertion of the abstract on p. 89, restated in Wang, Yang and Zhao, Theorem 1.3. The joint profile and realization questions are posed here in Section 1 of the writeup.",
+    "doi": "10.1016/S0304-0208(08)73552-7",
+    "url": "https://doi.org/10.1016/S0304-0208(08)73552-7"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Compared the 148 study records in the base checkout and active worktree topics. Searched for degree-dependent lower bounds, stability, five-cycle blow-ups and minimum weighted realizations using web and arXiv searches and queries aimed at Google Scholar, zbMATH, MathSciNet, GitHub formalizations, Erdős Problems and OEIS. Some indexes have limited public coverage. No equivalent joint classification was located. The structural theorem and the ordinary upper bound are prior results. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT developed the estimates, exact realization constructions and classification, wrote the Lean formalization and technical notes, checked prior work and tested examples by exact arithmetic. The test script has no role in the proof. No peer review or independent priority certification is claimed."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Measure",
+      "Pentagon",
+      "Completion",
+      "Patterns",
+      "Structure",
+      "Model",
+      "Links",
+      "Cuts",
+      "Scalar",
+      "Majority",
+      "Holes",
+      "LowerStability",
+      "UpperStability",
+      "Distance",
+      "Core",
+      "Complete",
+      "Interior",
+      "Spectrum",
+      "Small",
+      "Rounding",
+      "Cap",
+      "Segment",
+      "BinaryAtoms",
+      "FiveAtoms",
+      "WeightedFive",
+      "WeightedSix",
+      "WeightedAtoms",
+      "CapacityBoundary",
+      "Deletion",
+      "Unweighted",
+      "Integral",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "OddCut.profile",
+      "OddCut.spectrum",
+      "OddCut.lower_degree_spectrum",
+      "OddCut.distance_bounds",
+      "OddCut.endpoints",
+      "OddCut.stability",
+      "OddCut.simple_bounds",
+      "OddCut.simple_sharp",
+      "OddCut.deletion",
+      "OddCut.binary_minimum",
+      "OddCut.capacity_minimum",
+      "OddCut.distinct_thresholds",
+      "OddCut.binary_boundary",
+      "OddCut.capacity_boundary",
+      "OddCut.five_stability",
+      "OddCut.full_criterion",
+      "OddCut.complete_cap",
+      "OddCut.model_lower",
+      "OddCut.five_coloring",
+      "OddCut.small_full",
+      "OddCut.interior_example",
+      "OddCut.weighted_six",
+      "OddCut.weighted_five"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 211,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "extremal-graph-theory",
+    "triangle-free-graphs",
+    "max-cut",
+    "stability",
+    "weighted-graphs"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

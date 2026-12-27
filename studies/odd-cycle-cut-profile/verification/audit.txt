@@ -1,0 +1,519 @@
+def OddCut.Prob : {V : Type} → [Fintype V] → (V → ℝ) → Prop :=
+fun {V} [Fintype V] w => (∀ (x : V), 0 < w x) ∧ ∑ x, w x = 1
+def OddCut.bit : Prop → ℝ :=
+fun p => if p then 1 else 0
+def OddCut.avg : {V : Type} → [Fintype V] → (V → ℝ) → (V → ℝ) → ℝ :=
+fun {V} [Fintype V] w f => ∑ x, w x * f x
+def OddCut.mass : {V : Type} → [Fintype V] → (V → ℝ) → (V → Prop) → ℝ :=
+fun {V} [Fintype V] w A => OddCut.avg w fun x => OddCut.bit (A x)
+@[reducible] def OddCut.I : Type :=
+Fin 5
+def OddCut.nx : OddCut.I → OddCut.I :=
+fun i => i + 1
+def OddCut.pv : OddCut.I → OddCut.I :=
+fun i => i + 4
+def OddCut.Near : OddCut.I → OddCut.I → Prop :=
+fun i j => j = OddCut.nx i ∨ j = OddCut.pv i
+def OddCut.seam : OddCut.I → OddCut.I → Bool :=
+fun i k => decide (k = OddCut.pv i ∨ k = OddCut.nx (OddCut.nx i))
+def OddCut.Free : {V : Type} → (V → V → Prop) → Prop :=
+fun {V} R => (∀ (x y : V), R x y → R y x) ∧ ∀ (x y z : V), R x y → R y z → R x z → False
+def OddCut.Bip : {V : Type} → (V → V → Prop) → Prop :=
+fun {V} R => ∃ b, ∀ (x y : V), R x y → b x ≠ b y
+def OddCut.Saturated : {V : Type} → (V → V → Prop) → Prop :=
+fun {V} R => ∀ (x y : V), x ≠ y → ¬R x y → ∃ z, R x z ∧ R y z
+def OddCut.Frame : {V : Type} → (V → V → Prop) → (OddCut.I → V) → Prop :=
+fun {V} R c => ∀ (i j : OddCut.I), OddCut.Near i j → R (c i) (c j)
+def OddCut.Label : {V : Type} → (V → V → Prop) → (OddCut.I → V) → V → OddCut.I → Prop :=
+fun {V} R c x i => ∀ (k : OddCut.I), OddCut.Near i k → R x (c k)
+def OddCut.Sparse : {V : Type} → (V → V → Prop) → (OddCut.I → V) → V → Prop :=
+fun {V} R c x => ¬∃ i, OddCut.Label R c x i
+def OddCut.MinDeg : {V : Type} → [Fintype V] → (V → ℝ) → (V → V → Prop) → ℝ → Prop :=
+fun {V} [Fintype V] w R d => ∀ (x : V), d ≤ OddCut.mass w (R x)
+def OddCut.supp : {V : Type} → (V → V → ℝ) → V → V → Prop :=
+fun {V} A x y => 0 < A x y
+structure OddCut.Kernel {V : Type} (A : V → V → ℝ) : Prop
+number of parameters: 2
+fields:
+  OddCut.Kernel.symm : ∀ (x y : V), A x y = A y x
+  OddCut.Kernel.nonneg : ∀ (x y : V), 0 ≤ A x y
+  OddCut.Kernel.cap : ∀ (x y : V), A x y ≤ 1
+constructor:
+  OddCut.Kernel.mk {V : Type} {A : V → V → ℝ} (symm : ∀ (x y : V), A x y = A y x) (nonneg : ∀ (x y : V), 0 ≤ A x y)
+    (cap : ∀ (x y : V), A x y ≤ 1) : OddCut.Kernel A
+structure OddCut.Dense {V : Type} [Fintype V] (w : V → ℝ) (A : V → V → ℝ) (d : ℝ) : Prop
+number of parameters: 5
+fields:
+  OddCut.Dense.prob : OddCut.Prob w
+  OddCut.Dense.kernel : OddCut.Kernel A
+  OddCut.Dense.free : OddCut.Free (OddCut.supp A)
+  OddCut.Dense.odd : ¬OddCut.Bip (OddCut.supp A)
+  OddCut.Dense.degree : ∀ (x : V), d ≤ OddCut.avg w (A x)
+constructor:
+  OddCut.Dense.mk {V : Type} [Fintype V] {w : V → ℝ} {A : V → V → ℝ} {d : ℝ} (prob : OddCut.Prob w)
+    (kernel : OddCut.Kernel A) (free : OddCut.Free (OddCut.supp A)) (odd : ¬OddCut.Bip (OddCut.supp A))
+    (degree : ∀ (x : V), d ≤ OddCut.avg w (A x)) : OddCut.Dense w A d
+structure OddCut.RingModel {V : Type} [Fintype V] (w : V → ℝ) (A : V → V → ℝ) (a : V → OddCut.I) (d : ℝ) : Prop
+number of parameters: 6
+fields:
+  OddCut.RingModel.prob : OddCut.Prob w
+  OddCut.RingModel.kernel : OddCut.Kernel A
+  OddCut.RingModel.degree : ∀ (x : V), d ≤ OddCut.avg w (A x)
+  OddCut.RingModel.onto : Function.Surjective a
+  OddCut.RingModel.shape : ∀ (x y : V), 0 < A x y → OddCut.Near (a x) (a y)
+constructor:
+  OddCut.RingModel.mk {V : Type} [Fintype V] {w : V → ℝ} {A : V → V → ℝ} {a : V → OddCut.I} {d : ℝ}
+    (prob : OddCut.Prob w) (kernel : OddCut.Kernel A) (degree : ∀ (x : V), d ≤ OddCut.avg w (A x))
+    (onto : Function.Surjective a) (shape : ∀ (x y : V), 0 < A x y → OddCut.Near (a x) (a y)) : OddCut.RingModel w A a d
+def OddCut.full : {V : Type} → (V → OddCut.I) → V → V → ℝ :=
+fun {V} a x y => OddCut.bit (OddCut.Near (a x) (a y))
+def OddCut.cell : {V : Type} → (V → OddCut.I) → OddCut.I → V → Prop :=
+fun {V} a i x => a x = i
+def OddCut.size : {V : Type} → [Fintype V] → (V → ℝ) → (V → OddCut.I) → OddCut.I → ℝ :=
+fun {V} [Fintype V] w a i => OddCut.mass w (OddCut.cell a i)
+def OddCut.slack : (OddCut.I → ℝ) → ℝ → OddCut.I → ℝ :=
+fun m d i => m (OddCut.nx i) + m (OddCut.pv i) - d
+def OddCut.low : ℝ → ℝ :=
+fun d => 3 * d - 1
+def OddCut.high : ℝ → ℝ :=
+fun d => 1 - 2 * d
+def OddCut.link : {V : Type} → [Fintype V] → (V → ℝ) → (V → V → ℝ) → (V → Prop) → (V → Prop) → ℝ :=
+fun {V} [Fintype V] w A P Q => OddCut.avg w fun x => OddCut.bit (P x) * OddCut.avg w fun y => OddCut.bit (Q y) * A x y
+def OddCut.mono : {V : Type} → (V → V → ℝ) → (V → Bool) → V → V → ℝ :=
+fun {V} A b x y => if b x = b y then A x y else 0
+def OddCut.loss : {V : Type} → [Fintype V] → (V → ℝ) → (V → V → ℝ) → (V → Bool) → ℝ :=
+fun {V} [Fintype V] w A b => (OddCut.avg w fun x => OddCut.avg w (OddCut.mono A b x)) / 2
+def OddCut.joint : {V : Type} → [Fintype V] → (V → ℝ) → (V → V → ℝ) → (V → OddCut.I) → OddCut.I → OddCut.I → ℝ :=
+fun {V} [Fintype V] w A a i j => OddCut.link w A (OddCut.cell a i) (OddCut.cell a j)
+def OddCut.arc : {V : Type} → [Fintype V] → (V → ℝ) → (V → V → ℝ) → (V → OddCut.I) → (V → Bool) → OddCut.I → ℝ :=
+fun {V} [Fintype V] w A a b i => OddCut.joint w (OddCut.mono A b) a i (OddCut.nx i)
+def OddCut.piece : {V : Type} → (V → OddCut.I) → (V → Bool) → OddCut.I → Bool → V → Prop :=
+fun {V} a b i t x => a x = i ∧ b x = t
+structure OddCut.Block (L a b s t x y E : ℝ) : Prop
+number of parameters: 8
+fields:
+  OddCut.Block.low : 0 ≤ L
+  OddCut.Block.sx : 0 ≤ s
+  OddCut.Block.sy : 0 ≤ t
+  OddCut.Block.left : L + s + t ≤ a
+  OddCut.Block.right : L + s + t ≤ b
+  OddCut.Block.xlo : 0 ≤ x
+  OddCut.Block.xhi : x ≤ a
+  OddCut.Block.ylo : 0 ≤ y
+  OddCut.Block.yhi : y ≤ b
+  OddCut.Block.row : x * (y - s) + (a - x) * (b - y - s) ≤ E
+  OddCut.Block.col : y * (x - t) + (b - y) * (a - x - t) ≤ E
+  OddCut.Block.cross : x * (y - s) + (b - y) * (a - x - t) ≤ E
+  OddCut.Block.other : y * (x - t) + (a - x) * (b - y - s) ≤ E
+constructor:
+  OddCut.Block.mk {L a b s t x y E : ℝ} (low : 0 ≤ L) (sx : 0 ≤ s) (sy : 0 ≤ t) (left : L + s + t ≤ a)
+    (right : L + s + t ≤ b) (xlo : 0 ≤ x) (xhi : x ≤ a) (ylo : 0 ≤ y) (yhi : y ≤ b)
+    (row : x * (y - s) + (a - x) * (b - y - s) ≤ E) (col : y * (x - t) + (b - y) * (a - x - t) ≤ E)
+    (cross : x * (y - s) + (b - y) * (a - x - t) ≤ E) (other : y * (x - t) + (a - x) * (b - y - s) ≤ E) :
+    OddCut.Block L a b s t x y E
+def OddCut.hole : {V : Type} → [Fintype V] → (V → ℝ) → (V → V → ℝ) → (V → OddCut.I) → OddCut.I → ℝ :=
+fun {V} [Fintype V] w A a i => OddCut.size w a i * OddCut.size w a (OddCut.nx i) - OddCut.joint w A a i (OddCut.nx i)
+def OddCut.missing : {V : Type} → [Fintype V] → (V → ℝ) → (V → V → ℝ) → (V → OddCut.I) → ℝ :=
+fun {V} [Fintype V] w A a => ∑ i, OddCut.hole w A a i
+def OddCut.bottom : ℝ → OddCut.I → OddCut.I → ℝ :=
+fun d i j => if j = i ∨ j = OddCut.nx i then OddCut.low d else OddCut.high d
+def OddCut.discrepancy : (OddCut.I → ℝ) → (OddCut.I → ℝ) → ℝ :=
+fun m r => ∑ i, |m i - r i|
+def OddCut.balanced : OddCut.I → ℝ :=
+fun x => 1 / 5
+def OddCut.adjacent : (OddCut.I → ℝ) → OddCut.I → ℝ :=
+fun m i => m i + m (OddCut.nx i)
+def OddCut.distance : {V : Type} → [Fintype V] → (V → ℝ) → (V → V → ℝ) → ℝ :=
+fun {V} [Fintype V] w A => OddCut.loss w A (Classical.choose ⋯)
+def OddCut.part : {V : Type} → (V → OddCut.I) → (V → Prop) → OddCut.I → V → Prop :=
+fun {V} a K i x => a x = i ∧ K x
+def OddCut.slice : {V : Type} → (V → OddCut.I) → (V → Prop) → (V → Bool) → OddCut.I → Bool → V → Prop :=
+fun {V} a K b i t x => OddCut.part a K i x ∧ b x = t
+def OddCut.Core : {V : Type} → (V → V → ℝ) → (V → OddCut.I) → (V → Prop) → Prop :=
+fun {V} A a K => ∀ (x y : V), K x → K y → OddCut.Near (a x) (a y) → A x y = 1
+def OddCut.Binary : {V : Type} → (V → V → ℝ) → Prop :=
+fun {V} A => ∀ (x y : V), A x y = 0 ∨ A x y = 1
+def OddCut.group7 : Fin 7 → OddCut.I :=
+![0, 1, 2, 3, 4, 2, 3]
+def OddCut.first6 : Fin 7 → Prop :=
+fun x => x ≠ 6
+def OddCut.edge7 : Fin 7 → Fin 7 → ℝ :=
+fun x y => if x = 6 ∧ y = 5 ∨ y = 6 ∧ x = 5 then 0 else OddCut.full OddCut.group7 x y
+def OddCut.weights7 : ℝ → ℝ → ℝ → ℝ → Fin 7 → ℝ :=
+fun d q z e => ![q, q, d - z, z - e, z, 2 * z - d, e]
+def OddCut.Fixed : {V : Type} → [Fintype V] → (V → ℝ) → (V → V → ℝ) → ℝ → ℝ → Prop :=
+fun {V} [Fintype V] w A d r => OddCut.Dense w A d ∧ OddCut.distance w A = r ∧ ∃ x, OddCut.avg w (A x) = d
+def OddCut.Region : ℝ → ℝ → Prop :=
+fun d r => 5 * d ≤ 2 ∧ (3 * d - 1) ^ 2 ≤ r ∧ r ≤ 1 / 25 ∧ (r = 1 / 25 → d = 2 / 5)
+def OddCut.matchProb : ℝ → ℝ → ℝ :=
+fun x y => x * y + (1 - x) * (1 - y)
+def OddCut.minority : ℝ → ℝ :=
+fun x => min x (1 - x)
+def OddCut.cap : ℝ → ℝ :=
+fun d => d * (1 - d) / 6
+def OddCut.crown : ℝ → OddCut.I → OddCut.I → ℝ :=
+fun d i j => if OddCut.Near i j then d / 2 else (1 - d) / 3
+def OddCut.span : ℝ → ℝ :=
+fun d => 1 - 5 * d / 2
+def OddCut.segment : ℝ → ℝ → OddCut.I → ℝ :=
+fun d u =>
+  ![OddCut.low d + 4 * u / 3, OddCut.low d + u, OddCut.high d - 2 * u / 3, OddCut.high d - 2 * u / 3, OddCut.high d - u]
+def OddCut.value : ℝ → ℝ → ℝ :=
+fun d u => (OddCut.low d + 4 * u / 3) * (OddCut.low d + u)
+def OddCut.BinaryAt : ℝ → ℝ → ℕ → Prop :=
+fun d r n => ∃ w A, OddCut.Binary A ∧ OddCut.Fixed w A d r
+def OddCut.binarySize : ℝ → ℝ → ℕ :=
+fun d r => if r ≤ OddCut.cap d then 5 else 7
+def OddCut.fits : ℝ → ℝ → Prop :=
+fun d r => 2 * r + 4 * d * √r ≤ d
+def OddCut.heavy : ℝ → OddCut.I → ℝ :=
+fun q => ![1 - 4 * q, q, q, q, q]
+def OddCut.lightEdges : ℝ → OddCut.I → OddCut.I → ℝ :=
+fun p i j => if OddCut.Near i j then if i = 0 ∨ j = 0 then p else 1 else 0
+def OddCut.group6 : Fin 6 → OddCut.I :=
+![0, 1, 2, 3, 4, 3]
+def OddCut.first5 : Fin 6 → Prop :=
+fun x => x ≠ 5
+def OddCut.weights6 : ℝ → ℝ → ℝ → Fin 6 → ℝ :=
+fun q z e => ![q, q, z, z - e, z, e]
+def OddCut.edge6 : ℝ → Fin 6 → Fin 6 → ℝ :=
+fun p x y => if x = 5 ∨ y = 5 then p * OddCut.full OddCut.group6 x y else OddCut.full OddCut.group6 x y
+def OddCut.At : ℝ → ℝ → ℕ → Prop :=
+fun d r n => ∃ w A, OddCut.Fixed w A d r
+def OddCut.atomicSize : ℝ → ℝ → ℕ :=
+fun d r => if OddCut.fits d r then 5 else 6
+def OddCut.critical : ℝ → ℝ :=
+fun d => √(d ^ 2 + d / 2) - d
+def OddCut.deficit : ℝ → ℝ → ℝ :=
+fun d r => d - 2 * r - 4 * d * √r
+def OddCut.spread : (OddCut.I → ℝ) → OddCut.I → ℝ → ℝ :=
+fun m i q =>
+  (m (OddCut.nx i) - q) ^ 2 + (m (OddCut.pv i) - q) ^ 2 + (m (OddCut.nx (OddCut.nx i)) - q) ^ 2 +
+    (m (OddCut.pv (OddCut.pv i)) - q) ^ 2
+def OddCut.peak : ℝ → OddCut.I → OddCut.I → ℝ :=
+fun q i j => if j = i then 1 - 4 * q else q
+def OddCut.Plan : {V : Type} → (V → V → ℝ) → (V → V → ℝ) → Prop :=
+fun {V} A B => OddCut.Kernel B ∧ (∀ (x y : V), B x y ≤ A x y) ∧ OddCut.Bip (OddCut.supp B)
+def OddCut.removed : {V : Type} → [Fintype V] → (V → ℝ) → (V → V → ℝ) → (V → V → ℝ) → ℝ :=
+fun {V} [Fintype V] w A B => (OddCut.avg w fun x => OddCut.avg w fun y => A x y - B x y) / 2
+def OddCut.keep : {V : Type} → (V → V → ℝ) → (V → Bool) → V → V → ℝ :=
+fun {V} A b x y => if b x = b y then 0 else A x y
+def OddCut.uniform : {V : Type} → ℕ → V → ℝ :=
+fun {V} N x => 1 / ↑N
+def OddCut.adj : {V : Type} → (V → V → Prop) → V → V → ℝ :=
+fun {V} R x y => OddCut.bit (R x y)
+def OddCut.degree : {V : Type} → [Fintype V] → (V → V → Prop) → V → ℕ :=
+fun {V} [Fintype V] R x => (Finset.filter (R x) Finset.univ).card
+def OddCut.directed : {V : Type} → [Fintype V] → (V → V → Prop) → (V → Bool) → ℕ :=
+fun {V} [Fintype V] R b => {xy | R xy.1 xy.2 ∧ b xy.1 = b xy.2}.card
+def OddCut.parts : ℕ → ℕ → OddCut.I → ℕ :=
+fun N D j => if j = 0 ∨ j = OddCut.nx 0 then 3 * D - N else N - 2 * D
+@[reducible] def OddCut.Blow : ℕ → ℕ → Type :=
+fun N D => (i : OddCut.I) × Fin (OddCut.parts N D i)
+def OddCut.label : (N D : ℕ) → OddCut.Blow N D → OddCut.I :=
+fun N D x => x.fst
+def OddCut.exampleRel : (N D : ℕ) → OddCut.Blow N D → OddCut.Blow N D → Prop :=
+fun N D x y => OddCut.Near x.fst y.fst
+def OddCut.Minimal : (ℕ → Prop) → ℕ → Prop :=
+fun S k => S k ∧ ∀ (n : ℕ), S n → k ≤ n
+OddCut.profile {d r : ℝ} (ht : 3 < 8 * d) :
+  OddCut.Region d r ↔
+    OddCut.Minimal (OddCut.At d r) (if r ≤ OddCut.critical d ^ 2 then 5 else 6) ∧
+      OddCut.Minimal (OddCut.BinaryAt d r) (if r ≤ OddCut.cap d then 5 else 7)
+OddCut.spectrum {d r : ℝ} (ht : 3 < 8 * d) : (∃ n w A, OddCut.Fixed w A d r) ↔ OddCut.Region d r
+OddCut.lower_degree_spectrum {d r : ℝ} (ht : 3 < 8 * d) :
+  (∃ n w A, OddCut.Dense w A d ∧ OddCut.distance w A = r) ↔ 5 * d ≤ 2 ∧ (3 * d - 1) ^ 2 ≤ r ∧ r ≤ 1 / 25
+OddCut.distance_bounds {V : Type} [Fintype V] {w : V → ℝ} {A : V → V → ℝ} {d : ℝ} (h : OddCut.Dense w A d)
+  (ht : 3 < 8 * d) : 5 * d ≤ 2 ∧ (3 * d - 1) ^ 2 ≤ OddCut.distance w A ∧ OddCut.distance w A ≤ 1 / 25
+OddCut.endpoints {V : Type} [Fintype V] {w : V → ℝ} {A : V → V → ℝ} {d : ℝ} (h : OddCut.Dense w A d) (ht : 3 < 8 * d) :
+  ∃ a,
+    OddCut.RingModel w A a d ∧
+      (OddCut.distance w A = OddCut.low d ^ 2 ↔ A = OddCut.full a ∧ ∃ i, OddCut.size w a = OddCut.bottom d i) ∧
+        (OddCut.distance w A = 1 / 25 ↔ A = OddCut.full a ∧ OddCut.size w a = OddCut.balanced)
+OddCut.stability {V : Type} [Fintype V] {w : V → ℝ} {A : V → V → ℝ} {d : ℝ} (h : OddCut.Dense w A d) (ht : 3 < 8 * d) :
+  ∃ a i,
+    OddCut.RingModel w A a d ∧
+      OddCut.low d * OddCut.discrepancy (OddCut.size w a) (OddCut.bottom d i) ≤
+          8 * (OddCut.distance w A - OddCut.low d ^ 2) ∧
+        OddCut.low d * OddCut.missing w A a ≤ 4 * OddCut.high d * (OddCut.distance w A - OddCut.low d ^ 2) ∧
+          OddCut.discrepancy (OddCut.size w a) OddCut.balanced ≤ 150 * (1 / 25 - OddCut.distance w A) ∧
+            4 * OddCut.missing w A a ≤ 25 * (1 / 25 - OddCut.distance w A)
+OddCut.simple_bounds {V : Type} [Fintype V] {R : V → V → Prop} {N D : ℕ} (h : OddCut.Free R) (hb : ¬OddCut.Bip R)
+  (hn : 0 < N) (he : Fintype.card V = N) (hd : ∀ (x : V), D ≤ OddCut.degree R x) (ht : 3 * N < 8 * D) :
+  5 * D ≤ 2 * N ∧
+    (∀ (b : V → Bool), 2 * (3 * D - N) ^ 2 ≤ OddCut.directed R b) ∧ ∃ b, 25 * OddCut.directed R b ≤ 2 * N ^ 2
+OddCut.simple_sharp {N D : ℕ} (hn : 0 < N) (ht : 3 * N < 8 * D) (hu : 5 * D ≤ 2 * N) :
+  have R := OddCut.exampleRel N D;
+  Fintype.card (OddCut.Blow N D) = N ∧
+    OddCut.Free R ∧
+      ¬OddCut.Bip R ∧
+        (∀ (x : OddCut.Blow N D), D ≤ OddCut.degree R x) ∧
+          (∃ x, D = OddCut.degree R x) ∧
+            (∀ (b : OddCut.Blow N D → Bool), 2 * (3 * D - N) ^ 2 ≤ OddCut.directed R b) ∧
+              ∃ b, 2 * (3 * D - N) ^ 2 = OddCut.directed R b
+OddCut.deletion {V : Type} [Fintype V] {w : V → ℝ} {A : V → V → ℝ} (hw : OddCut.Prob w) (ha : OddCut.Kernel A) :
+  (∀ (B : V → V → ℝ), OddCut.Plan A B → OddCut.distance w A ≤ OddCut.removed w A B) ∧
+    ∃ B, OddCut.Plan A B ∧ OddCut.removed w A B = OddCut.distance w A ∧ ∀ (x y : V), B x y = 0 ∨ B x y = A x y
+OddCut.binary_minimum {d r : ℝ} (ht : 3 < 8 * d) (hr : OddCut.Region d r) :
+  OddCut.BinaryAt d r (OddCut.binarySize d r) ∧ ∀ (n : ℕ), OddCut.BinaryAt d r n → OddCut.binarySize d r ≤ n
+OddCut.capacity_minimum {d r : ℝ} (ht : 3 < 8 * d) (hr : OddCut.Region d r) :
+  OddCut.At d r (OddCut.atomicSize d r) ∧ ∀ (n : ℕ), OddCut.At d r n → OddCut.atomicSize d r ≤ n
+OddCut.distinct_thresholds {d : ℝ} (ht : 3 < 8 * d) (hu : 5 * d < 2) :
+  OddCut.low d ^ 2 < OddCut.cap d ∧ OddCut.cap d < OddCut.critical d ^ 2 ∧ OddCut.critical d ^ 2 < 1 / 25
+OddCut.binary_boundary {d : ℝ} (hd : 3 < 8 * d) (hu : 5 * d ≤ 2) :
+  OddCut.BinaryAt d (OddCut.cap d) 5 ∧
+    ∀ (n : ℕ) (w : Fin n → ℝ) (A : Fin n → Fin n → ℝ),
+      n ≤ 6 →
+        OddCut.Binary A →
+          OddCut.Fixed w A d (OddCut.cap d) →
+            ∃ a i, Function.Surjective a ∧ A = OddCut.full a ∧ OddCut.size w a = OddCut.crown d i
+OddCut.capacity_boundary {d : ℝ} (ht : 3 < 8 * d) (hu : 5 * d ≤ 2) :
+  OddCut.At d (OddCut.critical d ^ 2) 5 ∧
+    ∀ (w : OddCut.I → ℝ) (A : OddCut.I → OddCut.I → ℝ),
+      OddCut.Fixed w A d (OddCut.critical d ^ 2) →
+        ∃ a i,
+          Function.Bijective a ∧
+            OddCut.RingModel w A a d ∧
+              OddCut.size w a = OddCut.peak (OddCut.critical d) i ∧
+                ∀ (j : OddCut.I), OddCut.joint w A a j (OddCut.nx j) = OddCut.critical d ^ 2
+OddCut.five_stability {V : Type} [Fintype V] {w : V → ℝ} {A : V → V → ℝ} {d : ℝ} {a : V → OddCut.I}
+  (h : OddCut.RingModel w A a d) (hin : Function.Injective a) (hd : 0 < d) (hr : 0 ≤ OddCut.distance w A) (x : V)
+  (hx : OddCut.avg w (A x) = d) :
+  have i := a x;
+  have r := OddCut.distance w A;
+  d * OddCut.spread (OddCut.size w a) i √r + (OddCut.joint w A a i (OddCut.nx i) - r) +
+      (OddCut.joint w A a (OddCut.pv i) i - r) ≤
+    OddCut.deficit d r
+OddCut.full_criterion {V : Type} [Fintype V] {w : V → ℝ} {d r : ℝ} {a : V → OddCut.I}
+  (h : OddCut.RingModel w (OddCut.full a) a d) (hd : 0 < OddCut.low d) (hr : 0 ≤ r) :
+  r ≤ OddCut.distance w (OddCut.full a) ↔ ∀ (i : OddCut.I), r ≤ OddCut.size w a i * OddCut.size w a (OddCut.nx i)
+OddCut.complete_cap {V : Type} [Fintype V] {w : V → ℝ} {d : ℝ} {a : V → OddCut.I}
+  (h : OddCut.RingModel w (OddCut.full a) a d) (hd : 0 < OddCut.low d) (x : V)
+  (hx : OddCut.avg w (OddCut.full a x) = d) :
+  OddCut.distance w (OddCut.full a) ≤ OddCut.cap d ∧
+    (OddCut.distance w (OddCut.full a) = OddCut.cap d → OddCut.size w a = OddCut.crown d (a x))
+OddCut.model_lower {V : Type} [Fintype V] {w : V → ℝ} {A : V → V → ℝ} {d : ℝ} {a : V → OddCut.I}
+  (h : OddCut.RingModel w A a d) (hd : 0 ≤ OddCut.low d) (b : V → Bool) : OddCut.low d ^ 2 ≤ OddCut.loss w A b
+OddCut.five_coloring {V : Type} [Fintype V] {w : V → ℝ} {R : V → V → Prop} {d : ℝ} (hw : OddCut.Prob w)
+  (hf : OddCut.Free R) (hb : ¬OddCut.Bip R) (hd : OddCut.MinDeg w R d) (ht : 3 < 8 * d) :
+  ∃ a, Function.Surjective a ∧ ∀ (x y : V), R x y → OddCut.Near (a x) (a y)
+OddCut.small_full {V : Type} [Fintype V] {w : V → ℝ} {A : V → V → ℝ} {d : ℝ} {a : V → OddCut.I}
+  (h : OddCut.RingModel w A a d) (hd : 0 < OddCut.low d) (hb : OddCut.Binary A) (hn : Fintype.card V ≤ 6) :
+  A = OddCut.full a
+OddCut.interior_example {d q : ℝ} (hd : 1 / 3 < d) (hl : OddCut.low d < q) (hq : 0 < q) (hu : 5 * q < 1) :
+  ∃ w, OddCut.Dense w OddCut.edge7 d ∧ OddCut.distance w OddCut.edge7 = q ^ 2 ∧ OddCut.avg w (OddCut.edge7 6) = d
+OddCut.weighted_six {d q : ℝ} (hd : 0 < d) (hl : OddCut.low d < q) (hq : 0 < q) (hu : 5 * q < 1) :
+  ∃ w A, OddCut.Fixed w A d (q ^ 2)
+OddCut.weighted_five {d r : ℝ} (ht : 3 < 8 * d) (hr : OddCut.Region d r) (hf : OddCut.fits d r) :
+  ∃ w A, OddCut.Fixed w A d r
+'OddCut.bit_true' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.bit_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.bit_dec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.bit_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.bit_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.avg_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.avg_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.avg_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.avg_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.avg_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.avg_comm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.avg_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.avg_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.avg_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.avg_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.mass_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.mass_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.nx_pv' depends on axioms: [propext]
+'OddCut.pv_nx' depends on axioms: [propext]
+'OddCut.near_rev' depends on axioms: [propext]
+'OddCut.near_next' depends on axioms: [propext]
+'OddCut.near_prev' depends on axioms: [propext]
+'OddCut.no_common' depends on axioms: [propext]
+'OddCut.far_common' depends on axioms: [propext, Quot.sound]
+'OddCut.near_unique' depends on axioms: [propext]
+'OddCut.five_places' depends on axioms: [propext]
+'OddCut.next_ne_prev' depends on axioms: [propext]
+'OddCut.opposite_edge' depends on axioms: [propext]
+'OddCut.next_three' depends on axioms: [propext]
+'OddCut.prev_three' depends on axioms: [propext]
+'OddCut.five_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.around' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.shift_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.odd_conflict' depends on axioms: [propext, Quot.sound]
+'OddCut.seam_unique' depends on axioms: [propext]
+'OddCut.Free.loop' does not depend on any axioms
+'OddCut.Free.insert' depends on axioms: [propext, Quot.sound]
+'OddCut.complete_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.saturated_frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.label_neighbors' depends on axioms: [propext, Quot.sound]
+'OddCut.frame_antichord' depends on axioms: [propext, Quot.sound]
+'OddCut.label_far' depends on axioms: [propext, Quot.sound]
+'OddCut.sparse_unique' depends on axioms: [propext, Quot.sound]
+'OddCut.frame_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.sparse_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.common_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.outside_sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.frame_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.frame_twin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.label_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.all_labeled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.five_coloring' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.full_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.bounded_by_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.size_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.full_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.slack_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.missing_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.mass_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.adjacent_slack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.mass_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.degree_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.avg_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.link_flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.link_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.link_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.link_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.link_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.link_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.link_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.link_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.full_link' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.link_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.link_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.mono_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.arc_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.sum_joint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.joint_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.joint_of' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.joint_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.loss_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.seam_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.piece_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.joint_pieces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.piece_link' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.oriented' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.product_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.minority_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.imbalance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.conflict_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.block_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.minority_choice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.adjacent_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.model_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.hole_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.missing_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.hole_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.hole_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.no_holes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.holes_by_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.discrepancy_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.discrepancy_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.bottom_positions' depends on axioms: [propext]
+'OddCut.bottom_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.lower_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.model_min_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.adjacent_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.adjacent_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.seam_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.model_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.adjacent_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.balanced_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.hole_tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.upper_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.model_max_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.min_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.distance_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.distance_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.distance_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.distance_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.distance_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.endpoints' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.link_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.slice_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.core_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.core_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.positive_distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.dense_of_model' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.full_binary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.full_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.full_model' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.atom_sizes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.bottom_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.bottom_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.edge7_binary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.edge7_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.edge7_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.edge7_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.edge7_onto' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.weights7_prob' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.weights7_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.weights7_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.weights7_degrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.interior_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.interior_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.lower_degree_spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.reaches_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.missing_seven' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.small_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.at_least_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.match_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.match_conflict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.transversal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.join_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.fraction_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.full_criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.five_certificate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.complete_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.six_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.segment_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.segment_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.segment_least' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.segment_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.five_realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.binary_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.strict_binary_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.binary_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.incident' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.pair_sqrt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.five_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.atom_joint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.atom_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.heavy_model' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.heavy_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.weighted_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.edge6_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.edge6_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.six_model' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.six_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.weighted_six' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.capacity_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.critical_equation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.fits_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.distinct_thresholds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.pair_spread' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.five_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.spread_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.capacity_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.distance_le_removed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.keep_plan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.deletion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.uniform_prob' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.degree_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.loss_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.adj_supp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.simple_model' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.degree_fraction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.distance_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.simple_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.blow_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.blow_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.blow_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.simple_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OddCut.profile' depends on axioms: [propext, Classical.choice, Quot.sound]
