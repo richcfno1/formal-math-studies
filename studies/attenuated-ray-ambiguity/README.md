@@ -30,7 +30,7 @@ The [technical notes](writeup/main.md) give the constructions and a counterexamp
 
 ## Origin
 
-[Hajdu and Tijdeman, §3, Theorem 1](https://math.unideb.hu/sites/default/files/inline-files/disctom8.pdf#page=4) decompose images with vanishing ordinary line sums. This study poses the weighted cascade and calibration questions. [Metadata](metadata.json) records related work and search limits. The results have not been peer reviewed and priority remains unverified.
+[Hajdu and Tijdeman, §3, Theorem 1](https://math.unideb.hu/sites/default/files/inline-files/disctom8.pdf#page=4) decompose images with vanishing ordinary line sums. Their [absorption theorem](https://math.unideb.hu/sites/default/files/inline-files/dtbook.pdf#page=16) already treats weighted data on boxes. Our questions concern repeated registers in a packet, the ambiguity zone on directionally convex masks and calibration across plans. [Metadata](metadata.json) records related work and search limits. The results have not been peer reviewed and priority remains unverified.
 
 ## Reproduction
 

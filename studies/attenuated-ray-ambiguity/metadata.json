@@ -13,6 +13,16 @@
       "note": "Switching functions on rectangular grids for ordinary line sums, including a unique expansion in translates of the product."
     },
     {
+      "citation": "L. Hajdu and R. Tijdeman, Algebraic aspects of emission tomography with absorption (2003).",
+      "url": "https://doi.org/10.1016/S0304-3975(02)00585-6",
+      "note": "Directed absorption sums and switching functions for emission tomography."
+    },
+    {
+      "citation": "L. Hajdu and R. Tijdeman, Algebraic Discrete Tomography, §4.1, Theorem 3 and Remark 5, p. 16.",
+      "url": "https://math.unideb.hu/sites/default/files/inline-files/dtbook.pdf#page=16",
+      "note": "The rectangular expansion for absorption data and the trivial-kernel case precede this work. The scope here includes repeated registers within packets, directional masks and simultaneous probe design."
+    },
+    {
       "citation": "A. Stolk and K. J. Batenburg, An Algebraic Framework for Discrete Tomography: Revealing the Structure of Dependencies.",
       "url": "https://arxiv.org/abs/0906.0711",
       "note": "An algebraic treatment of projections and dependencies including finite convex domains."
@@ -35,7 +45,7 @@
   },
   "literature_search": {
     "checked_date": "2026-12-27",
-    "notes": "Compared study metadata, worktrees, remote branches and PRs. Checked the primary text, later algebraic and error-correction work, and searches on attenuated discrete X-rays, moments, vanishing sums, switching components and nonunique pixels. Searches targeting arXiv, Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had uneven coverage. No matching result for these packet, support and calibration questions was located. This does not establish priority."
+    "notes": "Compared study metadata, worktrees, remote branches and PRs. Checked the primary text, later algebraic and error-correction work, and searches on attenuated discrete X-rays, moments, vanishing sums, switching components and nonunique pixels. Searches targeting arXiv, Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had uneven coverage. A follow-up search identified the earlier absorption theorem for rectangular data. No matching result for these packet, support and calibration questions was located. This does not establish priority."
   },
   "ai_research": {
     "models": [
