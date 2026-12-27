@@ -1,0 +1,381 @@
+def Echo.up : (ℕ → ℝ) → ℕ → ℝ :=
+fun p x =>
+  match x with
+  | 0 => 0
+  | i.succ => p i
+def Echo.seed : ℕ → ℝ :=
+fun i => if i = 0 then 1 else 0
+def Echo.pair : (ℕ → ℝ) → ℕ → (ℕ → ℝ) × (ℕ → ℝ) :=
+fun a x => Nat.brecOn x (Echo.pair._f a)
+def Echo.P : (ℕ → ℝ) → ℕ → ℕ → ℝ :=
+fun a n => (Echo.pair a n).1
+def Echo.Q : (ℕ → ℝ) → ℕ → ℕ → ℝ :=
+fun a n => (Echo.pair a n).2
+def Echo.D : (ℕ → ℝ) → ℕ → ℝ :=
+fun a x => Nat.brecOn x (Echo.D._f a)
+Echo.stepP (a : ℕ → ℝ) (n i : ℕ) : Echo.P a (n + 1) i = Echo.up (Echo.P a n) i + a n * Echo.Q a n i
+Echo.stepQ (a : ℕ → ℝ) (n i : ℕ) : Echo.Q a (n + 1) i = Echo.Q a n i + a n * Echo.up (Echo.P a n) i
+Echo.support {n i : ℕ} (a : ℕ → ℝ) (hi : n < i) : Echo.P a n i = 0 ∧ Echo.Q a n i = 0
+Echo.leading (a : ℕ → ℝ) (n : ℕ) : Echo.P a n n = 1
+Echo.initial (a : ℕ → ℝ) (n : ℕ) : Echo.Q a n 0 = 1
+Echo.constantTerm (a : ℕ → ℝ) (n : ℕ) : Echo.P a (n + 1) 0 = a n
+def Echo.lag : ℕ → ℕ → ℕ :=
+fun i j => i - j + (j - i)
+Echo.symmetric (i j : ℕ) : Echo.lag i j = Echo.lag j i
+Echo.lag_bound {n i j : ℕ} (hi : i ≤ n) (hj : j ≤ n) : Echo.lag i j ≤ n
+def Echo.row : (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℕ → ℝ :=
+fun m p n k => ∑ i ∈ Finset.range (n + 1), p i * m (Echo.lag i k)
+def Echo.Fit : (ℕ → ℝ) → (ℕ → ℝ) → ℕ → Prop :=
+fun m a N => m 0 = 1 ∧ ∀ j < N, Echo.row m (Echo.up (Echo.P a j)) (j + 1) 0 + a j * Echo.D a j = 0
+def Echo.Box : (ℕ → ℝ) → (ℕ → ℝ) → ℕ → Prop :=
+fun R a N => ∀ j < N, |a j| ≤ R j
+def Echo.Caps : (ℕ → ℝ) → ℕ → Prop :=
+fun R N => ∀ j < N, 0 < R j ∧ R j < 1
+Echo.dpos {a : ℕ → ℝ} {n : ℕ} (h : ∀ j < n, |a j| < 1) : 0 < Echo.D a n
+Echo.reversed {n i j : ℕ} (a : ℕ → ℝ) (h : i + j = n) : Echo.P a n i = Echo.Q a n j
+Echo.reflect_row {n j k : ℕ} (m a : ℕ → ℝ) (h : j + k = n) : Echo.row m (Echo.Q a n) n j = Echo.row m (Echo.P a n) n k
+Echo.shifted (m p : ℕ → ℝ) (n k : ℕ) : Echo.row m (Echo.up p) (n + 1) (k + 1) = Echo.row m p n k
+Echo.rowP (m a : ℕ → ℝ) (n k : ℕ) :
+  Echo.row m (Echo.P a (n + 1)) (n + 1) k =
+    Echo.row m (Echo.up (Echo.P a n)) (n + 1) k + a n * Echo.row m (Echo.Q a n) n k
+Echo.rowQ (m a : ℕ → ℝ) (n k : ℕ) :
+  Echo.row m (Echo.Q a (n + 1)) (n + 1) k =
+    Echo.row m (Echo.Q a n) n k + a n * Echo.row m (Echo.up (Echo.P a n)) (n + 1) k
+Echo.shorter {a m : ℕ → ℝ} {n k : ℕ} (h : Echo.Fit m a n) (hle : k ≤ n) : Echo.Fit m a k
+Echo.orthogonal {a m : ℕ → ℝ} {n : ℕ} (h : Echo.Fit m a n) :
+  Echo.row m (Echo.Q a n) n 0 = Echo.D a n ∧ ∀ j < n, Echo.row m (Echo.P a n) n j = 0
+Echo.last_column {a m : ℕ → ℝ} {n : ℕ} (h : Echo.Fit m a (n + 1)) :
+  Echo.row m (Echo.Q a n) n (n + 1) = -(a n * Echo.D a n)
+def Echo.form : (ℕ → ℝ) → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℕ → ℝ :=
+fun m p q n k => ∑ i ∈ Finset.range (n + 1), p i * Echo.row m q k i
+Echo.swap (m p q : ℕ → ℝ) (n k : ℕ) : Echo.form m p q n k = Echo.form m q p k n
+Echo.annihilate {a m : ℕ → ℝ} {n : ℕ} (h : Echo.Fit m a (n + 1)) (q : ℕ → ℝ) :
+  Echo.form m (Echo.P a (n + 1)) q (n + 1) n = 0
+Echo.evaluate {b m : ℕ → ℝ} {n : ℕ} (h : Echo.Fit m b (n + 1)) (a : ℕ → ℝ) :
+  Echo.form m (Echo.P a (n + 1)) (Echo.Q b n) (n + 1) n = (a n - b n) * Echo.D b n
+Echo.difference (v m p q : ℕ → ℝ) (n k : ℕ) :
+  Echo.form (fun i => v i - m i) p q n k = Echo.form v p q n k - Echo.form m p q n k
+Echo.scale (ε : ℝ) (w p q : ℕ → ℝ) (n k : ℕ) : Echo.form (fun i => ε * w i) p q n k = ε * Echo.form w p q n k
+Echo.contrast {a b m v : ℕ → ℝ} {n : ℕ} (ha : Echo.Fit m a (n + 1)) (hb : Echo.Fit v b (n + 1)) :
+  (a n - b n) * Echo.D b n = Echo.form (fun i => v i - m i) (Echo.P a (n + 1)) (Echo.Q b n) (n + 1) n
+Echo.directed {a b m w : ℕ → ℝ} {n : ℕ} {ε : ℝ} (ha : Echo.Fit m a (n + 1))
+  (hb : Echo.Fit (fun i => m i + ε * w i) b (n + 1)) :
+  (a n - b n) * Echo.D b n = ε * Echo.form w (Echo.P a (n + 1)) (Echo.Q b n) (n + 1) n
+def Echo.Positive : (ℕ → ℝ) → ℕ → Prop :=
+fun m N => ∀ (p : ℕ → ℝ), (∃ i ≤ N, p i ≠ 0) → 0 < Echo.form m p p N N
+Echo.reduce_size {m p : ℕ → ℝ} {n : ℕ} (h : p (n + 1) = 0) : Echo.form m p p (n + 1) (n + 1) = Echo.form m p p n n
+Echo.pd_short {m : ℕ → ℝ} {n : ℕ} (h : Echo.Positive m (n + 1)) : Echo.Positive m n
+Echo.on_monic {a m : ℕ → ℝ} {n : ℕ} (h : Echo.Fit m a n) (p : ℕ → ℝ) : Echo.form m p (Echo.P a n) n n = p n * Echo.D a n
+Echo.monic_energy {a m : ℕ → ℝ} {n : ℕ} (h : Echo.Fit m a n) : Echo.form m (Echo.P a n) (Echo.P a n) n n = Echo.D a n
+Echo.form_sub (m p q v : ℕ → ℝ) (t : ℝ) (n : ℕ) :
+  Echo.form m (fun i => p i - t * q i) v n n = Echo.form m p v n n - t * Echo.form m q v n n
+Echo.residual {a m : ℕ → ℝ} {n : ℕ} (h : Echo.Fit m a (n + 1)) (p : ℕ → ℝ) :
+  have u := fun i => p i - p (n + 1) * Echo.P a (n + 1) i;
+  Echo.form m p p (n + 1) (n + 1) = Echo.form m u u n n + p (n + 1) ^ 2 * Echo.D a (n + 1)
+Echo.psd {m : ℕ → ℝ} {n : ℕ} (h : Echo.Positive m n) (p : ℕ → ℝ) : 0 ≤ Echo.form m p p n n
+Echo.positive_of_fit {a m : ℕ → ℝ} {n : ℕ} (h : Echo.Fit m a n) (ha : ∀ i < n, |a i| < 1) : Echo.Positive m n
+def Echo.agree : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → Prop :=
+fun n a b => ∀ j < n, a j = b j
+Echo.model_agree {a b : ℕ → ℝ} {n : ℕ} (h : Echo.agree n a b) :
+  Echo.P a n = Echo.P b n ∧ Echo.Q a n = Echo.Q b n ∧ Echo.D a n = Echo.D b n
+Echo.same_fit {a b m : ℕ → ℝ} {n : ℕ} (h : Echo.Fit m a n) (he : Echo.agree n a b) : Echo.Fit m b n
+def Echo.next : (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun m a n => -Echo.row m (Echo.up (Echo.P a n)) (n + 1) 0 / Echo.D a n
+def Echo.solve : (ℕ → ℝ) → ℕ → ℕ → ℝ :=
+fun m x => Nat.brecOn (motive := fun x => ℕ → ℝ) x (Echo.solve._f m)
+Echo.unchanged (m : ℕ → ℝ) (n : ℕ) : Echo.agree n (Echo.solve m (n + 1)) (Echo.solve m n)
+Echo.extend_fit {m : ℕ → ℝ} {n : ℕ} (h : Echo.Fit m (Echo.solve m n) n) (hp : 0 < Echo.D (Echo.solve m n) n) :
+  Echo.Fit m (Echo.solve m (n + 1)) (n + 1)
+Echo.inverse_prefix {a m : ℕ → ℝ} {n : ℕ} (h : Echo.Fit m a n) (ha : ∀ i < n, |a i| < 1) :
+  Echo.agree n (Echo.solve m n) a
+Echo.decode_positive {m : ℕ → ℝ} {n : ℕ} (hm : m 0 = 1) (h : Echo.Positive m n) :
+  Echo.Fit m (Echo.solve m n) n ∧ ∀ i < n, |Echo.solve m n i| < 1
+Echo.transfer_fit {a m v : ℕ → ℝ} {n : ℕ} (h : Echo.Fit m a n) (he : ∀ j ≤ n, m j = v j) : Echo.Fit v a n
+Echo.leading_row (m a : ℕ → ℝ) (n : ℕ) :
+  Echo.row m (Echo.up (Echo.P a n)) (n + 1) 0 = Echo.row m (Echo.up (Echo.P a n)) n 0 + m (n + 1)
+Echo.realize (a : ℕ → ℝ) (n : ℕ) : ∃ m, Echo.Fit m a n
+Echo.unique_moments {a m v : ℕ → ℝ} {n : ℕ} (h : Echo.Fit m a n) (g : Echo.Fit v a n) (j : ℕ) : j ≤ n → m j = v j
+Echo.pd_equiv {m : ℕ → ℝ} {n : ℕ} (hm : m 0 = 1) : Echo.Positive m n ↔ ∃ a, Echo.Fit m a n ∧ ∀ i < n, |a i| < 1
+Echo.inside {a R : ℕ → ℝ} {n : ℕ} (h : Echo.Caps R n) (g : Echo.Box R a n) (i : ℕ) : i < n → |a i| < 1
+Echo.cap_box {R : ℕ → ℝ} {n : ℕ} (h : Echo.Caps R n) : Echo.Box R R n
+Echo.cap_pos {R : ℕ → ℝ} {n : ℕ} (h : Echo.Caps R n) : 0 < Echo.D R n
+Echo.D_bound {a R : ℕ → ℝ} {n : ℕ} (h : Echo.Caps R n) (g : Echo.Box R a n) : Echo.D R n ≤ Echo.D a n
+Echo.coeff_nonneg {a : ℕ → ℝ} {n : ℕ} (h : ∀ j < n, 0 ≤ a j) (i : ℕ) : 0 ≤ Echo.P a n i ∧ 0 ≤ Echo.Q a n i
+Echo.triangle {x y c X Y C : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) (hc : |c| ≤ C) : |x + c * y| ≤ X + C * Y
+Echo.coeff_bound {a R : ℕ → ℝ} {n : ℕ} (g : Echo.Box R a n) (i : ℕ) :
+  |Echo.P a n i| ≤ Echo.P R n i ∧ |Echo.Q a n i| ≤ Echo.Q R n i
+Echo.form_nonneg {w p q : ℕ → ℝ} (hw : ∀ (i : ℕ), 0 ≤ w i) (hp : ∀ (i : ℕ), 0 ≤ p i) (hq : ∀ (i : ℕ), 0 ≤ q i)
+  (n k : ℕ) : 0 ≤ Echo.form w p q n k
+Echo.majorize {w p q : ℕ → ℝ} {n : ℕ} {u U V : ℕ → ℝ} (hu : ∀ i ≤ n + 1, |u i| ≤ w i) (hp : ∀ (i : ℕ), |p i| ≤ U i)
+  (hq : ∀ (j : ℕ), |q j| ≤ V j) : |Echo.form u p q (n + 1) n| ≤ Echo.form w U V (n + 1) n
+def Echo.cost : (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun R w n => Echo.form w (Echo.P R (n + 1)) (Echo.Q R n) (n + 1) n / Echo.D R n
+def Echo.Admissible : (ℕ → ℝ) → (ℕ → ℝ) → ℕ → Prop :=
+fun R m n => m 0 = 1 ∧ Echo.Positive m n ∧ Echo.Box R (Echo.solve m n) n
+def Echo.Noise : (ℕ → ℝ) → (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℝ → Prop :=
+fun w m v n ε => ∀ i ≤ n, |v i - m i| ≤ ε * w i
+def Echo.Weights : (ℕ → ℝ) → Prop :=
+fun w => w 0 = 0 ∧ ∀ (i : ℕ), 0 ≤ w i
+Echo.prefix_box {a R : ℕ → ℝ} {n k : ℕ} (h : Echo.Box R a n) (hk : k ≤ n) : Echo.Box R a k
+Echo.prefix_caps {R : ℕ → ℝ} {n k : ℕ} (h : Echo.Caps R n) (hk : k ≤ n) : Echo.Caps R k
+Echo.admitted {a m R : ℕ → ℝ} {n : ℕ} (hr : Echo.Caps R n) (ha : Echo.Fit m a n) (hb : Echo.Box R a n) :
+  Echo.Admissible R m n
+Echo.cost_nonneg {w R : ℕ → ℝ} {n : ℕ} (hr : Echo.Caps R (n + 1)) (hw : Echo.Weights w) : 0 ≤ Echo.cost R w n
+Echo.chord_bound {a b m v w R : ℕ → ℝ} {n : ℕ} {ε : ℝ} (hr : Echo.Caps R (n + 1)) (ha : Echo.Fit m a (n + 1))
+  (hb : Echo.Fit v b (n + 1)) (ga : Echo.Box R a (n + 1)) (gb : Echo.Box R b (n + 1))
+  (hw : Echo.Noise w m v (n + 1) ε) : |a n - b n| ≤ ε * Echo.cost R w n
+Echo.simultaneous_bound {m v w R : ℕ → ℝ} {n : ℕ} {ε : ℝ} (hr : Echo.Caps R n) (hm : Echo.Admissible R m n)
+  (hv : Echo.Admissible R v n) (hw : Echo.Noise w m v n ε) (j : ℕ) :
+  j < n → |Echo.solve m n j - Echo.solve v n j| ≤ ε * Echo.cost R w j
+def Echo.ContinuousPath : (ℝ → ℕ → ℝ) → Prop :=
+fun f => ∀ (i : ℕ), ContinuousAt (fun t => f t i) 0
+Echo.sum_ct {f : ℝ → ℕ → ℝ} (h : Echo.ContinuousPath f) (n : ℕ) : ContinuousAt (fun t => ∑ i ∈ Finset.range n, f t i) 0
+Echo.row_ct {f g : ℝ → ℕ → ℝ} (hm : Echo.ContinuousPath f) (hp : Echo.ContinuousPath g) (n k : ℕ) :
+  ContinuousAt (fun t => Echo.row (f t) (g t) n k) 0
+Echo.form_ct {g : ℝ → ℕ → ℝ} (w p : ℕ → ℝ) (hg : Echo.ContinuousPath g) (n k : ℕ) :
+  ContinuousAt (fun t => Echo.form w p (g t) n k) 0
+Echo.up_ct {f : ℝ → ℕ → ℝ} (h : Echo.ContinuousPath f) : Echo.ContinuousPath fun t => Echo.up (f t)
+Echo.poly_ct {f : ℝ → ℕ → ℝ} (h : Echo.ContinuousPath f) (n : ℕ) :
+  (Echo.ContinuousPath fun t => Echo.P (f t) n) ∧
+    (Echo.ContinuousPath fun t => Echo.Q (f t) n) ∧ ContinuousAt (fun t => Echo.D (f t) n) 0
+Echo.path_regular {n : ℕ} {f : ℝ → ℕ → ℝ} (hf : Echo.ContinuousPath f) (hn : ∀ (t : ℝ), f t 0 = 1)
+  (hp : Echo.Positive (f 0) n) :
+  (Echo.ContinuousPath fun t => Echo.solve (f t) n) ∧ ∀ᶠ (t : ℝ) in nhds 0, Echo.Fit (f t) (Echo.solve (f t) n) n
+def Echo.move : (ℕ → ℝ) → (ℕ → ℝ) → ℝ → ℕ → ℝ :=
+fun m w t i => m i + t * w i
+def Echo.response : (ℕ → ℝ) → (ℕ → ℝ) → ℕ → (ℕ → ℝ) → ℝ :=
+fun R w j a => Echo.form w (Echo.P R (j + 1)) (Echo.Q a j) (j + 1) j / Echo.D a j
+Echo.base (m w : ℕ → ℝ) : Echo.move m w 0 = m
+Echo.local_decode {m w R : ℕ → ℝ} {n : ℕ} (hr : Echo.Caps R n) (ha : Echo.Fit m R n) (hw : Echo.Weights w) :
+  (Echo.ContinuousPath fun t => Echo.solve (Echo.move m w t) n) ∧
+    ∀ᶠ (t : ℝ) in nhds 0, Echo.Fit (Echo.move m w t) (Echo.solve (Echo.move m w t) n) n
+Echo.interior {m w R : ℕ → ℝ} {n : ℕ} (hr : Echo.Caps R n) (ha : Echo.Fit m R n) (hw : Echo.Weights w) :
+  ∀ᶠ (t : ℝ) in nhds 0, ∀ i < n, 0 < Echo.solve (Echo.move m w t) n i ∧ Echo.solve (Echo.move m w t) n i < 1
+Echo.inward {b m w R : ℕ → ℝ} {n : ℕ} {ε : ℝ} (hr : Echo.Caps R n) (ha : Echo.Fit m R n) (hw : Echo.Weights w)
+  (he : 0 ≤ ε) (hb : Echo.Fit (Echo.move m w ε) b n) (hg : ∀ i < n, 0 < b i ∧ b i < 1) : Echo.Box R b n
+Echo.near_admissible {m w R : ℕ → ℝ} {n : ℕ} (hr : Echo.Caps R n) (ha : Echo.Fit m R n) (hw : Echo.Weights w) :
+  ∀ᶠ (t : ℝ) in nhdsWithin 0 (Set.Ioi 0), Echo.Admissible R (Echo.move m w t) n
+Echo.slope_continuous {m w R : ℕ → ℝ} {n j : ℕ} (hr : Echo.Caps R n) (ha : Echo.Fit m R n) (hw : Echo.Weights w)
+  (hj : j < n) :
+  ContinuousAt (fun t => Echo.response R w j (Echo.solve (Echo.move m w t) n)) 0 ∧
+    Echo.response R w j (Echo.solve (Echo.move m w 0) n) = Echo.cost R w j
+Echo.exact_slope {m w R : ℕ → ℝ} {n j : ℕ} {ε : ℝ} (hr : Echo.Caps R n) (ha : Echo.Fit m R n) (he : 0 < ε)
+  (hv : Echo.Admissible R (Echo.move m w ε) n) (hj : j < n) :
+  (Echo.solve m n j - Echo.solve (Echo.move m w ε) n j) / ε = Echo.response R w j (Echo.solve (Echo.move m w ε) n)
+Echo.joint_limit {m w R : ℕ → ℝ} {n j : ℕ} (hr : Echo.Caps R n) (ha : Echo.Fit m R n) (hw : Echo.Weights w)
+  (hj : j < n) :
+  Filter.Tendsto (fun t => (Echo.solve m n j - Echo.solve (Echo.move m w t) n j) / t) (nhdsWithin 0 (Set.Ioi 0))
+    (nhds (Echo.cost R w j))
+Echo.saturate {w R : ℕ → ℝ} {n : ℕ} (hr : Echo.Caps R n) (hw : Echo.Weights w) (l : ℕ → ℝ)
+  (hl : ∀ j < n, l j < Echo.cost R w j) {δ : ℝ} (hδ : 0 < δ) :
+  ∃ m v ε,
+    Echo.Admissible R m n ∧
+      Echo.Admissible R v n ∧
+        0 < ε ∧ ε < δ ∧ Echo.Noise w m v n ε ∧ ∀ j < n, ε * l j < Echo.solve m n j - Echo.solve v n j
+def Echo.errors : (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℕ → ℝ :=
+fun m v n i => |Echo.solve m n i - Echo.solve v n i|
+def Echo.deviations : (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun m v i => |v i - m i|
+def Echo.PowerLaw : ℕ → ((ℕ → ℝ) → ℝ) → Prop :=
+fun d F => ∀ (t : ℝ), 0 < t → ∀ (x : ℕ → ℝ), (F fun i => t * x i) = t ^ d * F x
+def Echo.Output : ℕ → ℕ → ((ℕ → ℝ) → ℝ) → Prop :=
+fun n d F =>
+  Echo.PowerLaw d F ∧
+    (∀ (x y : ℕ → ℝ), (∀ i < n, 0 ≤ x i ∧ x i ≤ y i) → F x ≤ F y) ∧
+      ∀ (f : ℝ → ℕ → ℝ) (x : ℕ → ℝ),
+        (∀ i < n, Filter.Tendsto (fun t => f t i) (nhdsWithin 0 (Set.Ioi 0)) (nhds (x i))) →
+          Filter.Tendsto (fun t => F (f t)) (nhdsWithin 0 (Set.Ioi 0)) (nhds (F x))
+def Echo.Controls : ℕ → (ℕ → ℝ) → ((ℕ → ℝ) → ℝ) → ((ℕ → ℝ) → ℝ) → ℝ → Prop :=
+fun n R F G C =>
+  ∀ (m v : ℕ → ℝ), Echo.Admissible R m n → Echo.Admissible R v n → F (Echo.errors m v n) ≤ C * G (Echo.deviations m v)
+Echo.error_limit {m w R : ℕ → ℝ} {n i : ℕ} (hr : Echo.Caps R n) (ha : Echo.Fit m R n) (hw : Echo.Weights w)
+  (hi : i < n) :
+  Filter.Tendsto (fun t => t⁻¹ * Echo.errors m (Echo.move m w t) n i) (nhdsWithin 0 (Set.Ioi 0))
+    (nhds (Echo.cost R w i))
+Echo.transfer {R : ℕ → ℝ} {n : ℕ} {F G : (ℕ → ℝ) → ℝ} {C : ℝ} {d : ℕ} (hr : Echo.Caps R n) (hf : Echo.Output n d F)
+  (hg : Echo.PowerLaw d G) : Echo.Controls n R F G C ↔ ∀ (w : ℕ → ℝ), Echo.Weights w → F (Echo.cost R w) ≤ C * G w
+def Echo.pulse : ℕ → ℕ → ℝ :=
+fun k i => if i = k + 1 then 1 else 0
+def Echo.K : (ℕ → ℝ) → ℕ → ℕ → ℝ :=
+fun R j k => Echo.cost R (Echo.pulse k) j
+Echo.pulse_weights (k : ℕ) : Echo.Weights (Echo.pulse k)
+Echo.resolve_lag {w : ℕ → ℝ} {n i : ℕ} (hw : w 0 = 0) (hi : i ≤ n) :
+  ∑ k ∈ Finset.range n, Echo.pulse k i * w (k + 1) = w i
+Echo.resolve_row {w : ℕ → ℝ} {n i j : ℕ} (hw : w 0 = 0) (hj : j ≤ n) (hi : i ≤ n) (p : ℕ → ℝ) :
+  ∑ k ∈ Finset.range n, Echo.row (Echo.pulse k) p j i * w (k + 1) = Echo.row w p j i
+Echo.kernel_action {w : ℕ → ℝ} {n j : ℕ} (R : ℕ → ℝ) (hw : w 0 = 0) (hj : j < n) :
+  Echo.cost R w j = ∑ k ∈ Finset.range n, Echo.K R j k * w (k + 1)
+def Echo.aggregate : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ :=
+fun n p x => ∑ j ∈ Finset.range n, p j * x j
+def Echo.loadings : (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℕ → ℝ :=
+fun R p n k => ∑ j ∈ Finset.range n, p j * Echo.K R j k
+Echo.adjoint {w : ℕ → ℝ} (R p : ℕ → ℝ) (n : ℕ) (hw : w 0 = 0) :
+  Echo.aggregate n p (Echo.cost R w) = ∑ k ∈ Finset.range n, Echo.loadings R p n k * w (k + 1)
+Echo.positive_loadings {R p : ℕ → ℝ} {n : ℕ} (hr : Echo.Caps R n) (hp : ∀ j < n, 0 ≤ p j) (k : ℕ) :
+  0 ≤ Echo.loadings R p n k
+def Echo.spent : ℕ → (ℕ → ℝ) → ℝ :=
+fun n w => ∑ k ∈ Finset.range n, w (k + 1) ^ 2
+def Echo.penalty : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ :=
+fun n p x => Echo.aggregate n p x ^ 2
+def Echo.factor : (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℝ :=
+fun R p n => ∑ k ∈ Finset.range n, Echo.loadings R p n k ^ 2
+Echo.spent_power (n : ℕ) : Echo.PowerLaw 2 (Echo.spent n)
+Echo.penalty_output {p : ℕ → ℝ} {n : ℕ} (hp : ∀ j < n, 0 ≤ p j) : Echo.Output n 2 (Echo.penalty n p)
+Echo.energy_iff {R p : ℕ → ℝ} {n : ℕ} (hr : Echo.Caps R n) (hp : ∀ j < n, 0 ≤ p j) {C : ℝ} (hc : 0 ≤ C) :
+  Echo.Controls n R (Echo.penalty n p) (Echo.spent n) C ↔ Echo.factor R p n ≤ C
+Echo.exact_energy {R p : ℕ → ℝ} {n : ℕ} (hr : Echo.Caps R n) (hp : ∀ j < n, 0 ≤ p j) :
+  IsLeast {C | 0 ≤ C ∧ Echo.Controls n R (Echo.penalty n p) (Echo.spent n) C} (Echo.factor R p n)
+Echo.pulse_below {i j k : ℕ} (p : ℕ → ℝ) (hi : i ≤ k) (hj : j ≤ k) : Echo.row (Echo.pulse k) p j i = 0
+Echo.lower_triangular {j k : ℕ} (R : ℕ → ℝ) (h : j < k) : Echo.K R j k = 0
+Echo.diagonal_entry (R : ℕ → ℝ) (j : ℕ) : Echo.K R j j = 1 / Echo.D R j
+def Echo.flat : ℕ → ℝ :=
+fun i => if i = 0 then 0 else 1
+Echo.flat_weights : Echo.Weights Echo.flat
+def Echo.mass : (ℕ → ℝ) → ℕ → ℝ :=
+fun p n => ∑ i ∈ Finset.range (n + 1), p i
+Echo.flat_row {n i : ℕ} (p : ℕ → ℝ) (hi : i ≤ n) : Echo.row Echo.flat p n i = Echo.mass p n - p i
+Echo.flat_identity (R : ℕ → ℝ) (n : ℕ) :
+  Echo.form Echo.flat (Echo.P R (n + 1)) (Echo.Q R n) (n + 1) n =
+    ∑ i ∈ Finset.range (n + 1), Echo.Q R n i * (Echo.mass (Echo.P R (n + 1)) (n + 1) - Echo.P R (n + 1) i)
+Echo.masses_equal (R : ℕ → ℝ) (n : ℕ) : Echo.mass (Echo.Q R n) n = Echo.mass (Echo.P R n) n
+Echo.advance (R : ℕ → ℝ) (n : ℕ) : Echo.mass (Echo.P R (n + 1)) (n + 1) = (1 + R n) * Echo.mass (Echo.P R n) n
+Echo.positive_mass {R : ℕ → ℝ} {n : ℕ} (hr : Echo.Caps R n) : 0 < Echo.mass (Echo.P R n) n
+Echo.concentration {R : ℕ → ℝ} {n : ℕ} (hr : Echo.Caps R (n + 1)) (i : ℕ) :
+  (1 + R 0) * Echo.P R (n + 1) i ≤ Echo.mass (Echo.P R (n + 1)) (n + 1)
+def Echo.gain : (ℕ → ℝ) → ℕ → ℝ :=
+fun R n => Echo.mass (Echo.P R n) n * Echo.mass (Echo.P R (n + 1)) (n + 1) / Echo.D R n
+Echo.envelope {R : ℕ → ℝ} {n : ℕ} (hr : Echo.Caps R (n + 1)) :
+  R 0 / (1 + R 0) * Echo.gain R n ≤ Echo.cost R Echo.flat n ∧ Echo.cost R Echo.flat n ≤ Echo.gain R n
+def Echo.odds : ℝ → ℝ :=
+fun x => (1 + x) / (1 - x)
+Echo.gain_product {R : ℕ → ℝ} {n : ℕ} (hr : Echo.Caps R (n + 1)) :
+  Echo.gain R n = (1 + R n) * ∏ j ∈ Finset.range n, Echo.odds (R j)
+Echo.exponential {r : ℝ} (hr : 0 < r) (hu : r < 1) (n : ℕ) :
+  r * Echo.odds r ^ n ≤ Echo.cost (fun x => r) Echo.flat n ∧
+    Echo.cost (fun x => r) Echo.flat n ≤ (1 + r) * Echo.odds r ^ n
+Echo.uniform_cap {R : ℕ → ℝ} (hr : ∀ (j : ℕ), R j < 1) (hs : Summable R) : ∃ q < 1, ∀ (j : ℕ), R j ≤ q
+Echo.odds_low {x : ℝ} (hx : 0 < x) (hu : x < 1) : x + 1 ≤ Echo.odds x
+Echo.product_lower {R : ℕ → ℝ} (hr : ∀ (j : ℕ), 0 < R j ∧ R j < 1) (k : ℕ) :
+  ∑ j ∈ Finset.range k, R j + 1 ≤ ∏ j ∈ Finset.range k, Echo.odds (R j)
+Echo.sum_lower {R : ℕ → ℝ} (hr : ∀ (j : ℕ), 0 < R j ∧ R j < 1) (n : ℕ) : ∑ j ∈ Finset.range n, R j + 1 ≤ Echo.gain R n
+Echo.bounded_iff_sum {R : ℕ → ℝ} (hr : ∀ (j : ℕ), 0 < R j ∧ R j < 1) :
+  (∃ C, ∀ (n : ℕ), Echo.cost R Echo.flat n ≤ C) ↔ Summable R
+def Echo.Guarantee : (ℕ → ℝ) → (ℕ → ℝ) → ℕ → ℕ → ℝ → Prop :=
+fun R w n j C =>
+  ∀ (m v : ℕ → ℝ) (ε : ℝ),
+    Echo.Admissible R m n → Echo.Admissible R v n → 0 < ε → Echo.Noise w m v n ε → Echo.errors m v n j ≤ ε * C
+Echo.exact_cost {w R : ℕ → ℝ} {n j : ℕ} (hr : Echo.Caps R n) (hw : Echo.Weights w) (hj : j < n) {C : ℝ} :
+  Echo.Guarantee R w n j C ↔ Echo.cost R w j ≤ C
+Echo.optimal_vector {w R : ℕ → ℝ} {n : ℕ} (hr : Echo.Caps R n) (hw : Echo.Weights w) (l : ℕ → ℝ) :
+  (∀ j < n, Echo.Guarantee R w n j (l j)) ↔ ∀ j < n, Echo.cost R w j ≤ l j
+Echo.all_orders {R : ℕ → ℝ} (hr : ∀ (j : ℕ), 0 < R j ∧ R j < 1) :
+  (∃ C, ∀ (n j : ℕ), j < n → Echo.Guarantee R Echo.flat n j C) ↔ Summable R
+Echo.first_two {w : ℕ → ℝ} (R : ℕ → ℝ) (hw : w 0 = 0) :
+  Echo.cost R w 0 = w 1 ∧ Echo.cost R w 1 = (w 2 + 2 * R 0 * (1 + R 1) * w 1) / (1 - R 0 ^ 2)
+'Echo.stepP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.stepQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.leading' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.initial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.constantTerm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.symmetric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.lag_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.dpos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.reversed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.reflect_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.shifted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.rowP' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.rowQ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.shorter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.orthogonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.last_column' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.annihilate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.evaluate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.difference' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.contrast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.directed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.reduce_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.pd_short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.on_monic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.monic_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.form_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.psd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.positive_of_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.model_agree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.same_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.unchanged' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.extend_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.inverse_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.decode_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.transfer_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.leading_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.unique_moments' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.pd_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.cap_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.cap_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.D_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.coeff_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.coeff_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.form_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.majorize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.prefix_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.prefix_caps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.admitted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.cost_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.chord_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.simultaneous_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.sum_ct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.row_ct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.form_ct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.up_ct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.poly_ct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.path_regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.local_decode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.interior' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.inward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.near_admissible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.slope_continuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.exact_slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.joint_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.saturate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.error_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.pulse_weights' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.resolve_lag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.resolve_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.kernel_action' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.adjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.positive_loadings' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.spent_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.penalty_output' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.energy_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.exact_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.pulse_below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.lower_triangular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.diagonal_entry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.flat_weights' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.flat_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.flat_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.masses_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.advance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.positive_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.concentration' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.gain_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.exponential' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.uniform_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.odds_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.product_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.sum_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.bounded_iff_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.exact_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.optimal_vector' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.all_orders' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Echo.first_two' depends on axioms: [propext, Classical.choice, Quot.sound]

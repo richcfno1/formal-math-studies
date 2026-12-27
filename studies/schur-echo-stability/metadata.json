@@ -1,0 +1,122 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "schur-echo-stability",
+  "title": "Sharp simultaneous conditioning of real Schur parameters from Toeplitz moments",
+  "summary": "For normalized positive definite real Toeplitz data with order-dependent Schur parameter caps, one nonnegative triangular matrix gives the exact worst perturbation bounds simultaneously at every order. Its action determines sharp weighted quadratic constants. Uniform boundedness across orders for unit lag tolerances is equivalent to summability of the caps.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "C. Jagels and L. Reichel, On the construction of Szegő polynomials, Journal of Computational and Applied Mathematics 46 (1993), 241–254.",
+      "url": "https://doi.org/10.1016/0377-0427(93)90299-Q",
+      "note": "Studies the conditioning of maps associated with construction of Szegő polynomials from moments and quadrature data."
+    },
+    {
+      "citation": "S.-M. Kim and L. Reichel, Sensitivity analysis for Szegő polynomials, Numerische Mathematik 113 (2009), 265–279.",
+      "url": "https://www.math.kent.edu/~reichel/publications/sz.pdf",
+      "note": "Supplies the sign convention and recurrence. Relative condition numbers for maps involving quadrature and recurrence data motivate the present absolute finite-difference problem."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Sun-Mi Kim",
+      "Lothar Reichel"
+    ],
+    "venue": "Sensitivity analysis for Szegő polynomials, Numerische Mathematik 113 (2009), 265–279",
+    "reference": "Author PDF, p. 1, equations (1.1)–(1.2) and the Schur parameter formula directly below them. See also the conditioning discussion on pp. 3–4. The simultaneous global bounds under independent parameter caps are asked here.",
+    "url": "https://www.math.kent.edu/~reichel/publications/sz.pdf#page=1",
+    "doi": "10.1007/s00211-009-0230-x"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Compared existing study metadata, remote branches and concurrent worktrees. Searched for Schur parameters, Szegő recurrence coefficients, real Verblunsky coefficients, Levinson–Durbin sensitivity, partial autocorrelations, trigonometric moments, perturbation and conditioning. Followed references and looked for citing work. Web queries included arXiv, Google Scholar, MathSciNet, zbMATH, OEIS, Erdős Problems and formal-conjectures. Index coverage was limited. No matching simultaneous sharp cap-dependent theorem was found. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Derived a mixed two-input moment identity, tested the positive-corner perturbation on 500 randomized examples and proved the inverse, realizability, sharpness and growth statements in Lean."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Recursion",
+      "Rows",
+      "Contrast",
+      "Energy",
+      "Inverse",
+      "Synthesis",
+      "Majorant",
+      "Bound",
+      "Continuity",
+      "Perturb",
+      "Sharp",
+      "Transfer",
+      "Kernel",
+      "Quadratic",
+      "Diagonal",
+      "Growth",
+      "Summability",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Echo.orthogonal",
+      "Echo.contrast",
+      "Echo.residual",
+      "Echo.positive_of_fit",
+      "Echo.inverse_prefix",
+      "Echo.decode_positive",
+      "Echo.realize",
+      "Echo.unique_moments",
+      "Echo.pd_equiv",
+      "Echo.simultaneous_bound",
+      "Echo.near_admissible",
+      "Echo.joint_limit",
+      "Echo.saturate",
+      "Echo.transfer",
+      "Echo.kernel_action",
+      "Echo.exact_energy",
+      "Echo.diagonal_entry",
+      "Echo.lower_triangular",
+      "Echo.envelope",
+      "Echo.gain_product",
+      "Echo.exponential",
+      "Echo.bounded_iff_sum",
+      "Echo.exact_cost",
+      "Echo.optimal_vector",
+      "Echo.all_orders",
+      "Echo.first_two"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 107,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "orthogonal-polynomials",
+    "toeplitz-matrices",
+    "perturbation-theory",
+    "inverse-problems"
+  ],
+  "related_studies": [],
+  "audit_notes": [
+    {
+      "date": "2026-12-27",
+      "summary": "The real symmetric Toeplitz model fixes moment zero at one. Caps belong to the open unit interval. Sharpness holds in the limiting sense along admissible chords of arbitrarily small length. The proof does not give a floating-point error bound."
+    }
+  ]
+}
