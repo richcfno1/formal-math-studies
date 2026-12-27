@@ -12,7 +12,7 @@ $$
 R_q(u)=(1-u)L(q/u),\qquad L(B)=\frac{1-B}{-\log B}.
 $$
 
-The preprint's first open question on [page 19](https://arxiv.org/pdf/2608.08662v1#page=19) concerns the worst decomposition of a given maximum law when arrivals are random. A distribution does not specify how many labels can produce a winning or a blocking value. That choice affects what appears first.
+The preprint's first open question on [page 19](https://arxiv.org/pdf/2608.08662v1#page=20) concerns the worst decomposition of a given maximum law when arrivals are random. A distribution does not specify how many labels can produce a winning or a blocking value. That choice affects what appears first.
 
 The scope here is one fixed acceptance rule and any finite number of reward cuts at interior probabilities $0<q<u<1$. The single-cut extremum depends only on $q,u$ and the number of labels. Its limit is $R_q(u)$. Nevertheless for distinct interior probabilities in a common experiment we find a **uniform separation** from the sum of the limiting bounds. This leaves open the infimum of the best threshold ratio under the variance constraint in the source. The arguments use finite categorical comparisons, without formally integrating over a continuum of reward cuts or optimizing against a changing threshold.
 

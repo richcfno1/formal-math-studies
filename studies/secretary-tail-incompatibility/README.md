@@ -2,7 +2,7 @@
 
 The gambler accepts the first offer above a fixed threshold in a uniformly random order of independent offers. Knowing the distribution of the maximum still leaves freedom to divide that distribution among the offers. How badly can this division affect the selected value?
 
-**Partial result on the decomposition question.** [Loiseau, Molina, Perchet, Perez-Salazar and Verdugo](https://arxiv.org/pdf/2608.08662v1#page=19) ask for the worst decomposition under random arrival. For any one higher reward cut, this study finds the exact worst probability of reaching it and every nondegenerate optimizer at fixed item count. Two distinct interior cuts cannot even approach their separate worst probabilities together, however many items are allowed.
+**Partial result on the decomposition question.** [Loiseau, Molina, Perchet, Perez-Salazar and Verdugo](https://arxiv.org/pdf/2608.08662v1#page=20) ask for the worst decomposition under random arrival. For any one higher reward cut, this study finds the exact worst probability of reaching it and every nondegenerate optimizer at fixed item count. Two distinct interior cuts cannot even approach their separate worst probabilities together, however many items are allowed.
 
 ## A numerical illustration
 
