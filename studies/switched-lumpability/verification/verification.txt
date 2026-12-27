@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Switch compiled  3a2180ef388bcfff11d0d2f1640d0624ba29147afaeab1c7f0099bf5c95238e0
+Observable compiled  54a49e28effee56dd613cd2bfba26d5a83c73d84da9824a9f5c3685e5e0f4bdd
+Stencil compiled  5d4f23179ca19f9c44c70adc9d45cde1e1362197ddaca3a7a927a0df97815a5f
+Five compiled  3250d1190f2fd12117f9c9dc4964540bbd6c6b15305be5d41134517c1794ae71
+Words compiled  9f89af2c7968a7dcba9c96b6a50bb7f93f5ecc4f90ae55fa533bcc56964aedf9
+Realize compiled  8eca7914c5d4438ebbfdce042515711acea81e9da37ecde72837fc22d9877596
+Three compiled  125bc7ebd174e5ff22b79f20f722681b00562c29571d92232092f9c11606e2b6
+Windows compiled  f87c0b133759d4885f24d28942e93890b69bfbe45efa6fdfd03b9abc9d449918
+Extrema compiled  071b879516a99503928e6e8f2d250416343e6af3503ea0e6ef1ddc50dd618e1b
+Main compiled  ee510c0f09f889ea9dd6b38fec933c188f37ea100d57fc97e69d0b131ac2ef86
+Audit compiled  db5b0e5c5a9ae2af94dc60463e53441deee168d42c0e5aab4fdb9d5f2ff3ec0b
+130 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Extrema
+replaying Windows
+replaying Three
+replaying Realize
+replaying Words
+replaying Five
+replaying Stencil
+replaying Observable
+replaying Switch
+PASS: replay exit code 0.

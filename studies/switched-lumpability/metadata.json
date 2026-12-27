@@ -1,0 +1,111 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "switched-lumpability",
+  "title": "Identifying strong lumpability by switching the direction of time",
+  "summary": "For binary observations of a finite stationary Markov chain, characterize which restrictions on consecutive reversals allow exact identification from arbitrary words. Three two-step defects suffice whenever identification is possible. Positive five-state chains witness every failure and give sharp Lipschitz thresholds on asymmetric windows.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "John G. Kemeny and J. Laurie Snell, Finite Markov Chains, Springer (1976), Theorems 6.3.2 and 6.4.8, especially p. 138.",
+      "url": "https://math.pku.edu.cn/teachers/yaoy/Fall2011/Kemeny-Snell_Chapter6.3-4.pdf",
+      "note": "Blockwise test for lumpability and a variance argument for reversible regular chains."
+    },
+    {
+      "citation": "David Aldous and James Allen Fill, Reversible Markov Chains and Random Walks on Graphs, Chapter 9, §9.4, Lemma 9.20 and discussion of Conjecture 9.22.",
+      "url": "https://www.stat.berkeley.edu/~aldous/RWG/Book_Ralph/Ch9.S4.html",
+      "note": "Mixtures of forward and reversed chains in the study of hitting and mixing times."
+    },
+    {
+      "citation": "Stefan Kiefer and A. Prasad Sistla, Distinguishing Hidden Markov Chains, LICS (2016), full version arXiv:1507.02314v2.",
+      "url": "https://arxiv.org/abs/1507.02314v2",
+      "note": "Statistical discrimination of given hidden chains from observation sequences. This study asks which controlled distributions determine a hidden property."
+    }
+  ],
+  "source": {
+    "authors": [
+      "John G. Kemeny",
+      "J. Laurie Snell"
+    ],
+    "venue": "Finite Markov Chains, Springer reprint (1976)",
+    "reference": "Chapter VI, §§6.3–6.4, Theorems 6.3.2 and 6.4.8. The controlled observation conjecture is posed in this study.",
+    "url": "https://math.pku.edu.cn/teachers/yaoy/Fall2011/Kemeny-Snell_Chapter6.3-4.pdf"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Scanned study metadata and active worktrees. Searched classical lumpability, reverse and weak lumpability, later treatments citing Kemeny and Snell, additive reversiblization, hidden Markov equivalence and distinguishability, and time-inhomogeneous observation protocols, including articles and theses. Queries included arXiv and web searches targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures. Several indexes restricted access or yielded limited results. The search found no exact match for the combined conjecture. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT proposed the controlled observation problem, tested extremizers by exact forward propagation, derived the identification and extrapolation theorems and formalized the complete proof in Lean."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Switch",
+      "Observable",
+      "Stencil",
+      "Five",
+      "Words",
+      "Realize",
+      "Three",
+      "Windows",
+      "Extrema",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Lump.kernel_nonneg",
+      "Lump.stationary",
+      "Lump.complement",
+      "Lump.energy_zero",
+      "Lump.observable",
+      "Lump.evaluate",
+      "Lump.recover",
+      "Lump.stable",
+      "Lump.model_defect",
+      "Lump.prediction",
+      "Lump.all_words",
+      "Lump.realize",
+      "Lump.invisible",
+      "Lump.identification",
+      "Lump.obstruction",
+      "Lump.stability",
+      "Lump.compression",
+      "Lump.compressed_iff",
+      "Lump.bounded_iff",
+      "Lump.identified",
+      "Lump.homogeneous_failure",
+      "Lump.irreducible",
+      "Lump.three_rates"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 130,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "markov-chains",
+    "lumpability",
+    "observability",
+    "identification",
+    "stability"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

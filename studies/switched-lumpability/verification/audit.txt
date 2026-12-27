@@ -1,0 +1,445 @@
+structure Lump.Chain (S : Type) [Fintype S] : Type
+number of parameters: 2
+fields:
+  Lump.Chain.μ : S → ℝ
+  Lump.Chain.bit : S → Bool
+  Lump.Chain.p : S → S → ℝ
+  Lump.Chain.q : S → S → ℝ
+  Lump.Chain.pos : ∀ (i : S), 0 < self.μ i
+  Lump.Chain.total : ∑ i, self.μ i = 1
+  Lump.Chain.onto : Function.Surjective self.bit
+  Lump.Chain.nonneg : ∀ (i j : S), 0 ≤ self.p i j
+  Lump.Chain.row : ∀ (i : S), ∑ j, self.p i j = 1
+  Lump.Chain.back : ∀ (i : S), ∑ j, self.q i j = 1
+  Lump.Chain.balance : ∀ (i j : S), self.μ i * self.p i j = self.μ j * self.q j i
+constructor:
+  Lump.Chain.mk {S : Type} [Fintype S] (μ : S → ℝ) (bit : S → Bool) (p q : S → S → ℝ) (pos : ∀ (i : S), 0 < μ i)
+    (total : ∑ i, μ i = 1) (onto : Function.Surjective bit) (nonneg : ∀ (i j : S), 0 ≤ p i j)
+    (row : ∀ (i : S), ∑ j, p i j = 1) (back : ∀ (i : S), ∑ j, q i j = 1)
+    (balance : ∀ (i j : S), μ i * p i j = μ j * q j i) : Lump.Chain S
+def Lump.blend : ℝ → ℝ → ℝ → ℝ :=
+fun s a b => ((1 + s) * a + (1 - s) * b) / 2
+def Lump.kernel : {S : Type} → [inst : Fintype S] → Lump.Chain S → ℝ → S → S → ℝ :=
+fun {S} [Fintype S] M s i j => Lump.blend s (M.p i j) (M.q i j)
+def Lump.gate : {S : Type} → [inst : Fintype S] → Lump.Chain S → Bool → S → ℝ :=
+fun {S} [Fintype S] M b i => if M.bit i = b then 1 else 0
+def Lump.Strict : {S : Type} → [inst : Fintype S] → Lump.Chain S → Prop :=
+fun {S} [Fintype S] M => ∀ (i j : S), 0 < M.p i j
+@[reducible] def Lump.Trace : Type :=
+List (ℝ × Bool)
+def Lump.predict : {S : Type} → [inst : Fintype S] → Lump.Chain S → Lump.Trace → S → ℝ :=
+fun {S} [Fintype S] M x x_1 => List.brecOn (motive := fun x => S → ℝ) x (Lump.predict._f M) x_1
+def Lump.word : {S : Type} → [inst : Fintype S] → Lump.Chain S → Bool → Lump.Trace → ℝ :=
+fun {S} [Fintype S] M b xs => ∑ i, M.μ i * Lump.gate M b i * Lump.predict M xs i
+def Lump.Can : (ℝ → ℝ → Prop) → ℝ → ℝ → Prop :=
+fun R s t => |s| ≤ 1 ∧ |t| ≤ 1 ∧ R s t
+def Lump.legal : (ℝ → ℝ → Prop) → Lump.Trace → Prop :=
+fun R x => List.brecOn x (Lump.legal._f R)
+def Lump.Indistinguishable : {S : Type} →
+  [inst : Fintype S] → Lump.Chain S → {T : Type} → [inst : Fintype T] → Lump.Chain T → (ℝ → ℝ → Prop) → Prop :=
+fun {S} [Fintype S] M {T} [Fintype T] N R =>
+  ∀ (b : Bool) (xs : Lump.Trace), Lump.legal R xs → Lump.word M b xs = Lump.word N b xs
+def Lump.hit : {S : Type} → [inst : Fintype S] → Lump.Chain S → ℝ → S → ℝ :=
+fun {S} [Fintype S] M s i => ∑ j, Lump.kernel M s i j * Lump.gate M true j
+def Lump.Lumpable : {S : Type} → [inst : Fintype S] → Lump.Chain S → Prop :=
+fun {S} [Fintype S] M => ∀ (i j : S), M.bit i = M.bit j → Lump.hit M 1 i = Lump.hit M 1 j
+def Lump.mass : {S : Type} → [inst : Fintype S] → Lump.Chain S → Bool → ℝ :=
+fun {S} [Fintype S] M b => ∑ i, M.μ i * Lump.gate M b i
+def Lump.mean : {S : Type} → [inst : Fintype S] → Lump.Chain S → Bool → (S → ℝ) → ℝ :=
+fun {S} [Fintype S] M b f => (∑ i, M.μ i * Lump.gate M b i * f i) / Lump.mass M b
+def Lump.residual : {S : Type} → [inst : Fintype S] → Lump.Chain S → ℝ → S → ℝ :=
+fun {S} [Fintype S] M s i => Lump.hit M s i - Lump.mean M (M.bit i) (Lump.hit M s)
+def Lump.gram : {S : Type} → [inst : Fintype S] → Lump.Chain S → ℝ → ℝ → ℝ :=
+fun {S} [Fintype S] M s t => ∑ i, M.μ i * Lump.residual M s i * Lump.residual M t i
+def Lump.energy : {S : Type} → [inst : Fintype S] → Lump.Chain S → ℝ :=
+fun {S} [Fintype S] M => Lump.gram M 1 1
+def Lump.defect : {S : Type} → [inst : Fintype S] → Lump.Chain S → ℝ → ℝ → ℝ :=
+fun {S} [Fintype S] M s t =>
+  ∑ b, (Lump.word M true [(s, b), (t, true)] - Lump.word M true [(s, b)] * Lump.word M b [(t, true)] / Lump.word M b [])
+def Lump.sample : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun a b c s t => ((1 - s) * (1 + t) * a + 2 * (1 + s * t) * b + (1 + s) * (1 - t) * c) / 4
+def Lump.Separates : (ℝ → ℝ → Prop) → Prop :=
+fun R => ∀ (a b c : ℝ), (∀ (s t : ℝ), Lump.Can R s t → Lump.sample a b c s t = 0) → a = 0
+def Lump.Bound : (ℝ → ℝ → Prop) → ℝ → Prop :=
+fun R L => ∀ (a b c e : ℝ), 0 ≤ e → (∀ (s t : ℝ), Lump.Can R s t → |Lump.sample a b c s t| ≤ e) → |a| ≤ L * e
+@[reducible] def Lump.Vec : Type :=
+ℝ × ℝ
+@[reducible] def Lump.Site : Type :=
+Fin 5
+def Lump.dot : Lump.Vec → Lump.Vec → ℝ :=
+fun x y => x.1 * y.1 + x.2 * y.2
+def Lump.hide : Lump.Vec → Lump.Site → ℝ :=
+fun x x_1 =>
+  match x_1 with
+  | 0 => x.1
+  | 1 => -x.1
+  | 2 => x.2
+  | 3 => -x.2
+  | 4 => 0
+def Lump.mark : Lump.Site → Bool :=
+fun i => decide (i = 4)
+def Lump.shape : Lump.Site → ℝ :=
+fun i => if i = 4 then -4 else 1
+def Lump.pairVec : ℝ → Lump.Vec → Lump.Vec → Lump.Vec :=
+fun s x y => (Lump.blend s x.1 y.1, Lump.blend s x.2 y.2)
+def Lump.perturb : Lump.Vec → Lump.Vec → Lump.Site → Lump.Site → ℝ :=
+fun x y i j => Lump.hide x i * Lump.shape j + Lump.shape i * Lump.hide y j
+def Lump.entry : ℝ → Lump.Vec → Lump.Vec → Lump.Site → Lump.Site → ℝ :=
+fun r x y i j => 1 / 5 + r * Lump.perturb x y i j
+def Lump.Interior : ℝ → Lump.Vec → Lump.Vec → Prop :=
+fun r x y => ∀ (i j : Lump.Site), 0 < Lump.entry r x y i j
+def Lump.model : {r : ℝ} → {x y : Lump.Vec} → Lump.Interior r x y → Lump.Chain Lump.Site :=
+fun {r} {x y} h =>
+  { μ := fun x => 1 / 5, bit := Lump.mark, p := Lump.entry r x y, q := Lump.entry r y x, pos := Lump.model._proof_1,
+    total := Lump.model._proof_2, onto := Lump.model._proof_3, nonneg := ⋯, row := ⋯, back := ⋯, balance := ⋯ }
+def Lump.factor : ℝ → ℝ :=
+fun r => 32 / 5 * r ^ 2
+def Lump.profile : Lump.Vec → Lump.Vec → ℝ → ℝ → ℝ :=
+fun x y s t => Lump.sample (Lump.dot x x) (Lump.dot x y) (Lump.dot y y) s t
+@[reducible] def Lump.Coeff : Type :=
+ℝ × ℝ × ℝ
+def Lump.lift : Lump.Vec → Lump.Coeff → Lump.Site → ℝ :=
+fun z v i => if i = 4 then v.2.1 else v.1 + v.2.2 * Lump.hide z i
+def Lump.evolve : ℝ → ℝ → Bool → Lump.Coeff → Lump.Coeff :=
+fun r k b v =>
+  if b = true then (v.2.1 / 5, v.2.1 / 5, -4 * r * v.2.1)
+  else (4 * v.1 / 5 + 2 * r * v.2.2 * k, 4 * v.1 / 5 - 8 * r * v.2.2 * k, 4 * r * v.1)
+def Lump.first : Lump.Trace → ℝ :=
+fun xs =>
+  match xs with
+  | [] => 0
+  | (s, snd) :: tail => s
+def Lump.weights : ℝ → (ℝ → ℝ → ℝ) → Lump.Trace → Lump.Coeff :=
+fun r p x => List.brecOn x (Lump.weights._f r p)
+def Lump.Stable : (ℝ → ℝ → Prop) → ℝ → Prop :=
+fun R L =>
+  ∀ {S T : Type} [inst : Fintype S] [inst_1 : Fintype T] (M : Lump.Chain S) (N : Lump.Chain T) (e : ℝ),
+    0 ≤ e →
+      (∀ (s t : ℝ), Lump.Can R s t → |Lump.defect M s t - Lump.defect N s t| ≤ e) →
+        |Lump.energy M - Lump.energy N| ≤ L * e
+@[reducible] def Lump.Probe : Type :=
+ℝ × ℝ
+def Lump.valid : (ℝ → ℝ → Prop) → Lump.Probe → Prop :=
+fun R x => Lump.Can R x.1 x.2
+def Lump.U : Lump.Probe → ℝ :=
+fun x => (1 + x.1 * x.2) / 2
+def Lump.V : Lump.Probe → ℝ :=
+fun x => (1 + x.1) * (1 - x.2) / 4
+def Lump.minor : Lump.Probe → Lump.Probe → ℝ :=
+fun x y => Lump.U x * Lump.V y - Lump.V x * Lump.U y
+def Lump.area : Lump.Probe → Lump.Probe → Lump.Probe → ℝ :=
+fun x y z => Lump.minor x y + Lump.minor y z + Lump.minor z x
+def Lump.readAt : Lump.Probe → ℝ → ℝ → ℝ → ℝ :=
+fun x a b c => Lump.sample a b c x.1 x.2
+def Lump.Three : (ℝ → ℝ → Prop) → Prop :=
+fun R =>
+  ∃ x y z u v w,
+    Lump.valid R x ∧
+      Lump.valid R y ∧
+        Lump.valid R z ∧ ∀ (a b c : ℝ), a = u * Lump.readAt x a b c + v * Lump.readAt y a b c + w * Lump.readAt z a b c
+def Lump.square : ℝ → ℝ → ℝ → ℝ → Prop :=
+fun p q s t => -p ≤ s ∧ s ≤ q ∧ -p ≤ t ∧ t ≤ q
+def Lump.rising : ℝ → ℝ → ℝ → ℝ → Prop :=
+fun p q s t => Lump.square p q s t ∧ s ≤ t
+def Lump.falling : ℝ → ℝ → ℝ → ℝ → Prop :=
+fun p q s t => Lump.square p q s t ∧ t ≤ s
+def Lump.fullRate : ℝ → ℝ → ℝ :=
+fun p q => (2 + q ^ 2 - p * q) / (q * (p + q))
+def Lump.upRate : ℝ → ℝ → ℝ :=
+fun p q => 1 + 2 * (p + q - 2 * p * q) / (q ^ 2 * (p + q))
+def Lump.downRate : ℝ → ℝ :=
+fun q => 1 + 2 / q ^ 2 + 4 / q
+def Lump.benchmark : ℝ → ℝ → Prop :=
+fun s t => s = 0 ∧ t = 0 ∨ s = 0 ∧ t = 1 / 2 ∨ s = 1 / 2 ∧ t = 1 / 2
+Lump.sum_blend {ι : Type} [Fintype ι] (s : ℝ) (a b : ι → ℝ) :
+  ∑ i, Lump.blend s (a i) (b i) = Lump.blend s (∑ i, a i) (∑ i, b i)
+Lump.blend_swap (s a b : ℝ) : Lump.blend (-s) b a = Lump.blend s a b
+Lump.kernel_nonneg {S : Type} [Fintype S] (M : Lump.Chain S) {s : ℝ} (hs : |s| ≤ 1) (i j : S) : 0 ≤ Lump.kernel M s i j
+Lump.kernel_row {S : Type} [Fintype S] (M : Lump.Chain S) (s : ℝ) (i : S) : ∑ j, Lump.kernel M s i j = 1
+Lump.reverse {S : Type} [Fintype S] (M : Lump.Chain S) (s : ℝ) (i j : S) :
+  M.μ i * Lump.kernel M s i j = M.μ j * Lump.kernel M (-s) j i
+Lump.stationary {S : Type} [Fintype S] (M : Lump.Chain S) (s : ℝ) (j : S) : ∑ i, M.μ i * Lump.kernel M s i j = M.μ j
+Lump.forward {S : Type} [Fintype S] (M : Lump.Chain S) (i j : S) : Lump.kernel M 1 i j = M.p i j
+Lump.complement {S : Type} [Fintype S] (M : Lump.Chain S) (s : ℝ) (i : S) :
+  ∑ j, Lump.kernel M s i j * Lump.gate M false j = 1 - Lump.hit M s i
+Lump.mass_pos {S : Type} [Fintype S] (M : Lump.Chain S) (b : Bool) : 0 < Lump.mass M b
+Lump.center {S : Type} [Fintype S] (M : Lump.Chain S) (b : Bool) (f : S → ℝ) :
+  ∑ i, M.μ i * Lump.gate M b i * f i = Lump.mass M b * Lump.mean M b f
+Lump.start {S : Type} [Fintype S] (M : Lump.Chain S) (b : Bool) : Lump.word M b [] = Lump.mass M b
+Lump.pair {S : Type} [Fintype S] (M : Lump.Chain S) (b : Bool) (t : ℝ) :
+  Lump.word M b [(t, true)] = ∑ i, M.μ i * Lump.gate M b i * Lump.hit M t i
+Lump.backward {S : Type} [Fintype S] (M : Lump.Chain S) (b : Bool) (s : ℝ) (l : Lump.Trace) :
+  Lump.word M true ((s, b) :: l) = ∑ i, M.μ i * Lump.gate M b i * Lump.hit M (-s) i * Lump.predict M l i
+Lump.covariance {S : Type} [Fintype S] (M : Lump.Chain S) (s t : ℝ) (b : Bool) :
+  Lump.word M true [(s, b), (t, true)] - Lump.word M true [(s, b)] * Lump.word M b [(t, true)] / Lump.word M b [] =
+    ∑ i, M.μ i * Lump.gate M b i * Lump.residual M (-s) i * Lump.residual M t i
+Lump.observable {S : Type} [Fintype S] (M : Lump.Chain S) (s t : ℝ) : Lump.defect M s t = Lump.gram M (-s) t
+Lump.detect {S : Type} [Fintype S] (M : Lump.Chain S) {T : Type} [Fintype T] {N : Lump.Chain T} {R : ℝ → ℝ → Prop}
+  (h : Lump.Indistinguishable M N R) {s t : ℝ} (hst : Lump.Can R s t) : Lump.defect M s t = Lump.defect N s t
+Lump.residual_zero {S : Type} [Fintype S] (M : Lump.Chain S) (s : ℝ)
+  (h : ∀ (i j : S), M.bit i = M.bit j → Lump.hit M s i = Lump.hit M s j) (i : S) : Lump.residual M s i = 0
+Lump.energy_zero {S : Type} [Fintype S] (M : Lump.Chain S) : Lump.energy M = 0 ↔ Lump.Lumpable M
+Lump.sample_sub (a b c d e f s t : ℝ) :
+  Lump.sample (a - d) (b - e) (c - f) s t = Lump.sample a b c s t - Lump.sample d e f s t
+Lump.sample_sum {ι : Type} [Fintype ι] (w x y : ι → ℝ) (s t : ℝ) :
+  ∑ i, w i * Lump.blend (-s) (x i) (y i) * Lump.blend t (x i) (y i) =
+    Lump.sample (∑ i, w i * x i * x i) (∑ i, w i * x i * y i) (∑ i, w i * y i * y i) s t
+Lump.hit_blend {S : Type} [Fintype S] (M : Lump.Chain S) (s : ℝ) (i : S) :
+  Lump.hit M s i = Lump.blend s (Lump.hit M 1 i) (Lump.hit M (-1) i)
+Lump.res_blend {S : Type} [Fintype S] (M : Lump.Chain S) (s : ℝ) (i : S) :
+  Lump.residual M s i = Lump.blend s (Lump.residual M 1 i) (Lump.residual M (-1) i)
+Lump.evaluate {S : Type} [Fintype S] (M : Lump.Chain S) (s t : ℝ) :
+  Lump.defect M s t = Lump.sample (Lump.energy M) (Lump.gram M 1 (-1)) (Lump.gram M (-1) (-1)) s t
+Lump.difference {S T : Type} [Fintype S] [Fintype T] (M : Lump.Chain S) (N : Lump.Chain T) (s t : ℝ) :
+  Lump.defect M s t - Lump.defect N s t =
+    Lump.sample (Lump.energy M - Lump.energy N) (Lump.gram M 1 (-1) - Lump.gram N 1 (-1))
+      (Lump.gram M (-1) (-1) - Lump.gram N (-1) (-1)) s t
+Lump.recover {S T : Type} [Fintype S] [Fintype T] (M : Lump.Chain S) (N : Lump.Chain T) {R : ℝ → ℝ → Prop}
+  (hr : Lump.Separates R) (h : Lump.Indistinguishable M N R) : Lump.energy M = Lump.energy N
+Lump.stable {S T : Type} [Fintype S] [Fintype T] (M : Lump.Chain S) (N : Lump.Chain T) {R : ℝ → ℝ → Prop} {L e : ℝ}
+  (hr : Lump.Bound R L) (he : 0 ≤ e) (h : ∀ (s t : ℝ), Lump.Can R s t → |Lump.defect M s t - Lump.defect N s t| ≤ e) :
+  |Lump.energy M - Lump.energy N| ≤ L * e
+Lump.hide_sum (x : Lump.Vec) : ∑ i, Lump.hide x i = 0
+Lump.shape_sum : ∑ i, Lump.shape i = 0
+Lump.hide_blend (s : ℝ) (x y : Lump.Vec) (i : Lump.Site) :
+  Lump.hide (Lump.pairVec s x y) i = Lump.blend s (Lump.hide x i) (Lump.hide y i)
+Lump.dot_blend (s t : ℝ) (x y : Lump.Vec) :
+  Lump.dot (Lump.pairVec (-s) x y) (Lump.pairVec t x y) = Lump.sample (Lump.dot x x) (Lump.dot x y) (Lump.dot y y) s t
+Lump.stochastic (r : ℝ) (x y : Lump.Vec) (i : Lump.Site) : ∑ j, Lump.entry r x y i j = 1
+Lump.transpose (r : ℝ) (x y : Lump.Vec) (i j : Lump.Site) : Lump.entry r x y i j = Lump.entry r y x j i
+Lump.small (x y z w : Lump.Vec) : ∃ r, 0 < r ∧ Lump.Interior r x y ∧ Lump.Interior r z w
+Lump.switched {r : ℝ} {x y : Lump.Vec} (h : Lump.Interior r x y) (s : ℝ) (i j : Lump.Site) :
+  Lump.kernel (Lump.model h) s i j = Lump.entry r (Lump.pairVec s x y) (Lump.pairVec (-s) x y) i j
+Lump.signal {r : ℝ} {x y : Lump.Vec} (h : Lump.Interior r x y) (s : ℝ) (i : Lump.Site) :
+  Lump.hit (Lump.model h) s i = 1 / 5 - 4 * r * Lump.hide (Lump.pairVec s x y) i
+Lump.flat {r : ℝ} {x y : Lump.Vec} (h : Lump.Interior r x y) (s : ℝ) (b : Bool) :
+  Lump.mean (Lump.model h) b (Lump.hit (Lump.model h) s) = 1 / 5
+Lump.hidden {r : ℝ} {x y : Lump.Vec} (h : Lump.Interior r x y) (s : ℝ) (i : Lump.Site) :
+  Lump.residual (Lump.model h) s i = -(4 * r) * Lump.hide (Lump.pairVec s x y) i
+Lump.model_defect {r : ℝ} {x y : Lump.Vec} (h : Lump.Interior r x y) (s t : ℝ) :
+  Lump.defect (Lump.model h) s t = Lump.factor r * Lump.profile x y s t
+Lump.model_energy {r : ℝ} {x y : Lump.Vec} (h : Lump.Interior r x y) :
+  Lump.energy (Lump.model h) = Lump.factor r * Lump.dot x x
+Lump.apply_mask {r : ℝ} {x y : Lump.Vec} (h : Lump.Interior r x y) (s : ℝ) (b : Bool) (z : Lump.Vec) (v : Lump.Coeff)
+  (i : Lump.Site) :
+  ∑ j, Lump.kernel (Lump.model h) s i j * Lump.gate (Lump.model h) b j * Lump.lift z v j =
+    Lump.lift (Lump.pairVec s x y) (Lump.evolve r (Lump.dot (Lump.pairVec (-s) x y) z) b v) i
+Lump.prediction {r : ℝ} {x y : Lump.Vec} (h : Lump.Interior r x y) (xs : Lump.Trace) (i : Lump.Site) :
+  Lump.predict (Lump.model h) xs i =
+    Lump.lift (Lump.pairVec (Lump.first xs) x y) (Lump.weights r (Lump.profile x y) xs) i
+Lump.output {r : ℝ} {x y : Lump.Vec} (h : Lump.Interior r x y) (b : Bool) (xs : Lump.Trace) :
+  Lump.word (Lump.model h) b xs =
+    if b = true then (Lump.weights r (Lump.profile x y) xs).2.1 / 5
+    else 4 * (Lump.weights r (Lump.profile x y) xs).1 / 5
+Lump.weights_eq {r : ℝ} {R : ℝ → ℝ → Prop} {p q : ℝ → ℝ → ℝ} (hp : ∀ (s t : ℝ), Lump.Can R s t → p s t = q s t)
+  (xs : Lump.Trace) (hl : Lump.legal R xs) : Lump.weights r p xs = Lump.weights r q xs
+Lump.all_words {r : ℝ} {x y : Lump.Vec} (h : Lump.Interior r x y) {R : ℝ → ℝ → Prop} {z w : Lump.Vec}
+  (g : Lump.Interior r z w) (hp : ∀ (s t : ℝ), Lump.Can R s t → Lump.profile x y s t = Lump.profile z w s t) :
+  Lump.Indistinguishable (Lump.model h) (Lump.model g) R
+Lump.split_gram (a b c : ℝ) (ha : 0 < a) :
+  ∃ x y w, Lump.dot x x = a ∧ Lump.dot x y = b ∧ Lump.dot y y - Lump.dot w w = c
+Lump.realize (R : ℝ → ℝ → Prop) (a b c : ℝ) (ha : 0 < a) :
+  ∃ M N d,
+    Lump.Strict M ∧
+      Lump.Strict N ∧
+        0 < d ∧
+          Lump.Lumpable N ∧
+            Lump.energy M = d * a ∧
+              (∀ (s t : ℝ), Lump.defect M s t - Lump.defect N s t = d * Lump.sample a b c s t) ∧
+                ((∀ (s t : ℝ), Lump.Can R s t → Lump.sample a b c s t = 0) → Lump.Indistinguishable M N R)
+Lump.sample_neg (a b c s t : ℝ) : Lump.sample (-a) (-b) (-c) s t = -Lump.sample a b c s t
+Lump.missed {R : ℝ → ℝ → Prop} (h : ¬Lump.Separates R) :
+  ∃ a b c, 0 < a ∧ ∀ (s t : ℝ), Lump.Can R s t → Lump.sample a b c s t = 0
+Lump.invisible {R : ℝ → ℝ → Prop} (h : ¬Lump.Separates R) :
+  ∃ M N, Lump.Strict M ∧ Lump.Strict N ∧ ¬Lump.Lumpable M ∧ Lump.Lumpable N ∧ Lump.Indistinguishable M N R
+Lump.identification (R : ℝ → ℝ → Prop) :
+  Lump.Separates R ↔
+    ∀ {S T : Type} [inst : Fintype S] [inst_1 : Fintype T] (M : Lump.Chain S) (N : Lump.Chain T),
+      Lump.Indistinguishable M N R → (Lump.Lumpable M ↔ Lump.Lumpable N)
+Lump.obstruction {R : ℝ → ℝ → Prop} {L : ℝ} (hL : 0 ≤ L) (h : ¬Lump.Bound R L) :
+  ∃ M N e,
+    Lump.Strict M ∧
+      Lump.Strict N ∧
+        ¬Lump.Lumpable M ∧
+          Lump.Lumpable N ∧
+            0 ≤ e ∧
+              (∀ (s t : ℝ), Lump.Can R s t → |Lump.defect M s t - Lump.defect N s t| ≤ e) ∧
+                L * e < |Lump.energy M - Lump.energy N|
+Lump.stability (R : ℝ → ℝ → Prop) {L : ℝ} (hL : 0 ≤ L) : Lump.Stable R L ↔ Lump.Bound R L
+Lump.affine (x : Lump.Probe) (a b c : ℝ) : Lump.readAt x a b c = a + Lump.U x * (b - a) + Lump.V x * (c - a)
+Lump.witness_probe {R : ℝ → ℝ → Prop} (h : Lump.Separates R) (a b c : ℝ) (ha : a ≠ 0) :
+  ∃ z, Lump.valid R z ∧ Lump.readAt z a b c ≠ 0
+Lump.triangle {R : ℝ → ℝ → Prop} (h : Lump.Separates R) {x y : Lump.Probe} (hx : Lump.valid R x) (hy : Lump.valid R y)
+  (hn : Lump.minor x y ≠ 0) : Lump.Three R
+Lump.compression {R : ℝ → ℝ → Prop} (h : Lump.Separates R) : Lump.Three R
+Lump.compressed_iff (R : ℝ → ℝ → Prop) : Lump.Separates R ↔ Lump.Three R
+Lump.bounded_iff (R : ℝ → ℝ → Prop) : Lump.Separates R ↔ ∃ L, 0 ≤ L ∧ Lump.Stable R L
+Lump.triple {x y z a b c d e w : ℝ} (hd : 0 < d) (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hx : |x| ≤ e) (hy : |y| ≤ e)
+  (hz : |z| ≤ e) (h : d * w = a * x + b * y + c * z) : |w| ≤ (a + b + c) / d * e
+Lump.corners {p q : ℝ} (hp : 0 ≤ p) (hpq : p ≤ q) (hq1 : q ≤ 1) :
+  Lump.Can (Lump.square p q) (-p) q ∧
+    Lump.Can (Lump.square p q) q (-p) ∧
+      Lump.Can (Lump.square p q) q q ∧
+        Lump.Can (Lump.rising p q) 0 0 ∧
+          Lump.Can (Lump.rising p q) (-p) q ∧
+            Lump.Can (Lump.rising p q) q q ∧
+              Lump.Can (Lump.falling p q) 0 0 ∧ Lump.Can (Lump.falling p q) q 0 ∧ Lump.Can (Lump.falling p q) q q
+Lump.full_bound {p q : ℝ} (hp : 0 ≤ p) (hq : 0 < q) (hpq : p ≤ q) (hq1 : q ≤ 1) :
+  Lump.Bound (Lump.square p q) (Lump.fullRate p q)
+Lump.up_bound {p q : ℝ} (hp : 0 ≤ p) (hq : 0 < q) (hpq : p ≤ q) (hq1 : q ≤ 1) :
+  Lump.Bound (Lump.rising p q) (Lump.upRate p q)
+Lump.down_bound {p q : ℝ} (hp : 0 ≤ p) (hq : 0 < q) (hpq : p ≤ q) (hq1 : q ≤ 1) :
+  Lump.Bound (Lump.falling p q) (Lump.downRate q)
+Lump.dual {R : ℝ → ℝ → Prop} {L e : ℝ} (h : Lump.Bound R L) (A B C : ℝ) (he : 0 < e)
+  (hf : ∀ (s t : ℝ), Lump.Can R s t → |A + B * (t - s) - C * s * t| ≤ e) : (A + 2 * B + C) / e ≤ L
+Lump.prod_lower {p q s t : ℝ} (hp : 0 ≤ p) (hq : 0 < q) (st : Lump.square p q s t) : -p * q ≤ s * t
+Lump.full_lower {p q L : ℝ} (hp : 0 ≤ p) (hq : 0 < q) (hpq : p ≤ q) (h : Lump.Bound (Lump.square p q) L) :
+  Lump.fullRate p q ≤ L
+Lump.up_bracket {p q s t : ℝ} (hp : 0 ≤ p) (hq : 0 < q) (hpq : p ≤ q) (st : Lump.rising p q s t) :
+  0 ≤ (p + q) * s * t + p * q * (t - s) ∧ (p + q) * s * t + p * q * (t - s) ≤ q ^ 2 * (p + q)
+Lump.up_lower {p q L : ℝ} (hp : 0 ≤ p) (hq : 0 < q) (hpq : p ≤ q) (h : Lump.Bound (Lump.rising p q) L) :
+  Lump.upRate p q ≤ L
+Lump.down_lower {p q L : ℝ} (hq : 0 < q) (hpq : p ≤ q) (h : Lump.Bound (Lump.falling p q) L) : Lump.downRate q ≤ L
+Lump.identified (R : ℝ → ℝ → Prop) :
+  (∀ {S T : Type} [inst : Fintype S] [inst_1 : Fintype T] (M : Lump.Chain S) (N : Lump.Chain T),
+      Lump.Indistinguishable M N R → (Lump.Lumpable M ↔ Lump.Lumpable N)) ↔
+    Lump.Three R
+Lump.homogeneous_failure :
+  ∃ M N,
+    Lump.Strict M ∧ Lump.Strict N ∧ ¬Lump.Lumpable M ∧ Lump.Lumpable N ∧ Lump.Indistinguishable M N fun s t => s = t
+Lump.irreducible {R : ℝ → ℝ → Prop} (h : ∀ (s t : ℝ), R s t → Lump.benchmark s t) :
+  Lump.Separates R ↔ R 0 0 ∧ R 0 (1 / 2) ∧ R (1 / 2) (1 / 2)
+Lump.transfer {R : ℝ → ℝ → Prop} {A L : ℝ} (h : Lump.Bound R A) (hle : A ≤ L) : Lump.Bound R L
+Lump.three_rates {p q L : ℝ} (hp : 0 ≤ p) (hq : 0 < q) (hpq : p ≤ q) (hq1 : q ≤ 1) (hL : 0 ≤ L) :
+  (Lump.Stable (Lump.square p q) L ↔ Lump.fullRate p q ≤ L) ∧
+    (Lump.Stable (Lump.rising p q) L ↔ Lump.upRate p q ≤ L) ∧ (Lump.Stable (Lump.falling p q) L ↔ Lump.downRate q ≤ L)
+'Lump.Chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.blend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.gate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.Strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.Trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.predict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.word' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.Can' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.legal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.Indistinguishable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.Lumpable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.gram' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.defect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.sample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.Separates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.Bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.Vec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.Site' does not depend on any axioms
+'Lump.dot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.hide' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.mark' depends on axioms: [propext]
+'Lump.shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.pairVec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.perturb' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.entry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.Interior' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.model' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.factor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.Coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.evolve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.weights' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.Stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.Probe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.U' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.V' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.minor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.area' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.readAt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.Three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.rising' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.falling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.fullRate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.upRate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.downRate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.benchmark' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.sum_blend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.blend_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.kernel_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.kernel_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.reverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.stationary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.complement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.mass_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.center' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.backward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.covariance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.observable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.detect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.residual_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.energy_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.sample_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.sample_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.hit_blend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.res_blend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.evaluate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.difference' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.hide_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.shape_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.hide_blend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.dot_blend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.stochastic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.transpose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.switched' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.signal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.hidden' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.model_defect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.model_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.apply_mask' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.prediction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.output' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.weights_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.all_words' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.split_gram' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.realize' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.sample_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.missed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.invisible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.identification' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.affine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.witness_probe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.compression' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.compressed_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.bounded_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.triple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.corners' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.full_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.up_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.down_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.dual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.prod_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.full_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.up_bracket' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.up_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.down_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.identified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.homogeneous_failure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.irreducible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lump.three_rates' depends on axioms: [propext, Classical.choice, Quot.sound]
