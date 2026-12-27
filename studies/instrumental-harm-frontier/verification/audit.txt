@@ -1,0 +1,721 @@
+@[reducible] def IV.Level : ℕ → Type :=
+fun n => Fin (n + 1)
+@[reducible] def IV.Marg : ℕ → Type :=
+fun n => IV.Level n → ℝ
+@[reducible] def IV.Tab : ℕ → Type :=
+fun n => IV.Level n → IV.Level n → ℝ
+def IV.total : {n : ℕ} → IV.Marg n → ℝ :=
+fun {n} p => ∑ i, p i
+def IV.pre : {n : ℕ} → IV.Marg n → ℕ → ℝ :=
+fun {n} p k => ∑ i, if ↑i < k then p i else 0
+def IV.post : {n : ℕ} → IV.Marg n → ℕ → ℝ :=
+fun {n} p k => IV.total p - IV.pre p k
+def IV.row : {n : ℕ} → IV.Tab n → IV.Marg n :=
+fun {n} w i => IV.total (w i)
+def IV.col : {n : ℕ} → IV.Tab n → IV.Marg n :=
+fun {n} w j => ∑ i, w i j
+def IV.trans : {n : ℕ} → IV.Tab n → IV.Tab n :=
+fun {n} w i j => w j i
+def IV.Nonneg : {n : ℕ} → IV.Tab n → Prop :=
+fun {n} w => ∀ (i j : IV.Level n), 0 ≤ w i j
+@[reducible] def IV.Rule : ℕ → Type :=
+fun n => IV.Level n → ℕ
+structure IV.ValidRule {n : ℕ} (d : IV.Rule n) : Prop
+number of parameters: 2
+fields:
+  IV.ValidRule.mono : Monotone d
+  IV.ValidRule.top : ∀ (i : IV.Level n), d i ≤ n + 1
+constructor:
+  IV.ValidRule.mk {n : ℕ} {d : IV.Rule n} (mono : Monotone d) (top : ∀ (i : IV.Level n), d i ≤ n + 1) : IV.ValidRule d
+def IV.rev : {n : ℕ} → IV.Rule n → IV.Rule n :=
+fun {n} d j => Finset.univ.sup fun i => if d i ≤ ↑j then ↑i + 1 else 0
+def IV.edge : (n : ℕ) → IV.Rule n → ℕ :=
+fun n d => Finset.univ.sup fun i => if d i < n + 1 then ↑i + 1 else 0
+def IV.loss : {n : ℕ} → IV.Rule n → IV.Tab n → ℝ :=
+fun {n} d w => ∑ i, IV.pre (w i) (d i)
+def IV.peak : {ι : Type} → [Fintype ι] → [Nonempty ι] → (ι → ℝ) → ℝ :=
+fun {ι} [Fintype ι] [Nonempty ι] g => Finset.univ.sup' ⋯ g
+def IV.block : ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun l u a b => min u b - min l b - (min u a - min l a)
+def IV.portion : {n : ℕ} → IV.Marg n → IV.Marg n → ℝ → IV.Tab n :=
+fun {n} p q z i j => IV.block (IV.pre p ↑i) (IV.pre p (↑i + 1)) (IV.pre q ↑j + z) (IV.pre q (↑j + 1) + z)
+def IV.rotate : {n : ℕ} → IV.Marg n → IV.Marg n → ℝ → IV.Tab n :=
+fun {n} p q z => IV.portion p q (-z) + IV.portion p q (IV.total p - z)
+def IV.early : {n : ℕ} → IV.Marg n → ℝ → IV.Marg n :=
+fun {n} p x i => min (IV.pre p (↑i + 1)) x - min (IV.pre p ↑i) x
+def IV.late : {n : ℕ} → IV.Marg n → ℝ → IV.Marg n :=
+fun {n} p x => p - IV.early p (IV.total p - x)
+def IV.Part : {n : ℕ} → IV.Marg n → IV.Marg n → Prop :=
+fun {n} p v => ∀ (i : IV.Level n), 0 ≤ v i ∧ v i ≤ p i
+structure IV.Data (n : ℕ) : Type
+number of parameters: 1
+fields:
+  IV.Data.R : IV.Marg n
+  IV.Data.r : IV.Marg n
+  IV.Data.S : IV.Marg n
+  IV.Data.s : IV.Marg n
+  IV.Data.lo : ℝ
+  IV.Data.hi : ℝ
+constructor:
+  IV.Data.mk {n : ℕ} (R r S s : IV.Marg n) (lo hi : ℝ) : IV.Data n
+structure IV.Valid {n : ℕ} (o : IV.Data n) : Prop
+number of parameters: 2
+fields:
+  IV.Valid.R : ∀ (i : IV.Level n), 0 ≤ o.R i
+  IV.Valid.r : ∀ (i : IV.Level n), 0 ≤ o.r i
+  IV.Valid.S : ∀ (i : IV.Level n), 0 ≤ o.S i
+  IV.Valid.s : ∀ (i : IV.Level n), 0 ≤ o.s i
+  IV.Valid.arm0 : IV.total o.R + IV.total o.s = 1
+  IV.Valid.arm1 : IV.total o.r + IV.total o.S = 1
+constructor:
+  IV.Valid.mk {n : ℕ} {o : IV.Data n} (R : ∀ (i : IV.Level n), 0 ≤ o.R i) (r : ∀ (i : IV.Level n), 0 ≤ o.r i)
+    (S : ∀ (i : IV.Level n), 0 ≤ o.S i) (s : ∀ (i : IV.Level n), 0 ≤ o.s i) (arm0 : IV.total o.R + IV.total o.s = 1)
+    (arm1 : IV.total o.r + IV.total o.S = 1) : IV.Valid o
+structure IV.Law (n : ℕ) : Type
+number of parameters: 1
+fields:
+  IV.Law.C : IV.Tab n
+  IV.Law.F : IV.Tab n
+  IV.Law.N : IV.Tab n
+  IV.Law.A : IV.Tab n
+constructor:
+  IV.Law.mk {n : ℕ} (C F N A : IV.Tab n) : IV.Law n
+structure IV.Fits {n : ℕ} (o : IV.Data n) (w : IV.Law n) : Prop
+number of parameters: 3
+fields:
+  IV.Fits.c : IV.Nonneg w.C
+  IV.Fits.f : IV.Nonneg w.F
+  IV.Fits.nvr : IV.Nonneg w.N
+  IV.Fits.alw : IV.Nonneg w.A
+  IV.Fits.cR : IV.row w.C = o.R - IV.row w.N
+  IV.Fits.fr : IV.row w.F = o.r - IV.row w.N
+  IV.Fits.cS : IV.col w.C = o.S - IV.col w.A
+  IV.Fits.fs : IV.col w.F = o.s - IV.col w.A
+  IV.Fits.lo : o.lo ≤ IV.total (IV.row w.F)
+  IV.Fits.hi : IV.total (IV.row w.F) ≤ o.hi
+constructor:
+  IV.Fits.mk {n : ℕ} {o : IV.Data n} {w : IV.Law n} (c : IV.Nonneg w.C) (f : IV.Nonneg w.F) (nvr : IV.Nonneg w.N)
+    (alw : IV.Nonneg w.A) (cR : IV.row w.C = o.R - IV.row w.N) (fr : IV.row w.F = o.r - IV.row w.N)
+    (cS : IV.col w.C = o.S - IV.col w.A) (fs : IV.col w.F = o.s - IV.col w.A) (lo : o.lo ≤ IV.total (IV.row w.F))
+    (hi : IV.total (IV.row w.F) ≤ o.hi) : IV.Fits o w
+def IV.cost : {n : ℕ} → IV.Rule n → IV.Law n → ℝ :=
+fun {n} d w => IV.loss d w.C + IV.loss d w.F + IV.loss d w.N + IV.loss d w.A
+def IV.Data.flip : {n : ℕ} → IV.Data n → IV.Data n :=
+fun {n} o => { R := o.S, r := o.s, S := o.R, s := o.r, lo := o.lo, hi := o.hi }
+def IV.Law.flip : {n : ℕ} → IV.Law n → IV.Law n :=
+fun {n} w => { C := IV.trans w.C, F := IV.trans w.F, N := IV.trans w.A, A := IV.trans w.N }
+def IV.Data.u : {n : ℕ} → IV.Data n → IV.Marg n :=
+fun {n} o i => min (o.R i) (o.r i)
+def IV.Data.v : {n : ℕ} → IV.Data n → IV.Marg n :=
+fun {n} o i => min (o.S i) (o.s i)
+def IV.extreme : {n : ℕ} → IV.Marg n → IV.Level n → IV.Tab n :=
+fun {n} p j i k => if k = j then p i else 0
+@[reducible] def IV.Mask : Type :=
+Bool × Bool
+def IV.pick : Bool → ℝ → ℝ :=
+fun b z => if b = true then z else 0
+def IV.shift : IV.Mask → ℝ → ℝ → ℝ :=
+fun a x y => IV.pick a.1 x + IV.pick a.2 y
+def IV.Data.X : {n : ℕ} → IV.Data n → IV.Rule n → ℝ :=
+fun {n} o d => IV.pre o.u (IV.edge n d)
+def IV.Data.Y : {n : ℕ} → IV.Data n → IV.Rule n → ℝ :=
+fun {n} o d => IV.post o.v (d 0)
+def IV.Data.E : {n : ℕ} → IV.Data n → IV.Rule n → ℝ :=
+fun {n} o d => IV.post o.u (IV.edge n d)
+def IV.Data.G : {n : ℕ} → IV.Data n → IV.Rule n → ℝ :=
+fun {n} o d => IV.pre o.v (d 0)
+def IV.leftOffset : {n : ℕ} → IV.Data n → IV.Rule n → IV.Level n → ℝ :=
+fun {n} o d k => IV.pre o.u (min (↑k) (IV.edge n d)) - o.X d
+def IV.rightOffset : {n : ℕ} → IV.Data n → IV.Rule n → IV.Level n → ℝ :=
+fun {n} o d k => IV.post o.v (d k) - o.Y d
+def IV.line : {n : ℕ} → IV.Data n → IV.Rule n → IV.Marg n → IV.Marg n → IV.Mask → IV.Level n → ℝ :=
+fun {n} o d p q a k =>
+  -IV.pre p (min (↑k) (IV.edge n d)) - IV.post q (d k) + IV.shift a (IV.leftOffset o d k) (IV.rightOffset o d k)
+def IV.intercept : {n : ℕ} → IV.Data n → IV.Rule n → IV.Marg n → IV.Marg n → IV.Mask → ℝ :=
+fun {n} o d p q a => IV.peak (IV.line o d p q a)
+def IV.envelope : {n : ℕ} → IV.Data n → IV.Rule n → IV.Marg n → IV.Marg n → ℝ → ℝ → ℝ :=
+fun {n} o d p q x y => IV.peak fun a => IV.intercept o d p q a + IV.shift a x y
+def IV.frontier : {n : ℕ} → IV.Data n → IV.Rule n → ℝ → ℝ → ℝ :=
+fun {n} o d x y => 1 - x - y + IV.envelope o d o.R o.S x y + IV.envelope o d o.r o.s x y
+structure IV.Cell {n : ℕ} (o : IV.Data n) (d : IV.Rule n) (f x y : ℝ) : Prop
+number of parameters: 6
+fields:
+  IV.Cell.lo : o.lo ≤ f
+  IV.Cell.hi : f ≤ o.hi
+  IV.Cell.x0 : 0 ≤ x
+  IV.Cell.xX : x ≤ o.X d
+  IV.Cell.y0 : 0 ≤ y
+  IV.Cell.yY : y ≤ o.Y d
+  IV.Cell.e0 : 0 ≤ IV.total o.r - f - x
+  IV.Cell.eE : IV.total o.r - f - x ≤ o.E d
+  IV.Cell.g0 : 0 ≤ IV.total o.s - f - y
+  IV.Cell.gG : IV.total o.s - f - y ≤ o.G d
+constructor:
+  IV.Cell.mk {n : ℕ} {o : IV.Data n} {d : IV.Rule n} {f x y : ℝ} (lo : o.lo ≤ f) (hi : f ≤ o.hi) (x0 : 0 ≤ x)
+    (xX : x ≤ o.X d) (y0 : 0 ≤ y) (yY : y ≤ o.Y d) (e0 : 0 ≤ IV.total o.r - f - x) (eE : IV.total o.r - f - x ≤ o.E d)
+    (g0 : 0 ≤ IV.total o.s - f - y) (gG : IV.total o.s - f - y ≤ o.G d) : IV.Cell o d f x y
+structure IV.Window {n : ℕ} (o : IV.Data n) (d : IV.Rule n) (x y : ℝ) : Prop
+number of parameters: 5
+fields:
+  IV.Window.lohi : o.lo ≤ o.hi
+  IV.Window.x0 : 0 ≤ x
+  IV.Window.xX : x ≤ o.X d
+  IV.Window.y0 : 0 ≤ y
+  IV.Window.yY : y ≤ o.Y d
+  IV.Window.xl : IV.total o.r - o.hi - o.E d ≤ x
+  IV.Window.xh : x ≤ IV.total o.r - o.lo
+  IV.Window.yl : IV.total o.s - o.hi - o.G d ≤ y
+  IV.Window.yh : y ≤ IV.total o.s - o.lo
+  IV.Window.diffL : IV.total o.r - IV.total o.s - o.E d ≤ x - y
+  IV.Window.diffH : x - y ≤ IV.total o.r - IV.total o.s + o.G d
+constructor:
+  IV.Window.mk {n : ℕ} {o : IV.Data n} {d : IV.Rule n} {x y : ℝ} (lohi : o.lo ≤ o.hi) (x0 : 0 ≤ x) (xX : x ≤ o.X d)
+    (y0 : 0 ≤ y) (yY : y ≤ o.Y d) (xl : IV.total o.r - o.hi - o.E d ≤ x) (xh : x ≤ IV.total o.r - o.lo)
+    (yl : IV.total o.s - o.hi - o.G d ≤ y) (yh : y ≤ IV.total o.s - o.lo)
+    (diffL : IV.total o.r - IV.total o.s - o.E d ≤ x - y) (diffH : x - y ≤ IV.total o.r - IV.total o.s + o.G d) :
+    IV.Window o d x y
+structure IV.Clause : Type
+number of parameters: 0
+fields:
+  IV.Clause.a : ℝ
+  IV.Clause.b : ℝ
+  IV.Clause.c : ℝ
+  IV.Clause.t : ℝ
+constructor:
+  IV.Clause.mk (a b c t : ℝ) : IV.Clause
+def IV.Sat : {ι : Type} → (ι → IV.Clause) → ℝ → ℝ → ℝ → Prop :=
+fun {ι} f x y z => ∀ (i : ι), x * (f i).a + y * (f i).b ≤ (f i).c + z * (f i).t
+def IV.Mon : {ι : Type} → (ι → IV.Clause) → Prop :=
+fun {ι} f => ∀ (i : ι), 0 ≤ (f i).t
+@[reducible] def IV.Step : Type → Type :=
+fun ι => ι ⊕ ι × ι
+def IV.elim : {ι : Type} → (ι → IV.Clause) → IV.Step ι → IV.Clause :=
+fun {ι} f x =>
+  match x with
+  | Sum.inl i =>
+    if (f i).a = 0 then { a := (f i).b, b := 0, c := (f i).c, t := (f i).t } else { a := 0, b := 0, c := 0, t := 0 }
+  | Sum.inr (i, j) =>
+    if (f i).a < 0 ∧ 0 < (f j).a then
+      { a := (f j).a * (f i).b - (f i).a * (f j).b, b := 0, c := (f j).a * (f i).c - (f i).a * (f j).c,
+        t := (f j).a * (f i).t - (f i).a * (f j).t }
+    else { a := 0, b := 0, c := 0, t := 0 }
+def IV.bound : {ι : Type} → [Fintype ι] → [Nonempty ι] → (ι → IV.Clause) → ℝ :=
+fun {ι} [Fintype ι] [Nonempty ι] f => max 0 (IV.peak fun i => if 0 < (f i).t then -(f i).c / (f i).t else 0)
+def IV.windows : {n : ℕ} → IV.Data n → IV.Rule n → Fin 11 → IV.Clause :=
+fun {n} o d x =>
+  match x with
+  | 0 => { a := 0, b := 0, c := o.hi - o.lo, t := 0 }
+  | 1 => { a := -1, b := 0, c := 0, t := 0 }
+  | 2 => { a := 1, b := 0, c := o.X d, t := 0 }
+  | 3 => { a := 0, b := -1, c := 0, t := 0 }
+  | 4 => { a := 0, b := 1, c := o.Y d, t := 0 }
+  | 5 => { a := -1, b := 0, c := o.hi + o.E d - IV.total o.r, t := 0 }
+  | 6 => { a := 1, b := 0, c := IV.total o.r - o.lo, t := 0 }
+  | 7 => { a := 0, b := -1, c := o.hi + o.G d - IV.total o.s, t := 0 }
+  | 8 => { a := 0, b := 1, c := IV.total o.s - o.lo, t := 0 }
+  | 9 => { a := -1, b := 1, c := IV.total o.s - IV.total o.r + o.E d, t := 0 }
+  | 10 => { a := 1, b := -1, c := IV.total o.r - IV.total o.s + o.G d, t := 0 }
+def IV.slope : Bool → Bool → ℝ :=
+fun a b => IV.pick a 1 + IV.pick b 1 - 1
+def IV.contrasts : {n : ℕ} → IV.Data n → IV.Rule n → IV.Mask × IV.Mask → IV.Clause :=
+fun {n} o d m =>
+  { a := IV.slope m.1.1 m.2.1, b := IV.slope m.1.2 m.2.2,
+    c := -1 - IV.intercept o d o.R o.S m.1 - IV.intercept o d o.r o.s m.2, t := 1 }
+@[reducible] def IV.Rows : Type :=
+Fin 11 ⊕ IV.Mask × IV.Mask
+def IV.system : {n : ℕ} → IV.Data n → IV.Rule n → IV.Rows → IV.Clause :=
+fun {n} o d => Sum.elim (IV.windows o d) (IV.contrasts o d)
+def IV.lower : {n : ℕ} → IV.Data n → IV.Rule n → ℝ :=
+fun {n} o d => IV.bound (IV.elim (IV.elim (IV.system o d)))
+def IV.upper : {n : ℕ} → IV.Data n → IV.Rule n → ℝ :=
+fun {n} o d => 1 - IV.lower o.flip (IV.rev d)
+def IV.blend : ℝ → ℝ → ℝ → ℝ :=
+fun a u v => (1 - a) * u + a * v
+def IV.combine : {n : ℕ} → ℝ → IV.Marg n → IV.Marg n → IV.Marg n :=
+fun {n} a p q i => IV.blend a (p i) (q i)
+def IV.pair : {n : ℕ} → ℝ → IV.Tab n → IV.Tab n → IV.Tab n :=
+fun {n} a p q i => IV.combine a (p i) (q i)
+def IV.mix : {n : ℕ} → ℝ → IV.Law n → IV.Law n → IV.Law n :=
+fun {n} a w v => { C := IV.pair a w.C v.C, F := IV.pair a w.F v.F, N := IV.pair a w.N v.N, A := IV.pair a w.A v.A }
+def IV.restrict : {n : ℕ} → IV.Data n → ℝ → ℝ → IV.Data n :=
+fun {n} o l h => { R := o.R, r := o.r, S := o.S, s := o.s, lo := l, hi := h }
+def IV.share : {n : ℕ} → IV.Law n → ℝ :=
+fun {n} w => IV.total (IV.row w.F)
+def IV.floorF : {n : ℕ} → IV.Data n → ℝ :=
+fun {n} o => max (IV.total o.r - IV.total o.u) (IV.total o.s - IV.total o.v)
+def IV.ceilF : {n : ℕ} → IV.Data n → ℝ :=
+fun {n} o => min (IV.total o.r) (IV.total o.s)
+def IV.compatible : {n : ℕ} → IV.Data n → Prop :=
+fun {n} o => max o.lo (IV.floorF o) ≤ min o.hi (IV.ceilF o)
+def IV.fixed : {n : ℕ} → IV.Data n → IV.Rule n → ℝ → ℝ :=
+fun {n} o d f => IV.lower (IV.restrict o f f) d
+def IV.gain : (n : ℕ) → ℤ → IV.Rule n :=
+fun n delta i => min (↑↑i + delta).toNat (n + 1)
+def IV.clip : ℝ → ℝ → ℝ → ℝ :=
+fun l h t => max l (min h t)
+def IV.atom : IV.Level 1 → ℝ → IV.Marg 1 :=
+fun i s j => if j = i then s else 0
+def IV.binary : ℝ → IV.Data 1 :=
+fun f =>
+  { R := IV.atom 1 (1 / 2), r := IV.atom 1 (1 / 2), S := IV.atom 0 (1 / 2), s := IV.atom 0 (1 / 2), lo := f, hi := f }
+def IV.corner : IV.Level 1 → IV.Level 1 → ℝ → IV.Tab 1 :=
+fun i j s => IV.extreme (IV.atom i s) j
+IV.edge_le {n : ℕ} (d : IV.Rule n) : IV.edge n d ≤ n + 1
+IV.edge_spec {n : ℕ} {d : IV.Rule n} (hd : IV.ValidRule d) (i : IV.Level n) : ↑i < IV.edge n d ↔ d i < n + 1
+IV.rev_spec {n : ℕ} {d : IV.Rule n} (hd : IV.ValidRule d) (i j : IV.Level n) : ↑i < IV.rev d j ↔ d i ≤ ↑j
+IV.ValidRule.reverse {n : ℕ} {d : IV.Rule n} (hd : IV.ValidRule d) : IV.ValidRule (IV.rev d)
+IV.rev_rev {n : ℕ} {d : IV.Rule n} (hd : IV.ValidRule d) : IV.rev (IV.rev d) = d
+IV.cap_spec {n : ℕ} {d : IV.Rule n} (hd : IV.ValidRule d) (k : IV.Level n) :
+  ∃ j, ↑j = min (↑k) (IV.edge n d) ∧ d j = d k
+IV.total_nn {n : ℕ} {p : IV.Marg n} (hp : ∀ (i : IV.Level n), 0 ≤ p i) : 0 ≤ IV.total p
+IV.pre_zero {n : ℕ} (p : IV.Marg n) : IV.pre p 0 = 0
+IV.pre_full {n : ℕ} (p : IV.Marg n) : IV.pre p (n + 1) = IV.total p
+IV.pre_step {n : ℕ} (p : IV.Marg n) (i : IV.Level n) : IV.pre p (↑i + 1) = IV.pre p ↑i + p i
+IV.pre_mono {n : ℕ} {p : IV.Marg n} (hp : ∀ (i : IV.Level n), 0 ≤ p i) {k l : ℕ} (h : k ≤ l) : IV.pre p k ≤ IV.pre p l
+IV.pre_nn {n : ℕ} {p : IV.Marg n} (hp : ∀ (i : IV.Level n), 0 ≤ p i) (k : ℕ) : 0 ≤ IV.pre p k
+IV.pre_le {n : ℕ} {p : IV.Marg n} (hp : ∀ (i : IV.Level n), 0 ≤ p i) (k : ℕ) : IV.pre p k ≤ IV.total p
+IV.pre_sub {n : ℕ} (p q : IV.Marg n) (k : ℕ) : IV.pre (p - q) k = IV.pre p k - IV.pre q k
+IV.total_sub {n : ℕ} (p q : IV.Marg n) : IV.total (p - q) = IV.total p - IV.total q
+IV.post_sub {n : ℕ} (p q : IV.Marg n) (k : ℕ) : IV.post (p - q) k = IV.post p k - IV.post q k
+IV.post_nn {n : ℕ} {p : IV.Marg n} (hp : ∀ (i : IV.Level n), 0 ≤ p i) (k : ℕ) : 0 ≤ IV.post p k
+IV.pre_comp {n : ℕ} {p q : IV.Marg n} (h : ∀ (i : IV.Level n), p i ≤ q i) (k : ℕ) : IV.pre p k ≤ IV.pre q k
+IV.post_comp {n : ℕ} {p q : IV.Marg n} (h : ∀ (i : IV.Level n), p i ≤ q i) (k : ℕ) : IV.post p k ≤ IV.post q k
+IV.total_comp {n : ℕ} {p q : IV.Marg n} (h : ∀ (i : IV.Level n), p i ≤ q i) : IV.total p ≤ IV.total q
+IV.telescope {n : ℕ} (g : ℕ → ℝ) {k : ℕ} (hk : k ≤ n + 1) : IV.pre (fun i => g (↑i + 1) - g ↑i) k = g k - g 0
+IV.sum_step {n : ℕ} (g : ℕ → ℝ) : ∑ i, (g (↑i + 1) - g ↑i) = g (n + 1) - g 0
+IV.trans_row {n : ℕ} (w : IV.Tab n) : IV.row (IV.trans w) = IV.col w
+IV.trans_col {n : ℕ} (w : IV.Tab n) : IV.col (IV.trans w) = IV.row w
+IV.total_row {n : ℕ} (w : IV.Tab n) : IV.total (IV.row w) = IV.total (IV.col w)
+IV.row_nn {n : ℕ} {w : IV.Tab n} (h : IV.Nonneg w) (i : IV.Level n) : 0 ≤ IV.row w i
+IV.col_nn {n : ℕ} {w : IV.Tab n} (h : IV.Nonneg w) (i : IV.Level n) : 0 ≤ IV.col w i
+IV.pre_col {n : ℕ} (w : IV.Tab n) (k : ℕ) : IV.pre (IV.col w) k = ∑ i, IV.pre (w i) k
+IV.loss_nn {n : ℕ} {w : IV.Tab n} (h : IV.Nonneg w) (d : IV.Rule n) : 0 ≤ IV.loss d w
+IV.loss_le {n : ℕ} {w : IV.Tab n} (h : IV.Nonneg w) (d : IV.Rule n) : IV.loss d w ≤ IV.total (IV.row w)
+IV.loss_flip {n : ℕ} (w : IV.Tab n) {d : IV.Rule n} (hd : IV.ValidRule d) :
+  IV.loss d w + IV.loss (IV.rev d) (IV.trans w) = IV.total (IV.row w)
+IV.cut_le {n : ℕ} {w : IV.Tab n} (h : IV.Nonneg w) (k : IV.Level n) {d : IV.Rule n} (hd : IV.ValidRule d) :
+  IV.pre (IV.col w) (d k) - IV.pre (IV.row w) ↑k ≤ IV.loss d w
+IV.le_peak {ι : Type} [Fintype ι] [Nonempty ι] (g : ι → ℝ) (i : ι) : g i ≤ IV.peak g
+IV.peak_le {ι : Type} [Fintype ι] [Nonempty ι] {g : ι → ℝ} {a : ℝ} (h : ∀ (i : ι), g i ≤ a) : IV.peak g ≤ a
+IV.peak_eq {ι : Type} [Fintype ι] [Nonempty ι] (g : ι → ℝ) : ∃ i, IV.peak g = g i
+IV.block_symm (l u a b : ℝ) : IV.block l u a b = IV.block a b l u
+IV.block_zero {l u a b : ℝ} (h : l ≤ u) (g : a ≤ b) (c : b ≤ l) : IV.block l u a b = 0
+IV.block_nn {l u a b : ℝ} (h : l ≤ u) (g : a ≤ b) : 0 ≤ IV.block l u a b
+IV.portion_nn {n : ℕ} {p q : IV.Marg n} (hp : ∀ (i : IV.Level n), 0 ≤ p i) (hq : ∀ (i : IV.Level n), 0 ≤ q i) (a : ℝ) :
+  IV.Nonneg (IV.portion p q a)
+IV.portion_row {n : ℕ} (p q : IV.Marg n) (a : ℝ) (i : IV.Level n) :
+  IV.row (IV.portion p q a) i = IV.block (IV.pre p ↑i) (IV.pre p (↑i + 1)) a (IV.total q + a)
+IV.portion_col {n : ℕ} (p q : IV.Marg n) (a : ℝ) (j : IV.Level n) :
+  IV.col (IV.portion p q a) j = IV.block (IV.pre q ↑j + a) (IV.pre q (↑j + 1) + a) 0 (IV.total p)
+IV.rotate_row {n : ℕ} {p q : IV.Marg n} {z : ℝ} (hp : ∀ (i : IV.Level n), 0 ≤ p i) (he : IV.total p = IV.total q)
+  (hz : z ≤ IV.total p) (h0 : 0 ≤ z) : IV.row (IV.rotate p q z) = p
+IV.block_slide (l u a b c : ℝ) : IV.block (l + c) (u + c) a b = IV.block l u (a - c) (b - c)
+IV.rotate_col {n : ℕ} {p q : IV.Marg n} {z : ℝ} (hq : ∀ (i : IV.Level n), 0 ≤ q i) (he : IV.total p = IV.total q)
+  (hz : z ≤ IV.total p) (h0 : 0 ≤ z) : IV.col (IV.rotate p q z) = q
+IV.portion_total {n : ℕ} (p q : IV.Marg n) (a : ℝ) :
+  IV.total (IV.row (IV.portion p q a)) = IV.block a (IV.total q + a) 0 (IV.total p)
+IV.rotate_cost {n : ℕ} {p q : IV.Marg n} {z : ℝ} (hp : ∀ (i : IV.Level n), 0 ≤ p i) (hq : ∀ (i : IV.Level n), 0 ≤ q i)
+  (he : IV.total p = IV.total q) (hz : z ≤ IV.total p) (h0 : 0 ≤ z) {d : IV.Rule n}
+  (hc : ∀ (i : IV.Level n), IV.pre q (d i) - IV.pre p ↑i ≤ z) : IV.loss d (IV.rotate p q z) ≤ z
+IV.transport_iff {n : ℕ} {p q : IV.Marg n} (hp : ∀ (i : IV.Level n), 0 ≤ p i) (hq : ∀ (i : IV.Level n), 0 ≤ q i)
+  (he : IV.total p = IV.total q) {d : IV.Rule n} (hd : IV.ValidRule d) (a : ℝ) :
+  (∃ w, IV.Nonneg w ∧ IV.row w = p ∧ IV.col w = q ∧ IV.loss d w ≤ a) ↔
+    ∀ (i : IV.Level n), IV.pre q (d i) - IV.pre p ↑i ≤ a
+IV.Part.nn {n : ℕ} {p v : IV.Marg n} (h : IV.Part p v) (i : IV.Level n) : 0 ≤ v i
+IV.Part.le {n : ℕ} {p v : IV.Marg n} (h : IV.Part p v) (i : IV.Level n) : v i ≤ p i
+IV.Part.rem {n : ℕ} {p v : IV.Marg n} (h : IV.Part p v) (i : IV.Level n) : 0 ≤ (p - v) i
+IV.pre_add {n : ℕ} (p q : IV.Marg n) (k : ℕ) : IV.pre (p + q) k = IV.pre p k + IV.pre q k
+IV.total_add {n : ℕ} (p q : IV.Marg n) : IV.total (p + q) = IV.total p + IV.total q
+IV.post_add {n : ℕ} (p q : IV.Marg n) (k : ℕ) : IV.post (p + q) k = IV.post p k + IV.post q k
+IV.early_pre {n : ℕ} {x : ℝ} {k : ℕ} (p : IV.Marg n) (h0 : 0 ≤ x) (hk : k ≤ n + 1) :
+  IV.pre (IV.early p x) k = min (IV.pre p k) x
+IV.early_total {n : ℕ} {x : ℝ} (p : IV.Marg n) (h0 : 0 ≤ x) (hx : x ≤ IV.total p) : IV.total (IV.early p x) = x
+IV.early_mono {n : ℕ} {p : IV.Marg n} {x y : ℝ} (hp : ∀ (i : IV.Level n), 0 ≤ p i) (h : x ≤ y) (i : IV.Level n) :
+  IV.early p x i ≤ IV.early p y i
+IV.early_part {n : ℕ} {p : IV.Marg n} {x : ℝ} (hp : ∀ (i : IV.Level n), 0 ≤ p i) (hx : x ≤ IV.total p) :
+  IV.Part p (IV.early p x)
+IV.late_total {n : ℕ} {x : ℝ} (p : IV.Marg n) (h0 : 0 ≤ x) (hx : x ≤ IV.total p) : IV.total (IV.late p x) = x
+IV.late_part {n : ℕ} {p : IV.Marg n} {x : ℝ} (hp : ∀ (i : IV.Level n), 0 ≤ p i) (h0 : 0 ≤ x) : IV.Part p (IV.late p x)
+IV.late_pre {n : ℕ} {x : ℝ} {k : ℕ} (p : IV.Marg n) (hx : x ≤ IV.total p) (hk : k ≤ n + 1) :
+  IV.pre (IV.late p x) k = max 0 (x - IV.post p k)
+IV.early_post {n : ℕ} {x : ℝ} {k : ℕ} (p : IV.Marg n) (h0 : 0 ≤ x) (hx : x ≤ IV.total p) (hk : k ≤ n + 1) :
+  IV.post (IV.early p x) k = max 0 (x - IV.pre p k)
+IV.lower_pre {n : ℕ} {p v : IV.Marg n} {k m : ℕ} (hv : IV.Part p v) (hk : k ≤ m) :
+  max 0 (IV.pre v m - IV.pre p m + IV.pre p k) ≤ IV.pre v k
+IV.lower_post {n : ℕ} {p v : IV.Marg n} {k m : ℕ} (hv : IV.Part p v) (hk : m ≤ k) :
+  max 0 (IV.post v m - IV.post p m + IV.post p k) ≤ IV.post v k
+IV.attain_pre {n : ℕ} {p : IV.Marg n} {x s : ℝ} {m : ℕ} (hp : ∀ (i : IV.Level n), 0 ≤ p i) (hm : m ≤ n + 1) (h0 : 0 ≤ x)
+  (hx : x ≤ IV.pre p m) (hr : 0 ≤ s - x) (he : s - x ≤ IV.post p m) :
+  ∃ v, IV.Part p v ∧ IV.total v = s ∧ IV.pre v m = x ∧ ∀ k ≤ m, IV.pre v k = max 0 (x - IV.pre p m + IV.pre p k)
+IV.attain_post {n : ℕ} {p : IV.Marg n} {x s : ℝ} {m : ℕ} (hp : ∀ (i : IV.Level n), 0 ≤ p i) (hm : m ≤ n + 1)
+  (h0 : 0 ≤ x) (hx : x ≤ IV.post p m) (hr : 0 ≤ s - x) (he : s - x ≤ IV.pre p m) :
+  ∃ v,
+    IV.Part p v ∧
+      IV.total v = s ∧
+        IV.post v m = x ∧ ∀ (k : ℕ), m ≤ k → k ≤ n + 1 → IV.post v k = max 0 (x - IV.post p m + IV.post p k)
+IV.Valid.flip {n : ℕ} {o : IV.Data n} (h : IV.Valid o) : IV.Valid o.flip
+IV.Fits.flip {n : ℕ} {o : IV.Data n} {w : IV.Law n} (h : IV.Fits o w) : IV.Fits o.flip w.flip
+IV.Valid.u {n : ℕ} {o : IV.Data n} (h : IV.Valid o) (i : IV.Level n) : 0 ≤ o.u i
+IV.Valid.v {n : ℕ} {o : IV.Data n} (h : IV.Valid o) (i : IV.Level n) : 0 ≤ o.v i
+IV.Fits.mass {n : ℕ} {o : IV.Data n} {w : IV.Law n} (h : IV.Fits o w) (ho : IV.Valid o) :
+  IV.total (IV.row w.C) + IV.total (IV.row w.F) + IV.total (IV.row w.N) + IV.total (IV.col w.A) = 1
+IV.Fits.N {n : ℕ} {o : IV.Data n} {w : IV.Law n} (h : IV.Fits o w) : IV.Part o.u (IV.row w.N)
+IV.Fits.A {n : ℕ} {o : IV.Data n} {w : IV.Law n} (h : IV.Fits o w) : IV.Part o.v (IV.col w.A)
+IV.Fits.cost_nn {n : ℕ} {o : IV.Data n} {w : IV.Law n} (h : IV.Fits o w) (d : IV.Rule n) : 0 ≤ IV.cost d w
+IV.Fits.cost_flip {n : ℕ} {o : IV.Data n} {w : IV.Law n} {d : IV.Rule n} (h : IV.Fits o w) (ho : IV.Valid o)
+  (hd : IV.ValidRule d) : IV.cost d w + IV.cost (IV.rev d) w.flip = 1
+IV.never_le {n : ℕ} {t : IV.Tab n} (h : IV.Nonneg t) {d : IV.Rule n} (hd : IV.ValidRule d) :
+  IV.post (IV.row t) (IV.edge n d) ≤ IV.loss d t
+IV.always_le {n : ℕ} {t : IV.Tab n} (h : IV.Nonneg t) {d : IV.Rule n} (hd : IV.ValidRule d) :
+  IV.pre (IV.col t) (d 0) ≤ IV.loss d t
+IV.extreme_nn {n : ℕ} {p : IV.Marg n} (hp : ∀ (i : IV.Level n), 0 ≤ p i) (j : IV.Level n) : IV.Nonneg (IV.extreme p j)
+IV.extreme_row {n : ℕ} (p : IV.Marg n) (j : IV.Level n) : IV.row (IV.extreme p j) = p
+IV.never_attain {n : ℕ} (p : IV.Marg n) {d : IV.Rule n} (hd : IV.ValidRule d) :
+  IV.loss d (IV.extreme p (Fin.last n)) = IV.post p (IV.edge n d)
+IV.always_attain {n : ℕ} (p : IV.Marg n) (d : IV.Rule n) : IV.loss d (IV.trans (IV.extreme p 0)) = IV.pre p (d 0)
+IV.pick_add (b : Bool) (x y : ℝ) : IV.pick b (x + y) = IV.pick b x + IV.pick b y
+IV.pick_le (b : Bool) (x : ℝ) : IV.pick b x ≤ max 0 x
+IV.pick_eq (x : ℝ) : ∃ b, IV.pick b x = max 0 x
+IV.shift_bound (a : IV.Mask) (r s x y : ℝ) : IV.shift a r s + IV.shift a x y ≤ max 0 (x + r) + max 0 (y + s)
+IV.shift_attain (r s x y : ℝ) : ∃ a, IV.shift a r s + IV.shift a x y = max 0 (x + r) + max 0 (y + s)
+IV.envelope_lower {n : ℕ} {o : IV.Data n} {p q N A : IV.Marg n} {d : IV.Rule n} {w : IV.Tab n} (h : IV.Nonneg w)
+  (hr : IV.row w = p - N) (hc : IV.col w = q - A) (hN : IV.Part o.u N) (hA : IV.Part o.v A) (hd : IV.ValidRule d) :
+  IV.total (IV.row w) + IV.envelope o d p q (IV.pre N (IV.edge n d)) (IV.post A (d 0)) ≤ IV.loss d w
+IV.envelope_upper {n : ℕ} {o : IV.Data n} {p q N A : IV.Marg n} {x y : ℝ} {d : IV.Rule n}
+  (hp : ∀ (i : IV.Level n), 0 ≤ (p - N) i) (hq : ∀ (i : IV.Level n), 0 ≤ (q - A) i)
+  (he : IV.total (p - N) = IV.total (q - A)) (hd : IV.ValidRule d)
+  (hn : ∀ k ≤ IV.edge n d, IV.pre N k = max 0 (x - IV.pre o.u (IV.edge n d) + IV.pre o.u k))
+  (ha : ∀ (k : ℕ), d 0 ≤ k → k ≤ n + 1 → IV.post A k = max 0 (y - IV.post o.v (d 0) + IV.post o.v k)) :
+  ∃ w, IV.Nonneg w ∧ IV.row w = p - N ∧ IV.col w = q - A ∧ IV.loss d w ≤ IV.total (p - N) + IV.envelope o d p q x y
+IV.window_iff {n : ℕ} {o : IV.Data n} {d : IV.Rule n} {x y : ℝ} (ho : IV.Valid o) :
+  IV.Window o d x y ↔ ∃ f, IV.Cell o d f x y
+IV.Fits.cell {n : ℕ} {o : IV.Data n} {w : IV.Law n} (h : IV.Fits o w) (d : IV.Rule n) :
+  IV.Cell o d (IV.total (IV.row w.F)) (IV.pre (IV.row w.N) (IV.edge n d)) (IV.post (IV.col w.A) (d 0))
+IV.Fits.lower {n : ℕ} {o : IV.Data n} {w : IV.Law n} {d : IV.Rule n} (h : IV.Fits o w) (ho : IV.Valid o)
+  (hd : IV.ValidRule d) : IV.frontier o d (IV.pre (IV.row w.N) (IV.edge n d)) (IV.post (IV.col w.A) (d 0)) ≤ IV.cost d w
+IV.Cell.lift {n : ℕ} {o : IV.Data n} {d : IV.Rule n} {x y f : ℝ} (h : IV.Cell o d f x y) (ho : IV.Valid o)
+  (hd : IV.ValidRule d) :
+  ∃ w,
+    IV.Fits o w ∧
+      IV.total (IV.row w.F) = f ∧
+        IV.pre (IV.row w.N) (IV.edge n d) = x ∧ IV.post (IV.col w.A) (d 0) = y ∧ IV.cost d w = IV.frontier o d x y
+IV.frontier_iff {n : ℕ} {o : IV.Data n} {d : IV.Rule n} {z : ℝ} (ho : IV.Valid o) (hd : IV.ValidRule d) :
+  (∃ w, IV.Fits o w ∧ IV.cost d w ≤ z) ↔ ∃ x y, IV.Window o d x y ∧ IV.frontier o d x y ≤ z
+IV.scalar_feasible {ι : Type} [Fintype ι] (a b : ι → ℝ) :
+  (∃ x, ∀ (i : ι), x * a i ≤ b i) ↔
+    (∀ (i : ι), a i = 0 → 0 ≤ b i) ∧ ∀ (i j : ι), a i < 0 → 0 < a j → 0 ≤ a j * b i - a i * b j
+IV.Mon.afterElim {ι : Type} {f : ι → IV.Clause} (h : IV.Mon f) : IV.Mon (IV.elim f)
+IV.elim_iff {ι : Type} [Fintype ι] {f : ι → IV.Clause} {y z : ℝ} : IV.Sat (IV.elim f) y 0 z ↔ ∃ x, IV.Sat f x y z
+IV.bound_iff {ι : Type} [Fintype ι] {f : ι → IV.Clause} {z : ℝ} [Nonempty ι] (h : IV.Mon f) (hf : ∃ w, IV.Sat f 0 0 w) :
+  IV.bound f ≤ z ↔ 0 ≤ z ∧ IV.Sat f 0 0 z
+IV.projection_iff {ι : Type} [Fintype ι] {f : ι → IV.Clause} {z : ℝ} [Nonempty ι] (h : IV.Mon f)
+  (hf : ∃ x y w, IV.Sat f x y w) : IV.bound (IV.elim (IV.elim f)) ≤ z ↔ 0 ≤ z ∧ ∃ x y, IV.Sat f x y z
+IV.windows_iff {n : ℕ} {o : IV.Data n} {d : IV.Rule n} {x y z : ℝ} : IV.Sat (IV.windows o d) x y z ↔ IV.Window o d x y
+IV.slope_eq (a b : Bool) (x : ℝ) : x * IV.slope a b = IV.pick a x + IV.pick b x - x
+IV.contrasts_iff {n : ℕ} {o : IV.Data n} {d : IV.Rule n} {x y z : ℝ} :
+  IV.Sat (IV.contrasts o d) x y z ↔ IV.frontier o d x y ≤ z
+IV.system_iff {n : ℕ} {o : IV.Data n} {d : IV.Rule n} {x y z : ℝ} :
+  IV.Sat (IV.system o d) x y z ↔ IV.Window o d x y ∧ IV.frontier o d x y ≤ z
+IV.mon_system {n : ℕ} (o : IV.Data n) (d : IV.Rule n) : IV.Mon (IV.system o d)
+IV.threshold {n : ℕ} {o : IV.Data n} {d : IV.Rule n} {z : ℝ} (ho : IV.Valid o) (hf : ∃ w, IV.Fits o w)
+  (hd : IV.ValidRule d) : IV.lower o d ≤ z ↔ ∃ w, IV.Fits o w ∧ IV.cost d w ≤ z
+IV.attain_lower {n : ℕ} {o : IV.Data n} {d : IV.Rule n} (ho : IV.Valid o) (hf : ∃ w, IV.Fits o w)
+  (hd : IV.ValidRule d) : ∃ w, IV.Fits o w ∧ IV.cost d w = IV.lower o d
+IV.attain_upper {n : ℕ} {o : IV.Data n} {d : IV.Rule n} (ho : IV.Valid o) (hf : ∃ w, IV.Fits o w)
+  (hd : IV.ValidRule d) : ∃ w, IV.Fits o w ∧ IV.cost d w = IV.upper o d
+IV.Fits.bounds {n : ℕ} {o : IV.Data n} {w : IV.Law n} {d : IV.Rule n} (h : IV.Fits o w) (ho : IV.Valid o)
+  (hd : IV.ValidRule d) : IV.lower o d ≤ IV.cost d w ∧ IV.cost d w ≤ IV.upper o d
+IV.blend_le {a x y z : ℝ} (ha : 0 ≤ a) (hb : a ≤ 1) (hx : x ≤ z) (hy : y ≤ z) : IV.blend a x y ≤ z
+IV.blend_ge {a x y z : ℝ} (ha : 0 ≤ a) (hb : a ≤ 1) (hx : z ≤ x) (hy : z ≤ y) : z ≤ IV.blend a x y
+IV.blend_exists {x y z : ℝ} (hx : x ≤ z) (hy : z ≤ y) : ∃ a, 0 ≤ a ∧ a ≤ 1 ∧ IV.blend a x y = z
+IV.blend_total {n : ℕ} (a : ℝ) (p q : IV.Marg n) : IV.total (IV.combine a p q) = IV.blend a (IV.total p) (IV.total q)
+IV.blend_pre {n : ℕ} (a : ℝ) (p q : IV.Marg n) (k : ℕ) :
+  IV.pre (IV.combine a p q) k = IV.blend a (IV.pre p k) (IV.pre q k)
+IV.combine_sub {n : ℕ} (a : ℝ) (p q r : IV.Marg n) : IV.combine a (p - q) (p - r) = p - IV.combine a q r
+IV.pair_nn {n : ℕ} {a : ℝ} {p q : IV.Tab n} (ha : 0 ≤ a) (hb : a ≤ 1) (hp : IV.Nonneg p) (hq : IV.Nonneg q) :
+  IV.Nonneg (IV.pair a p q)
+IV.pair_row {n : ℕ} (a : ℝ) (p q : IV.Tab n) : IV.row (IV.pair a p q) = IV.combine a (IV.row p) (IV.row q)
+IV.pair_col {n : ℕ} (a : ℝ) (p q : IV.Tab n) : IV.col (IV.pair a p q) = IV.combine a (IV.col p) (IV.col q)
+IV.pair_loss {n : ℕ} (a : ℝ) (p q : IV.Tab n) (d : IV.Rule n) :
+  IV.loss d (IV.pair a p q) = IV.blend a (IV.loss d p) (IV.loss d q)
+IV.mix_share {n : ℕ} (a : ℝ) (w v : IV.Law n) : IV.share (IV.mix a w v) = IV.blend a (IV.share w) (IV.share v)
+IV.mix_cost {n : ℕ} (a : ℝ) (w v : IV.Law n) (d : IV.Rule n) :
+  IV.cost d (IV.mix a w v) = IV.blend a (IV.cost d w) (IV.cost d v)
+IV.Valid.rewindow {n : ℕ} {o : IV.Data n} (ho : IV.Valid o) (l h : ℝ) : IV.Valid (IV.restrict o l h)
+IV.Fits.rewindow {n : ℕ} {o : IV.Data n} {w : IV.Law n} {l h s t : ℝ} (hw : IV.Fits (IV.restrict o s t) w)
+  (hl : l ≤ IV.share w) (hh : IV.share w ≤ h) : IV.Fits (IV.restrict o l h) w
+IV.mix_fits {n : ℕ} {o : IV.Data n} {w v : IV.Law n} {a : ℝ} (hw : IV.Fits o w) (hv : IV.Fits o v) (ha : 0 ≤ a)
+  (hb : a ≤ 1) : IV.Fits o (IV.mix a w v)
+IV.gain_valid (n : ℕ) (delta : ℤ) : IV.ValidRule (IV.gain n delta)
+IV.gain_event {n : ℕ} (delta : ℤ) (i j : IV.Level n) : ↑j < IV.gain n delta i ↔ ↑↑j - ↑↑i < delta
+IV.Fits.range {n : ℕ} {o : IV.Data n} {w : IV.Law n} (hw : IV.Fits o w) :
+  IV.floorF o ≤ IV.share w ∧ IV.share w ≤ IV.ceilF o
+IV.share_iff {n : ℕ} {o : IV.Data n} {f : ℝ} (ho : IV.Valid o) :
+  (∃ w, IV.Fits o w ∧ IV.share w = f) ↔ max o.lo (IV.floorF o) ≤ f ∧ f ≤ min o.hi (IV.ceilF o)
+IV.compatibility_iff {n : ℕ} {o : IV.Data n} (ho : IV.Valid o) : IV.compatible o ↔ ∃ w, IV.Fits o w
+IV.identified {n : ℕ} {o : IV.Data n} {d : IV.Rule n} {z : ℝ} (ho : IV.Valid o) (hd : IV.ValidRule d) :
+  (∃ w, IV.Fits o w ∧ IV.cost d w = z) ↔ IV.compatible o ∧ IV.lower o d ≤ z ∧ z ≤ IV.upper o d
+IV.fixed_iff {n : ℕ} {o : IV.Data n} {d : IV.Rule n} {f z : ℝ} (ho : IV.Valid o) (hd : IV.ValidRule d) :
+  (∃ w, IV.Fits o w ∧ IV.share w = f ∧ IV.cost d w = z) ↔
+    (max o.lo (IV.floorF o) ≤ f ∧ f ≤ min o.hi (IV.ceilF o)) ∧ IV.fixed o d f ≤ z ∧ z ≤ IV.upper (IV.restrict o f f) d
+IV.slope_bounds (i j : Bool) : -1 ≤ IV.slope i j ∧ IV.slope i j ≤ 1
+IV.shift_estimate {r : ℝ} (i j : Bool) {x y : ℝ} (h : |x - y| ≤ r) : x * IV.slope i j ≤ y * IV.slope i j + r
+IV.frontier_estimate {n : ℕ} {o : IV.Data n} {d : IV.Rule n} {r x y X Y : ℝ} (hx : |X - x| ≤ r) (hy : |Y - y| ≤ r) :
+  IV.frontier o d X Y ≤ IV.frontier o d x y + 2 * r
+IV.move_mass {f g x X E P : ℝ} (h0 : 0 ≤ x) (hx : x ≤ X) (he : 0 ≤ P - f - x) (hE : P - f - x ≤ E)
+  (hl : P - (X + E) ≤ g) (hh : g ≤ P) : ∃ y, 0 ≤ y ∧ y ≤ X ∧ 0 ≤ P - g - y ∧ P - g - y ≤ E ∧ |y - x| ≤ |g - f|
+IV.fixed_attain {n : ℕ} {o : IV.Data n} {d : IV.Rule n} {f : ℝ} (ho : IV.Valid o) (hd : IV.ValidRule d)
+  (hl : IV.floorF o ≤ f) (hh : f ≤ IV.ceilF o) :
+  ∃ w, IV.Fits (IV.restrict o f f) w ∧ IV.share w = f ∧ IV.cost d w = IV.fixed o d f
+IV.fixed_compare {n : ℕ} {o : IV.Data n} {d : IV.Rule n} {f g : ℝ} (ho : IV.Valid o) (hd : IV.ValidRule d)
+  (hl : IV.floorF o ≤ f) (hh : f ≤ IV.ceilF o) (gl : IV.floorF o ≤ g) (gh : g ≤ IV.ceilF o) :
+  IV.fixed o d g ≤ IV.fixed o d f + 2 * |g - f|
+IV.fixed_lipschitz {n : ℕ} {o : IV.Data n} {d : IV.Rule n} {f g : ℝ} (ho : IV.Valid o) (hd : IV.ValidRule d)
+  (hl : IV.floorF o ≤ f) (hh : f ≤ IV.ceilF o) (gl : IV.floorF o ≤ g) (gh : g ≤ IV.ceilF o) :
+  |IV.fixed o d g - IV.fixed o d f| ≤ 2 * |g - f|
+IV.fixed_convex {n : ℕ} {o : IV.Data n} {d : IV.Rule n} {f g a : ℝ} (ho : IV.Valid o) (hd : IV.ValidRule d)
+  (hl : IV.floorF o ≤ f) (hh : f ≤ IV.ceilF o) (gl : IV.floorF o ≤ g) (gh : g ≤ IV.ceilF o) (ha : 0 ≤ a) (hb : a ≤ 1) :
+  IV.fixed o d (IV.blend a f g) ≤ IV.blend a (IV.fixed o d f) (IV.fixed o d g)
+IV.clip_between {l h t u : ℝ} (hl : l ≤ u) (hh : u ≤ h) :
+  l ≤ IV.clip l h t ∧ IV.clip l h t ≤ h ∧ ∃ a, 0 ≤ a ∧ a ≤ 1 ∧ IV.blend a t u = IV.clip l h t
+IV.phase {n : ℕ} {o : IV.Data n} {d : IV.Rule n} (ho : IV.Valid o) (hd : IV.ValidRule d)
+  (hc : IV.floorF o ≤ IV.ceilF o) :
+  ∃ t,
+    IV.floorF o ≤ t ∧
+      t ≤ IV.ceilF o ∧
+        ∀ (l h : ℝ), IV.compatible (IV.restrict o l h) → IV.lower (IV.restrict o l h) d = IV.fixed o d (IV.clip l h t)
+IV.atom_total (i : IV.Level 1) (s : ℝ) : IV.total (IV.atom i s) = s
+IV.atom_sub (i : IV.Level 1) (s : ℝ) : IV.atom i (1 / 2) - IV.atom i (1 / 2 - s) = IV.atom i s
+IV.atom_nn (i : IV.Level 1) {s : ℝ} (h : 0 ≤ s) (j : IV.Level 1) : 0 ≤ IV.atom i s j
+IV.binary_valid (f : ℝ) : IV.Valid (IV.binary f)
+IV.corner_col (i j : IV.Level 1) (s : ℝ) : IV.col (IV.corner i j s) = IV.atom j s
+IV.corner_cost (i j : IV.Level 1) (s : ℝ) : IV.loss (IV.gain 1 0) (IV.corner i j s) = if ↑j < ↑i then s else 0
+IV.binary_fit {f : ℝ} (hf : 0 ≤ f) (hh : f ≤ 1 / 2) (i j : IV.Level 1) :
+  IV.Fits (IV.binary f)
+    { C := IV.corner 1 0 f, F := IV.corner 1 0 f, N := IV.corner 1 j (1 / 2 - f), A := IV.corner i 0 (1 / 2 - f) }
+IV.binary_cut {w : IV.Tab 1} (hw : IV.Nonneg w) (hr : IV.Part (IV.atom 1 (1 / 2)) (IV.row w))
+  (hc : IV.Part (IV.atom 0 (1 / 2)) (IV.col w)) : IV.total (IV.row w) ≤ IV.loss (IV.gain 1 0) w
+IV.binary_example {f : ℝ} (hf : 0 ≤ f) (hh : f ≤ 1 / 2) :
+  IV.lower (IV.binary f) (IV.gain 1 0) = 2 * f ∧ IV.upper (IV.binary f) (IV.gain 1 0) = 1
+'IV.Level' does not depend on any axioms
+'IV.Marg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Tab' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.post' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.col' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Rule' does not depend on any axioms
+'IV.ValidRule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.edge_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.edge_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.rev_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.ValidRule.reverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.rev_rev' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.cap_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.total_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pre_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pre_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pre_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pre_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pre_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pre_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pre_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.total_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.post_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.post_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pre_comp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.post_comp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.total_comp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.telescope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.sum_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.trans_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.trans_col' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.total_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.row_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.col_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pre_col' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.loss_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.loss_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.loss_flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.cut_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.le_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.peak_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.peak_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.block_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.block_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.block_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.portion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.rotate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.portion_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.portion_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.portion_col' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.rotate_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.block_slide' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.rotate_col' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.portion_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.rotate_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.transport_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.early' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.late' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Part' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Part.nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Part.le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Part.rem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pre_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.total_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.post_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.early_pre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.early_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.early_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.early_part' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.late_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.late_part' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.late_pre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.early_post' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.lower_pre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.lower_post' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.attain_pre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.attain_post' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Data.flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Law.flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Data.u' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Data.v' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Valid.flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Fits.flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Valid.u' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Valid.v' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Fits.mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Fits.N' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Fits.A' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Fits.cost_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Fits.cost_flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.never_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.always_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.extreme' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.extreme_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.extreme_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.never_attain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.always_attain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Mask' does not depend on any axioms
+'IV.pick' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pick_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pick_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pick_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Data.X' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Data.Y' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Data.E' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Data.G' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.leftOffset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.rightOffset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.intercept' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.frontier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.shift_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.shift_attain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.envelope_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.envelope_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Cell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.window_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Fits.cell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Fits.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Cell.lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.frontier_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.scalar_feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Clause' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Sat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Mon' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Step' does not depend on any axioms
+'IV.elim' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Mon.afterElim' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.elim_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.bound_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.projection_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.windows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.contrasts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Rows' does not depend on any axioms
+'IV.system' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.windows_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.slope_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.contrasts_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.system_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.mon_system' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.attain_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.attain_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Fits.bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.blend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.combine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.mix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.restrict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.share' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.blend_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.blend_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.blend_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.blend_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.blend_pre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.combine_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pair_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pair_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pair_col' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.pair_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.mix_share' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.mix_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Valid.rewindow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Fits.rewindow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.mix_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.floorF' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.ceilF' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.compatible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.gain' does not depend on any axioms
+'IV.gain_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.gain_event' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.Fits.range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.share_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.compatibility_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.identified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.fixed_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.slope_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.shift_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.frontier_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.move_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.fixed_attain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.fixed_compare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.fixed_lipschitz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.fixed_convex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.clip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.clip_between' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.atom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.binary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.corner' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.atom_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.atom_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.atom_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.binary_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.corner_col' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.corner_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.binary_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.binary_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'IV.binary_example' depends on axioms: [propext, Classical.choice, Quot.sound]
