@@ -1,0 +1,243 @@
+@[reducible] def MomentPath.Law : Type :=
+(ℝ → ℝ) →ₗ[ℝ] ℝ
+@[reducible] def MomentPath.Kernel : Type :=
+ℝ → MomentPath.Law
+def MomentPath.Covers : MomentPath.Law → Finset ℝ → Prop :=
+fun p S => ∀ (f g : ℝ → ℝ), (∀ x ∈ S, f x = g x) → p f = p g
+structure MomentPath.Dist (p : MomentPath.Law) : Prop
+number of parameters: 1
+fields:
+  MomentPath.Dist.mass : (p fun x => 1) = 1
+  MomentPath.Dist.pos : ∀ (f : ℝ → ℝ), (∀ (x : ℝ), |x| ≤ 1 → 0 ≤ f x) → 0 ≤ p f
+  MomentPath.Dist.finite : ∃ S, MomentPath.Covers p S
+constructor:
+  MomentPath.Dist.mk {p : MomentPath.Law} (mass : (p fun x => 1) = 1)
+    (pos : ∀ (f : ℝ → ℝ), (∀ (x : ℝ), |x| ≤ 1 → 0 ≤ f x) → 0 ≤ p f) (finite : ∃ S, MomentPath.Covers p S) :
+    MomentPath.Dist p
+def MomentPath.point : ℝ → MomentPath.Law :=
+fun x => { toFun := fun f => f x, map_add' := ⋯, map_smul' := ⋯ }
+def MomentPath.run : MomentPath.Law → MomentPath.Kernel → MomentPath.Law :=
+fun p K => { toFun := fun f => p fun x => (K x) f, map_add' := ⋯, map_smul' := ⋯ }
+def MomentPath.Valid : MomentPath.Kernel → Prop :=
+fun K => ∀ (x : ℝ), |x| ≤ 1 → MomentPath.Dist (K x) ∧ (K x) id = x
+def MomentPath.Link : MomentPath.Law → MomentPath.Law → Prop :=
+fun p q => ∃ K, MomentPath.Valid K ∧ MomentPath.run p K = q
+def MomentPath.sq : ℝ → ℝ :=
+fun x => |x| ^ 2
+def MomentPath.hinge : ℝ → ℝ → ℝ :=
+fun t x => max (|x| - t) 0 ^ 2
+def MomentPath.Dominates : MomentPath.Law → MomentPath.Law → Prop :=
+fun p q => ∀ (t : ℝ), 0 ≤ t → p (MomentPath.hinge t) ≤ q (MomentPath.hinge t)
+def MomentPath.room : ℝ → ℝ → ℝ :=
+fun t x => max (t - |x|) 0
+def MomentPath.liftCost : ℝ → ℝ → ℝ :=
+fun t x => |x| * max t |x|
+def MomentPath.cost : MomentPath.Law → ℝ → ℝ → ℝ :=
+fun p d t => p (MomentPath.liftCost t) + t * d
+def MomentPath.Gate : MomentPath.Law → ℝ → ℝ → Prop :=
+fun p b B => p abs ≤ b ∧ B ≤ b ∧ ∀ (s : ℝ), 0 ≤ s → p (MomentPath.hinge s) + 2 * s * b - s ^ 2 ≤ B
+def MomentPath.branch : ℝ → ℝ → ℝ → MomentPath.Law :=
+fun t w x =>
+  ((w + x) / (2 * t)) • MomentPath.point t + ((w - x) / (2 * t)) • MomentPath.point (-t) +
+    ((t - w) / t) • MomentPath.point 0
+def MomentPath.spread : ℝ → ℝ → MomentPath.Kernel :=
+fun t a x => if |x| < t then MomentPath.branch t (|x| + a * MomentPath.room t x) x else MomentPath.point x
+def MomentPath.poly : ℝ → ℝ → ℝ → ℝ :=
+fun s t x => (t ^ 2 - s ^ 2) * MomentPath.sq x - 2 * s * t * (t - s) * |x| + s ^ 2 * MomentPath.hinge t x
+def MomentPath.cutoff : MomentPath.Law → ℝ → ℝ → ℝ :=
+fun p b B => if h : ∃ t, 0 < t ∧ t ≤ 1 ∧ MomentPath.cost p (b - p abs) t = B then h.choose else 1
+def MomentPath.share : MomentPath.Law → ℝ → ℝ → ℝ :=
+fun p b B => (b - p abs) / p (MomentPath.room (MomentPath.cutoff p b B))
+def MomentPath.nextLaw : MomentPath.Law → ℝ → ℝ → MomentPath.Law :=
+fun p b B =>
+  if B = p MomentPath.sq then p
+  else MomentPath.run p (MomentPath.spread (MomentPath.cutoff p b B) (MomentPath.share p b B))
+def MomentPath.Pass : MomentPath.Law → ℝ → ℝ → Prop :=
+fun p b B =>
+  p abs ≤ b ∧
+    B ≤ b ∧
+      (B = p MomentPath.sq ∧ b = p abs ∨
+        p MomentPath.sq < B ∧ b - p abs ≤ p (MomentPath.room (MomentPath.cutoff p b B)))
+@[reducible] def MomentPath.History : Type :=
+List (ℝ × ℝ)
+def MomentPath.Reach : MomentPath.Law → MomentPath.History → MomentPath.Law → Prop :=
+fun p x x_1 => List.brecOn (motive := fun x => MomentPath.Law → MomentPath.Law → Prop) x MomentPath.Reach._f p x_1
+def MomentPath.Accept : MomentPath.Law → MomentPath.History → Prop :=
+fun p x => List.brecOn (motive := fun x => MomentPath.Law → Prop) x MomentPath.Accept._f p
+def MomentPath.output : MomentPath.Law → MomentPath.History → MomentPath.Law :=
+fun p x => List.brecOn (motive := fun x => MomentPath.Law → MomentPath.Law) x MomentPath.output._f p
+def MomentPath.raised : ℝ → ℝ → ℝ :=
+fun t x => max t |x|
+def MomentPath.floorMoment : MomentPath.Law → ℝ → ℝ :=
+fun p t => p fun x => MomentPath.raised t x ^ 2
+def MomentPath.weight : MomentPath.Law → ℝ → ℝ :=
+fun p a => p fun x => if |x| = a then 1 else 0
+def MomentPath.Radii : MomentPath.Law → Finset ℝ → Prop :=
+fun p S => ∀ (f g : ℝ → ℝ), (∀ (x : ℝ), |x| ∈ S → f x = g x) → p f = p g
+def MomentPath.origin : MomentPath.Law :=
+MomentPath.point 0
+def MomentPath.firstLaw : MomentPath.Law :=
+MomentPath.nextLaw MomentPath.origin (1 / 4) (1 / 4)
+def MomentPath.secondLaw : MomentPath.Law :=
+MomentPath.nextLaw MomentPath.origin (1 / 2) (3 / 8)
+def MomentPath.jointLaw : MomentPath.Law :=
+MomentPath.nextLaw MomentPath.firstLaw (1 / 2) (3 / 8)
+MomentPath.consistency {p : MomentPath.Law} {xs : MomentPath.History} (hp : MomentPath.Dist p) :
+  (∃ q, MomentPath.Reach p xs q) ↔ MomentPath.Accept p xs
+MomentPath.centered (xs : MomentPath.History) :
+  MomentPath.Accept MomentPath.origin xs ↔
+    ∃ q T,
+      MomentPath.Reach MomentPath.origin xs q ∧
+        MomentPath.Covers q T ∧
+          T.card ≤ 1 + 2 * List.length xs ∧
+            ∀ (r : MomentPath.Law), MomentPath.Reach MomentPath.origin xs r → MomentPath.Dominates q r
+MomentPath.universal {p q : MomentPath.Law} {xs : MomentPath.History} (hp : MomentPath.Dist p)
+  (h : MomentPath.Reach p xs q) :
+  (∀ (r : MomentPath.Law), MomentPath.Reach p xs r → MomentPath.Dominates q r) ↔
+    ∀ (f : ℝ → ℝ), (q fun x => f |x|) = (MomentPath.output p xs) fun x => f |x|
+MomentPath.next_interval {p : MomentPath.Law} {xs : MomentPath.History} (hp : MomentPath.Dist p)
+  (h : MomentPath.Accept p xs) {b B t : ℝ} (ht : 0 ≤ t) (e : (MomentPath.output p xs) (MomentPath.raised t) = b) :
+  (∃ q, MomentPath.Reach p (xs ++ [(b, B)]) q) ↔ MomentPath.floorMoment (MomentPath.output p xs) t ≤ B ∧ B ≤ b
+MomentPath.pair_obstruction :
+  (∃ q, MomentPath.Reach MomentPath.origin [(1 / 4, 1 / 4), (1 / 2, 3 / 8)] q) ∧
+    (∃ q, MomentPath.Reach MomentPath.origin [(1 / 4, 1 / 4), (9 / 16, 99 / 256)] q) ∧
+      (∃ q, MomentPath.Reach MomentPath.origin [(1 / 2, 3 / 8), (9 / 16, 99 / 256)] q) ∧
+        ¬∃ q, MomentPath.Reach MomentPath.origin [(1 / 4, 1 / 4), (1 / 2, 3 / 8), (9 / 16, 99 / 256)] q
+MomentPath.greedy {p q r : MomentPath.Law} {xs : MomentPath.History} (hp : MomentPath.Dist p) (hq : MomentPath.Dist q)
+  (d : MomentPath.Dominates p q) (f : p abs = q abs) (h : MomentPath.Reach q xs r) :
+  MomentPath.Accept p xs ∧ MomentPath.Dominates (MomentPath.output p xs) r ∧ (MomentPath.output p xs) abs = r abs
+MomentPath.sound {p : MomentPath.Law} {xs : MomentPath.History} (hp : MomentPath.Dist p) (a : MomentPath.Accept p xs) :
+  MomentPath.Reach p xs (MomentPath.output p xs)
+MomentPath.suffix {p : MomentPath.Law} {xs ys : MomentPath.History} (hp : MomentPath.Dist p) :
+  (∃ q, MomentPath.Reach p (xs ++ ys) q) ↔ MomentPath.Accept p xs ∧ ∃ q, MomentPath.Reach (MomentPath.output p xs) ys q
+MomentPath.witness {p : MomentPath.Law} {S : Finset ℝ} {xs : MomentPath.History} (hp : MomentPath.Dist p)
+  (c : MomentPath.Covers p S) (z : 0 ∈ S) (a : MomentPath.Accept p xs) :
+  ∃ q T,
+    MomentPath.Reach p xs q ∧
+      MomentPath.Covers q T ∧
+        T.card ≤ S.card + 2 * List.length xs ∧
+          ∀ (r : MomentPath.Law), MomentPath.Reach p xs r → MomentPath.Dominates q r
+MomentPath.rigidity {p q : MomentPath.Law} (hp : MomentPath.Dist p) (hq : MomentPath.Dist q)
+  (a : MomentPath.Dominates p q) (b : MomentPath.Dominates q p) (f : ℝ → ℝ) : (p fun x => f |x|) = q fun x => f |x|
+MomentPath.unique_root {p : MomentPath.Law} {d B t s : ℝ} (hp : MomentPath.Dist p) (lo : p MomentPath.sq < B)
+  (hs : 0 < s) (ht : 0 < t) (a : MomentPath.cost p d s = B) (b : MomentPath.cost p d t = B) : s = t
+MomentPath.cutoff_spec {p : MomentPath.Law} {b B : ℝ} (hp : MomentPath.Dist p) (hb : B ≤ b) (hB : p MomentPath.sq < B) :
+  0 < MomentPath.cutoff p b B ∧
+    MomentPath.cutoff p b B ≤ 1 ∧ MomentPath.cost p (b - p abs) (MomentPath.cutoff p b B) = B
+MomentPath.update {p : MomentPath.Law} {b B : ℝ} (hp : MomentPath.Dist p) (h : MomentPath.Pass p b B) :
+  MomentPath.Link p (MomentPath.nextLaw p b B) ∧
+    (MomentPath.nextLaw p b B) abs = b ∧ (MomentPath.nextLaw p b B) MomentPath.sq = B
+MomentPath.one_step {p : MomentPath.Law} {b B : ℝ} (hp : MomentPath.Dist p) :
+  (∃ q, MomentPath.Link p q ∧ q abs = b ∧ q MomentPath.sq = B) ↔ MomentPath.Pass p b B
+MomentPath.pass_iff_gate {p : MomentPath.Law} {b B : ℝ} (hp : MomentPath.Dist p) :
+  MomentPath.Pass p b B ↔ MomentPath.Gate p b B
+MomentPath.water_level {p : MomentPath.Law} {b : ℝ} (hp : MomentPath.Dist p) (hl : p abs ≤ b) (hu : b ≤ 1) :
+  ∃ t, 0 ≤ t ∧ t ≤ 1 ∧ p (MomentPath.raised t) = b
+MomentPath.sharp_interval {p : MomentPath.Law} {b B t : ℝ} (hp : MomentPath.Dist p) (ht : 0 ≤ t)
+  (e : p (MomentPath.raised t) = b) : MomentPath.Pass p b B ↔ MomentPath.floorMoment p t ≤ B ∧ B ≤ b
+MomentPath.poly_bound {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) (x : ℝ) :
+  MomentPath.poly s t x ≤ t ^ 2 * MomentPath.hinge s x
+MomentPath.minimal {t : ℝ} {p q : MomentPath.Law} (hq : MomentPath.Dist q) (h : MomentPath.Dominates p q) (ht : 0 < t)
+  (a : ℝ) (m : (MomentPath.run p (MomentPath.spread t a)) abs = q abs)
+  (n : (MomentPath.run p (MomentPath.spread t a)) MomentPath.sq = q MomentPath.sq) :
+  MomentPath.Dominates (MomentPath.run p (MomentPath.spread t a)) q
+MomentPath.squared_gap {p q : MomentPath.Law} (hp : MomentPath.Dist p) (hq : MomentPath.Dist q)
+  (h : MomentPath.Dominates p q) (l : p abs ≤ q abs) : (q abs - p abs) ^ 2 ≤ q MomentPath.sq - p MomentPath.sq
+MomentPath.linear_support {p : MomentPath.Law} {S : Finset ℝ} (c : MomentPath.Covers p S) (z : 0 ∈ S)
+  (xs : MomentPath.History) :
+  ∃ T, MomentPath.Covers (MomentPath.output p xs) T ∧ 0 ∈ T ∧ T.card ≤ S.card + 2 * List.length xs
+MomentPath.reach_dist {p q : MomentPath.Law} {xs : MomentPath.History} (hp : MomentPath.Dist p)
+  (h : MomentPath.Reach p xs q) : MomentPath.Dist q ∧ q id = p id
+'MomentPath.point_dist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.stay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.Dist.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.Dist.eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.plus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.minus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.Dist.const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.Dist.restrict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.run_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.run_dist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.Link.dist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.mean_preserved' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.Dom_trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.hinge_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.Dominates.second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.second_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.first_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.first_jensen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.hinge_jensen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.Link.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.Link.dominates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.supporting' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.squared_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.cost_start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.cost_finish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.cost_continuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.root_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.cost_secant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.unique_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.gate_of_comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.Gate.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.budget_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.branch_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.branch_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.spread_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.spread_abs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.spread_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.spread_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.spread_moments' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.poly_contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.poly_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.poly_expect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.spread_contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.keep_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.cutoff_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.pass_of_gate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.share_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.update' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.pass_iff_gate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.next_minimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.one_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.greedy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.consistency' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.reach_dist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.accept_append' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.suffix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.spread_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.next_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.linear_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.certify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.water_level' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.raised_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.raised_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.sharp_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.radii_both' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.magnitude_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.radius_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.positive_identified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.origin_dist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.at_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.first_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.first_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.first_dist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.second_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.second_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.second_dist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.joint_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.joint_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.joint_dist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.first_third' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.second_third' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.universal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.next_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.centered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'MomentPath.pair_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
