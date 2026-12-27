@@ -1,0 +1,269 @@
+def Spatial.Data.{u_2} : {I : Type u_2} → Finset I → (I → ℝ) → (I → ℝ) → Prop :=
+fun {I} S w r => ∀ i ∈ S, 0 ≤ w i ∧ 0 ≤ r i
+def Spatial.Inside.{u_2} : {I : Type u_2} → Finset I → (I → ℝ) → Prop :=
+fun {I} S r => ∀ i ∈ S, r i < 1
+def Spatial.Bounds.{u_1, u_2} : {E : Type u_1} →
+  {I : Type u_2} → [NormedAddCommGroup E] → Finset I → (I → ℝ) → ℝ → (I → E) → Prop :=
+fun {E} {I} [NormedAddCommGroup E] S r D z => ∀ i ∈ S, ‖z i‖ ≤ D * r i
+def Spatial.loss.{u_1, u_2} : {E : Type u_1} →
+  {I : Type u_2} → [NormedAddCommGroup E] → Finset I → (I → ℝ) → (I → E) → E → ℝ :=
+fun {E} {I} [NormedAddCommGroup E] S w z y => ∑ i ∈ S, w i * ‖y - z i‖
+def Spatial.Held.{u_1, u_2} : {E : Type u_1} →
+  {I : Type u_2} → [NormedAddCommGroup E] → Finset I → (I → ℝ) → (I → E) → E → ℝ → Prop :=
+fun {E} {I} [NormedAddCommGroup E] S w z m B => ∀ (y : E), Spatial.loss S w z m ≤ Spatial.loss S w z y + B * ‖y - m‖
+def Spatial.Reach.{u_1, u_2} : {E : Type u_1} →
+  {I : Type u_2} →
+    [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → Finset I → (I → ℝ) → (I → ℝ) → ℝ → ℝ → E → Prop :=
+fun {E} {I} [NormedAddCommGroup E] [InnerProductSpace ℝ E] S w r D B u =>
+  ∃ z b,
+    Spatial.Bounds S r D z ∧
+      ∀ (y : E), Spatial.loss S w z (D • u) + B * ‖D • u - b‖ ≤ Spatial.loss S w z y + B * ‖y - b‖
+def Spatial.core.{u_2} : {I : Type u_2} → Finset I → (I → ℝ) → Finset I :=
+fun {I} S r => {i ∈ S | r i < 1}
+def Spatial.loose.{u_2} : {I : Type u_2} → Finset I → (I → ℝ) → Finset I :=
+fun {I} S r => {i ∈ S | ¬r i < 1}
+def Spatial.ray.{u_1} : {E : Type u_1} → [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → E → E :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] x => ‖x‖⁻¹ • x
+def Spatial.sumVec.{u_1, u_2} : {E : Type u_1} →
+  {I : Type u_2} → [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → Finset I → (I → ℝ) → (I → E) → E :=
+fun {E} {I} [NormedAddCommGroup E] [InnerProductSpace ℝ E] S w n => ∑ i ∈ S, w i • n i
+def Spatial.force.{u_1, u_2} : {E : Type u_1} →
+  {I : Type u_2} → [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → Finset I → (I → ℝ) → (I → E) → E → E :=
+fun {E} {I} [NormedAddCommGroup E] [InnerProductSpace ℝ E] S w z m => Spatial.sumVec S w fun i => Spatial.ray (m - z i)
+def Spatial.cosine : ℝ → ℝ :=
+fun s => √(1 - s ^ 2)
+def Spatial.Cap.{u_1} : {E : Type u_1} → [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → E → ℝ → E → Prop :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] u s x => ‖x‖ = 1 ∧ Spatial.cosine s ≤ inner ℝ u x
+def Spatial.contact.{u_1} : {E : Type u_1} → [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → ℝ → E → E → E :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] D u x => D • u - (D * inner ℝ u x) • x
+def Spatial.Side.{u_1} : {E : Type u_1} → [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → E → E → Prop :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] u v => ‖v‖ = 1 ∧ inner ℝ u v = 0
+def Spatial.transverse.{u_1} : {E : Type u_1} → [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → E → E → E :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] u x => x - inner ℝ u x • u
+def Spatial.tangent.{u_1} : {E : Type u_1} → [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → E → ℝ → E → E :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] u s v => Spatial.cosine s • u + s • v
+def Spatial.axial.{u_2} : {I : Type u_2} → Finset I → (I → ℝ) → (I → ℝ) → ℝ :=
+fun {I} S w r => ∑ i ∈ S, w i * Spatial.cosine (r i)
+def Spatial.arm.{u_2} : {I : Type u_2} → (I → ℝ) → (I → ℝ) → I → ℝ :=
+fun {I} w r i => w i * r i
+def Spatial.Annulus.{u_1} : {I : Type u_1} → Finset I → (I → ℝ) → ℝ → Prop :=
+fun {I} S a t => 0 ≤ t ∧ t ≤ ∑ i ∈ S, a i ∧ ∀ i ∈ S, 2 * a i ≤ ∑ j ∈ S, a j + t
+def Spatial.residual.{u_1} : {I : Type u_1} → Finset I → (I → ℝ) → ℝ :=
+fun {I} S a => (insert 0 (Finset.image (fun i => 2 * a i - ∑ j ∈ S, a j) S)).max' ⋯
+def Spatial.Frame.{u_1} : {E : Type u_1} → [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → E → E → E → Prop :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] u v e =>
+  ‖u‖ = 1 ∧ Spatial.Side u v ∧ Spatial.Side u e ∧ inner ℝ v e = 0
+def Spatial.Plane.{u_1} : {E : Type u_1} → [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → E → E → Prop :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] u v =>
+  ‖u‖ = 1 ∧ Spatial.Side u v ∧ ∀ (z : E), Spatial.Side u z → z = v ∨ z = -v
+def Spatial.signedSum.{u_2} : {I : Type u_2} → Finset I → (I → ℝ) → Finset I → ℝ :=
+fun {I} S b T => 2 * ∑ i ∈ T, b i - ∑ i ∈ S, b i
+def Spatial.discrepancy.{u_2} : {I : Type u_2} → Finset I → (I → ℝ) → ℝ :=
+fun {I} S b => (Finset.image (fun T => |Spatial.signedSum S b T|) S.powerset).min' ⋯
+def Spatial.Alone.{u_1} : {E : Type u_1} → [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → E → Prop :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] u => ‖u‖ = 1 ∧ ∀ (v : E), ¬Spatial.Side u v
+def Spatial.contactLoss.{u_1} : {E : Type u_1} →
+  [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → ℝ → E → ℝ → E → ℝ :=
+fun {E} [NormedAddCommGroup E] [InnerProductSpace ℝ E] D u s a =>
+  ‖a - Spatial.contact D u (Spatial.ray (D • u - a))‖ ^ 2 + ((D * s) ^ 2 - ‖a‖ ^ 2)
+def Spatial.Floor.{u_1, u_2} : {E : Type u_1} →
+  {I : Type u_2} →
+    [inst : NormedAddCommGroup E] → [InnerProductSpace ℝ E] → Finset I → (I → ℝ) → (I → ℝ) → E → ℝ → Prop :=
+fun {E} {I} [NormedAddCommGroup E] [InnerProductSpace ℝ E] S w r u K =>
+  ∀ (n : I → E), (∀ i ∈ S, Spatial.Cap u (r i) (n i)) → K ≤ ‖Spatial.sumVec S w n‖ ^ 2
+def Spatial.outer : ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun W Q R B => max R √((W ^ 2 - Q ^ 2) * R ^ 2 / (W ^ 2 - B ^ 2))
+Spatial.pooled.{u_1, u_2, u_3} {E : Type u_1} {I : Type u_2} [NormedAddCommGroup E] {S : Finset I} {w : I → ℝ}
+  {z : I → E} {m : E} {J : Type u_3} {T : Finset J} {a : J → ℝ} (ha : ∀ j ∈ T, 0 ≤ a j) :
+  Spatial.Held S w z m (∑ j ∈ T, a j) ↔
+    ∃ b, ∀ (y : E), Spatial.loss S w z m + Spatial.loss T a b m ≤ Spatial.loss S w z y + Spatial.loss T a b y
+Spatial.reduce_core.{u_1, u_2} {E : Type u_1} {I : Type u_2} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {S : Finset I} {w r : I → ℝ} {u : E} {D B : ℝ} (hw : Spatial.Data S w r) (hD : 0 < D) (hu : ‖u‖ = 1) (hB : 0 ≤ B) :
+  Spatial.Reach S w r D B u ↔ Spatial.Reach (Spatial.core S r) w r D (B + ∑ i ∈ Spatial.loose S r, w i) u
+Spatial.force_of_held.{u_1, u_2} {E : Type u_1} {I : Type u_2} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {S : Finset I} {w : I → ℝ} {z : I → E} {m : E} {B : ℝ} (hw : ∀ i ∈ S, 0 ≤ w i) (hz : ∀ i ∈ S, 0 < ‖m - z i‖)
+  (hB : 0 ≤ B) (h : Spatial.Held S w z m B) : ‖Spatial.force S w z m‖ ≤ B
+Spatial.reach_caps.{u_1, u_2} {E : Type u_1} {I : Type u_2} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {S : Finset I} {w r : I → ℝ} {u : E} {D B : ℝ} (hu : ‖u‖ = 1) (hD : 0 < D) (hB : 0 ≤ B) (hw : Spatial.Data S w r)
+  (hr : Spatial.Inside S r) :
+  Spatial.Reach S w r D B u ↔ ∃ n, (∀ i ∈ S, Spatial.Cap u (r i) (n i)) ∧ ‖Spatial.sumVec S w n‖ ≤ B
+Spatial.push_excess.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {u v x : E} {s t : ℝ}
+  (hu : ‖u‖ = 1) (hv : Spatial.Side u v) (hx : Spatial.Cap u s x) (hs : 0 ≤ s) (ht : s < 1) (y : E) (ha : 0 ≤ t) :
+  ∃ z,
+    Spatial.Side u z ∧
+      ‖y + t • Spatial.tangent u s z‖ ^ 2 + 2 * t * inner ℝ u y * (inner ℝ u x - Spatial.cosine s) ≤ ‖y + t • x‖ ^ 2
+Spatial.reach_tangent.{u_1, u_2} {E : Type u_1} {I : Type u_2} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {S : Finset I} {w r : I → ℝ} {u v : E} {D B : ℝ} (hu : ‖u‖ = 1) (hv : Spatial.Side u v) (hw : Spatial.Data S w r)
+  (hr : Spatial.Inside S r) (hD : 0 < D) (hB : 0 ≤ B) :
+  Spatial.Reach S w r D B u ↔
+    ∃ z, (∀ i ∈ S, Spatial.Side u (z i)) ∧ Spatial.axial S w r ^ 2 + ‖Spatial.sumVec S (Spatial.arm w r) z‖ ^ 2 ≤ B ^ 2
+Spatial.planar_arms.{u_1} {I : Type u_1} {S : Finset I} {a : I → ℝ} {t : ℝ} (ha : ∀ i ∈ S, 0 ≤ a i)
+  (ht : Spatial.Annulus S a t) :
+  ∃ x y, (∀ i ∈ S, x i ^ 2 + y i ^ 2 = 1) ∧ ∑ i ∈ S, a i * x i = t ∧ ∑ i ∈ S, a i * y i = 0
+Spatial.dimension_split.{u_1} {E : Type u_1} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {u : E} (hu : ‖u‖ = 1) :
+  Spatial.Alone u ∨ (∃ v, Spatial.Plane u v) ∨ ∃ v e, Spatial.Frame u v e
+Spatial.line_threshold.{u_1, u_2} {E : Type u_1} {I : Type u_2} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {S : Finset I} {w r : I → ℝ} {u : E} {D B : ℝ} (hu : Spatial.Alone u) (hw : Spatial.Data S w r) (hD : 0 < D)
+  (hB : 0 ≤ B) : Spatial.Reach S w r D B u ↔ ∑ i ∈ Spatial.core S r, w i ≤ B + ∑ i ∈ Spatial.loose S r, w i
+Spatial.plane_threshold.{u_1, u_2} {E : Type u_1} {I : Type u_2} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {S : Finset I} {w r : I → ℝ} {u v : E} {D B : ℝ} (hp : Spatial.Plane u v) (hw : Spatial.Data S w r) (hD : 0 < D)
+  (hB : 0 ≤ B) :
+  Spatial.Reach S w r D B u ↔
+    Spatial.axial (Spatial.core S r) w r ^ 2 + Spatial.discrepancy (Spatial.core S r) (Spatial.arm w r) ^ 2 ≤
+      (B + ∑ i ∈ Spatial.loose S r, w i) ^ 2
+Spatial.space_threshold.{u_1, u_2} {E : Type u_1} {I : Type u_2} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {S : Finset I} {w r : I → ℝ} {u v : E} {D B : ℝ} {e : E} (hf : Spatial.Frame u v e) (hw : Spatial.Data S w r)
+  (hD : 0 < D) (hB : 0 ≤ B) :
+  Spatial.Reach S w r D B u ↔
+    Spatial.axial (Spatial.core S r) w r ^ 2 + Spatial.residual (Spatial.core S r) (Spatial.arm w r) ^ 2 ≤
+      (B + ∑ i ∈ Spatial.loose S r, w i) ^ 2
+Spatial.force_stability.{u_1, u_2} {E : Type u_1} {I : Type u_2} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {S : Finset I} {w r : I → ℝ} {z : I → E} {u : E} {D B : ℝ} (hu : ‖u‖ = 1) (hw : Spatial.Data S w r)
+  (hr : Spatial.Inside S r) (hD : 0 < D) (hB : 0 ≤ B) (hz : Spatial.Bounds S r D z)
+  (hm : Spatial.Held S w z (D • u) B) :
+  have F := Spatial.force S w z (D • u);
+  Spatial.axial S w r ≤ B ∧
+    ‖Spatial.transverse u F‖ ^ 2 ≤ B ^ 2 - Spatial.axial S w r ^ 2 ∧
+      ∑ i ∈ S, w i * Spatial.contactLoss D u (r i) (z i) ≤ 2 * D ^ 2 * (B - Spatial.axial S w r)
+Spatial.sharp_contact.{u_1, u_2} {E : Type u_1} {I : Type u_2} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {S : Finset I} {w r : I → ℝ} {z : I → E} {u v : E} {D B K : ℝ} [DecidableEq I] (hu : ‖u‖ = 1) (hv : Spatial.Side u v)
+  (hw : Spatial.Data S w r) (hr : Spatial.Inside S r) (hK : Spatial.Floor S w r u K) (hD : 0 < D) (hB : 0 ≤ B)
+  (hz : Spatial.Bounds S r D z) (hm : Spatial.Held S w z (D • u) B) {i : I} (hi : i ∈ S) :
+  w i * Spatial.axial (S.erase i) w r * Spatial.contactLoss D u (r i) (z i) ≤ D ^ 2 * (B ^ 2 - K)
+Spatial.threshold_contact.{u_1, u_2} {E : Type u_1} {I : Type u_2} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {S : Finset I} {w r : I → ℝ} {z : I → E} {u v : E} {D B : ℝ} [DecidableEq I] (hu : ‖u‖ = 1) (hv : Spatial.Side u v)
+  (hw : Spatial.Data S w r) (hr : Spatial.Inside S r) (hK : Spatial.Floor S w r u (B ^ 2)) (hD : 0 < D) (hB : 0 ≤ B)
+  (hz : Spatial.Bounds S r D z) (hm : Spatial.Held S w z (D • u) B) {i j : I} (hi : i ∈ S) (hj : j ∈ S) (hne : j ≠ i)
+  (hp : 0 < w i) (hq : 0 < w j) : ‖z i‖ = D * r i ∧ z i = Spatial.contact D u (Spatial.ray (D • u - z i))
+Spatial.strict_growth.{u_1, u_2} {E : Type u_1} {I : Type u_2} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {S : Finset I} {w : I → ℝ} {z : I → E} {m : E} (hw : ∀ i ∈ S, 0 ≤ w i) (hz : ∀ i ∈ S, 0 < ‖m - z i‖) (B : ℝ) (y : E) :
+  Spatial.loss S w z m + (B - ‖Spatial.force S w z m‖) * ‖y - m‖ ≤ Spatial.loss S w z y + B * ‖y - m‖
+Spatial.common_plane.{u_1, u_2} {E : Type u_1} {I : Type u_2} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {S : Finset I} {w : I → ℝ} {u v : E} {D B R : ℝ} (hp : Spatial.Plane u v) (hw : ∀ i ∈ S, 0 ≤ w i) (hD : 0 < D)
+  (hR : 0 ≤ R) (hB : 0 ≤ B) :
+  Spatial.Reach S w (fun x => R / D) D B u ↔
+    D ≤ R ∨ ((∑ i ∈ S, w i) ^ 2 - B ^ 2) * D ^ 2 ≤ ((∑ i ∈ S, w i) ^ 2 - Spatial.discrepancy S w ^ 2) * R ^ 2
+Spatial.common_space.{u_1, u_2} {E : Type u_1} {I : Type u_2} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {S : Finset I} {w : I → ℝ} {u v : E} {D B R : ℝ} {e : E} (hf : Spatial.Frame u v e) (hw : ∀ i ∈ S, 0 ≤ w i)
+  (hD : 0 < D) (hR : 0 ≤ R) (hB : 0 ≤ B) :
+  Spatial.Reach S w (fun x => R / D) D B u ↔
+    D ≤ R ∨ ((∑ i ∈ S, w i) ^ 2 - B ^ 2) * D ^ 2 ≤ ((∑ i ∈ S, w i) ^ 2 - Spatial.residual S w ^ 2) * R ^ 2
+Spatial.sharp_radius {D B W : ℝ} (Q R : ℝ) (hD : 0 < D) (hB : 0 ≤ B) (hb : B < W) :
+  D ≤ Spatial.outer W Q R B ↔ D ≤ R ∨ (W ^ 2 - B ^ 2) * D ^ 2 ≤ (W ^ 2 - Q ^ 2) * R ^ 2
+Spatial.planar_partition.{u_1, u_2} {E : Type u_1} {I : Type u_2} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {S : Finset I} {w r : I → ℝ} {u v : E} {D : ℝ} (hp : Spatial.Plane u v) (hw : Spatial.Data S w r)
+  (hr : Spatial.Inside S r) (hD : 0 < D) :
+  Spatial.Reach S w r D (Spatial.axial S w r) u ↔ ∃ T ⊆ S, 2 * ∑ i ∈ T, w i * r i = ∑ i ∈ S, w i * r i
+Spatial.parity_threshold.{u_1, u_2} {E : Type u_1} {I : Type u_2} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {u v : E} {D B R : ℝ} (hp : Spatial.Plane u v) (S : Finset I) (hD : 0 < D) (hR : 0 ≤ R) (hB : 0 ≤ B) :
+  Spatial.Reach S (fun x => 1) (fun x => R / D) D B u ↔
+    D ≤ R ∨ (↑S.card ^ 2 - B ^ 2) * D ^ 2 ≤ (↑S.card ^ 2 - ↑(S.card % 2) ^ 2) * R ^ 2
+Spatial.uniform_space.{u_1, u_2} {E : Type u_1} {I : Type u_2} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {S : Finset I} {u v : E} {D B R : ℝ} {e : E} (hf : Spatial.Frame u v e) (hs : 2 ≤ S.card) (hD : 0 < D) (hR : 0 ≤ R)
+  (hB : 0 ≤ B) :
+  Spatial.Reach S (fun x => 1) (fun x => R / D) D B u ↔ D ≤ R ∨ (↑S.card ^ 2 - B ^ 2) * D ^ 2 ≤ ↑S.card ^ 2 * R ^ 2
+Spatial.gap_example :
+  Spatial.Reach Finset.univ (fun x => 1) (fun x => 3 / 5) 5 (12 / 5) (EuclideanSpace.single 0 1) ∧
+    ¬Spatial.Reach Finset.univ (fun x => 1) (fun x => 3 / 5) 5 (12 / 5) (EuclideanSpace.single 0 1)
+'Spatial.travel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.reach_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.pooled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.core_data' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.core_inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.loose_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.loss_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.reduce_core' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.ray_norm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.reconstruct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.ray_smul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.inner_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.norm_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.norm_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.loss_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.loss_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.held_of_force' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.force_of_held' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.cosine_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.cosine_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.cap_ball' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.ball_away' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.ray_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.contact_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.bounds_away' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.reach_caps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.transverse_orthogonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.transverse_inner' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.transverse_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.transverse_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.tangent_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.tangent_inner' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.tangent_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.opposed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.push_excess' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.push_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.axial_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.sum_inner_axis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.axial_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.round_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.all_tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.tangent_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.reach_tangent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.triangle_components' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.triangle_rotate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.annulus_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.planar_arms' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.residual_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.residual_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.residual_attain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.frame_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.frame_reach' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.norm_sum_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.residual_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.arm_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.reach_space' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.space_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.discrepancy_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.best_signs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.discrepancy_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.signs_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.plane_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.plane_attain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.reach_plane' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.plane_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.unit_axial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.normalize_side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.dimension_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.line_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.axis_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.axis_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.reach_line' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.line_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.contact_loss_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.loss_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.contact_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.axial_force' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.force_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.equality_contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.strict_growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.floor_space' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.floor_plane' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.coordinate_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.sharp_contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.threshold_contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.discrepancy_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.residual_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.radius_ineq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.within' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.common_plane' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.common_space' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.sharp_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.discrepancy_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.planar_partition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.residual_ones' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.discrepancy_ones' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.parity_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.uniform_space' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.real_alone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.euclidean_plane' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.euclidean_frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Spatial.gap_example' depends on axioms: [propext, Classical.choice, Quot.sound]
