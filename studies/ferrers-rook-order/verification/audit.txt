@@ -1,0 +1,259 @@
+@[reducible] def Rook.Board : ℕ → Type :=
+fun n => Fin n → ℕ
+@[reducible] def Rook.Assignment : ℕ → Type :=
+fun n => Equiv.Perm (Fin n)
+def Rook.Ferrers : {n : ℕ} → Rook.Board n → Prop :=
+fun {n} b => Monotone b ∧ ∀ (i : Fin n), b i ≤ n
+def Rook.area : {n : ℕ} → Rook.Board n → ℕ :=
+fun {n} b => ∑ i, b i
+def Rook.root : {n : ℕ} → Rook.Board n → Fin n → ℤ :=
+fun {n} b i => ↑(b i) - ↑↑i
+def Rook.roots : {n : ℕ} → Rook.Board n → Multiset ℤ :=
+fun {n} b => Multiset.map (Rook.root b) Finset.univ.val
+def Rook.cell : {n : ℕ} → Rook.Board n → Rook.Assignment n → Fin n → ℕ :=
+fun {n} b σ i => if n ≤ b i + ↑(σ i) then 1 else 0
+def Rook.hits : {n : ℕ} → Rook.Board n → Rook.Assignment n → ℕ :=
+fun {n} b σ => ∑ i, Rook.cell b σ i
+def Rook.score : {n : ℕ} → Rook.Board n → (ℕ → ℝ) → ℝ :=
+fun {n} b f => ∑ σ, f (Rook.hits b σ)
+def Rook.test : ℕ → ℕ → ℕ → ℝ :=
+fun n t h => ↑((t + h).choose n)
+def Rook.eval : Multiset ℤ → ℕ → ℝ :=
+fun M t => (Multiset.map (fun r => ↑t + ↑r) M).prod
+def Rook.dropFirst : {n : ℕ} → Rook.Board (n + 1) → Rook.Board n :=
+fun {n} b i => b i.succ
+def Rook.lower : {n : ℕ} → Rook.Board (n + 1) → Rook.Board (n + 1) :=
+fun {n} b i => b i - 1
+def Rook.cycle : {n : ℕ} → Rook.Board (n + 1) → Rook.Board (n + 1) :=
+fun {n} b => Fin.cons 0 fun i => b i.castSucc
+def Rook.Reach : {n : ℕ} → Rook.Board n → ℕ → Prop :=
+fun {n} b h => ∃ σ, Rook.hits b σ = h
+def Rook.Fits : Multiset ℤ → ℕ → ℕ → Prop :=
+fun M n h => h ≤ n ∧ ∀ x ∈ M, x ≤ ↑h ∧ ↑h < ↑n + x
+def Rook.twoRev : {n : ℕ} → ℕ → Fin n → Fin n :=
+fun {n} h i => if x : ↑i < n - h then ⟨n - h - 1 - ↑i, ⋯⟩ else ⟨n + (n - h) - 1 - ↑i, ⋯⟩
+def Rook.Valid : Multiset ℤ → Prop :=
+fun M => ∀ x ∈ M, ∀ (y : ℤ), x ≤ y ∧ y ≤ 0 ∨ 1 ≤ y ∧ y ≤ x → y ∈ M
+def Rook.put : Multiset ℤ → ℤ → ℤ :=
+fun M t => (Multiset.map (fun x => max (t - x) 0) M).sum
+def Rook.call : Multiset ℤ → ℤ → ℤ :=
+fun M t => (Multiset.map (fun x => max (x - t) 0) M).sum
+def Rook.Wider : Multiset ℤ → Multiset ℤ → Prop :=
+fun M L => M.card = L.card ∧ M.sum = L.sum ∧ ∀ (t : ℤ), Rook.put L t ≤ Rook.put M t
+def Rook.energy : Multiset ℤ → ℤ :=
+fun M => (Multiset.map (fun x => x ^ 2) M).sum
+def Rook.Loose : Multiset ℤ → ℤ → Prop :=
+fun M x => 2 ≤ Multiset.count x M ∨ ∀ t ∈ M, (x ≤ 0 → x ≤ t) ∧ (1 ≤ x → t ≤ x)
+def Rook.Final : Multiset ℤ → Prop :=
+fun M => ∀ x ∈ M, ∀ y ∈ M, Rook.Loose M x → Rook.Loose M y → y ≤ x + 1
+def Rook.Shift : Multiset ℤ → Multiset ℤ → Prop :=
+fun M T => ∃ x y W, x + 1 < y ∧ Rook.Valid W ∧ M = x ::ₘ y ::ₘ W ∧ T = (x + 1) ::ₘ (y - 1) ::ₘ W
+def Rook.second : (ℕ → ℝ) → ℕ → ℝ :=
+fun f i => f (i + 2) - 2 * f (i + 1) + f i
+def Rook.ConvexCost : (ℕ → ℝ) → Prop :=
+fun f => ∀ (j : ℕ), 0 ≤ Rook.second f j
+def Rook.FlatAt : {n : ℕ} → Rook.Board n → (ℕ → ℝ) → Prop :=
+fun {n} c f => ∀ (j : ℕ), Rook.Reach c j → Rook.Reach c (j + 2) → Rook.second f j = 0
+def Rook.square : ℕ → ℝ :=
+fun i => ↑i ^ 2
+@[reducible] def Rook.Placement : {n : ℕ} → Finset (Fin n) → Type :=
+fun {n} S => ↥S ↪ Fin n
+def Rook.restrictTo : {n : ℕ} → (S : Finset (Fin n)) → Rook.Assignment n → Rook.Placement S :=
+fun {n} S σ => (Function.Embedding.subtype fun x => x ∈ S).trans (Equiv.toEmbedding σ)
+def Rook.ways : {n : ℕ} → {S : Finset (Fin n)} → Rook.Placement S → ℕ :=
+fun {n} {S} p => ∑ σ, if Rook.restrictTo S σ = p then 1 else 0
+def Rook.legal : {n : ℕ} → Rook.Board n → {S : Finset (Fin n)} → Rook.Placement S → Prop :=
+fun {n} b {S} p => ∀ (i : ↥S), n ≤ b ↑i + ↑(p i)
+def Rook.placements : {n : ℕ} → Rook.Board n → Finset (Fin n) → ℕ :=
+fun {n} b S => ∑ p, if Rook.legal b p then 1 else 0
+def Rook.rook : {n : ℕ} → Rook.Board n → ℕ → ℕ :=
+fun {n} b k => ∑ S ∈ Finset.powersetCard k Finset.univ, Rook.placements b S
+def Rook.chooseCost : ℕ → ℕ → ℝ :=
+fun k i => ↑(i.choose k)
+def Rook.strip : (n : ℕ) → ℕ → ℕ → Rook.Board n :=
+fun n q r i => (if n ≤ q + ↑i then n else 0) + if n = q + ↑i + 1 then r else 0
+def Rook.line : ℕ → (ℕ → ℝ) → ℕ → ℝ :=
+fun q f j => f q + (↑j - ↑q) * (f (q + 1) - f q)
+def Rook.GapOne : Multiset ℤ → Multiset ℤ → Prop :=
+fun M L => ∃ x W, Rook.Valid W ∧ M = x ::ₘ (x + 2) ::ₘ W ∧ L = (x + 1) ::ₘ (x + 1) ::ₘ W
+def Rook.Band : Multiset ℤ → Prop :=
+fun M => ∃ d, ∀ x ∈ M, (x < d → 1 ≤ x ∧ Multiset.count x M = 1) ∧ (d + 1 < x → x ≤ 0 ∧ Multiset.count x M = 1)
+Rook.fixed_area {n a : ℕ} (hn : 0 < n) (ha : a ≤ n * n) :
+  ∃ c,
+    Rook.Ferrers c ∧
+      Rook.area c = a ∧
+        Rook.Band (Rook.roots c) ∧
+          ∀ (b : Rook.Board n),
+            Rook.Ferrers b →
+              Rook.area b = a →
+                ∀ (f : ℕ → ℝ),
+                  Rook.ConvexCost f →
+                    Rook.score (Rook.strip n (a / n) (a % n)) f ≤ Rook.score b f ∧
+                      Rook.score b f ≤ Rook.score c f ∧
+                        (Rook.score b f = Rook.score c f ↔ Rook.Band (Rook.roots b) ∨ Rook.FlatAt c f)
+Rook.rook_bounds {n : ℕ} {b c : Rook.Board n} (hn : 0 < n) (hb : Rook.Ferrers b) (hc : Rook.Ferrers c)
+  (he : Rook.area b = Rook.area c) (hmax : Rook.Band (Rook.roots c)) (k : ℕ) :
+  Rook.rook (Rook.strip n (Rook.area b / n) (Rook.area b % n)) k ≤ Rook.rook b k ∧ Rook.rook b k ≤ Rook.rook c k
+Rook.rook_rigidity {n k : ℕ} {b c : Rook.Board n} (hb : Rook.Ferrers b) (hc : Rook.Ferrers c)
+  (he : Rook.area b = Rook.area c) (hmax : Rook.Band (Rook.roots c)) (hk : 2 ≤ k) (hp : 0 < Rook.rook c k) :
+  Rook.rook b k = Rook.rook c k ↔ Rook.Band (Rook.roots b)
+Rook.convex_order {n : ℕ} {b c : Rook.Board n} {f : ℕ → ℝ} (hb : Rook.Ferrers b) (hc : Rook.Ferrers c)
+  (ho : Rook.Wider (Rook.roots b) (Rook.roots c)) (hf : Rook.ConvexCost f) :
+  Rook.score b f ≤ Rook.score c f ∧
+    (Rook.score b f = Rook.score c f ↔ Rook.roots b = Rook.roots c ∨ Rook.FlatAt c f) ∧
+      Rook.score c Rook.square - Rook.score b Rook.square =
+        ↑(n - 2).factorial * (↑(Rook.energy (Rook.roots b)) - ↑(Rook.energy (Rook.roots c)))
+Rook.hit_transform {m : ℕ} (B : Rook.Board m) (hb : Rook.Ferrers B) (t : ℕ) :
+  Rook.score B (Rook.test m t) = Rook.eval (Rook.roots B) t
+Rook.moment {n : ℕ} (b : Rook.Board n) (k : ℕ) : ∑ σ, (Rook.hits b σ).choose k = (n - k).factorial * Rook.rook b k
+Rook.support {n h : ℕ} {b : Rook.Board n} (hb : Rook.Ferrers b) : Rook.Reach b h ↔ Rook.Fits (Rook.roots b) n h
+Rook.realization {n : ℕ} {M : Multiset ℤ} (h : Rook.Valid M) (hc : M.card = n) : ∃ b, Rook.Ferrers b ∧ Rook.roots b = M
+Rook.terminal {M : Multiset ℤ} (hm : Rook.Valid M) : ∃ T, Rook.Valid T ∧ Rook.Final T ∧ Rook.Wider M T
+Rook.final_unique {M L : Multiset ℤ} (hm : Rook.Valid M) (hl : Rook.Valid L) (fm : Rook.Final M) (fl : Rook.Final L)
+  (hc : M.card = L.card) (hs : M.sum = L.sum) : M = L
+Rook.local_law {n : ℕ} (B C : Rook.Board (n + 2)) (W : Rook.Board n) (hb : Rook.Ferrers B) (hc : Rook.Ferrers C)
+  (hw : Rook.Ferrers W) {x y : ℤ} (he : Rook.roots B = x ::ₘ y ::ₘ Rook.roots W)
+  (he' : Rook.roots C = (x + 1) ::ₘ (y - 1) ::ₘ Rook.roots W) (f : ℕ → ℝ) :
+  Rook.score C f - Rook.score B f = (↑y - ↑x - 1) * Rook.score W (Rook.second f)
+Rook.strict_rigidity {n : ℕ} {b c : Rook.Board n} {f : ℕ → ℝ} (hb : Rook.Ferrers b) (hc : Rook.Ferrers c)
+  (he : Rook.area b = Rook.area c) (hfin : Rook.Final (Rook.roots c)) (hf : ∀ (j : ℕ), 0 < Rook.second f j) :
+  Rook.score b f = Rook.score c f ↔ Rook.Final (Rook.roots b)
+Rook.square_gap {n : ℕ} {b c : Rook.Board n} (hb : Rook.Ferrers b) (hc : Rook.Ferrers c)
+  (he : Rook.area b = Rook.area c) :
+  Rook.score c Rook.square - Rook.score b Rook.square =
+    ↑(n - 2).factorial * (↑(Rook.energy (Rook.roots b)) - ↑(Rook.energy (Rook.roots c)))
+Rook.curvature_bound {n : ℕ} {b c : Rook.Board n} (hb : Rook.Ferrers b) (hc : Rook.Ferrers c)
+  (ho : Rook.Wider (Rook.roots b) (Rook.roots c)) {f : ℕ → ℝ} {a : ℝ} (hf : ∀ (j : ℕ), 2 * a ≤ Rook.second f j) :
+  a * ↑(n - 2).factorial * (↑(Rook.energy (Rook.roots b)) - ↑(Rook.energy (Rook.roots c))) ≤
+    Rook.score c f - Rook.score b f
+Rook.first_layer {n : ℕ} {b c : Rook.Board n} (hb : Rook.Ferrers b) (hc : Rook.Ferrers c)
+  (he : Rook.area b = Rook.area c) (hfin : Rook.Final (Rook.roots c)) (hnot : ¬Rook.Final (Rook.roots b)) :
+  2 * ↑(n - 2).factorial ≤ Rook.score c Rook.square - Rook.score b Rook.square ∧
+    (Rook.score c Rook.square - Rook.score b Rook.square = 2 * ↑(n - 2).factorial ↔
+      Rook.GapOne (Rook.roots b) (Rook.roots c))
+Rook.sharp_gap (n : ℕ) :
+  ∃ b c,
+    Rook.Ferrers b ∧
+      Rook.Ferrers c ∧
+        Rook.area b = Rook.area c ∧
+          Rook.Final (Rook.roots c) ∧
+            ¬Rook.Final (Rook.roots b) ∧ Rook.score c Rook.square - Rook.score b Rook.square = 2 * ↑(n + 1).factorial
+Rook.band_final {M : Multiset ℤ} : Rook.Band M ↔ Rook.Final M
+Rook.minimum {n q r : ℕ} {b : Rook.Board n} {f : ℕ → ℝ} (hb : Rook.Ferrers b) (he : Rook.area b = q * n + r)
+  (hq : q ≤ n) (hr : r ≤ n) (hr' : q = n → r = 0) (hf : Rook.ConvexCost f) :
+  Rook.score (Rook.strip n q r) f ≤ Rook.score b f
+Rook.example_three :
+  (Rook.roots fun i => ↑i) = 0 ::ₘ 0 ::ₘ 0 ::ₘ 0 ∧
+    (Rook.area fun i => ↑i) = Rook.area (Rook.strip 3 1 0) ∧
+      Rook.hits (fun i => ↑i) (Equiv.swap 0 2) = 0 ∧ Rook.hits (Rook.strip 3 1 0) (Equiv.swap 0 2) = 1
+Rook.source_four :
+  have b := fun i =>
+    match ↑i with
+    | 0 => 1
+    | 3 => 4
+    | x => 2;
+  (Rook.root b 0, Rook.root b 1, Rook.root b 2, Rook.root b 3) = (1, 1, 0, 1)
+'Rook.hit_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.roots_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.roots_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.eval_roots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.insert_cell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.insert_hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.drop_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.test_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.test_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.remove_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.vacant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.rotated_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.rot_cast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.rotated_col' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.cycle_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.lower_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.cycle_ferrers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.cycle_area' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.lower_area' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.smaller_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.rotated_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.hit_transform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.upper_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.reach_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.twoRev_twice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.fits_reach' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.between' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.valid_insert' depends on axioms: [propext, Quot.sound]
+'Rook.root_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.valid_roots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.realization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.energy_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.put_call' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.call_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.put_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.call_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.curvature' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.put_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.tails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.endpoint_loose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.keep_remaining' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.take_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.step_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.step_potential' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.step_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.step_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.directed_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.diff_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.first_extra' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.diff_balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.straddle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.no_straddle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.final_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.terminal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.test_ext' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.sub_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.zero_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.same_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.test_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.local_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.second_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.square_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.reach_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.flat_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.local_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.local_comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.convex_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.maximum_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.final_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.interior' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.strict_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.ways_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.ways_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.restrict_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.moment_real' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.choose_second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.choose_convex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.score_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.rook_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.rook_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.reach_between' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.rook_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.strip_ferrers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.strip_area' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.strip_reach' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.line_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.line_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.energy_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.energy_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.square_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.curvature_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.first_layer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.sharp_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.band_final' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.fixed_area' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.rook_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.rook_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.example_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rook.source_four' depends on axioms: [propext]
