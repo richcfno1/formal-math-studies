@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Routes compiled  5b9374f1d2ab8cf560674d1b31c6e9c766c7838b6e6fbdfb6e7c8a698e82d863
+Closure compiled  47c4f4c453aaca8785f9d4009d728c1d34670bda424b15c86f7a9d26fd089f03
+Responses compiled  dcf7970d0064afa43112fcaaa077423bda9d6d1ff4003f69957ce0433e08a8cb
+Scale compiled  b39cc16f7b403598e40147ef252ca782ea8aee13e2c60732fa4ea0c1b3743cbd
+LogGraph compiled  14544c3ad52faf89b1f87bea0d269701b99898216a9c8afdde7a3484de467a7f
+Nine compiled  c408d93ca0573ef65b75f9d01ded852cd45c2d2654b021394399d72b43989206
+Intervals compiled  b20d962e73cd6be9bf40fd41fe511934cad42ab0a7295d261f7d9d415c660a1d
+Median compiled  bfc6a3598cedb02fdec492ed7c24ad1debeb35f32982c2e8d772a1745dc33334
+Consensus compiled  745439abbf71a334c651ba3898c4ee2d9dd8fa47ceb4342a00baf59f0ece3a0c
+Bands compiled  e67eb0db6b67d371245d04ba4409f7e9c4e4a48935e20371d64794381ab5f8ac
+Failure compiled  c86af88b2c78fee42328e11e80f0d6df3efaa258d3796453a222382ab16e9680
+Main compiled  0dde445aa0ed17ac62ea76ee2624f53910a0e9ddca1f219fc9146d2a35e72aac
+Audit compiled  c656d1ec9cf8fb65cf98ac5370a391648445e1b1be86a8a81f0ed818a38c2947
+160 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Failure
+replaying Bands
+replaying Consensus
+replaying Median
+replaying Intervals
+replaying Nine
+replaying LogGraph
+replaying Scale
+replaying Responses
+replaying Closure
+replaying Routes
+PASS: replay exit code 0.

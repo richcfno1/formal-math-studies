@@ -1,0 +1,108 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "latent-panel-intervals",
+  "title": "Sharp latent prevalence from interval panels",
+  "summary": "For two-class independent binary tests with oriented responses, interval means and sparse covariance inequalities, signed paths give sharp prevalence bounds and exact inconsistency witnesses. A median law yields a two-request calibration criterion even across different prevalences.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "A. Jaffe, B. Nadler and Y. Kluger, Estimating the accuracies of multiple classifiers without labeled data, AISTATS, PMLR 38 (2015), 407–415, Sections 3–4.",
+      "url": "https://proceedings.mlr.press/v38/jaffe15.html",
+      "note": "The off-diagonal rank-one covariance factorization is known. The paper considers estimation with known imbalance or higher-order information."
+    },
+    {
+      "citation": "Y. Ma, A. Olshevsky, V. Saligrama and C. Szepesvári, Crowdsourcing with Sparsely Interacting Workers, arXiv:1706.06660.",
+      "url": "https://arxiv.org/abs/1706.06660",
+      "note": "Sparse rank-one completion and worker identifiability. The present target is a prevalence interval with varying conditional rates and uncertain means."
+    },
+    {
+      "citation": "A. Miné, The Octagon Abstract Domain, Higher-Order and Symbolic Computation 19 (2006), 31–100.",
+      "url": "https://doi.org/10.1007/s10990-006-8609-1",
+      "note": "Signed difference constraints, path closure and consistency are prior methods. Their use here leads to an explicit nonlinear projection in prevalence."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Ariel Jaffe",
+      "Boaz Nadler",
+      "Yuval Kluger"
+    ],
+    "venue": "AISTATS 2015, PMLR 38, pp. 407–415",
+    "reference": "Section 3, Lemma 1 and equation (5), and Section 4. The sparse interval identification question is formulated here.",
+    "url": "https://proceedings.mlr.press/v38/jaffe15.pdf#page=3"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Searched rank-one covariance models, unlabeled classifier accuracy, diagnostic test prevalence without gold standards, binary mixtures, sparse crowdsourcing and interval identification, including references and citing work, arXiv, local study metadata, parallel worktrees and web queries targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures. Specialist access was limited, including robots exclusions. No identical pathwise prevalence formula or varying-prevalence median result was located. Global priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated and tested the sparse band projection, derived the median and calibration results, formalized finite product laws and the graph and endpoint proofs, and prepared technical notes and independent rational checks. No human priority review is claimed."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Routes",
+      "Closure",
+      "Responses",
+      "Scale",
+      "LogGraph",
+      "Nine",
+      "Intervals",
+      "Median",
+      "Consensus",
+      "Bands",
+      "Failure",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Panel.joint_mass",
+      "Panel.observed_cov",
+      "Panel.loading_iff",
+      "Panel.signed_iff",
+      "Panel.nine_iff",
+      "Panel.criterion",
+      "Panel.identified",
+      "Panel.compatible_iff",
+      "Panel.median_law",
+      "Panel.two_request",
+      "Panel.calibration_iff",
+      "Panel.calibrated_interval",
+      "Panel.unanchored",
+      "Panel.endpoints",
+      "Panel.rejection_iff",
+      "Panel.chain_iff",
+      "Panel.chain_pin"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 160,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "partial-identification",
+    "latent-class-models",
+    "probability",
+    "graph-algorithms",
+    "inequalities"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

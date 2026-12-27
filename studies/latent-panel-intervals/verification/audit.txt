@@ -1,0 +1,568 @@
+@[reducible] def Panel.Arcs : Type → Type :=
+fun ι => ι → ι → Finset ℝ
+def Panel.stitch : Finset ℝ → Finset ℝ → Finset ℝ :=
+fun s t => s.biUnion fun a => Finset.image (fun b => a + b) t
+def Panel.close : {ι : Type} → [DecidableEq ι] → Panel.Arcs ι → List ι → Panel.Arcs ι :=
+fun {ι} [DecidableEq ι] g x x_1 x_2 => List.brecOn (motive := fun x => ι → ι → Finset ℝ) x (Panel.close._f g) x_1 x_2
+def Panel.Clean : {ι : Type} → Panel.Arcs ι → Prop :=
+fun {ι} f => ∀ (i : ι), ∀ a ∈ f i i, 0 ≤ a
+def Panel.Potential : {ι : Type} → Panel.Arcs ι → (ι → ℝ) → Prop :=
+fun {ι} f x => ∀ (i j : ι), ∀ a ∈ f i j, x j ≤ x i + a
+def Panel.routes : {ι : Type} → [DecidableEq ι] → [Fintype ι] → Panel.Arcs ι → Panel.Arcs ι :=
+fun {ι} [DecidableEq ι] [Fintype ι] g => Panel.close g Finset.univ.toList
+def Panel.costs : {ι : Type} → [DecidableEq ι] → [Fintype ι] → Panel.Arcs ι → (ι → ℝ) → ι → Finset ℝ :=
+fun {ι} [DecidableEq ι] [Fintype ι] g v j =>
+  Finset.univ.biUnion fun i => Finset.image (fun a => v i + a) (Panel.routes g i j)
+def Panel.wave : {ι : Type} → [DecidableEq ι] → [Fintype ι] → Panel.Arcs ι → (ι → ℝ) → ι → ℝ :=
+fun {ι} [DecidableEq ι] [Fintype ι] g v j => (Panel.costs g v j).min' ⋯
+@[reducible] def Panel.Vertex : Type → Type :=
+fun ι => Bool × ι
+def Panel.plus : {ι : Type} → ι → Panel.Vertex ι :=
+fun {ι} i => (true, i)
+def Panel.minus : {ι : Type} → ι → Panel.Vertex ι :=
+fun {ι} i => (false, i)
+def Panel.mirror : {ι : Type} → Panel.Vertex ι → Panel.Vertex ι :=
+fun {ι} a => (!a.1, a.2)
+def Panel.signed : {ι : Type} → (ι → ℝ) → Panel.Vertex ι → ℝ :=
+fun {ι} x a => if a.1 = true then x a.2 else -x a.2
+def Panel.Paired : {ι : Type} → Panel.Arcs (Panel.Vertex ι) → Prop :=
+fun {ι} f => ∀ (i j : Panel.Vertex ι), f i j = f (Panel.mirror j) (Panel.mirror i)
+def Panel.Cuts : {ι : Type} → [DecidableEq ι] → [Fintype ι] → Panel.Arcs (Panel.Vertex ι) → (ι → ℝ) → Prop :=
+fun {ι} [DecidableEq ι] [Fintype ι] f u =>
+  ∀ (i j : ι), ∀ a ∈ Panel.routes f (Panel.plus i) (Panel.minus j), -u j ≤ u i + a
+def Panel.centered : {ι : Type} → (Panel.Vertex ι → ℝ) → ι → ℝ :=
+fun {ι} y i => (y (Panel.plus i) - y (Panel.minus i)) / 2
+structure Panel.Box (ι : Type) : Type
+number of parameters: 1
+fields:
+  Panel.Box.a : ι → ℝ
+  Panel.Box.b : ι → ℝ
+  Panel.Box.lo : ι → ι → Finset ℝ
+  Panel.Box.hi : ι → ι → Finset ℝ
+constructor:
+  Panel.Box.mk {ι : Type} (a b : ι → ℝ) (lo hi : ι → ι → Finset ℝ) : Panel.Box ι
+structure Panel.Regular {ι : Type} (B : Panel.Box ι) : Prop
+number of parameters: 2
+fields:
+  Panel.Regular.left : ∀ (i : ι), 0 ≤ B.a i
+  Panel.Regular.right : ∀ (i : ι), B.b i ≤ 1
+  Panel.Regular.order : ∀ (i : ι), B.a i ≤ B.b i
+  Panel.Regular.roomL : ∀ (i : ι), B.a i < 1
+  Panel.Regular.roomR : ∀ (i : ι), 0 < B.b i
+  Panel.Regular.loSym : ∀ (i j : ι), B.lo i j = B.lo j i
+  Panel.Regular.hiSym : ∀ (i j : ι), B.hi i j = B.hi j i
+  Panel.Regular.loOff : ∀ (i : ι), ∀ z ∈ B.lo i i, False
+  Panel.Regular.hiOff : ∀ (i : ι), ∀ z ∈ B.hi i i, False
+  Panel.Regular.loPos : ∀ (i j : ι), ∀ z ∈ B.lo i j, 0 < z
+  Panel.Regular.hiPos : ∀ (i j : ι), ∀ z ∈ B.hi i j, 0 < z
+constructor:
+  Panel.Regular.mk {ι : Type} {B : Panel.Box ι} (left : ∀ (i : ι), 0 ≤ B.a i) (right : ∀ (i : ι), B.b i ≤ 1)
+    (order : ∀ (i : ι), B.a i ≤ B.b i) (roomL : ∀ (i : ι), B.a i < 1) (roomR : ∀ (i : ι), 0 < B.b i)
+    (loSym : ∀ (i j : ι), B.lo i j = B.lo j i) (hiSym : ∀ (i j : ι), B.hi i j = B.hi j i)
+    (loOff : ∀ (i : ι), ∀ z ∈ B.lo i i, False) (hiOff : ∀ (i : ι), ∀ z ∈ B.hi i i, False)
+    (loPos : ∀ (i j : ι), ∀ z ∈ B.lo i j, 0 < z) (hiPos : ∀ (i j : ι), ∀ z ∈ B.hi i j, 0 < z) : Panel.Regular B
+def Panel.Inside : ℝ → Prop :=
+fun p => 0 < p ∧ p < 1
+structure Panel.Rates (ι : Type) : Type
+number of parameters: 1
+fields:
+  Panel.Rates.r : ι → ℝ
+  Panel.Rates.s : ι → ℝ
+  Panel.Rates.zero : ∀ (i : ι), 0 ≤ self.r i
+  Panel.Rates.one : ∀ (i : ι), self.s i ≤ 1
+  Panel.Rates.oriented : ∀ (i : ι), self.r i < self.s i
+constructor:
+  Panel.Rates.mk {ι : Type} (r s : ι → ℝ) (zero : ∀ (i : ι), 0 ≤ r i) (one : ∀ (i : ι), s i ≤ 1)
+    (oriented : ∀ (i : ι), r i < s i) : Panel.Rates ι
+def Panel.Rates.gap : {ι : Type} → Panel.Rates ι → ι → ℝ :=
+fun {ι} q i => q.s i - q.r i
+def Panel.Rates.avg : {ι : Type} → Panel.Rates ι → ℝ → ι → ℝ :=
+fun {ι} q p i => (1 - p) * q.r i + p * q.s i
+def Panel.bern : ℝ → Bool → ℝ :=
+fun p t => if t = true then p else 1 - p
+def Panel.component : {ι : Type} → [Fintype ι] → (ι → ℝ) → (ι → Bool) → ℝ :=
+fun {ι} [Fintype ι] r y => ∏ i, Panel.bern (r i) (y i)
+def Panel.joint : {ι : Type} → [Fintype ι] → Panel.Rates ι → ℝ → (ι → Bool) → ℝ :=
+fun {ι} [Fintype ι] q p y => (1 - p) * Panel.component q.r y + p * Panel.component q.s y
+def Panel.mark : {ι : Type} → [DecidableEq ι] → Finset ι → ι → Bool → ℝ :=
+fun {ι} [DecidableEq ι] S i t => if i ∈ S then if t = true then 1 else 0 else 1
+def Panel.moment : {ι : Type} → [Fintype ι] → [DecidableEq ι] → Panel.Rates ι → ℝ → Finset ι → ℝ :=
+fun {ι} [Fintype ι] [DecidableEq ι] q p S => ∑ y, Panel.joint q p y * ∏ i, Panel.mark S i (y i)
+def Panel.cov : {ι : Type} → [Fintype ι] → [DecidableEq ι] → Panel.Rates ι → ℝ → ι → ι → ℝ :=
+fun {ι} [Fintype ι] [DecidableEq ι] q p i j => Panel.moment q p {i, j} - Panel.moment q p {i} * Panel.moment q p {j}
+def Panel.Between : {ι : Type} → Panel.Box ι → (ι → ι → ℝ) → Prop :=
+fun {ι} B x => (∀ (i j : ι), ∀ z ∈ B.lo i j, z ≤ x i j) ∧ ∀ (i j : ι), ∀ z ∈ B.hi i j, x i j ≤ z
+def Panel.Matches : {ι : Type} → [Fintype ι] → [DecidableEq ι] → Panel.Box ι → ℝ → Panel.Rates ι → Prop :=
+fun {ι} [Fintype ι] [DecidableEq ι] B p q =>
+  (∀ (i : ι), B.a i ≤ Panel.moment q p {i} ∧ Panel.moment q p {i} ≤ B.b i) ∧ Panel.Between B (Panel.cov q p)
+def Panel.Realizes : {ι : Type} → [Fintype ι] → [DecidableEq ι] → Panel.Box ι → ℝ → Prop :=
+fun {ι} [Fintype ι] [DecidableEq ι] B p => Panel.Inside p ∧ ∃ q, Panel.Matches B p q
+def Panel.raw : {ι : Type} → Panel.Box ι → ℝ → ι → ℝ :=
+fun {ι} B p i => min 1 (min (B.b i / p) ((1 - B.a i) / (1 - p)))
+def Panel.sigma : ℝ → ℝ :=
+fun p => √(p * (1 - p))
+def Panel.cap : {ι : Type} → Panel.Box ι → ℝ → ι → ℝ :=
+fun {ι} B p i => Panel.sigma p * Panel.raw B p i
+def Panel.loading : {ι : Type} → ℝ → Panel.Rates ι → ι → ℝ :=
+fun {ι} p q i => Panel.sigma p * q.gap i
+def Panel.products : {ι : Type} → (ι → ℝ) → ι → ι → ℝ :=
+fun {ι} x i j => x i * x j
+def Panel.graph : {ι : Type} → Panel.Box ι → Panel.Arcs (Panel.Vertex ι) :=
+fun {ι} B x x_1 =>
+  match x, x_1 with
+  | (true, i), (false, j) => Finset.image (fun c => -Real.log c) (B.lo i j)
+  | (false, i), (true, j) => Finset.image Real.log (B.hi i j)
+  | x, x_2 => ∅
+def Panel.ceiling : {ι : Type} → Panel.Box ι → ℝ → ι → ℝ :=
+fun {ι} B p i => Real.log (Panel.cap B p i)
+def Panel.score : {ι : Type} → (ι → ℝ) → ι → ℝ :=
+fun {ι} x i => Real.log (x i)
+def Panel.safe : {ι : Type} → Panel.Box ι → ι → ι → ℝ → Prop :=
+fun {ι} B i j w => w ≤ 1 / 4 ∧ w ≤ B.b i * (1 - B.a j) ∧ w ≤ B.b j * (1 - B.a i)
+def Panel.left : {ι : Type} → Panel.Box ι → ι → ι → ℝ → ℝ :=
+fun {ι} B i j w =>
+  max (max ((1 - √(1 - 4 * w)) / 2) (w / (w + (1 - B.a i) * (1 - B.a j)))) (max (w / (1 - B.a i)) (w / (1 - B.a j)))
+def Panel.right : {ι : Type} → Panel.Box ι → ι → ι → ℝ → ℝ :=
+fun {ι} B i j w =>
+  min (min ((1 + √(1 - 4 * w)) / 2) (B.b i * B.b j / (w + B.b i * B.b j))) (min (1 - w / B.b i) (1 - w / B.b j))
+@[reducible] def Panel.Record : Type → Type :=
+fun ι => ι × ι × ℝ
+def Panel.records : {ι : Type} → [DecidableEq ι] → [Fintype ι] → Panel.Box ι → Finset (Panel.Record ι) :=
+fun {ι} [DecidableEq ι] [Fintype ι] B =>
+  Finset.univ.biUnion fun i =>
+    Finset.univ.biUnion fun j =>
+      Finset.image (fun a => (i, j, a)) (Panel.routes (Panel.graph B) (Panel.plus i) (Panel.minus j))
+def Panel.passes : {ι : Type} → Panel.Box ι → Panel.Record ι → Prop :=
+fun {ι} B r => Panel.safe B r.1 r.2.1 (Real.exp (-r.2.2))
+def Panel.low : {ι : Type} → Panel.Box ι → Panel.Record ι → ℝ :=
+fun {ι} B r => Panel.left B r.1 r.2.1 (Real.exp (-r.2.2))
+def Panel.high : {ι : Type} → Panel.Box ι → Panel.Record ι → ℝ :=
+fun {ι} B r => Panel.right B r.1 r.2.1 (Real.exp (-r.2.2))
+def Panel.lower : {ι : Type} → [DecidableEq ι] → [Fintype ι] → Panel.Box ι → ℝ :=
+fun {ι} [DecidableEq ι] [Fintype ι] B => (insert 0 (Finset.image (Panel.low B) (Panel.records B))).max' ⋯
+def Panel.upper : {ι : Type} → [DecidableEq ι] → [Fintype ι] → Panel.Box ι → ℝ :=
+fun {ι} [DecidableEq ι] [Fintype ι] B => (insert 1 (Finset.image (Panel.high B) (Panel.records B))).min' ⋯
+def Panel.structural : {ι : Type} → [DecidableEq ι] → [Fintype ι] → Panel.Box ι → Prop :=
+fun {ι} [DecidableEq ι] [Fintype ι] B =>
+  Panel.Clean (Panel.routes (Panel.graph B)) ∧ ∀ r ∈ Panel.records B, Panel.passes B r
+def Panel.compatible : {ι : Type} → [DecidableEq ι] → [Fintype ι] → Panel.Box ι → Prop :=
+fun {ι} [DecidableEq ι] [Fintype ι] B => Panel.structural B ∧ Panel.lower B ≤ Panel.upper B
+def Panel.mid : ℝ → ℝ → ℝ → ℝ :=
+fun x y z => max (min x y) (max (min x z) (min y z))
+def Panel.Vote : Prop → Prop → Prop → Prop :=
+fun A B C => A ∧ B ∨ A ∧ C ∨ B ∧ C
+structure Panel.Profile (ι : Type) : Type
+number of parameters: 1
+fields:
+  Panel.Profile.p : ℝ
+  Panel.Profile.x : ι → ℝ
+constructor:
+  Panel.Profile.mk {ι : Type} (p : ℝ) (x : ι → ℝ) : Panel.Profile ι
+def Panel.Admissible : {ι : Type} → Panel.Box ι → Panel.Profile ι → Prop :=
+fun {ι} B v =>
+  Panel.Inside v.p ∧
+    (∀ (i : ι), 0 < v.x i) ∧ (∀ (i : ι), v.x i ≤ Panel.cap B v.p i) ∧ Panel.Between B (Panel.products v.x)
+def Panel.center : {ι : Type} → Panel.Profile ι → Panel.Profile ι → Panel.Profile ι → Panel.Profile ι :=
+fun {ι} u v w => { p := Panel.mid u.p v.p w.p, x := fun i => Panel.mid (u.x i) (v.x i) (w.x i) }
+def Panel.coord : {ι : Type} → Panel.Profile ι → Option ι → ℝ :=
+fun {ι} u x =>
+  match x with
+  | none => u.p
+  | some i => u.x i
+structure Panel.Request (ι : Type) : Type
+number of parameters: 1
+fields:
+  Panel.Request.a : Option ι → ℝ
+  Panel.Request.b : Option ι → ℝ
+constructor:
+  Panel.Request.mk {ι : Type} (a b : Option ι → ℝ) : Panel.Request ι
+def Panel.Satisfied : {ι : Type} → Panel.Request ι → Panel.Profile ι → Prop :=
+fun {ι} r u => ∀ (i : Option ι), r.a i ≤ Panel.coord u i ∧ Panel.coord u i ≤ r.b i
+def Panel.Accept : {ι : Type} → Panel.Box ι → Finset (Panel.Request ι) → Prop :=
+fun {ι} B S => ∃ u, Panel.Admissible B u ∧ ∀ r ∈ S, Panel.Satisfied r u
+def Panel.Judgment : {ι : Type} → [DecidableEq ι] → [Fintype ι] → Panel.Box ι → Finset (Panel.Request ι) → Prop :=
+fun {ι} [DecidableEq ι] [Fintype ι] B S =>
+  ∃ p q, Panel.Inside p ∧ Panel.Matches B p q ∧ ∀ r ∈ S, Panel.Satisfied r { p := p, x := Panel.loading p q }
+def Panel.Enclosed : {ι : Type} →
+  [DecidableEq ι] → [Fintype ι] → Panel.Arcs (Panel.Vertex ι) → (Panel.Vertex ι → ℝ) → Prop :=
+fun {ι} [DecidableEq ι] [Fintype ι] f b =>
+  ∀ (i j : Panel.Vertex ι), ∀ a ∈ Panel.routes f i j, -b (Panel.mirror j) ≤ b i + a
+def Panel.ceilings : {ι : Type} → Panel.Box ι → ℝ → (ι → ℝ) → (ι → ℝ) → Panel.Vertex ι → ℝ :=
+fun {ι} B p l u x =>
+  match x with
+  | (true, i) => min (Panel.ceiling B p i) (Real.log (u i))
+  | (false, i) => -Real.log (l i)
+def Panel.Calibrated : {ι : Type} → [DecidableEq ι] → [Fintype ι] → Panel.Box ι → (ι → ℝ) → (ι → ℝ) → ℝ → Prop :=
+fun {ι} [DecidableEq ι] [Fintype ι] B l u p =>
+  Panel.Inside p ∧ ∃ q, Panel.Matches B p q ∧ ∀ (i : ι), l i ≤ Panel.loading p q i ∧ Panel.loading p q i ≤ u i
+def Panel.Informative : {ι : Type} → Panel.Box ι → Prop :=
+fun {ι} B => ∃ i j z, z ∈ B.lo i j
+def Panel.Reject : {ι : Type} → [DecidableEq ι] → [Fintype ι] → Panel.Box ι → Prop :=
+fun {ι} [DecidableEq ι] [Fintype ι] B =>
+  (∃ i, ∃ a ∈ Panel.routes (Panel.graph B) i i, a < 0) ∨
+    (∃ r ∈ Panel.records B, ¬Panel.passes B r) ∨
+      ∃ r ∈ Panel.records B, ∃ s ∈ Panel.records B, Panel.high B s < Panel.low B r
+def Panel.link : Fin 4 → Fin 4 → Fin 4 → Fin 4 → Prop :=
+fun i j a b => i = a ∧ j = b ∨ i = b ∧ j = a
+@[instance_reducible] def Panel.linkDec : (i j a b : Fin 4) → Decidable (Panel.link i j a b) :=
+fun i j a b => id inferInstance
+def Panel.chain : ℝ → ℝ → ℝ → Panel.Box (Fin 4) :=
+fun a b c =>
+  { a := fun x => 0, b := fun x => 1,
+    lo := fun i j => (if Panel.link i j 0 1 then {a} else ∅) ∪ if Panel.link i j 2 3 then {b} else ∅,
+    hi := fun i j => if Panel.link i j 1 2 then {c} else ∅ }
+Panel.stitch_iff {s t : Finset ℝ} {c : ℝ} : c ∈ Panel.stitch s t ↔ ∃ a ∈ s, ∃ b ∈ t, a + b = c
+Panel.route_cons {ι : Type} [DecidableEq ι] (g : Panel.Arcs ι) {i j k : ι} {ks : List ι} {a : ℝ} :
+  a ∈ Panel.close g (k :: ks) i j ↔
+    a ∈ Panel.close g ks i j ∨ ∃ p ∈ Panel.close g ks i k, ∃ q ∈ Panel.close g ks k j, p + q = a
+Panel.stays {ι : Type} [DecidableEq ι] (g : Panel.Arcs ι) {i j : ι} {ks : List ι} {a : ℝ} (h : a ∈ Panel.close g ks i j)
+  (v : ι) : a ∈ Panel.close g (v :: ks) i j
+Panel.direct {ι : Type} [DecidableEq ι] (g : Panel.Arcs ι) {i j : ι} {a : ℝ} (h : a ∈ g i j) (vs : List ι) :
+  a ∈ Panel.close g vs i j
+Panel.loop {ι : Type} [DecidableEq ι] (g : Panel.Arcs ι) (v : ι) (vs : List ι) : 0 ∈ Panel.close g vs v v
+Panel.routed {ι : Type} [DecidableEq ι] (g : Panel.Arcs ι) {x : ι → ℝ} (h : Panel.Potential g x) (vs : List ι) :
+  Panel.Potential (Panel.close g vs) x
+Panel.clean_tail {ι : Type} [DecidableEq ι] (g : Panel.Arcs ι) {k : ι} {ks : List ι}
+  (h : Panel.Clean (Panel.close g (k :: ks))) : Panel.Clean (Panel.close g ks)
+Panel.shorten_in {ι : Type} [DecidableEq ι] (g : Panel.Arcs ι) {i k : ι} {ks : List ι} {a : ℝ}
+  (h : Panel.Clean (Panel.close g (k :: ks))) (ha : a ∈ Panel.close g (k :: ks) i k) : ∃ c ∈ Panel.close g ks i k, c ≤ a
+Panel.shorten_out {ι : Type} [DecidableEq ι] (g : Panel.Arcs ι) {j k : ι} {ks : List ι} {a : ℝ}
+  (h : Panel.Clean (Panel.close g (k :: ks))) (ha : a ∈ Panel.close g (k :: ks) k j) : ∃ c ∈ Panel.close g ks k j, c ≤ a
+Panel.splice {ι : Type} [DecidableEq ι] (g : Panel.Arcs ι) {i j k : ι} {ks : List ι} {a b : ℝ}
+  (h : Panel.Clean (Panel.close g ks)) (hk : k ∈ ks) (ha : a ∈ Panel.close g ks i k) (hb : b ∈ Panel.close g ks k j) :
+  ∃ c ∈ Panel.close g ks i j, c ≤ a + b
+Panel.cost_mem {ι : Type} [DecidableEq ι] [Fintype ι] (g : Panel.Arcs ι) (v : ι → ℝ) {i j : ι} {a : ℝ}
+  (h : a ∈ Panel.routes g i j) : v i + a ∈ Panel.costs g v j
+Panel.cost_nonempty {ι : Type} [DecidableEq ι] [Fintype ι] (g : Panel.Arcs ι) (v : ι → ℝ) (j : ι) :
+  (Panel.costs g v j).Nonempty
+Panel.wave_le {ι : Type} [DecidableEq ι] [Fintype ι] (g : Panel.Arcs ι) (v : ι → ℝ) {i j : ι} {a : ℝ}
+  (h : a ∈ Panel.routes g i j) : Panel.wave g v j ≤ v i + a
+Panel.wave_root {ι : Type} [DecidableEq ι] [Fintype ι] (g : Panel.Arcs ι) (v : ι → ℝ) (j : ι) :
+  ∃ i, ∃ a ∈ Panel.routes g i j, Panel.wave g v j = v i + a
+Panel.wave_cap {ι : Type} [DecidableEq ι] [Fintype ι] (g : Panel.Arcs ι) (v : ι → ℝ) (j : ι) : Panel.wave g v j ≤ v j
+Panel.wave_potential {ι : Type} [DecidableEq ι] [Fintype ι] (g : Panel.Arcs ι) (v : ι → ℝ)
+  (h : Panel.Clean (Panel.routes g)) : Panel.Potential g (Panel.wave g v)
+Panel.auxiliary_ceiling {ι : Type} [DecidableEq ι] [Fintype ι] (f : Panel.Arcs (Panel.Vertex ι)) (u : ι → ℝ) :
+  ∃ M, ∀ (i j : ι), ∀ a ∈ Panel.routes f (Panel.minus i) (Panel.minus j), -u j ≤ M + a
+Panel.unsigned_extension {ι : Type} [DecidableEq ι] [Fintype ι] (f : Panel.Arcs (Panel.Vertex ι)) (u : ι → ℝ)
+  (hc : Panel.Clean (Panel.routes f)) (hu : Panel.Cuts f u) :
+  ∃ y, Panel.Potential f y ∧ (∀ (i : ι), y (Panel.plus i) ≤ u i) ∧ ∀ (j : ι), -u j ≤ y (Panel.minus j)
+Panel.centered_eq {ι : Type} (y : Panel.Vertex ι → ℝ) (i : Panel.Vertex ι) :
+  Panel.signed (Panel.centered y) i = (y i - y (Panel.mirror i)) / 2
+Panel.centered_potential {ι : Type} (f : Panel.Arcs (Panel.Vertex ι)) {y : Panel.Vertex ι → ℝ} (hf : Panel.Paired f)
+  (hy : Panel.Potential f y) : Panel.Potential f (Panel.signed (Panel.centered y))
+Panel.signed_iff {ι : Type} [DecidableEq ι] [Fintype ι] (f : Panel.Arcs (Panel.Vertex ι)) (u : ι → ℝ)
+  (hf : Panel.Paired f) :
+  (∃ x, Panel.Potential f (Panel.signed x) ∧ ∀ (i : ι), x i ≤ u i) ↔ Panel.Clean (Panel.routes f) ∧ Panel.Cuts f u
+Panel.component_nn {ι : Type} [Fintype ι] {r : ι → ℝ} (h0 : ∀ (i : ι), 0 ≤ r i) (h1 : ∀ (i : ι), r i ≤ 1)
+  (y : ι → Bool) : 0 ≤ Panel.component r y
+Panel.joint_nn {ι : Type} [Fintype ι] {p : ℝ} (q : Panel.Rates ι) (hp : Panel.Inside p) (y : ι → Bool) :
+  0 ≤ Panel.joint q p y
+Panel.moment_component {ι : Type} [Fintype ι] [DecidableEq ι] (r : ι → ℝ) (S : Finset ι) :
+  ∑ y, Panel.component r y * ∏ i, Panel.mark S i (y i) = ∏ i ∈ S, r i
+Panel.moment_eq {ι : Type} [Fintype ι] [DecidableEq ι] (q : Panel.Rates ι) (p : ℝ) (S : Finset ι) :
+  Panel.moment q p S = (1 - p) * ∏ i ∈ S, q.r i + p * ∏ i ∈ S, q.s i
+Panel.joint_mass {ι : Type} [Fintype ι] [DecidableEq ι] (q : Panel.Rates ι) (p : ℝ) : ∑ y, Panel.joint q p y = 1
+Panel.observed_mean {ι : Type} [Fintype ι] [DecidableEq ι] (q : Panel.Rates ι) (p : ℝ) (i : ι) :
+  Panel.moment q p {i} = q.avg p i
+Panel.observed_cov {ι : Type} [Fintype ι] [DecidableEq ι] (q : Panel.Rates ι) (p : ℝ) {i j : ι} (h : i ≠ j) :
+  Panel.cov q p i j = p * (1 - p) * q.gap i * q.gap j
+Panel.match_iff {ι : Type} [Fintype ι] [DecidableEq ι] {B : Panel.Box ι} (h : Panel.Regular B) (p : ℝ)
+  (q : Panel.Rates ι) :
+  Panel.Matches B p q ↔
+    (∀ (i : ι), B.a i ≤ q.avg p i ∧ q.avg p i ≤ B.b i) ∧ Panel.Between B fun i j => p * (1 - p) * q.gap i * q.gap j
+Panel.sigma_pos {p : ℝ} (hp : Panel.Inside p) : 0 < Panel.sigma p
+Panel.sigma_sq {p : ℝ} (hp : Panel.Inside p) : Panel.sigma p * Panel.sigma p = p * (1 - p)
+Panel.raw_pos {ι : Type} {B : Panel.Box ι} {p : ℝ} (h : Panel.Regular B) (hp : Panel.Inside p) (i : ι) :
+  0 < Panel.raw B p i
+Panel.cap_pos {ι : Type} {B : Panel.Box ι} {p : ℝ} (h : Panel.Regular B) (hp : Panel.Inside p) (i : ι) :
+  0 < Panel.cap B p i
+Panel.raw_iff {ι : Type} {p : ℝ} (B : Panel.Box ι) (hp : Panel.Inside p) (i : ι) (d : ℝ) :
+  d ≤ Panel.raw B p i ↔ d ≤ 1 ∧ d * p ≤ B.b i ∧ d * (1 - p) ≤ 1 - B.a i
+Panel.raw_need {ι : Type} {p : ℝ} (B : Panel.Box ι) (hp : Panel.Inside p) (q : Panel.Rates ι) (i : ι)
+  (h : B.a i ≤ q.avg p i ∧ q.avg p i ≤ B.b i) : q.gap i ≤ Panel.raw B p i
+Panel.raw_lift {ι : Type} {B : Panel.Box ι} {p : ℝ} {x : ι → ℝ} (h : Panel.Regular B) (hp : Panel.Inside p)
+  (h0 : ∀ (i : ι), 0 < x i) (hx : ∀ (i : ι), x i ≤ Panel.raw B p i) :
+  ∃ q, q.gap = x ∧ ∀ (i : ι), B.a i ≤ q.avg p i ∧ q.avg p i ≤ B.b i
+Panel.loading_pos {ι : Type} {p : ℝ} (hp : Panel.Inside p) (q : Panel.Rates ι) (i : ι) : 0 < Panel.loading p q i
+Panel.loading_eq {ι : Type} {p : ℝ} (hp : Panel.Inside p) (q : Panel.Rates ι) :
+  Panel.products (Panel.loading p q) = fun i j => p * (1 - p) * q.gap i * q.gap j
+Panel.loading_iff {ι : Type} {B : Panel.Box ι} {p : ℝ} {x : ι → ℝ} [Fintype ι] [DecidableEq ι] (h : Panel.Regular B)
+  (hp : Panel.Inside p) :
+  (∃ q, Panel.Matches B p q ∧ Panel.loading p q = x) ↔
+    (∀ (i : ι), 0 < x i) ∧ (∀ (i : ι), x i ≤ Panel.cap B p i) ∧ Panel.Between B (Panel.products x)
+Panel.graph_paired {ι : Type} {B : Panel.Box ι} (h : Panel.Regular B) : Panel.Paired (Panel.graph B)
+Panel.graph_iff {ι : Type} {B : Panel.Box ι} {x : ι → ℝ} (h : Panel.Regular B) (h0 : ∀ (i : ι), 0 < x i) :
+  Panel.Between B (Panel.products x) ↔ Panel.Potential (Panel.graph B) (Panel.signed (Panel.score x))
+Panel.log_lift {ι : Type} {B : Panel.Box ι} {p : ℝ} {x : ι → ℝ} [DecidableEq ι] [Fintype ι] (h : Panel.Regular B)
+  (hp : Panel.Inside p) :
+  (∃ q, Panel.Matches B p q ∧ Panel.score (Panel.loading p q) = x) ↔
+    Panel.Potential (Panel.graph B) (Panel.signed x) ∧ ∀ (i : ι), x i ≤ Panel.ceiling B p i
+Panel.criterion {ι : Type} {B : Panel.Box ι} {p : ℝ} [DecidableEq ι] [Fintype ι] (h : Panel.Regular B)
+  (hp : Panel.Inside p) :
+  Panel.Realizes B p ↔ Panel.Clean (Panel.routes (Panel.graph B)) ∧ Panel.Cuts (Panel.graph B) (Panel.ceiling B p)
+Panel.parabola (p w : ℝ) : w ≤ p * (1 - p) ↔ w ≤ 1 / 4 ∧ (1 - √(1 - 4 * w)) / 2 ≤ p ∧ p ≤ (1 + √(1 - 4 * w)) / 2
+Panel.cap_expand {ι : Type} {B : Panel.Box ι} {p : ℝ} (h : Panel.Regular B) (hp : Panel.Inside p) (i j : ι) :
+  Panel.cap B p i * Panel.cap B p j =
+    min (min (p * (1 - p)) (min (B.b j * (1 - p)) ((1 - B.a j) * p)))
+      (min (min (B.b i * (1 - p)) (min (B.b i * B.b j * (1 - p) / p) (B.b i * (1 - B.a j))))
+        (min ((1 - B.a i) * p) (min (B.b j * (1 - B.a i)) ((1 - B.a i) * (1 - B.a j) * p / (1 - p)))))
+Panel.frac_low {p w a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hw : 0 < w) (hp : Panel.Inside p) :
+  w ≤ a * b * p / (1 - p) ↔ w / (w + a * b) ≤ p
+Panel.frac_high {p w a b : ℝ} (ha : 0 < a) (hb : 0 < b) (hw : 0 < w) (hp : Panel.Inside p) :
+  w ≤ a * b * (1 - p) / p ↔ p ≤ a * b / (w + a * b)
+Panel.clip_left {p w a : ℝ} (ha : 0 < a) : w ≤ a * p ↔ w / a ≤ p
+Panel.clip_right {p w a : ℝ} (ha : 0 < a) : w ≤ a * (1 - p) ↔ p ≤ 1 - w / a
+Panel.nine_iff {ι : Type} {B : Panel.Box ι} {p w : ℝ} (h : Panel.Regular B) (hp : Panel.Inside p) (i j : ι)
+  (hw : 0 < w) :
+  w ≤ Panel.cap B p i * Panel.cap B p j ↔ Panel.safe B i j w ∧ Panel.left B i j w ≤ p ∧ p ≤ Panel.right B i j w
+Panel.path_iff {ι : Type} {B : Panel.Box ι} {p : ℝ} (h : Panel.Regular B) (hp : Panel.Inside p) (i j : ι) (a : ℝ) :
+  -Panel.ceiling B p j ≤ Panel.ceiling B p i + a ↔
+    Panel.safe B i j (Real.exp (-a)) ∧ Panel.left B i j (Real.exp (-a)) ≤ p ∧ p ≤ Panel.right B i j (Real.exp (-a))
+Panel.mem_records {ι : Type} [DecidableEq ι] [Fintype ι] {B : Panel.Box ι} (i j : ι) (a : ℝ) :
+  (i, j, a) ∈ Panel.records B ↔ a ∈ Panel.routes (Panel.graph B) (Panel.plus i) (Panel.minus j)
+Panel.lower_iff {ι : Type} [DecidableEq ι] [Fintype ι] {B : Panel.Box ι} {p : ℝ} :
+  Panel.lower B ≤ p ↔ 0 ≤ p ∧ ∀ r ∈ Panel.records B, Panel.low B r ≤ p
+Panel.upper_iff {ι : Type} [DecidableEq ι] [Fintype ι] {B : Panel.Box ι} {p : ℝ} :
+  p ≤ Panel.upper B ↔ p ≤ 1 ∧ ∀ r ∈ Panel.records B, p ≤ Panel.high B r
+Panel.lower_hit {ι : Type} [DecidableEq ι] [Fintype ι] (B : Panel.Box ι) :
+  Panel.lower B = 0 ∨ ∃ r ∈ Panel.records B, Panel.low B r = Panel.lower B
+Panel.upper_hit {ι : Type} [DecidableEq ι] [Fintype ι] (B : Panel.Box ι) :
+  Panel.upper B = 1 ∨ ∃ r ∈ Panel.records B, Panel.high B r = Panel.upper B
+Panel.identified {ι : Type} [DecidableEq ι] [Fintype ι] {B : Panel.Box ι} {p : ℝ} (h : Panel.Regular B) :
+  Panel.Realizes B p ↔ Panel.Inside p ∧ Panel.structural B ∧ Panel.lower B ≤ p ∧ p ≤ Panel.upper B
+Panel.low_pos {ι : Type} {B : Panel.Box ι} (h : Panel.Regular B) (r : Panel.Record ι) : 0 < Panel.low B r
+Panel.high_lt {ι : Type} {B : Panel.Box ι} (h : Panel.Regular B) (r : Panel.Record ι) : Panel.high B r < 1
+Panel.open_ends {ι : Type} [DecidableEq ι] [Fintype ι] {B : Panel.Box ι} (h : Panel.Regular B)
+  (hn : (Panel.records B).Nonempty) : 0 < Panel.lower B ∧ Panel.upper B < 1
+Panel.closed_range {ι : Type} [DecidableEq ι] [Fintype ι] {B : Panel.Box ι} {p : ℝ} (h : Panel.Regular B)
+  (hn : (Panel.records B).Nonempty) : Panel.Realizes B p ↔ Panel.structural B ∧ Panel.lower B ≤ p ∧ p ≤ Panel.upper B
+Panel.compatible_iff {ι : Type} [DecidableEq ι] [Fintype ι] {B : Panel.Box ι} (h : Panel.Regular B) :
+  Panel.compatible B ↔ ∃ p, Panel.Realizes B p
+Panel.vote_meet {A B C D E F : Prop} (h : Panel.Vote A B C) (g : Panel.Vote D E F) : A ∧ D ∨ B ∧ E ∨ C ∧ F
+Panel.vote_map {A B C D E F : Prop} (h : Panel.Vote A B C) (a : A → D) (b : B → E) (c : C → F) : Panel.Vote D E F
+Panel.mid_ge {x y z w : ℝ} : w ≤ Panel.mid x y z ↔ Panel.Vote (w ≤ x) (w ≤ y) (w ≤ z)
+Panel.mid_le {x y z w : ℝ} : Panel.mid x y z ≤ w ↔ Panel.Vote (x ≤ w) (y ≤ w) (z ≤ w)
+Panel.mid_pos {x y z : ℝ} (hx : 0 < x) (hy : 0 < y) : 0 < Panel.mid x y z
+Panel.inside_mid {x y z : ℝ} (hx : Panel.Inside x) (hy : Panel.Inside y) (hz : Panel.Inside z) :
+  Panel.Inside (Panel.mid x y z)
+Panel.cap_mid {ι : Type} {B : Panel.Box ι} (h : Panel.Regular B) (i : ι) {p q r x : ℝ} (hp : Panel.Inside p)
+  (hq : Panel.Inside q) (hr : Panel.Inside r) (hx : 0 < x)
+  (hv : Panel.Vote (x ≤ Panel.cap B p i) (x ≤ Panel.cap B q i) (x ≤ Panel.cap B r i)) :
+  x ≤ Panel.cap B (Panel.mid p q r) i
+Panel.median {ι : Type} {B : Panel.Box ι} {u v w : Panel.Profile ι} (h : Panel.Regular B) (hu : Panel.Admissible B u)
+  (hv : Panel.Admissible B v) (hw : Panel.Admissible B w) : Panel.Admissible B (Panel.center u v w)
+Panel.coord_center {ι : Type} (u v w : Panel.Profile ι) (i : Option ι) :
+  Panel.coord (Panel.center u v w) i = Panel.mid (Panel.coord u i) (Panel.coord v i) (Panel.coord w i)
+Panel.satisfaction {ι : Type} {r : Panel.Request ι} {u v w : Panel.Profile ι}
+  (h : Panel.Vote (Panel.Satisfied r u) (Panel.Satisfied r v) (Panel.Satisfied r w)) :
+  Panel.Satisfied r (Panel.center u v w)
+Panel.consensus {ι : Type} {B : Panel.Box ι} (h : Panel.Regular B) (S : Finset (Panel.Request ι)) :
+  Panel.Accept B S ↔ ∀ T ⊆ S, T.card ≤ 2 → Panel.Accept B T
+Panel.admissible_iff {ι : Type} {B : Panel.Box ι} [DecidableEq ι] [Fintype ι] (h : Panel.Regular B)
+  (u : Panel.Profile ι) :
+  Panel.Admissible B u ↔ Panel.Inside u.p ∧ ∃ q, Panel.Matches B u.p q ∧ Panel.loading u.p q = u.x
+Panel.judgment_iff {ι : Type} {B : Panel.Box ι} [DecidableEq ι] [Fintype ι] (h : Panel.Regular B)
+  (S : Finset (Panel.Request ι)) : Panel.Judgment B S ↔ Panel.Accept B S
+Panel.two_request {ι : Type} {B : Panel.Box ι} [DecidableEq ι] [Fintype ι] (h : Panel.Regular B)
+  (S : Finset (Panel.Request ι)) : Panel.Judgment B S ↔ ∀ T ⊆ S, T.card ≤ 2 → Panel.Judgment B T
+Panel.median_law {ι : Type} {B : Panel.Box ι} [DecidableEq ι] [Fintype ι] (h : Panel.Regular B) {p q r : ℝ}
+  {a b c : Panel.Rates ι} (hp : Panel.Inside p) (hq : Panel.Inside q) (hr : Panel.Inside r) (ha : Panel.Matches B p a)
+  (hb : Panel.Matches B q b) (hc : Panel.Matches B r c) :
+  ∃ d,
+    Panel.Matches B (Panel.mid p q r) d ∧
+      ∀ (i : ι),
+        Panel.loading (Panel.mid p q r) d i =
+          Panel.mid (Panel.loading p a i) (Panel.loading q b i) (Panel.loading r c i)
+Panel.full_caps {ι : Type} [DecidableEq ι] [Fintype ι] (f : Panel.Arcs (Panel.Vertex ι)) (hf : Panel.Paired f)
+  (b : Panel.Vertex ι → ℝ) :
+  (∃ x, Panel.Potential f (Panel.signed x) ∧ ∀ (i : Panel.Vertex ι), Panel.signed x i ≤ b i) ↔
+    Panel.Clean (Panel.routes f) ∧ Panel.Enclosed f b
+Panel.calibration_iff {ι : Type} [DecidableEq ι] [Fintype ι] {B : Panel.Box ι} {p : ℝ} {l u : ι → ℝ}
+  (h : Panel.Regular B) (hl : ∀ (i : ι), 0 < l i) (hu : ∀ (i : ι), 0 < u i) :
+  Panel.Calibrated B l u p ↔
+    Panel.Inside p ∧
+      Panel.Clean (Panel.routes (Panel.graph B)) ∧ Panel.Enclosed (Panel.graph B) (Panel.ceilings B p l u)
+Panel.calibrated_interval {ι : Type} [DecidableEq ι] [Fintype ι] {B : Panel.Box ι} {p : ℝ} {l u : ι → ℝ}
+  (h : Panel.Regular B) {a b : ℝ} (ha : Panel.Calibrated B l u a) (hb : Panel.Calibrated B l u b) (h₁ : a ≤ p)
+  (h₂ : p ≤ b) : Panel.Calibrated B l u p
+Panel.anchor_path {ι : Type} [DecidableEq ι] [Fintype ι] {B : Panel.Box ι} (h : Panel.Informative B) :
+  (Panel.records B).Nonempty
+Panel.unanchored {ι : Type} [DecidableEq ι] [Fintype ι] {B : Panel.Box ι} {p : ℝ} (h : Panel.Regular B)
+  (hn : ¬Panel.Informative B) : Panel.Realizes B p ↔ Panel.Inside p
+Panel.endpoints {ι : Type} [DecidableEq ι] [Fintype ι] {B : Panel.Box ι} (h : Panel.Regular B)
+  (hn : Panel.Informative B) (hc : Panel.compatible B) :
+  Panel.Realizes B (Panel.lower B) ∧
+    Panel.Realizes B (Panel.upper B) ∧
+      (∃ r ∈ Panel.records B, Panel.low B r = Panel.lower B) ∧ ∃ r ∈ Panel.records B, Panel.high B r = Panel.upper B
+Panel.rejection_iff {ι : Type} [DecidableEq ι] [Fintype ι] {B : Panel.Box ι} (h : Panel.Regular B) :
+  (¬∃ p, Panel.Realizes B p) ↔ Panel.Reject B
+Panel.link_swap (i j a b : Fin 4) : Panel.link i j a b ↔ Panel.link j i a b
+Panel.link_off (i a b : Fin 4) (h : a ≠ b) : ¬Panel.link i i a b
+Panel.chain_regular {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) : Panel.Regular (Panel.chain a b c)
+Panel.chain_cap {p a b c : ℝ} (hp : Panel.Inside p) (i : Fin 4) : Panel.cap (Panel.chain a b c) p i = Panel.sigma p
+Panel.chain_pairs {a b c : ℝ} (x : Fin 4 → ℝ) :
+  Panel.Between (Panel.chain a b c) (Panel.products x) ↔ a ≤ x 0 * x 1 ∧ b ≤ x 2 * x 3 ∧ x 1 * x 2 ≤ c
+Panel.chain_iff {p a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hp : Panel.Inside p) :
+  Panel.Realizes (Panel.chain a b c) p ↔ a ≤ p * (1 - p) ∧ b ≤ p * (1 - p) ∧ a * b ≤ p * (1 - p) * c
+Panel.chain_pin {p t : ℝ} (ht : 0 < t) (hu : t < 1 / 4) : Panel.Realizes (Panel.chain t t (4 * t * t)) p ↔ p = 1 / 2
+'Panel.Arcs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.stitch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.close' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Clean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Potential' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.routes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.costs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.wave' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Vertex' does not depend on any axioms
+'Panel.plus' does not depend on any axioms
+'Panel.minus' does not depend on any axioms
+'Panel.mirror' does not depend on any axioms
+'Panel.signed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Paired' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.centered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Rates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Rates.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Rates.avg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.bern' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.component' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.joint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.mark' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.cov' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Between' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Matches' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Realizes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.raw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.sigma' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.loading' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.products' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.graph' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Record' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.records' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.passes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.structural' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.compatible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.mid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Vote' does not depend on any axioms
+'Panel.Profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Admissible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.center' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.coord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Request' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Satisfied' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Accept' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Judgment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Enclosed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.ceilings' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Calibrated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Informative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.Reject' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.link' does not depend on any axioms
+'Panel.linkDec' does not depend on any axioms
+'Panel.chain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.stitch_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.route_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.stays' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.direct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.routed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.clean_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.shorten_in' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.shorten_out' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.splice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.cost_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.cost_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.wave_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.wave_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.wave_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.wave_potential' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.auxiliary_ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.unsigned_extension' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.centered_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.centered_potential' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.signed_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.component_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.joint_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.moment_component' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.moment_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.joint_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.observed_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.observed_cov' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.match_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.sigma_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.sigma_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.raw_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.cap_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.raw_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.raw_need' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.raw_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.loading_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.loading_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.loading_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.graph_paired' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.graph_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.log_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.parabola' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.cap_expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.frac_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.frac_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.clip_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.clip_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.nine_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.path_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.mem_records' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.lower_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.upper_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.lower_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.upper_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.identified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.low_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.high_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.open_ends' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.closed_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.compatible_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.vote_meet' does not depend on any axioms
+'Panel.vote_map' does not depend on any axioms
+'Panel.mid_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.mid_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.mid_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.inside_mid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.cap_mid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.median' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.coord_center' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.satisfaction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.consensus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.admissible_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.judgment_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.two_request' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.median_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.full_caps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.calibration_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.calibrated_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.anchor_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.unanchored' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.endpoints' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.rejection_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.link_swap' depends on axioms: [propext]
+'Panel.link_off' does not depend on any axioms
+'Panel.chain_regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.chain_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.chain_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.chain_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Panel.chain_pin' depends on axioms: [propext, Classical.choice, Quot.sound]
