@@ -1,0 +1,368 @@
+def Kemeny.Law : {V : Type} → [Fintype V] → (V → V → ℝ) → Prop :=
+fun {V} [Fintype V] P => (∀ (i j : V), 0 ≤ P i j) ∧ ∀ (i : V), ∑ j, P i j = 1
+def Kemeny.wt : {V : Type} → [Fintype V] → (V → V → ℝ) → (V → V) → ℝ :=
+fun {V} [Fintype V] P f => ∏ i, P i (f i)
+def Kemeny.Hits : {V : Type} → (V → V) → Finset V → Prop :=
+fun {V} f S => ∀ (T : Finset V), T.Nonempty → (∀ i ∈ T, f i ∈ T) → ∃ r ∈ T, r ∈ S
+def Kemeny.roots : {V : Type} → [Fintype V] → (V → V) → Finset V :=
+fun {V} [Fintype V] f => {i | Kemeny.Hits f {i}}
+def Kemeny.Tour : {V : Type} → [Fintype V] → (V → V) → Prop :=
+fun {V} [Fintype V] f => Kemeny.roots f = Finset.univ
+def Kemeny.change : {V : Type} → [DecidableEq V] → (V → V) → V → V → V → V :=
+fun {V} [DecidableEq V] f i j => Function.update f i j
+def Kemeny.pairs : {V : Type} → [Fintype V] → [DecidableEq V] → (V → V) → ℝ :=
+fun {V} [Fintype V] [DecidableEq V] f => ∑ i, ∑ j, if i ≠ j ∧ Kemeny.Hits f {i, j} then 1 else 0
+def Kemeny.oneMass : {V : Type} → [Fintype V] → [DecidableEq V] → (V → V → ℝ) → ℝ :=
+fun {V} [Fintype V] [DecidableEq V] P => ∑ f, Kemeny.wt P f * ↑(Kemeny.roots f).card
+def Kemeny.twoMass : {V : Type} → [Fintype V] → [DecidableEq V] → (V → V → ℝ) → ℝ :=
+fun {V} [Fintype V] [DecidableEq V] P => ∑ f, Kemeny.wt P f * Kemeny.pairs f
+def Kemeny.excess : {V : Type} → [Fintype V] → [DecidableEq V] → (V → V → ℝ) → ℝ :=
+fun {V} [Fintype V] [DecidableEq V] P => Kemeny.twoMass P / Kemeny.oneMass P - (↑(Fintype.card V) - 1)
+def Kemeny.cost : {V : Type} → [Fintype V] → [DecidableEq V] → ℝ → (V → V) → ℝ :=
+fun {V} [Fintype V] [DecidableEq V] x f => Kemeny.pairs f - (↑(Fintype.card V) - 1 + x) * ↑(Kemeny.roots f).card
+def Kemeny.supported : {V : Type} → [Fintype V] → [DecidableEq V] → (V → V → ℝ) → Finset (V → V) :=
+fun {V} [Fintype V] [DecidableEq V] P => {f | Kemeny.Tour f ∧ 0 < Kemeny.wt P f}
+def Kemeny.Irreducible : {V : Type} → (V → V → ℝ) → Prop :=
+fun {V} P => ∀ (i j : V), Relation.ReflTransGen (fun x y => 0 < P x y) i j
+def Kemeny.twins : {V : Type} → [DecidableEq V] → (V → V) → V → ℝ → V → V → ℝ :=
+fun {V} [DecidableEq V] f i p x y =>
+  have a := Kemeny.change f (f i) (f (f (f i)));
+  (if a x = y then 1 - p else 0) + if Kemeny.change a i (f (f i)) x = y then p else 0
+def Kemeny.OneShort : {V : Type} → [Fintype V] → [DecidableEq V] → (V → V → ℝ) → Prop :=
+fun {V} [Fintype V] [DecidableEq V] P =>
+  ∀ (f : V → V), (∀ (i : V), 0 < P i (f i)) → (Kemeny.roots f).Nonempty → ∃ u, Kemeny.roots f = Finset.univ.erase u
+def Kemeny.odds : {V : Type} → [Fintype V] → (V → V → ℝ) → (V → V) → ℝ :=
+fun {V} [Fintype V] P f => ∑ i, (1 - P i (f i)) / P i (f i)
+def Kemeny.price : ℕ → ℝ → ℝ :=
+fun n x => (↑n - 1) * (1 - x)
+def Kemeny.bill : {V : Type} → [Fintype V] → [DecidableEq V] → (V → V → ℝ) → (V → V) → ℝ :=
+fun {V} [Fintype V] [DecidableEq V] P f =>
+  ∑ i,
+    ∑ j ∈ Finset.univ.erase (f i),
+      Kemeny.wt P (Kemeny.change f i j) * Kemeny.cost (Kemeny.excess P) (Kemeny.change f i j)
+def Kemeny.Tight : {V : Type} → [Fintype V] → [DecidableEq V] → (V → V → ℝ) → Prop :=
+fun {V} [Fintype V] [DecidableEq V] P =>
+  ∀ f ∈ Kemeny.supported P,
+    ↑(Fintype.card V) * Kemeny.excess P ≤ Kemeny.odds P f * Kemeny.price (Fintype.card V) (Kemeny.excess P)
+def Kemeny.bypass : {V : Type} → [DecidableEq V] → (V → V) → V → ℝ → V → V → ℝ :=
+fun {V} [DecidableEq V] f i q x y => (if f x = y then 1 - q else 0) + if Kemeny.change f i (f (f i)) x = y then q else 0
+def Kemeny.radius : ℕ → ℝ → ℝ :=
+fun n x => ↑n * x / (↑n - 1 + x)
+def Kemeny.Worst : {V : Type} → [Fintype V] → [DecidableEq V] → (V → V → ℝ) → Prop :=
+fun {V} [Fintype V] [DecidableEq V] P =>
+  ∀ (f : V → V), Kemeny.Tour f → ∃ i, Kemeny.radius (Fintype.card V) (Kemeny.excess P) ≤ 1 - P i (f i)
+def Kemeny.cut : {V : Type} → [DecidableEq V] → (V → V → ℝ) → Finset V → Matrix V V ℝ :=
+fun {V} [DecidableEq V] P S => Matrix.of fun i j => if i ∈ S then 1 i j else 1 i j - P i j
+def Kemeny.jump : {V : Type} → [DecidableEq V] → (V → V) → V → V → ℝ :=
+fun {V} [DecidableEq V] f i j => 1 (f i) j
+def Kemeny.forestPoly : {V : Type} → [Fintype V] → [DecidableEq V] → (V → V → ℝ) → Polynomial ℝ :=
+fun {V} [Fintype V] [DecidableEq V] P => (Matrix.of P - 1).charpoly
+def Kemeny.constant : {V : Type} → [Fintype V] → [DecidableEq V] → (V → V → ℝ) → ℝ :=
+fun {V} [Fintype V] [DecidableEq V] P => (Kemeny.forestPoly P).coeff 2 / (Kemeny.forestPoly P).coeff 1
+def Kemeny.retained : {V : Type} → [Fintype V] → [DecidableEq V] → (V → V) → V → V → ℝ :=
+fun {V} [Fintype V] [DecidableEq V] f i j => ↑(Kemeny.roots (Kemeny.change f i j)).card
+def Kemeny.otherOdds : {V : Type} → [Fintype V] → [DecidableEq V] → (V → V → ℝ) → (V → V) → ℝ :=
+fun {V} [Fintype V] [DecidableEq V] P f =>
+  ∑ i, ∑ j ∈ Finset.univ.erase (f i), if j = f (f i) then 0 else P i j / P i (f i)
+def Kemeny.rowTV : {V : Type} → [Fintype V] → [DecidableEq V] → (V → V → ℝ) → (V → V) → V → ℝ :=
+fun {V} [Fintype V] [DecidableEq V] P f i => (∑ j, |P i j - if f i = j then 1 else 0|) / 2
+def Kemeny.pinned : {V : Type} → [DecidableEq V] → (V → V → ℝ) → (V → ℝ) → Matrix V V ℝ :=
+fun {V} [DecidableEq V] P v => 1 - Matrix.of P + Matrix.replicateRow V v
+def Kemeny.shift : {V : Type} → [Fintype V] → [DecidableEq V] → Matrix V V ℝ → Matrix V V (Polynomial ℝ) :=
+fun {V} [Fintype V] [DecidableEq V] A => Polynomial.C.mapMatrix A + Polynomial.X • 1
+def Kemeny.Stationary : {V : Type} → [Fintype V] → (V → V → ℝ) → (V → ℝ) → Prop :=
+fun {V} [Fintype V] P v => (∀ (j : V), 0 < v j) ∧ ∑ j, v j = 1 ∧ ∀ (j : V), ∑ i, v i * P i j = v j
+def Kemeny.Passage : {V : Type} → [Fintype V] → (V → V → ℝ) → (V → V → ℝ) → Prop :=
+fun {V} [Fintype V] P H => (∀ (j : V), H j j = 0) ∧ ∀ (i j : V), i ≠ j → H i j = 1 + ∑ k, P i k * H k j
+def Kemeny.meanTimes : {V : Type} → [Fintype V] → [DecidableEq V] → (V → V → ℝ) → (V → ℝ) → V → V → ℝ :=
+fun {V} [Fintype V] [DecidableEq V] P v i j => ((Kemeny.pinned P v)⁻¹ j j - (Kemeny.pinned P v)⁻¹ i j) / v j
+def Kemeny.survival : {V : Type} → [Fintype V] → [DecidableEq V] → (V → V → ℝ) → V → ℕ → V → ℝ :=
+fun {V} [Fintype V] [DecidableEq V] P j x x_1 => Nat.brecOn (motive := fun x => V → ℝ) x (Kemeny.survival._f P j) x_1
+def Kemeny.forward : Fin 3 → Fin 3 :=
+![1, 2, 0]
+def Kemeny.backward : Fin 3 → Fin 3 :=
+![2, 0, 1]
+def Kemeny.triangle : ℝ → Fin 3 → Fin 3 → ℝ :=
+fun p => !![0, p, 1 - p; p, 0, 1 - p; 1 / 2, 1 / 2, 0]
+def Kemeny.targetTime : {V : Type} → [Fintype V] → [DecidableEq V] → (V → V → ℝ) → (V → ℝ) → V → ℝ :=
+fun {V} [Fintype V] [DecidableEq V] P v a => ∑' (k : ℕ), ∑ j, v j * Kemeny.survival P j k a
+Kemeny.random_target_stability {V : Type} [Fintype V] [DecidableEq V] {P : V → V → ℝ} (hp : Kemeny.Law P)
+  (hi : Kemeny.Irreducible P) (hn : 2 ≤ Fintype.card V) {v : V → ℝ} (hv : Kemeny.Stationary P v) (a : V)
+  (hx : 2 * Kemeny.targetTime P v a < ↑(Fintype.card V)) :
+  have n := ↑(Fintype.card V);
+  have x := 2 * Kemeny.targetTime P v a - (n - 1);
+  0 ≤ x ∧
+    ∃ f,
+      (∀ (i j : V), ∃ k, f^[k] i = j) ∧
+        (∀ (i : V), 0 < P i (f i)) ∧
+          ∑ i, (1 - P i (f i)) / P i (f i) ≤ n * x / ((n - 1) * (1 - x)) ∧
+            ∀ (i : V), Kemeny.rowTV P f i ≤ n * x / (n - 1 + x)
+Kemeny.stability {V : Type} [Fintype V] [DecidableEq V] {P : V → V → ℝ} {x : ℝ} (hp : Kemeny.Law P)
+  (hi : Kemeny.Irreducible P) (hn : 2 ≤ Fintype.card V) (he : 2 * Kemeny.constant P - (↑(Fintype.card V) - 1) = x)
+  (hx : x < 1) :
+  0 ≤ x ∧
+    ∃ f,
+      Kemeny.Tour f ∧
+        (∀ (i : V), 0 < P i (f i)) ∧
+          Kemeny.odds P f ≤ ↑(Fintype.card V) * x / ((↑(Fintype.card V) - 1) * (1 - x)) ∧
+            ∀ (i : V), Kemeny.rowTV P f i ≤ Kemeny.radius (Fintype.card V) x
+Kemeny.minimax_tv {x b : ℝ} {n : ℕ} (hn : 2 ≤ n) (hx0 : 0 ≤ x) (hx : x < 1) :
+  (∀ (P : Fin n → Fin n → ℝ),
+      Kemeny.Law P →
+        Kemeny.Irreducible P →
+          2 * Kemeny.constant P - (↑n - 1) = x → ∃ f, Kemeny.Tour f ∧ ∀ (i : Fin n), Kemeny.rowTV P f i ≤ b) ↔
+    Kemeny.radius n x ≤ b
+Kemeny.minimax_odds {x b : ℝ} {n : ℕ} (hn : 2 ≤ n) (hx0 : 0 ≤ x) (hx : x < 1) :
+  (∀ (P : Fin n → Fin n → ℝ),
+      Kemeny.Law P →
+        Kemeny.Irreducible P →
+          2 * Kemeny.constant P - (↑n - 1) = x →
+            ∃ f, Kemeny.Tour f ∧ (∀ (i : Fin n), 0 < P i (f i)) ∧ Kemeny.odds P f ≤ b) ↔
+    ↑n * x / ((↑n - 1) * (1 - x)) ≤ b
+Kemeny.sharp_profile {x : ℝ} (n : ℕ) (hn : 2 ≤ n) (hx0 : 0 ≤ x) (hx : x < 1) :
+  ∃ P,
+    Kemeny.Law P ∧
+      Kemeny.Irreducible P ∧
+        2 * Kemeny.constant P - (↑n - 1) = x ∧
+          (∀ (f : Fin n → Fin n), Kemeny.Tour f → ∃ i, Kemeny.radius n x ≤ 1 - P i (f i)) ∧
+            ∀ f ∈ Kemeny.supported P, ↑n * x ≤ Kemeny.odds P f * Kemeny.price n x
+Kemeny.worst_iff {V : Type} [Fintype V] [DecidableEq V] {P : V → V → ℝ} (hp : Kemeny.Law P) (hd : 0 < Kemeny.oneMass P)
+  (hx : Kemeny.excess P < 1) (hn : 2 ≤ Fintype.card V) :
+  Kemeny.Worst P ↔ ∃ f i q, Kemeny.Tour f ∧ 0 ≤ q ∧ q < 1 ∧ P = Kemeny.bypass f i q
+Kemeny.tight_iff {V : Type} [Fintype V] [DecidableEq V] {P : V → V → ℝ} (hp : Kemeny.Law P) (hd : 0 < Kemeny.oneMass P)
+  (hx : Kemeny.excess P < 1) (hn : 2 ≤ Fintype.card V) (hne : Fintype.card V ≠ 3) :
+  Kemeny.Tight P ↔ ∃ f i q, Kemeny.Tour f ∧ 0 ≤ q ∧ q < 1 ∧ P = Kemeny.bypass f i q
+Kemeny.triangle_iff {P : Fin 3 → Fin 3 → ℝ} (hp : Kemeny.Law P) (hd : 0 < Kemeny.oneMass P) (hx : Kemeny.excess P < 1)
+  (hx0 : 0 < Kemeny.excess P) :
+  Kemeny.Tight P ↔
+    (∃ f ∈ Kemeny.supported P, ∃ i, P = Kemeny.bypass f i (1 - P i (f i))) ∨
+      (∀ (i : Fin 3), P i i = 0) ∧
+        Kemeny.forward ∈ Kemeny.supported P ∧
+          Kemeny.backward ∈ Kemeny.supported P ∧ Kemeny.odds P Kemeny.forward = Kemeny.odds P Kemeny.backward
+Kemeny.triangle_threshold {P : Fin 3 → Fin 3 → ℝ} (hp : Kemeny.Law P) (hd : 0 < Kemeny.oneMass P)
+  (hx : Kemeny.excess P < 1) (ht : Kemeny.Tight P) (hf : Kemeny.forward ∈ Kemeny.supported P)
+  (hb : Kemeny.backward ∈ Kemeny.supported P) :
+  2 / 3 ≤ Kemeny.excess P ∧ (Kemeny.excess P = 2 / 3 ↔ P = Kemeny.triangle (1 / 2))
+Kemeny.triangle_range {d : ℝ} (hd : 2 / 3 ≤ d) (hu : d < 1) :
+  ∃ p,
+    0 < p ∧
+      p ≤ 1 / 2 ∧
+        Kemeny.Law (Kemeny.triangle p) ∧
+          0 < Kemeny.oneMass (Kemeny.triangle p) ∧
+            Kemeny.excess (Kemeny.triangle p) = d ∧
+              Kemeny.Tight (Kemeny.triangle p) ∧
+                Kemeny.forward ∈ Kemeny.supported (Kemeny.triangle p) ∧
+                  Kemeny.backward ∈ Kemeny.supported (Kemeny.triangle p)
+Kemeny.endpoint_iff {V : Type} [Fintype V] [DecidableEq V] {P : V → V → ℝ} (hn : 3 ≤ Fintype.card V) :
+  Kemeny.Law P ∧ Kemeny.Irreducible P ∧ Kemeny.excess P = 1 ∧ Kemeny.supported P = ∅ ↔
+    ∃ f i p, Kemeny.Tour f ∧ 0 < p ∧ p < 1 ∧ P = Kemeny.twins f i p
+Kemeny.majority_tour {V : Type} [Fintype V] [DecidableEq V] {P : V → V → ℝ} (hp : Kemeny.Law P)
+  (hd : 0 < Kemeny.oneMass P) (hn : 2 ≤ Fintype.card V)
+  (hx : (2 * ↑(Fintype.card V) - 1) * Kemeny.excess P < ↑(Fintype.card V) - 1) :
+  ∃! f, Kemeny.Tour f ∧ ∀ (i : V), 1 / 2 < P i (f i)
+Kemeny.majority_boundary {V : Type} [Fintype V] [DecidableEq V] {f : V → V} (hf : Kemeny.Tour f) (i : V)
+  (hn : 2 ≤ Fintype.card V) :
+  have P := Kemeny.bypass f i (1 / 2);
+  Kemeny.Law P ∧
+    Kemeny.Irreducible P ∧
+      (2 * ↑(Fintype.card V) - 1) * Kemeny.excess P = ↑(Fintype.card V) - 1 ∧ ∀ (j : V), P i j ≤ 1 / 2
+Kemeny.weighted_stability {V : Type} [Fintype V] [DecidableEq V] {P : V → V → ℝ} (hp : Kemeny.Law P)
+  (hd : 0 < Kemeny.oneMass P) (hx : Kemeny.excess P < 1) :
+  ∃ f ∈ Kemeny.supported P,
+    ∑ i,
+        ∑ j ∈ Finset.univ.erase (f i),
+          P i j / P i (f i) * Kemeny.retained f i j * (↑(Fintype.card V) - Kemeny.retained f i j - Kemeny.excess P) ≤
+      ↑(Fintype.card V) * Kemeny.excess P
+Kemeny.refined_stability {V : Type} [Fintype V] [DecidableEq V] {P : V → V → ℝ} (hp : Kemeny.Law P)
+  (hd : 0 < Kemeny.oneMass P) (hx : Kemeny.excess P < 1) :
+  ∃ f ∈ Kemeny.supported P,
+    Kemeny.odds P f * Kemeny.price (Fintype.card V) (Kemeny.excess P) + Kemeny.otherOdds P f * Kemeny.excess P ≤
+      ↑(Fintype.card V) * Kemeny.excess P
+Kemeny.minimum_only {V : Type} [Fintype V] [DecidableEq V] {P : V → V → ℝ} (hp : Kemeny.Law P)
+  (hd : 0 < Kemeny.oneMass P) (hx : Kemeny.excess P = 0) (hn : 2 ≤ Fintype.card V) :
+  ∃ f, Kemeny.Tour f ∧ ∀ (i : V), P i (f i) = 1
+Kemeny.change_inj {V : Type} [Fintype V] [DecidableEq V] {f g : V → V} {i j k l : V} (hf : Kemeny.Tour f)
+  (hg : Kemeny.Tour g) (h : j ≠ f i) (h' : l ≠ g k) (he : Kemeny.change f i j = Kemeny.change g k l) :
+  f = g ∧ i = k ∧ j = l
+Kemeny.oneMass_pos_iff {V : Type} {P : V → V → ℝ} [Fintype V] [DecidableEq V] (hp : Kemeny.Law P) :
+  0 < Kemeny.oneMass P ↔ ∃ r, ∀ (i : V), Relation.ReflTransGen (fun x y => 0 < P x y) i r
+Kemeny.cut_det {V : Type} [Fintype V] [DecidableEq V] {P : V → V → ℝ} (h : Kemeny.Law P) (S : Finset V) :
+  (Kemeny.cut P S).det = ∑ f, if Kemeny.Hits f S then Kemeny.wt P f else 0
+Kemeny.forest_coeff {V : Type} [Fintype V] [DecidableEq V] (P : V → V → ℝ) (k : ℕ) :
+  (Kemeny.forestPoly P).coeff k = ∑ S, if S.card = k then (Kemeny.cut P S).det else 0
+Kemeny.constant_trace {V : Type} [Fintype V] [DecidableEq V] {P : V → V → ℝ} {v : V → ℝ} (hp : Kemeny.Law P)
+  (hv : ∑ i, v i = 1) (hm : 0 < Kemeny.oneMass P) : Kemeny.constant P = (Kemeny.pinned P v)⁻¹.trace - 1
+Kemeny.exists_stationary {V : Type} [Fintype V] {P : V → V → ℝ} [DecidableEq V] [Nonempty V] (hp : Kemeny.Law P)
+  (hi : Kemeny.Irreducible P) : ∃ v, Kemeny.Stationary P v
+Kemeny.passage_average {V : Type} [Fintype V] {P : V → V → ℝ} {v : V → ℝ} [DecidableEq V] (hp : Kemeny.Law P)
+  (hi : Kemeny.Irreducible P) (hv : Kemeny.Stationary P v) {H : V → V → ℝ} (h : Kemeny.Passage P H) (i : V) :
+  ∑ j, v j * H i j = Kemeny.constant P
+Kemeny.random_target {V : Type} [Fintype V] {P : V → V → ℝ} [DecidableEq V] (hp : Kemeny.Law P)
+  (hi : Kemeny.Irreducible P) {v : V → ℝ} (hv : Kemeny.Stationary P v) (i : V) :
+  HasSum (fun n => ∑ j, v j * Kemeny.survival P j n i) (Kemeny.constant P)
+'Kemeny.mem_roots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.root_closed_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.root_forward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.change_self' does not depend on any axioms
+'Kemeny.change_ne' does not depend on any axioms
+'Kemeny.keep_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.roots_subset_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.roots_injOn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.Tour.bijective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.change_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.change_omits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.change_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.change_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.hit_pair_of_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.hit_pair_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.pairs_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.cost_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.wt_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.total_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.excess_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.mem_supported' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.step_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.cost_tour' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.outside_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.supported_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.redirect_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.select_tour' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.bypass_ne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.bypass_roots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.fin_tour' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.hits_iff_iterate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.tour_iff_iterate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.support_iterate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.tour_irreducible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.select_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.oneMass_pos_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.Irreducible.oneMass_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.change_leaf' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.twin_roots' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.single_missing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.twins_endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.endpoint_saturation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.positive_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.root_erase_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.missing_avoided' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.same_missing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.switch_missing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.OneShort.no_chord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.OneShort.rejoin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.positive_tree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.OneShort.no_loop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.OneShort.branches' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.splice_tour' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.twins_of_branches' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.endpoint_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.change_only_bypass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.redirect_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.redirect_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.redirect_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.wt_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.baseline' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.bill_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.bill_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.odds_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.tight_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.tight_balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.tight_bill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.tight_steps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.tight_coverage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.no_three_return' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.tour_square_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.double_bypass_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.double_bypass_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.double_bypass_not_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.bypass_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.bypass_wt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.bypass_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.bypass_oneMass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.bypass_twoMass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.bypass_excess' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.bypass_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.bypass_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.tight_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.pairs_pos_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.tight_single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.entry_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.unit_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.as_bypass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.tight_form_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.price_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.radius_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.error_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.error_ge_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.row_le_odds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.simultaneous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.minimum_only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.worst_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.row_rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.worst_form' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.radius_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.worst_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.bypass_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.hits_promote' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.det_promote' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.det_closed_complement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.det_jump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.cut_det' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.forest_expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.forest_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.forest_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.pairs_pointed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.forest_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.one_mass_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.two_mass_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.excess_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.tight_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.bypass_irreducible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.inverse_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.sharp_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.majority_tour' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.majority_boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.weighted_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.refined_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.rowTV_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.minimax_tv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.minimax_odds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.det_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.shift_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.shift_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.det_reset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.shift_pinned' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.pinned_det' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.constant_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.superharmonic_constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.inverse_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.exists_stationary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.stationary_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.stationary_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.meanTimes_passage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.tree_det_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.passage_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.passage_average' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.passage_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.survival_diag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.survival_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.truncated_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.survival_summable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.survival_passage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.survival_hasSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.random_target' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.triangle_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.tour_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.triangle_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.triangle_masses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.triangle_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.triangle_totals' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.triangle_balanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.triangle_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.triangle_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.triangle_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.triangle_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.triangle_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Kemeny.random_target_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
