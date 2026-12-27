@@ -14,7 +14,7 @@ Three consequences give the tests practical meaning.
 
 - Requiring zero additive envy in both directions at $C=1$ forces consecutive positions and an even split of the two orders at each position. With additive allowance $z$, the expected number of outsiders between the pair is at most $2(N-1)z$. The coefficient is sharp.
 - For uniform positions and orientations and $C\ge1$, the least allowance is the maximum of zero and a single quadratic evaluated at its best integer point, divided by $N(N+1)$. At $C=1$ this is $\lfloor N^2/4\rfloor/[N(N+1)]$.
-- Among all report-independent random priority orders, uniform order minimizes the worst affine allowance over ordered pairs. A lower certificate for any competing law needs only identical outsiders. The proof reindexes full permutations by moving the pair to the front and preserving the order of everyone else. See the [technical notes](writeup/main.md).
+- Fix $C\ge1$. Among all report-independent distributions on priority orders, the uniform distribution minimizes the allowance $z$ needed to guarantee the inequality for every ordered pair. A lower certificate for any competing law needs only identical outsiders. The proof reindexes full permutations by moving the pair to the front and preserving the order of everyone else. See the [technical notes](writeup/main.md).
 
 The question is formulated here using [Connor et al., Section 3](https://arxiv.org/pdf/2607.03463#page=8) as the starting point. Their uniform $\sqrt{2}$ guarantee and the [earlier RSD lower bound](https://arxiv.org/pdf/2304.03706) are prior work. The result here concerns the two-position law itself, including biased weights, affine offsets and rigidity. Novelty is unverified.
 
