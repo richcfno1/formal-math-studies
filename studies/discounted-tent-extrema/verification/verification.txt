@@ -1,0 +1,26 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Fold compiled  7d8cf2afbea381f12ce40bfb7ca4ae87d3cc305ff9e9d96eb7efc23a74d77319
+Dynamics compiled  5b2edb0177c8c6361850ab08f9ee9db209ea51ff0657eca21c24b2b252e51c44
+Series compiled  ec0b832fa39c65af72d1b0e817af48713707253acba3172b95f8257f0ac7dd0b
+Endpoint compiled  d99f90a0086fc6ea142b1f39b0aa4560e6fce7134747bb27c64d6f64293b2af6
+Scales compiled  e54ed6e80d1f9060fd2b59aa93b7fb6547f52bd4e84ff85fe3aec271f24dca7c
+Probes compiled  8d86b6a606cf7c49acb105120722309d8bdd9c681e9af433e931e2f90e0727b9
+Recurrence compiled  4c9099dd81dd3272f0250d62bccd84f18032f60904f163ed29386a2c847a6af7
+Noise compiled  dd83c2f92f59319f473b8c64479373cae87befeb5f648c3f1f7e3cd5320efef2
+Amplifier compiled  0a3c435e88415cfc62e8a65d1c70cbc3c647d690c325e6efd852e527a34bedd2
+Main compiled  ff24dfb3d5ea7bafc4700673e7c2f4bf178b9f02be7ef031d7244ba28926778b
+Audit compiled  e5b02e252a8c2261437aed00a8fb2ef22c0b25942b1740f98e0f22e7d29bcbe7
+75 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Amplifier
+replaying Noise
+replaying Recurrence
+replaying Probes
+replaying Scales
+replaying Endpoint
+replaying Series
+replaying Dynamics
+replaying Fold
+PASS: replay exit code 0.

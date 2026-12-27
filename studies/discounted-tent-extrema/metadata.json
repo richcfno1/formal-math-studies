@@ -1,0 +1,158 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "discounted-tent-extrema",
+  "title": "Peak growth and coefficient stability for discounted tent series",
+  "summary": "Two-sided dyadic growth at a prescribed regular peak is equivalent to uniform avoidance of the turning point or the critical discount 1/2. For geometric weights the exact coefficient stability radius vanishes at and below that discount.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "X. Han and A. Schied, Step roots of Littlewood polynomials and the extrema of functions in the Takagi class (2022)",
+      "url": "https://arxiv.org/abs/2001.01348",
+      "note": "The step condition locates maximizers. The coefficient perturbation test is closely related to its prefix margins. The present study also treats two-sided pointwise deficits and sharpness under turning point recurrence."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Xiyue Han",
+      "Alexander Schied"
+    ],
+    "venue": "Mathematical Proceedings of the Cambridge Philosophical Society 173 (2022), 591-618",
+    "reference": "Step roots of Littlewood polynomials and the extrema of functions in the Takagi class, arXiv:2001.01348v2, Definition 2.2 and Theorem 2.3 (p. 4). The quantitative growth and perturbation questions are posed here.",
+    "url": "https://arxiv.org/pdf/2001.01348#page=4",
+    "doi": "10.1017/S0305004122000020"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Searched arXiv and web indexes for signed Takagi series, pointwise growth, maxima, Hölder regularity, coefficient sensitivity and work citing Han and Schied, including the associated thesis. Searches targeting Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had incomplete coverage. No matching resolution identified. Priority unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT posed the question, checked related work, tested examples and wrote the proofs and exposition. No external peer review claimed."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Fold",
+      "Dynamics",
+      "Series",
+      "Endpoint",
+      "Scales",
+      "Probes",
+      "Recurrence",
+      "Noise",
+      "Amplifier",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Tent.fold_left",
+      "Tent.fold_right",
+      "Tent.fold_unit",
+      "Tent.distance_max",
+      "Tent.loss_low",
+      "Tent.loss_high",
+      "Tent.loss_range",
+      "Tent.same_branch",
+      "Tent.fold_lip",
+      "Tent.distance_step",
+      "Tent.free_distance",
+      "Tent.buffer_bounds",
+      "Tent.buffer_lip",
+      "Tent.charge",
+      "Tent.orbit_unit",
+      "Tent.advance",
+      "Tent.back_props",
+      "Tent.pull_props",
+      "Tent.reflect_loss",
+      "Tent.shell_step",
+      "Tent.weight_pos",
+      "Tent.geometric",
+      "Tent.energy_sum",
+      "Tent.energy_bounds",
+      "Tent.energy_step",
+      "Tent.slope_sum",
+      "Tent.shifted_sum",
+      "Tent.score_split",
+      "Tent.calibration",
+      "Tent.comparison",
+      "Tent.escape",
+      "Tent.positive_energy",
+      "Tent.shell_lower",
+      "Tent.accumulate",
+      "Tent.shell_upper",
+      "Tent.separated_shell",
+      "Tent.separated_both",
+      "Tent.lower_slow",
+      "Tent.upper_fast",
+      "Tent.maximizer",
+      "Tent.reflected",
+      "Tent.probe_props",
+      "Tent.probe_read",
+      "Tent.near_fold",
+      "Tent.probe_shell",
+      "Tent.lower_forces",
+      "Tent.upper_forces",
+      "Tent.continuous_orbit",
+      "Tent.visit_open",
+      "Tent.visit_dense",
+      "Tent.recurrent_dense",
+      "Tent.zero_orbit",
+      "Tent.visit_gives_failure",
+      "Tent.local_obstruction",
+      "Tent.drift_sum",
+      "Tent.drift_step",
+      "Tent.balance",
+      "Tent.tilt_sum",
+      "Tent.tilt_cost",
+      "Tent.hostile_box",
+      "Tent.hostile_cost",
+      "Tent.box_duality",
+      "Tent.base_envelope",
+      "Tent.exact_defect",
+      "Tent.gain_step",
+      "Tent.probe_drift",
+      "Tent.gain_forces",
+      "Tent.stable_forces",
+      "Tent.sharp_margin",
+      "Tent.growth",
+      "Tent.two_sided",
+      "Tent.stability",
+      "Tent.instability",
+      "Tent.fixed_clearance",
+      "Tent.critical_contrast"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 75,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "dynamical-systems",
+    "fractal-functions",
+    "ergodic-optimization",
+    "stability"
+  ],
+  "related_studies": [],
+  "audit_notes": [
+    {
+      "date": "2026-12-27",
+      "summary": "The sharp coefficient result concerns geometric slack weights and perturbations of actual coefficients. The shell estimates allow comparable positive weights. Checked the critical discount separately and proved existence of dense nonuniformly separated examples."
+    }
+  ]
+}
