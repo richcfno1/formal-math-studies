@@ -291,3 +291,80 @@ Priority.bad_ordered_pair {N : ℕ} {T : Type} [Fintype T] (R : Priority.Orders 
 'Priority.atom_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Priority.marginal_size' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Priority.bad_ordered_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+@[reducible] def Priority.Order : ℕ → Type :=
+fun N => Equiv.Perm (Fin (N + 1))
+def Priority.slot : ℕ → ℕ → ℕ → ℕ :=
+fun i j x => if x = 0 then i else if x = 1 then j + 1 else if x - 2 < i then x - 2 else if x - 2 < j then x - 1 else x
+def Priority.pack : {N : ℕ} → (i j : ℕ) → i ≤ j → j < N → Priority.Order N :=
+fun {N} i j hi hj => Equiv.ofBijective (fun x => ⟨Priority.slot i j ↑x, ⋯⟩) ⋯
+def Priority.layout : (N : ℕ) → ℕ → ℕ → Bool → Priority.Order N :=
+fun N i j rev =>
+  if h : i ≤ j ∧ j < N then if rev = true then Priority.pack i j ⋯ ⋯ * Equiv.swap 0 ⟨1, ⋯⟩ else Priority.pack i j ⋯ ⋯
+  else 1
+def Priority.uniformOrder : (N : ℕ) → Priority.Orders N (Priority.Order N) :=
+fun N => { rank := fun t => t, w := fun x => 1 / ↑(Fintype.card (Priority.Order N)), nn := ⋯, mass := ⋯ }
+def Priority.front : {N : ℕ} → Priority.Order N → Priority.Pair N :=
+fun {N} π => (π 0, π ⟨min 1 N, ⋯⟩)
+def Priority.total : {N : ℕ} →
+  {T : Type} →
+    [inst : Fintype T] →
+      Priority.Orders N T → Priority.Pair N → (Priority.Order N → ℕ → ℕ → ℝ) → (Priority.Order N → ℕ → ℕ → ℝ) → ℝ :=
+fun {N} {T} [Fintype T] R a f g =>
+  Priority.tri N fun i j =>
+    ∑ t,
+      ((if a = Priority.spot R t i j then R.w t else 0) * f (R.rank t * Priority.layout N i j false) i j +
+        (if Prod.swap a = Priority.spot R t i j then R.w t else 0) * g (R.rank t * Priority.layout N i j true) i j)
+def Priority.weight : {N : ℕ} → Priority.Pair N → Priority.Order N → ℝ :=
+fun {N} a t => if a = Priority.front t then (Priority.uniformOrder N).w t else 0
+def Priority.fullEnvy : {N : ℕ} →
+  {T : Type} →
+    [inst : Fintype T] →
+      {G : Type} →
+        [DecidableEq G] →
+          Priority.Orders N T → Priority.Pair N → ℝ → (Priority.Order N → Priority.Scene G) → (G → ℝ) → ℝ :=
+fun {N} {T} [Fintype T] {G} [DecidableEq G] R a C D u =>
+  Priority.total R a
+    (fun t i j =>
+      Priority.pay u (D t).B (Priority.later (D t) (D t).A i j) - C * Priority.pay u (D t).A (Priority.stock (D t) i))
+    fun t i j =>
+    Priority.pay u (D t).B (Priority.stock (D t) i) - C * Priority.pay u (D t).A (Priority.later (D t) (D t).B i j)
+def Priority.ByName : {N : ℕ} → {G : Type} → (Priority.Order N → Priority.Scene G) → Prop :=
+fun {N} {G} D =>
+  ∃ S A B r,
+    ∀ (t : Priority.Order N),
+      (D t).initial = S ∧ (D t).A = A ∧ (D t).B = B ∧ ∀ (i : ℕ) (hi : i + 2 < N + 1), (D t).other i = r (t ⟨i + 2, hi⟩)
+def Priority.FullFair : {N : ℕ} → {T : Type} → [inst : Fintype T] → Priority.Orders N T → ℝ → ℝ → Prop :=
+fun {N} {T} [Fintype T] R C z =>
+  ∀ (a : Priority.Pair N),
+    a.1 ≠ a.2 →
+      ∀ {X : Type} [inst_1 : DecidableEq X] (D : Priority.Order N → Priority.Scene X),
+        Priority.ByName D →
+          ∀ (u : X → ℝ),
+            (∀ (x : X), 0 ≤ u x ∧ u x ≤ 1) →
+              (∀ (t : Priority.Order N), Priority.Honest (D t).A u) → Priority.fullEnvy R a C D u ≤ z
+Priority.outsider_slot {N i j x : ℕ} (hi : i ≤ j) (hj : j < N) (hx : x + 2 < N + 1) (rev : Bool) :
+  ↑((Priority.layout N i j rev) ⟨x + 2, hx⟩) = if x < i then x else if x < j then x + 1 else x + 2
+Priority.condition {N : ℕ} (a : Priority.Pair N) (f g : Priority.Order N → ℕ → ℕ → ℝ) :
+  Priority.total (Priority.uniformOrder N) a f g =
+    ∑ t, Priority.weight a t * Priority.tri N fun i j => f t i j + g t i j
+Priority.fair_full {N : ℕ} {G : Type} [DecidableEq G] (a : Priority.Pair N) (ha : a.1 ≠ a.2) {C z : ℝ}
+  (h : Priority.Fair Priority.flat N C (z * Priority.size Priority.flat N)) (D : Priority.Order N → Priority.Scene G)
+  (u : G → ℝ) (hu : ∀ (x : G), 0 ≤ u x ∧ u x ≤ 1) (hd : ∀ (t : Priority.Order N), Priority.Honest (D t).A u) :
+  Priority.fullEnvy (Priority.uniformOrder N) a C D u ≤ z
+Priority.full_lower {N : ℕ} {T : Type} [Fintype T] (R : Priority.Orders N T) {C z : ℝ} (hc : 1 ≤ C) (hz : 0 ≤ z)
+  (h : Priority.FullFair R C z) : Priority.Fair Priority.flat N C (z * Priority.size Priority.flat N)
+Priority.full_minimax {N : ℕ} {T : Type} [Fintype T] (R : Priority.Orders N T) {C z : ℝ} (hc : 1 ≤ C) (hz : 0 ≤ z)
+  (h : Priority.FullFair R C z) : Priority.FullFair (Priority.uniformOrder N) C z
+Priority.full_iff (N : ℕ) {C z : ℝ} (hc : 1 ≤ C) (hz : 0 ≤ z) :
+  Priority.FullFair (Priority.uniformOrder N) C z ↔ ∀ k ≤ N, Priority.frontier N C k ≤ z * Priority.size Priority.flat N
+'Priority.fronts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.outsider_slot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.total_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.total_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.condition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.uniform_average' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.anonymous_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.fair_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.full_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.full_minimax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.full_iff' depends on axioms: [propext, Classical.choice, Quot.sound]

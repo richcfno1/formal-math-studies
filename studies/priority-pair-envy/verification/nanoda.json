@@ -94,7 +94,18 @@
     "Priority.order_minimax",
     "Priority.atom_mass",
     "Priority.marginal_size",
-    "Priority.bad_ordered_pair"
+    "Priority.bad_ordered_pair",
+    "Priority.fronts",
+    "Priority.outsider_slot",
+    "Priority.total_fixed",
+    "Priority.total_one",
+    "Priority.condition",
+    "Priority.uniform_average",
+    "Priority.anonymous_full",
+    "Priority.fair_full",
+    "Priority.full_lower",
+    "Priority.full_minimax",
+    "Priority.full_iff"
   ],
   "config": {
     "export_file_path": "proof.ndjson",
@@ -117,20 +128,20 @@
     "nanoda_bin": "69705c25d2c982183b886c23d645730f9268a28acdabfc56207d509555f1f32e"
   },
   "source": {
-    "Audit.lean": "4beb47d001fedd6faf7eb01a38e83f07c126511686f8e0fd1a177222b2935a26",
+    "Audit.lean": "4242414a7ec9d3f297d75a61dd2e917015d9faafd899d40555923a17ef67485e",
     "Lottery.lean": "bf1cd338193432198f43a0874767aaa3cf2a971931b92edf606814be5a326b10",
-    "Main.lean": "837086edc5091e02c1333313595f3f21bdf011581bbe1ca7c7d9d38df9212375",
+    "Main.lean": "186c544e6c7304361c4892d188685b893639fe5cc8dc2abd870a139ecd459835",
     "Priority.lean": "ec491c9b250eb2c3a524b869642e00948fa9e703fafc24dc23cc06fbfeedaa5a",
     "Stability.lean": "f2dde5bd65fadaa3a2f71f81e02393025d96978b9d5bdfb129b10adaedc89340",
     "Uniform.lean": "63fbaf5e79d868aa6d8c3c2c3ae63652c66f7ab0f34b9828b98e61a1697af838",
     "Witness.lean": "5245867ef2756674169102f55af142a57b1f6a6a158547f8798c1e55e0d2cdb1"
   },
-  "export_sha256": "cbbe1cb2f6b28e9c85b4e5d50b54f9448f4a66eda4763bfe70cfba6da272491d",
-  "export_bytes": 51671396,
-  "declarations": 11303,
+  "export_sha256": "eb6f7e2364a920a4d8b8b362d7136d1e9d0f20df461986c5e64e52834f6fd334",
+  "export_bytes": 54676874,
+  "declarations": 11750,
   "exit": [
     0,
     0
   ],
-  "output": "axiom propext {a b : Prop} : Iff a b → Eq a b\n\naxiom Quot.sound.{u} {α : Sort u} {r : α → α → Prop} {a b : α} : r a b → Eq (Quot.mk r a) (Quot.mk r b)\n\naxiom Classical.choice.{u} {α : Sort u} : Nonempty α → α\n\nChecked 11303 declarations with no errors"
+  "output": "axiom propext {a b : Prop} : Iff a b → Eq a b\n\naxiom Quot.sound.{u} {α : Sort u} {r : α → α → Prop} {a b : α} : r a b → Eq (Quot.mk r a) (Quot.mk r b)\n\naxiom Classical.choice.{u} {α : Sort u} : Nonempty α → α\n\nChecked 11750 declarations with no errors"
 }

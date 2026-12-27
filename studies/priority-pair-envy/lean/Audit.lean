@@ -186,3 +186,33 @@ import Main
 #print axioms Priority.atom_mass
 #print axioms Priority.marginal_size
 #print axioms Priority.bad_ordered_pair
+
+/- Full orders -/
+#print Priority.Order
+#print Priority.slot
+#print Priority.pack
+#print Priority.layout
+#print Priority.uniformOrder
+#print Priority.front
+#print Priority.total
+#print Priority.weight
+#print Priority.fullEnvy
+#print Priority.ByName
+#print Priority.FullFair
+#check Priority.outsider_slot
+#check Priority.condition
+#check Priority.fair_full
+#check Priority.full_lower
+#check Priority.full_minimax
+#check Priority.full_iff
+#print axioms Priority.fronts
+#print axioms Priority.outsider_slot
+#print axioms Priority.total_fixed
+#print axioms Priority.total_one
+#print axioms Priority.condition
+#print axioms Priority.uniform_average
+#print axioms Priority.anonymous_full
+#print axioms Priority.fair_full
+#print axioms Priority.full_lower
+#print axioms Priority.full_minimax
+#print axioms Priority.full_iff

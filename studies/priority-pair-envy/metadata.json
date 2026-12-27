@@ -50,7 +50,13 @@
       "Priority.orders_balanced",
       "Priority.order_minimax",
       "Priority.marginal_size",
-      "Priority.bad_ordered_pair"
+      "Priority.bad_ordered_pair",
+      "Priority.outsider_slot",
+      "Priority.condition",
+      "Priority.fair_full",
+      "Priority.full_lower",
+      "Priority.full_minimax",
+      "Priority.full_iff"
     ],
     "allowed_axioms": [
       "propext",
@@ -61,13 +67,13 @@
   "verification": {
     "leanchecker_replayed": true,
     "nanoda_checked": true,
-    "nanoda_targets": 94,
+    "nanoda_targets": 105,
     "data_certificates": [],
     "last_verified": "2026-12-27"
   },
   "related_studies": [],
   "audit_notes": [],
-  "summary": "Universal ex ante affine envy bounds for a named pair under arbitrary correlated insertions are equivalent to a finite family of sharp binary tests. Lean proves adjacency rigidity, a sharp separation bound and the exact finite uniform frontier, with matching lower bounds and necessary equalities for arbitrary random orders.",
+  "summary": "For arbitrary correlated pair insertions, universal affine envy bounds are equivalent to a finite family of sharp binary tests. Lean proves adjacency rigidity, sharp separation and the exact uniform frontier. Reindexing full permutations gives a minimax theorem for uniform priority against every report-independent order distribution.",
   "source": {
     "authors": [
       "Frank Connor",
