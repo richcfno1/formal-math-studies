@@ -1,0 +1,116 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "binary-entropy-moment-window",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "title": "Sharp entropy and alphabet budgets under posterior moment constraints",
+  "summary": "For binary posteriors with a fixed prior and variance, the same extremal laws work at every symmetric noise level. The study identifies exactly when a third signal is necessary, fills the interval at each prescribed third moment, and bounds both entropy losses by explicit fourth-degree support defects.",
+  "source": {
+    "authors": [
+      "Or Ordentlich",
+      "Ofer Shayevitz"
+    ],
+    "venue": "Minimum MS. E. Gerber’s Lemma, arXiv:1506.00253 (2015)",
+    "reference": "Section II, Lemma 1, p. 2, and the conditional upper estimate on p. 3. The question with a prescribed prior, a skew constraint and an alphabet budget is posed in this study.",
+    "url": "https://arxiv.org/pdf/1506.00253#page=2"
+  },
+  "prior_art": [
+    {
+      "citation": "O. Ordentlich and O. Shayevitz, Minimum MS. E. Gerber’s Lemma, pp. 2–3.",
+      "url": "https://arxiv.org/abs/1506.00253",
+      "note": "Their MMSE bounds include the symmetric upper configuration and the lower configuration when posteriors 0, 1/2 and 1 can match the given moments."
+    },
+    {
+      "citation": "H. Dette and K. Schorning, Complete classes of designs for nonlinear regression models and principal representations of moment spaces, Lemma 2.1.",
+      "url": "https://arxiv.org/pdf/1306.4872",
+      "note": "Classical principal representations explain the two fixed-skew extremizers. No novelty is claimed for those representations or Hermite interpolation."
+    },
+    {
+      "citation": "Q. Guo, A Sharp Mutual Information Bound for Binary Pairs, arXiv:2611.02392v2.",
+      "url": "https://arxiv.org/abs/2611.02392",
+      "note": "Different constraint involving a strong data processing coefficient and a binary pair. Here the signal can have any finite alphabet and the prior and posterior moments are prescribed."
+    }
+  ],
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked local metadata and parallel worktrees, arXiv texts and bibliographic searches for sharp conditional entropy versus MMSE at fixed prior, binary posterior variance and skew, mutual information, s-convex order, principal representations and Gauss–Lobatto inequalities. Domain searches included Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formalization repositories. Access or indexing was incomplete, including blocked sites. No exact match found for the combined alphabet transition, clipped law and quantitative losses. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT posed the refinement, ran finite tests, derived the certificates and reflection argument, and prepared the Lean proofs and notes."
+  },
+  "tags": [
+    "information-theory",
+    "moment-problems",
+    "optimal-design",
+    "inequalities",
+    "entropy"
+  ],
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Rolle4",
+      "Hermite",
+      "Laws",
+      "Gauss",
+      "Lobatto",
+      "Envelopes",
+      "Entropy",
+      "Curvature",
+      "Extremes",
+      "Edges",
+      "Path",
+      "Budget",
+      "Reflection",
+      "Symmetry",
+      "SymmetricChannel",
+      "Capacity",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Moment.majorant",
+      "Moment.minorant",
+      "Moment.feasible_band",
+      "Moment.gauss_slice",
+      "Moment.lobatto_slice",
+      "Moment.top_eq",
+      "Moment.bottom_eq",
+      "Moment.entropy_control",
+      "Moment.upper_shape",
+      "Moment.lower_shape",
+      "Moment.apex_unique",
+      "Moment.floor_unique",
+      "Moment.strict_width",
+      "Moment.slice_range",
+      "Moment.two_range",
+      "Moment.three_range",
+      "Moment.optimal_symmetric",
+      "Moment.global_defects",
+      "Moment.fixed_skew",
+      "Moment.channel_frontier",
+      "Moment.posterior_channel"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 112,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "related_studies": [],
+  "audit_notes": []
+}
