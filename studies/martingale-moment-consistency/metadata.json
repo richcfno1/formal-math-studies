@@ -1,0 +1,115 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "martingale-moment-consistency",
+  "title": "Consistency of absolute and quadratic moments across a martingale",
+  "summary": "Decide whether any finite list of expected magnitudes and second moments can come from a martingale on [−1,1] starting from any specified finite law. A single scalar root and a three-point splitting rule suffice at each date. The construction keeps every feasible continuation, gives sharp next-moment intervals and has a unique least magnitude law for the squared-hinge tests.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "M. Beiglböck and M. Nutz, Martingale Inequalities and Deterministic Counterparts, arXiv:1401.4698, Theorem 5.1.",
+      "url": "https://arxiv.org/abs/1401.4698",
+      "note": "A martingale version of the finite cubature theorem for a finite family of tests, given a model. Our problem is to decide existence from the test values and produce a model online."
+    },
+    {
+      "citation": "L. Leskelä and M. Vihola, Conditional convex orders and measurable martingale couplings, arXiv:1404.0999.",
+      "url": "https://arxiv.org/abs/1404.0999",
+      "note": "Convex order compares entire laws. Two moments per date leave the intermediate distributions free."
+    },
+    {
+      "citation": "D. Henrion, F. Kirschner, E. de Klerk, M. Korda, J. B. Lasserre and V. Magron, Revisiting semidefinite programming approaches to options pricing, arXiv:2111.07701.",
+      "url": "https://arxiv.org/abs/2111.07701",
+      "note": "A related generalized moment framework involving several kinds of observables and polynomial optimization."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Mathias Beiglböck",
+      "Marcel Nutz"
+    ],
+    "venue": "Martingale Inequalities and Deterministic Counterparts, arXiv:1401.4698 (2014)",
+    "reference": "Theorem 5.1, p. 18. Finite representations motivate the inverse problem in Section 1, posed in this study.",
+    "url": "https://arxiv.org/pdf/1401.4698#page=18"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked the 178 base studies and visible concurrent work, including the distinct drawdown frontier, entropy window and Bernoulli portfolio topics. Searched arXiv and web results for martingale absolute moments, simultaneous marginal constraints, multi-maturity power moments, convex order, prophet regions, posterior variance and information bounds. Queries aimed at Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had limited coverage or were blocked. No earlier equivalent recursive criterion identified. Priority unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the inverse problem, derived the threshold rule and interpolation inequality, constructed the pairwise obstruction, formalized the results, wrote the independent rational scan and ran verification. No human peer review."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Base",
+      "Potentials",
+      "Curve",
+      "Gate",
+      "Kernel",
+      "Envelope",
+      "Update",
+      "Trace",
+      "Support",
+      "Range",
+      "Identify",
+      "Pairs",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "MomentPath.consistency",
+      "MomentPath.centered",
+      "MomentPath.universal",
+      "MomentPath.next_interval",
+      "MomentPath.pair_obstruction",
+      "MomentPath.greedy",
+      "MomentPath.sound",
+      "MomentPath.suffix",
+      "MomentPath.witness",
+      "MomentPath.rigidity",
+      "MomentPath.unique_root",
+      "MomentPath.cutoff_spec",
+      "MomentPath.update",
+      "MomentPath.one_step",
+      "MomentPath.pass_iff_gate",
+      "MomentPath.water_level",
+      "MomentPath.sharp_interval",
+      "MomentPath.poly_bound",
+      "MomentPath.minimal",
+      "MomentPath.squared_gap",
+      "MomentPath.linear_support",
+      "MomentPath.reach_dist"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 93,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "martingales",
+    "moment-problem",
+    "convex-order",
+    "finite-probability",
+    "extremal-distributions"
+  ],
+  "related_studies": [
+    "drawdown-frontier"
+  ],
+  "audit_notes": []
+}
