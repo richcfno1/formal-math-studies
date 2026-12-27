@@ -1,0 +1,504 @@
+structure Graft.Tree (X : Type) : Type
+number of parameters: 1
+fields:
+  Graft.Tree.d : X → X → ℝ
+  Graft.Tree.self : ∀ (x : X), self.d x x = 0
+  Graft.Tree.symm : ∀ (x y : X), self.d x y = self.d y x
+  Graft.Tree.nonneg : ∀ (x y : X), 0 ≤ self.d x y
+  Graft.Tree.sep : ∀ {x y : X}, self.d x y = 0 → x = y
+  Graft.Tree.triangle : ∀ (x y z : X), self.d x z ≤ self.d x y + self.d y z
+  Graft.Tree.four : ∀ (a b c z : X), self.d a b + self.d c z ≤ max (self.d a c + self.d b z) (self.d a z + self.d b c)
+  Graft.Tree.segment : ∀ (a b : X) (t : ℝ), 0 ≤ t → t ≤ self.d a b → ∃ z, self.d z a = t ∧ self.d z b = self.d a b - t
+constructor:
+  Graft.Tree.mk {X : Type} (d : X → X → ℝ) (self : ∀ (x : X), d x x = 0) (symm : ∀ (x y : X), d x y = d y x)
+    (nonneg : ∀ (x y : X), 0 ≤ d x y) (sep : ∀ {x y : X}, d x y = 0 → x = y)
+    (triangle : ∀ (x y z : X), d x z ≤ d x y + d y z)
+    (four : ∀ (a b c z : X), d a b + d c z ≤ max (d a c + d b z) (d a z + d b c))
+    (segment : ∀ (a b : X) (t : ℝ), 0 ≤ t → t ≤ d a b → ∃ z, d z a = t ∧ d z b = d a b - t) : Graft.Tree X
+structure Graft.Bud (X : Type) : Type
+number of parameters: 1
+fields:
+  Graft.Bud.z : X
+  Graft.Bud.h : ℝ
+constructor:
+  Graft.Bud.mk {X : Type} (z : X) (h : ℝ) : Graft.Bud X
+structure Graft.Profile (X I : Type) : Type
+number of parameters: 2
+fields:
+  Graft.Profile.site : I → X
+  Graft.Profile.cap : I → ℝ
+constructor:
+  Graft.Profile.mk {X I : Type} (site : I → X) (cap : I → ℝ) : Graft.Profile X I
+def Graft.reach : {X : Type} → Graft.Tree X → Graft.Bud X → X → ℝ :=
+fun {X} T p a => T.d p.z a + p.h
+def Graft.gap : {X : Type} → Graft.Tree X → Graft.Bud X → Graft.Bud X → ℝ :=
+fun {X} T p q => T.d p.z q.z + p.h + q.h
+def Graft.fits : {X I : Type} → Graft.Tree X → Graft.Profile X I → Graft.Bud X → Prop :=
+fun {X I} T U p => ∀ (i : I), Graft.reach T p (U.site i) ≤ U.cap i
+def Graft.allowed : {X I : Type} → Graft.Tree X → Graft.Profile X I → Graft.Bud X → Prop :=
+fun {X I} T U p => 0 ≤ p.h ∧ Graft.fits T U p
+def Graft.dominates : {X : Type} → Graft.Tree X → Graft.Bud X → Graft.Bud X → Prop :=
+fun {X} T p q => T.d p.z q.z + q.h ≤ p.h
+def Graft.slack : {X I : Type} → Graft.Tree X → Graft.Profile X I → I → I → ℝ :=
+fun {X I} T U i j => U.cap i + U.cap j - T.d (U.site i) (U.site j)
+def Graft.active : {X I : Type} → Graft.Tree X → Graft.Profile X I → Graft.Bud X → I → I → Prop :=
+fun {X I} T U p i j =>
+  Graft.reach T p (U.site i) = U.cap i ∧
+    Graft.reach T p (U.site j) = U.cap j ∧ T.d p.z (U.site i) + T.d p.z (U.site j) = T.d (U.site i) (U.site j)
+def Graft.optimal : {X I : Type} → Graft.Tree X → Graft.Profile X I → Graft.Bud X → Prop :=
+fun {X I} T U p => Graft.fits T U p ∧ ∃ i j, Graft.active T U p i j
+def Graft.apex : {X I : Type} → Graft.Tree X → Graft.Profile X I → [Fintype I] → [Nonempty I] → Graft.Bud X :=
+fun {X I} T U [Fintype I] [Nonempty I] => Classical.choose ⋯
+def Graft.loss : {X : Type} → Graft.Tree X → Graft.Bud X → Graft.Bud X → ℝ :=
+fun {X} T p q => T.d p.z q.z + |p.h - q.h|
+def Graft.drift : {X I : Type} → Graft.Tree X → Graft.Profile X I → Graft.Profile X I → ℝ → Prop :=
+fun {X I} T U W ε => ∀ (i : I), T.d (U.site i) (W.site i) + W.cap i ≤ U.cap i + ε
+def Graft.reachLimit : {X I : Type} → Graft.Tree X → Graft.Profile X I → X → I → I → ℝ :=
+fun {X I} T U a i j => max (U.cap i + T.d (U.site j) a) (U.cap j + T.d (U.site i) a) - T.d (U.site i) (U.site j)
+def Graft.pairLimit : {X I : Type} → Graft.Tree X → Graft.Profile X I → Graft.Profile X I → I → I → I → I → ℝ :=
+fun {X I} T U W i j k l =>
+  max (U.cap i + Graft.reachLimit T W (U.site j) k l) (U.cap j + Graft.reachLimit T W (U.site i) k l) -
+    T.d (U.site i) (U.site j)
+def Graft.along : {X I Y : Type} → (X → Y) → Graft.Profile X I → Graft.Profile Y I :=
+fun {X I Y} f U => { site := f ∘ U.site, cap := U.cap }
+def Graft.candidate : {X I Y : Type} → Graft.Tree Y → (X → Y) → Graft.Profile X I → Y → Prop :=
+fun {X I Y} S f U p => ∀ (i : I), S.d p (f (U.site i)) ≤ U.cap i
+def Graft.table : {X : Type} → Graft.Tree X → {L : Type} → (L → Graft.Bud X) → L → L → ℝ :=
+fun {X} T {L} P a b => if a = b then 0 else Graft.gap T (P a) (P b)
+def Graft.combine : {X L : Type} → (L → Graft.Bud X) → X ⊕ L → Graft.Bud X :=
+fun {X L} R x =>
+  match x with
+  | Sum.inl a => { z := a, h := 0 }
+  | Sum.inr i => R i
+structure Graft.Instance (X I V E : Type) : Type
+number of parameters: 4
+fields:
+  Graft.Instance.U : V → Graft.Profile X I
+  Graft.Instance.src : E → V
+  Graft.Instance.dst : E → V
+  Graft.Instance.need : E → ℝ
+constructor:
+  Graft.Instance.mk {X I V E : Type} (U : V → Graft.Profile X I) (src dst : E → V) (need : E → ℝ) :
+    Graft.Instance X I V E
+def Graft.separated : {X I : Type} → Graft.Tree X → {V E : Type} → Graft.Instance X I V E → (V → Graft.Bud X) → Prop :=
+fun {X I} T {V E} D P =>
+  (∀ (u : V), Graft.allowed T (D.U u) (P u)) ∧ ∀ (e : E), D.need e ≤ Graft.gap T (P (D.src e)) (P (D.dst e))
+def Graft.conditions : {X I : Type} → Graft.Tree X → {V E : Type} → Graft.Instance X I V E → Prop :=
+fun {X I} T {V E} D =>
+  (∀ (u : V) (i j : I), 0 ≤ Graft.slack T (D.U u) i j) ∧
+    ∀ (e : E) (i j k l : I), D.need e ≤ Graft.pairLimit T (D.U (D.src e)) (D.U (D.dst e)) i j k l
+def Graft.greatest : {X I : Type} →
+  Graft.Tree X → {V E : Type} → Graft.Instance X I V E → [Fintype I] → [Nonempty I] → V → Graft.Bud X :=
+fun {X I} T {V E} D [Fintype I] [Nonempty I] v => Graft.apex T (D.U v)
+@[reducible] def Graft.Cell : Type → Type → Type → Type :=
+fun V I E => V × I ⊕ E
+def Graft.meets : {X I : Type} →
+  Graft.Tree X → {V E : Type} → Graft.Instance X I V E → (V → Graft.Bud X) → Graft.Cell V I E → Prop :=
+fun {X I} T {V E} D P x =>
+  match x with
+  | Sum.inl (v, i) => Graft.reach T (P v) ((D.U v).site i) ≤ (D.U v).cap i
+  | Sum.inr e => D.need e ≤ Graft.gap T (P (D.src e)) (P (D.dst e))
+def Graft.supports : {X I : Type} →
+  Graft.Tree X → {V E : Type} → Graft.Instance X I V E → Finset (Graft.Cell V I E) → Prop :=
+fun {X I} T {V E} D S => ∃ P, (∀ (v : V), 0 ≤ (P v).h) ∧ ∀ c ∈ S, Graft.meets T D P c
+structure Graft.Weights (V I E : Type) : Type
+number of parameters: 3
+fields:
+  Graft.Weights.up : V → I → ℝ
+  Graft.Weights.down : E → ℝ
+  Graft.Weights.up_pos : ∀ (v : V) (i : I), 0 < self.up v i
+  Graft.Weights.down_nonneg : ∀ (e : E), 0 ≤ self.down e
+constructor:
+  Graft.Weights.mk {V I E : Type} (up : V → I → ℝ) (down : E → ℝ) (up_pos : ∀ (v : V) (i : I), 0 < up v i)
+    (down_nonneg : ∀ (e : E), 0 ≤ down e) : Graft.Weights V I E
+def Graft.relaxed : {X I V E : Type} → Graft.Instance X I V E → Graft.Weights V I E → ℝ → Graft.Instance X I V E :=
+fun {X I V E} D w r =>
+  { U := fun v => { site := (D.U v).site, cap := fun i => (D.U v).cap i + r * w.up v i }, src := D.src, dst := D.dst,
+    need := fun e => D.need e - r * w.down e }
+def Graft.priced : {X I : Type} →
+  Graft.Tree X → {V E : Type} → Graft.Instance X I V E → Graft.Weights V I E → ℝ → Prop :=
+fun {X I} T {V E} D w r => 0 ≤ r ∧ ∃ P, Graft.separated T (Graft.relaxed D w r) P
+def Graft.initial : {X I : Type} →
+  Graft.Tree X → {V E : Type} → Graft.Instance X I V E → Graft.Weights V I E → V → I → I → ℝ :=
+fun {X I} T {V E} D w v i j => -Graft.slack T (D.U v) i j / (w.up v i + w.up v j)
+def Graft.optionPrice : {X I : Type} →
+  Graft.Tree X → {V E : Type} → Graft.Instance X I V E → Graft.Weights V I E → E → I → I → I → I → ℝ :=
+fun {X I} T {V E} D w e i j k l =>
+  have u := D.src e;
+  have v := D.dst e;
+  have A := D.U u;
+  have B := D.U v;
+  (D.need e + T.d (A.site i) (A.site j) + T.d (B.site k) (B.site l) - A.cap i - B.cap k - T.d (B.site l) (A.site j)) /
+    (w.up u i + w.up v k + w.down e)
+def Graft.demandPrice : {X I : Type} →
+  Graft.Tree X → {V E : Type} → Graft.Instance X I V E → Graft.Weights V I E → E → I → I → I → I → ℝ :=
+fun {X I} T {V E} D w e i j k l =>
+  min (min (Graft.optionPrice T D w e i j k l) (Graft.optionPrice T D w e i j l k))
+    (min (Graft.optionPrice T D w e j i k l) (Graft.optionPrice T D w e j i l k))
+@[reducible] def Graft.Ticket : Type → Type → Type → Type :=
+fun V I E => Option (V × I × I ⊕ E × I × I × I × I)
+def Graft.score : {X I : Type} →
+  Graft.Tree X → {V E : Type} → Graft.Instance X I V E → Graft.Weights V I E → Graft.Ticket V I E → ℝ :=
+fun {X I} T {V E} D w x =>
+  match x with
+  | none => 0
+  | some (Sum.inl (v, i, j)) => Graft.initial T D w v i j
+  | some (Sum.inr (e, i, j, k, l)) => Graft.demandPrice T D w e i j k l
+def Graft.price : {X I : Type} →
+  Graft.Tree X →
+    {V E : Type} → Graft.Instance X I V E → Graft.Weights V I E → [Fintype I] → [Fintype V] → [Fintype E] → ℝ :=
+fun {X I} T {V E} D w [Fintype I] [Fintype V] [Fintype E] => Finset.univ.sup' ⋯ (Graft.score T D w)
+def Graft.footprint : {X I V E : Type} → Graft.Instance X I V E → Graft.Ticket V I E → Finset (Graft.Cell V I E) :=
+fun {X I V E} D x =>
+  match x with
+  | some (Sum.inr (e, i, j, k, l)) =>
+    {Sum.inr e, Sum.inl (D.src e, i), Sum.inl (D.src e, j), Sum.inl (D.dst e, k), Sum.inl (D.dst e, l)}
+  | none => ∅
+  | some (Sum.inl (u, i, j)) => {Sum.inl (u, i), Sum.inl (u, j)}
+structure Graft.Budget (V : Type) : Type
+number of parameters: 1
+fields:
+  Graft.Budget.base : V → V → ℝ
+  Graft.Budget.rate : V → V → ℝ
+  Graft.Budget.base_symm : ∀ (u v : V), self.base u v = self.base v u
+  Graft.Budget.rate_symm : ∀ (u v : V), self.rate u v = self.rate v u
+  Graft.Budget.base_ok : ∀ (u v : V), 0 ≤ self.base u v
+  Graft.Budget.rate_ok : ∀ (u v : V), 0 ≤ self.rate u v
+constructor:
+  Graft.Budget.mk {V : Type} (base rate : V → V → ℝ) (base_symm : ∀ (u v : V), base u v = base v u)
+    (rate_symm : ∀ (u v : V), rate u v = rate v u) (base_ok : ∀ (u v : V), 0 ≤ base u v)
+    (rate_ok : ∀ (u v : V), 0 ≤ rate u v) : Graft.Budget V
+def Graft.allowance : {V : Type} → Graft.Budget V → ℝ → V → V → ℝ :=
+fun {V} B r u v => B.base u v + r * B.rate u v
+inductive Graft.Route : {V : Type} → Graft.Budget V → V → V → ℝ → ℝ → Prop
+number of parameters: 2
+constructors:
+Graft.Route.stay : ∀ {V : Type} {B : Graft.Budget V} (u : V), Graft.Route B u u 0 0
+Graft.Route.direct : ∀ {V : Type} {B : Graft.Budget V} (u v : V), Graft.Route B u v (B.base u v) (B.rate u v)
+Graft.Route.join : ∀ {V : Type} {B : Graft.Budget V} {u v z : V} {b c w t : ℝ},
+  Graft.Route B u v b w → Graft.Route B v z c t → Graft.Route B u z (b + c) (w + t)
+def Graft.costs : {V : Type} → Graft.Budget V → ℝ → V → V → Set ℝ :=
+fun {V} B r u v => {x | ∃ c w, Graft.Route B u v c w ∧ x = c + r * w}
+def Graft.shortest : {V : Type} → Graft.Budget V → ℝ → V → V → ℝ :=
+fun {V} B r u v => sInf (Graft.costs B r u v)
+def Graft.options : {V : Type} → Graft.Budget V → List V → V → V → Finset (ℝ × ℝ) :=
+fun {V} B x x_1 x_2 => List.brecOn (motive := fun x => V → V → Finset (ℝ × ℝ)) x (Graft.options._f B) x_1 x_2
+def Graft.allOptions : {V : Type} → Graft.Budget V → [Fintype V] → V → V → Finset (ℝ × ℝ) :=
+fun {V} B [Fintype V] u v => Graft.options B Finset.univ.toList u v
+def Graft.near : {X I : Type} →
+  Graft.Tree X → {V : Type} → (V → Graft.Profile X I) → Graft.Budget V → ℝ → (V → Graft.Bud X) → Prop :=
+fun {X I} T {V} U B r P =>
+  (∀ (u : V), Graft.allowed T (U u) (P u)) ∧ ∀ (u v : V), Graft.gap T (P u) (P v) ≤ Graft.allowance B r u v
+def Graft.pathTest : {X I : Type} → Graft.Tree X → {V : Type} → (V → Graft.Profile X I) → Graft.Budget V → ℝ → Prop :=
+fun {X I} T {V} U B r =>
+  ∀ (u v : V) (b t : ℝ),
+    Graft.Route B u v b t → ∀ (i j : I), T.d ((U u).site i) ((U v).site j) ≤ (U u).cap i + (U v).cap j + (b + r * t)
+def Graft.metricTest : {X I : Type} → Graft.Tree X → {V : Type} → (V → Graft.Profile X I) → Graft.Budget V → ℝ → Prop :=
+fun {X I} T {V} U B r =>
+  ∀ (u v : V) (i j : I), T.d ((U u).site i) ((U v).site j) ≤ (U u).cap i + (U v).cap j + Graft.shortest B r u v
+def Graft.tighten : {X I V : Type} → (V → Graft.Profile X I) → Graft.Budget V → ℝ → V → Graft.Profile X (V × I) :=
+fun {X I V} U B r u => { site := fun p => (U p.1).site p.2, cap := fun p => (U p.1).cap p.2 + Graft.shortest B r u p.1 }
+def Graft.place : {X I : Type} →
+  Graft.Tree X →
+    {V : Type} →
+      (V → Graft.Profile X I) →
+        Graft.Budget V → [Fintype I] → [Nonempty I] → [Fintype V] → [Nonempty V] → ℝ → V → Graft.Bud X :=
+fun {X I} T {V} U B [Fintype I] [Nonempty I] [Fintype V] [Nonempty V] r u =>
+  { z := (Graft.apex T (Graft.tighten U B r u)).z, h := 0 }
+def Graft.soften : {X I V : Type} → (V → Graft.Profile X I) → (V → I → ℝ) → ℝ → V → Graft.Profile X I :=
+fun {X I V} U w r u => { site := (U u).site, cap := fun i => (U u).cap i + r * w u i }
+def Graft.affordable : {X I : Type} →
+  Graft.Tree X → {V : Type} → (V → Graft.Profile X I) → Graft.Budget V → (V → I → ℝ) → ℝ → Prop :=
+fun {X I} T {V} U B w r => 0 ≤ r ∧ ∃ P, Graft.near T (Graft.soften U w r) B r P
+def Graft.routeScore : {X I : Type} →
+  Graft.Tree X → {V : Type} → (V → Graft.Profile X I) → (V → I → ℝ) → V × I → V × I → ℝ × ℝ → ℝ :=
+fun {X I} T {V} U w a b p =>
+  (T.d ((U a.1).site a.2) ((U b.1).site b.2) - (U a.1).cap a.2 - (U b.1).cap b.2 - p.1) / (w a.1 a.2 + w b.1 b.2 + p.2)
+@[reducible] def Graft.Entry : Type → Type → Type :=
+fun V I => (V × I) × (V × I) × ℝ × ℝ
+def Graft.listing : {I V : Type} → Graft.Budget V → [Fintype I] → [Fintype V] → Finset (Graft.Entry V I) :=
+fun {I V} B [Fintype I] [Fintype V] =>
+  Finset.univ.biUnion fun a =>
+    Finset.univ.biUnion fun b => Finset.image (fun p => (a, b, p)) (Graft.allOptions B a.1 b.1)
+def Graft.quoteRoute : {X I : Type} →
+  Graft.Tree X → {V : Type} → (V → Graft.Profile X I) → (V → I → ℝ) → Graft.Entry V I → ℝ :=
+fun {X I} T {V} U w e => Graft.routeScore T U w e.1 e.2.1 e.2.2
+def Graft.roadPrice : {X I : Type} →
+  Graft.Tree X →
+    {V : Type} →
+      (V → Graft.Profile X I) →
+        Graft.Budget V → (V → I → ℝ) → [Fintype I] → [Fintype V] → [Nonempty V] → [Nonempty I] → ℝ :=
+fun {X I} T {V} U B w [Fintype I] [Fintype V] [Nonempty V] [Nonempty I] =>
+  max 0 ((Graft.listing B).sup' ⋯ (Graft.quoteRoute T U w))
+def Graft.line : Graft.Tree ℝ :=
+{ d := fun x y => |x - y|, self := Graft.line._proof_1, symm := ⋯, nonneg := Graft.line._proof_2,
+  sep := @Graft.line._proof_3, triangle := ⋯, four := Graft.line._proof_4, segment := Graft.line._proof_5 }
+def Graft.tip : Bool → ℝ :=
+fun x =>
+  match x with
+  | false => -1
+  | true => 1
+def Graft.corridor : Graft.Instance ℝ Bool Bool Unit :=
+{ U := fun x => { site := Graft.tip, cap := fun x => 1 }, src := fun x => false, dst := fun x => true,
+  need := fun x => 1 }
+def Graft.uniform : Graft.Weights Bool Bool Unit :=
+{ up := fun x x_1 => 1, down := fun x => 1, up_pos := Graft.uniform._proof_1, down_nonneg := ⋯ }
+@[reducible] def Graft.Mark : Type :=
+Graft.Cell Bool Bool Unit
+def Graft.rescue : Graft.Mark → Bool → Graft.Bud ℝ :=
+fun x x_1 =>
+  match x, x_1 with
+  | Sum.inl (v, i), u => { z := if v = u then -Graft.tip i else 0, h := 0 }
+  | Sum.inr val, x => { z := 0, h := 0 }
+@[reducible] def Graft.Node : ℕ → Type :=
+fun n => Fin (n + 2)
+def Graft.fixedSites : (n : ℕ) → Graft.Node n → Graft.Profile ℝ Unit :=
+fun n u => { site := fun x => if ↑u = n + 1 then 1 else 0, cap := fun x => if ↑u = 0 ∨ ↑u = n + 1 then 0 else 1 }
+def Graft.linked : (n : ℕ) → ℕ → Graft.Node n → Graft.Node n → Prop :=
+fun n skip u v => ↑u + 1 = ↑v ∧ ↑u ≠ skip ∨ ↑v + 1 = ↑u ∧ ↑v ≠ skip
+def Graft.lineBudget : (n : ℕ) → ℕ → Graft.Budget (Graft.Node n) :=
+fun n skip =>
+  { base := fun u v => if Graft.linked n skip u v then 0 else 1, rate := fun x x_1 => 1, base_symm := ⋯, rate_symm := ⋯,
+    base_ok := ⋯, rate_ok := ⋯ }
+def Graft.fee : (n : ℕ) → Graft.Node n → Unit → ℝ :=
+fun n x x_1 => 1
+def Graft.critical : ℕ → ℝ :=
+fun n => 1 / (↑n + 3)
+def Graft.whole : (n : ℕ) → Graft.Budget (Graft.Node n) :=
+fun n => Graft.lineBudget n (n + 1)
+def Graft.ramp : (n : ℕ) → Graft.Node n → ℝ :=
+fun n u => (↑↑u + 1) * Graft.critical n
+def Graft.splitAt : (n : ℕ) → ℕ → Graft.Node n → Graft.Bud ℝ :=
+fun n k u => { z := if ↑u ≤ k then 0 else 1, h := 0 }
+def Graft.atSite : {X : Type} → X → Graft.Bud X :=
+fun {X} x => { z := x, h := 0 }
+def Graft.positioned : {X I : Type} →
+  Graft.Tree X → {V : Type} → (V → Graft.Profile X I) → Graft.Budget V → ℝ → (V → X) → Prop :=
+fun {X I} T {V} U B r f => Graft.near T U B r fun u => Graft.atSite (f u)
+def Graft.prescribed : {X I V : Type} →
+  (V → Graft.Profile X I) → (V → Prop) → (V → X) → V → Graft.Profile X (Bool × I) :=
+fun {X I V} U fixed a x =>
+  have u := x;
+  { site := fun p => if p.1 = true ∧ fixed u then a u else (U u).site p.2,
+    cap := fun p => if p.1 = true ∧ fixed u then 0 else (U u).cap p.2 }
+def Graft.consistent : {X I : Type} →
+  Graft.Tree X → {V : Type} → (V → Graft.Profile X I) → Graft.Budget V → ℝ → (V → Prop) → (V → X) → Prop :=
+fun {X I} T {V} U B r fixed a =>
+  Graft.metricTest T U B r ∧
+    (∀ (u : V), fixed u → Graft.fits T (Graft.tighten U B r u) (Graft.atSite (a u))) ∧
+      ∀ (u v : V), fixed u → fixed v → T.d (a u) (a v) ≤ Graft.shortest B r u v
+def Graft.inside : {X : Type} → Graft.Tree X → Graft.Bud X → X → Prop :=
+fun {X} T p x => T.d p.z x ≤ p.h
+def Graft.outward : {X : Type} → Graft.Tree X → Graft.Bud X → X → ℝ :=
+fun {X} T p a => max 0 (T.d a p.z - p.h)
+def Graft.spans : {X : Type} → Graft.Tree X → {J : Type} → (J → X) → Prop :=
+fun {X} T {J} tip => ∀ (x y : X), ∃ i j, T.d (tip i) (tip j) = T.d (tip i) x + T.d x y + T.d (tip j) y
+def Graft.ball : {X I : Type} →
+  Graft.Tree X →
+    {V : Type} →
+      [Fintype I] →
+        [Nonempty I] → [Fintype V] → [Nonempty V] → (V → Graft.Profile X I) → Graft.Budget V → ℝ → V → Graft.Bud X :=
+fun {X I} T {V} [Fintype I] [Nonempty I] [Fintype V] [Nonempty V] U B r v => Graft.apex T (Graft.tighten U B r v)
+Graft.cone_iff {X I : Type} (T : Graft.Tree X) (U : Graft.Profile X I) [Fintype I] [Nonempty I] (q : Graft.Bud X) :
+  Graft.fits T U q ↔ T.d (Graft.apex T U).z q.z + q.h ≤ (Graft.apex T U).h
+Graft.one_feasible {X I : Type} (T : Graft.Tree X) (U : Graft.Profile X I) [Fintype I] [Nonempty I] :
+  (∃ q, Graft.allowed T U q) ↔ ∀ (i j : I), 0 ≤ Graft.slack T U i j
+Graft.lipschitz {X I : Type} (T : Graft.Tree X) [Fintype I] [Nonempty I] (U W : Graft.Profile X I) {ε : ℝ}
+  (hd : ∀ (i : I), T.d (U.site i) (W.site i) + |U.cap i - W.cap i| ≤ ε) :
+  Graft.loss T (Graft.apex T U) (Graft.apex T W) ≤ ε
+Graft.finite_loss {X I : Type} (T : Graft.Tree X) [Fintype I] [Nonempty I] (site : I → X) (u v : I → ℝ) (δ : ℝ) :
+  Graft.loss T (Graft.apex T { site := site, cap := u }) (Graft.apex T { site := site, cap := v }) ≤ δ ↔
+    ∀ (i : I),
+      |Graft.reach T (Graft.apex T { site := site, cap := u }) (site i) -
+            Graft.reach T (Graft.apex T { site := site, cap := v }) (site i)| ≤
+        δ
+Graft.pair_test {X I : Type} (T : Graft.Tree X) (U W : Graft.Profile X I) [Fintype I] [Nonempty I] (b : ℝ) :
+  b ≤ Graft.gap T (Graft.apex T U) (Graft.apex T W) ↔ ∀ (i j k l : I), b ≤ Graft.pairLimit T U W i j k l
+Graft.local_attainment {X I : Type} (T : Graft.Tree X) (U W : Graft.Profile X I) [Fintype I] [Nonempty I]
+  (p q : Graft.Bud X) (hp : Graft.fits T U p) (hq : Graft.fits T W q) :
+  Graft.gap T p q = Graft.gap T (Graft.apex T U) (Graft.apex T W) ↔
+    T.d (Graft.apex T U).z p.z + p.h = (Graft.apex T U).h ∧
+      T.d (Graft.apex T W).z q.z + q.h = (Graft.apex T W).h ∧
+        T.d p.z q.z =
+          T.d p.z (Graft.apex T U).z + T.d (Graft.apex T U).z (Graft.apex T W).z + T.d (Graft.apex T W).z q.z
+Graft.extension_bound {X I : Type} (T : Graft.Tree X) {Y : Type} (S : Graft.Tree Y) (f : X → Y) [Fintype I] [Nonempty I]
+  (hf : ∀ (a b : X), S.d (f a) (f b) = T.d a b) (U W : Graft.Profile X I) (p q : Y) (hp : Graft.candidate S f U p)
+  (hq : Graft.candidate S f W q) : S.d p q ≤ Graft.gap T (Graft.apex T U) (Graft.apex T W)
+Graft.table_four {X : Type} (T : Graft.Tree X) {L : Type} (P : L → Graft.Bud X) (hw : ∀ (a : L), 0 ≤ (P a).h)
+  (a b c e : L) :
+  Graft.table T P a b + Graft.table T P c e ≤
+    max (Graft.table T P a c + Graft.table T P b e) (Graft.table T P a e + Graft.table T P b c)
+Graft.separation_iff {X I : Type} (T : Graft.Tree X) {V E : Type} (D : Graft.Instance X I V E) [Fintype I]
+  [Nonempty I] : (∃ P, Graft.separated T D P) ↔ Graft.conditions T D
+Graft.five_cells {X I : Type} (T : Graft.Tree X) {V E : Type} (D : Graft.Instance X I V E) [Fintype I] [Nonempty I] :
+  (∃ P, Graft.separated T D P) ↔ ∀ (S : Finset (Graft.Cell V I E)), S.card ≤ 5 → Graft.supports T D S
+Graft.minimax {X I : Type} (T : Graft.Tree X) {V E : Type} (D : Graft.Instance X I V E) (w : Graft.Weights V I E)
+  [Fintype I] [Nonempty I] [Fintype V] [Fintype E] :
+  Graft.priced T D w (Graft.price T D w) ∧
+    (∃ c, Graft.price T D w = Graft.score T D w c) ∧ ∀ (r : ℝ), Graft.priced T D w r → Graft.price T D w ≤ r
+Graft.exact_subsystem {X I : Type} (T : Graft.Tree X) {V E : Type} (D : Graft.Instance X I V E)
+  (w : Graft.Weights V I E) [Fintype I] [Nonempty I] [Fintype E] [Fintype V] :
+  ∃ S, S.card ≤ 5 ∧ ∀ (r : ℝ), 0 ≤ r → (Graft.supports T (Graft.relaxed D w r) S ↔ Graft.priced T D w r)
+Graft.five_sharp :
+  (¬∃ P, Graft.separated Graft.line Graft.corridor P) ∧
+    ∀ (S : Finset Graft.Mark), S.card ≤ 4 → Graft.supports Graft.line Graft.corridor S
+Graft.corridor_price : Graft.price Graft.line Graft.corridor Graft.uniform = 1 / 3
+Graft.upper_closure {X I : Type} (T : Graft.Tree X) {V : Type} (U : V → Graft.Profile X I) (B : Graft.Budget V) {r : ℝ}
+  (hr : 0 ≤ r) [Fintype I] [Nonempty I] [Fintype V] [Nonempty V] :
+  (∃ P, Graft.near T U B r P) ↔ Graft.metricTest T U B r
+Graft.upper_iff {X I : Type} (T : Graft.Tree X) {V : Type} (U : V → Graft.Profile X I) (B : Graft.Budget V) {r : ℝ}
+  (hr : 0 ≤ r) [Fintype I] [Nonempty I] [Fintype V] [Nonempty V] : (∃ P, Graft.near T U B r P) ↔ Graft.pathTest T U B r
+Graft.route_reduction {V : Type} (B : Graft.Budget V) [Fintype V] {u v : V} {b t : ℝ} (h : Graft.Route B u v b t) :
+  ∃ p ∈ Graft.allOptions B u v, p ≤ (b, t)
+Graft.upper_minimax {X I : Type} (T : Graft.Tree X) {V : Type} (U : V → Graft.Profile X I) (B : Graft.Budget V)
+  (w : V → I → ℝ) [Fintype I] [Fintype V] [Nonempty V] [Nonempty I] (hw : ∀ (u : V) (i : I), 0 < w u i) :
+  Graft.affordable T U B w (Graft.roadPrice T U B w) ∧
+    (∀ (r : ℝ), Graft.affordable T U B w r → Graft.roadPrice T U B w ≤ r) ∧
+      (0 < Graft.roadPrice T U B w →
+        ∃ u v b t i j, Graft.Route B u v b t ∧ Graft.roadPrice T U B w = Graft.routeScore T U w (u, i) (v, j) (b, t))
+Graft.chain_price (n : ℕ) : Graft.roadPrice Graft.line (Graft.fixedSites n) (Graft.whole n) (Graft.fee n) = 1 / (↑n + 3)
+Graft.chain_fails (n : ℕ) : ¬Graft.affordable Graft.line (Graft.fixedSites n) (Graft.whole n) (Graft.fee n) 0
+Graft.any_cut (n k : ℕ) (hk : k ≤ n) :
+  Graft.affordable Graft.line (Graft.fixedSites n) (Graft.lineBudget n k) (Graft.fee n) 0
+Graft.extend_positions {X I : Type} (T : Graft.Tree X) {V : Type} (U : V → Graft.Profile X I) (B : Graft.Budget V)
+  (r : ℝ) (fixed : V → Prop) (a : V → X) [Fintype I] [Fintype V] [Nonempty I] [Nonempty V] (hr : 0 ≤ r) :
+  (∃ f, Graft.positioned T U B r f ∧ ∀ (u : V), fixed u → f u = a u) ↔ Graft.consistent T U B r fixed a
+Graft.marginal {X I : Type} (T : Graft.Tree X) {V : Type} (U : V → Graft.Profile X I) (B : Graft.Budget V) (r : ℝ)
+  [Fintype I] [Fintype V] [Nonempty I] [Nonempty V] (hr : 0 ≤ r) (hf : Graft.metricTest T U B r) (u : V) (x : X) :
+  (∃ f, Graft.positioned T U B r f ∧ f u = x) ↔
+    T.d (Graft.apex T (Graft.tighten U B r u)).z x ≤ (Graft.apex T (Graft.tighten U B r u)).h
+Graft.mixed_iff {X I : Type} (T : Graft.Tree X) {V : Type} [Fintype I] [Nonempty I] [Fintype V] [Nonempty V]
+  (U : V → Graft.Profile X I) (B : Graft.Budget V) (r : ℝ) {u v : V} (hne : u ≠ v) (hr : 0 ≤ r) (b : ℝ) :
+  (∃ f, Graft.positioned T U B r f ∧ b ≤ T.d (f u) (f v)) ↔
+    Graft.metricTest T U B r ∧
+      b ≤ Graft.shortest B r u v ∧
+        ∃ x y, Graft.inside T (Graft.ball T U B r u) x ∧ Graft.inside T (Graft.ball T U B r v) y ∧ b ≤ T.d x y
+Graft.mixed_tips {X I : Type} (T : Graft.Tree X) {V : Type} [Fintype I] [Nonempty I] [Fintype V] [Nonempty V]
+  (U : V → Graft.Profile X I) (B : Graft.Budget V) (r : ℝ) {J : Type} (tip : J → X) (htip : Graft.spans T tip) {u v : V}
+  (hne : u ≠ v) (hr : 0 ≤ r) (b : ℝ) :
+  (∃ f, Graft.positioned T U B r f ∧ b ≤ T.d (f u) (f v)) ↔
+    Graft.metricTest T U B r ∧
+      b ≤ Graft.shortest B r u v ∧
+        ∃ i j,
+          b + Graft.outward T (Graft.ball T U B r u) (tip i) + Graft.outward T (Graft.ball T U B r v) (tip j) ≤
+            T.d (tip i) (tip j)
+'Graft.on_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.reach_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.gap_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.gap_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.dominates_antisymm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.slack_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.height_at_contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.cone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.realize_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.exists_optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.apex_optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.cone_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.apex_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.one_feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.shifted_cone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.lipschitz' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.gap_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.exact_cone_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.loss_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.finite_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.reach_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.reach_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.pair_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.pair_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.reach_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.pair_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.local_attainment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.as_bud' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.extension_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.extension_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.table_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.table_diag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.table_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.table_triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.table_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.back_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.leaf_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.joint_table' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.reconstruct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.separation_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.greatest_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.covers_extensions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.supports_of_separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.two_suffice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.two_reach' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.four_suffice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.five_cells' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.initial_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.option_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.demand_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.score_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.price_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.minimax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.footprint_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.footprint_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.exact_subsystem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.route_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.reverse_route' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.direct_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.costs_exist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.shortest_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.costs_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.shortest_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.shortest_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.shortest_direct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.shortest_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.shortest_triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.insert_via' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.step_cases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.options_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.option_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.stay_available' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.direct_available' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.add_both' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.add_before' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.add_after' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.bypass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.route_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.travel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.path_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.use_shortest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.tightened_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.tightened_diff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.placement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.upper_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.upper_closure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.mem_listing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.listing_nonempty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.score_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.price_condition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.upper_minimax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.corridor_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.corridor_price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.rescue_meets' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.five_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.loss_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.full_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.chain_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.ramp_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.chain_solution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.chain_price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.chain_fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.any_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.positioned_shortest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.restriction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.prescribed_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.extend_positions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.marginal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.outward_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.reaches_outward' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.tip_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.trim' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.clip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.pair_extension' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.mixed_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Graft.mixed_tips' depends on axioms: [propext, Classical.choice, Quot.sound]

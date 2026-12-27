@@ -1,0 +1,119 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "tree-graft-reconstruction",
+  "title": "Extremal simultaneous grafts on a metric tree",
+  "summary": "For multiple new leaves, upper bounds to backbone sites determine greatest grafts. Separation demands have exact five-entry certificates and a sharp weighted relaxation. Upper pair budgets instead require path inequalities of unbounded length. Exact partial extension, finite route elimination and one additional separation constraint are also treated.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Metin Balaban, Shahab Sarmashghi and Siavash Mirarab, APPLES: Scalable Distance-Based Phylogenetic Placement with or without Alignments, Systematic Biology 69 (2020), 566–578.",
+      "url": "https://doi.org/10.1093/sysbio/syz063",
+      "note": "Distance-based graft placement uses a backbone location and a pendant length. APPLES optimizes a least-squares criterion."
+    },
+    {
+      "citation": "A. G. Aksoy and B. Maurizi, Hyperconvexity and Metric Trees, arXiv:math/0702125, Theorems 3.2 and 4.1.",
+      "url": "https://arxiv.org/pdf/math/0702125#page=8",
+      "note": "Hyperconvexity and Lipschitz extension give a classical explanation for feasibility results on complete trees."
+    },
+    {
+      "citation": "Bo Lin, Bernd Sturmfels, Xiaoxian Tang and Ruriko Yoshida, Convexity in Tree Spaces, arXiv:1510.08797v3, Theorem 27.",
+      "url": "https://arxiv.org/pdf/1510.08797#page=20",
+      "note": "The Blue Rule projects onto a tropical linear space using the coordinate order. This is related to the greatest one-leaf profile."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Metin Balaban",
+      "Shahab Sarmashghi",
+      "Siavash Mirarab"
+    ],
+    "venue": "APPLES: Scalable Distance-Based Phylogenetic Placement with or without Alignments, Systematic Biology 69 (2020), 566–578",
+    "reference": "Distance-based placement on a given backbone motivates Section 1 of this study. The simultaneous interval problems are posed here.",
+    "doi": "10.1093/sysbio/syz063",
+    "url": "https://doi.org/10.1093/sysbio/syz063"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Compared all 178 base records, branch names and concurrent worktrees. Searched for distance-based placement, tree metric completion, interval distances, multiple insertions, minimax placement, tropical projection, hyperconvexity and Lipschitz selection. Included arXiv, citation trails and queries targeting Scholar, zbMATH, MathSciNet, OEIS, GitHub and formal-conjectures. Some indexes were only partly visible. The one-leaf construction and qualitative extension principles have classical relatives. No equivalent simultaneous weighted certificate and projection treatment was found. Priority remains unverified. The separate concurrent tight-span-scale-spectra project studies finite pattern embeddings and common scales. Section 9 compares those goals with anchored placement, nonnegative stems and weighted relaxation."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the placement problems, developed the certificates, route reduction and mixed test, wrote the Lean proofs and ran finite rational experiments. The optional Nanoda driver follows earlier studies in the repository."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Backbone",
+      "Perturb",
+      "Certificates",
+      "Separation",
+      "Prices",
+      "Routes",
+      "Eliminate",
+      "Proximity",
+      "RoutePrice",
+      "Five",
+      "Chain",
+      "Prescribe",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Graft.cone_iff",
+      "Graft.one_feasible",
+      "Graft.lipschitz",
+      "Graft.finite_loss",
+      "Graft.pair_test",
+      "Graft.local_attainment",
+      "Graft.extension_bound",
+      "Graft.table_four",
+      "Graft.separation_iff",
+      "Graft.five_cells",
+      "Graft.minimax",
+      "Graft.exact_subsystem",
+      "Graft.five_sharp",
+      "Graft.corridor_price",
+      "Graft.upper_closure",
+      "Graft.upper_iff",
+      "Graft.route_reduction",
+      "Graft.upper_minimax",
+      "Graft.chain_price",
+      "Graft.chain_fails",
+      "Graft.any_cut",
+      "Graft.extend_positions",
+      "Graft.marginal",
+      "Graft.mixed_iff",
+      "Graft.mixed_tips"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 120,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "metric-trees",
+    "phylogenetics",
+    "extension",
+    "minimax",
+    "four-point-condition",
+    "sensitivity"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
