@@ -1,0 +1,338 @@
+def Marriage.Strict : {V : Type} → (V → V → ℕ) → Prop :=
+fun {V} A => ∀ (i : V), Function.Injective (A i)
+'Marriage.Strict' does not depend on any axioms
+def Marriage.Stable : {V : Type} → (V → V → ℕ) → (V → V → ℕ) → Equiv.Perm V → Prop :=
+fun {V} A B p => ∀ (i j : V), A i (p i) ≤ A i j ∨ B j ((Equiv.symm p) j) ≤ B j i
+'Marriage.Stable' depends on axioms: [Quot.sound]
+def Marriage.pre : {V K : Type} → [Fintype V] → [CommRing K] → (V → ℕ) → (V → K) → V → K :=
+fun {V K} [Fintype V] [CommRing K] a x j => ∑ k, if a k < a j then x k else 0
+'Marriage.pre' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.col : {V K : Type} → (V → V → K) → V → V → K :=
+fun {V K} x j i => x i j
+'Marriage.col' does not depend on any axioms
+def Marriage.slack : {V K : Type} →
+  [Fintype V] → [CommRing K] → (V → V → ℕ) → (V → V → ℕ) → (V → V → K) → K → V → V → K :=
+fun {V K} [Fintype V] [CommRing K] A B x u i j =>
+  Marriage.pre (A i) (x i) j + x i j + Marriage.pre (B j) (Marriage.col x j) i - u
+'Marriage.slack' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.Fair : {V K : Type} →
+  [Fintype V] → [CommRing K] → [LinearOrder K] → (V → V → ℕ) → (V → V → ℕ) → (V → V → K) → K → Prop :=
+fun {V K} [Fintype V] [CommRing K] [LinearOrder K] A B x u =>
+  (∀ (i j : V), 0 ≤ x i j) ∧
+    (∀ (i : V), ∑ j, x i j = u) ∧ (∀ (j : V), ∑ i, x i j = u) ∧ ∀ (i j : V), 0 ≤ Marriage.slack A B x u i j
+'Marriage.Fair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.tight {V K : Type} [Fintype V] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] {u : K} {A B : V → V → ℕ}
+  {X : V → V → K} (ha : Marriage.Strict A) (hb : Marriage.Strict B) (h : Marriage.Fair A B X u) {i j : V}
+  (hp : 0 < X i j) : Marriage.pre (A i) (X i) j + X i j + Marriage.pre (B j) (Marriage.col X j) i = u
+'Marriage.tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.Hits : {V K : Type} → [Fintype V] → [CommRing K] → [LinearOrder K] → (V → ℕ) → (V → K) → K → V → Prop :=
+fun {V K} [Fintype V] [CommRing K] [LinearOrder K] a x t j => Marriage.pre a x j < t ∧ t ≤ Marriage.pre a x j + x j
+'Marriage.Hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.endpoints' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.earlier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.hit_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.hit_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.Slice : {V K : Type} →
+  [Fintype V] → [CommRing K] → [LinearOrder K] → (V → V → ℕ) → (V → V → K) → K → Equiv.Perm V → Prop :=
+fun {V K} [Fintype V] [CommRing K] [LinearOrder K] A X t p => ∀ (i : V), Marriage.Hits (A i) (X i) t (p i)
+'Marriage.Slice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.other_end' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.rounding {V K : Type} [Fintype V] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] {u t : K}
+  {A B : V → V → ℕ} {X : V → V → K} (ha : Marriage.Strict A) (hb : Marriage.Strict B) (h : Marriage.Fair A B X u)
+  (ht : 0 < t) (ht' : t ≤ u) : ∃ p, Marriage.Slice A X t p
+'Marriage.rounding' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.slice_stable {V K : Type} [Fintype V] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] {u t : K}
+  {A B : V → V → ℕ} {X : V → V → K} {p : Equiv.Perm V} (ha : Marriage.Strict A) (hb : Marriage.Strict B)
+  (h : Marriage.Fair A B X u) (s : Marriage.Slice A X t p) : Marriage.Stable A B p
+'Marriage.slice_stable' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.Moves : {V : Type} → (V → ℕ) → (V → ℕ) → V → Prop :=
+fun {V} a c j => ¬∀ (k : V), a k < a j ↔ c k < c j
+'Marriage.Moves' does not depend on any axioms
+def Marriage.Mutual : {V : Type} → (V → V → ℕ) → (V → V → ℕ) → (V → V → ℕ) → (V → V → ℕ) → V → V → Prop :=
+fun {V} A B C D i j => Marriage.Moves (A i) (C i) j ∧ Marriage.Moves (B j) (D j) i
+'Marriage.Mutual' does not depend on any axioms
+def Marriage.Forest : {V : Type} → (V → V → Prop) → Prop :=
+fun {V} M => ∀ (p q : Equiv.Perm V), (∀ (i : V), p i ≠ q i → M i (p i) ∧ M i (q i)) → p = q
+'Marriage.Forest' depends on axioms: [Quot.sound]
+def Marriage.Thin : {V : Type} → (V → V → ℕ) → (V → V → ℕ) → (V → V → ℕ) → (V → V → ℕ) → Prop :=
+fun {V} A B C D => Marriage.Forest (Marriage.Mutual A B C D)
+'Marriage.Thin' depends on axioms: [Quot.sound]
+'Marriage.forest_mono' depends on axioms: [Quot.sound]
+'Marriage.unchanged' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.change_at {V K : Type} [Fintype V] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] {A B C D : V → V → ℕ}
+  {p q : Equiv.Perm V} {X : V → V → K} {u t : K} (ha : Marriage.Strict A) (hb : Marriage.Strict B)
+  (hc : Marriage.Strict C) (hd : Marriage.Strict D) (h : Marriage.Fair A B X u) (k : Marriage.Fair C D X u)
+  (s : Marriage.Slice A X t p) (z : Marriage.Slice C X t q) {i : V} (e : p i ≠ q i) : Marriage.Mutual A B C D i (p i)
+'Marriage.change_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.synchronize {V K : Type} [Fintype V] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] {A B C D : V → V → ℕ}
+  {p q : Equiv.Perm V} {X : V → V → K} {u t : K} (ha : Marriage.Strict A) (hb : Marriage.Strict B)
+  (hc : Marriage.Strict C) (hd : Marriage.Strict D) (h : Marriage.Fair A B X u) (k : Marriage.Fair C D X u)
+  (s : Marriage.Slice A X t p) (z : Marriage.Slice C X t q) (hm : Marriage.Thin A B C D) : p = q
+'Marriage.synchronize' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.Linked : {V Ω : Type} → (Ω → V → V → ℕ) → (Ω → V → V → ℕ) → Ω → Prop :=
+fun {V Ω} L R o =>
+  ∀ (S : Ω → Prop), S o → (∀ (a b : Ω), S a → Marriage.Thin (L a) (R a) (L b) (R b) → S b) → ∀ (a : Ω), S a
+'Marriage.Linked' depends on axioms: [Quot.sound]
+def Marriage.Reports : {V Ω : Type} → (Ω → V → V → ℕ) → (Ω → V → V → ℕ) → Prop :=
+fun {V Ω} L R => ∀ (a : Ω), Marriage.Strict (L a) ∧ Marriage.Strict (R a)
+'Marriage.Reports' does not depend on any axioms
+def Marriage.Common : {V Ω : Type} → (Ω → V → V → ℕ) → (Ω → V → V → ℕ) → Equiv.Perm V → Prop :=
+fun {V Ω} L R p => ∀ (a : Ω), Marriage.Stable (L a) (R a) p
+'Marriage.Common' depends on axioms: [Quot.sound]
+def Marriage.Feasible : {V K : Type} →
+  [Fintype V] →
+    [CommRing K] → [LinearOrder K] → {Ω : Type} → (Ω → V → V → ℕ) → (Ω → V → V → ℕ) → (V → V → K) → K → Prop :=
+fun {V K} [Fintype V] [CommRing K] [LinearOrder K] {Ω} L R X u => ∀ (a : Ω), Marriage.Fair (L a) (R a) X u
+'Marriage.Feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.simultaneous {V K : Type} [Fintype V] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] {X : V → V → K}
+  {u t : K} {Ω : Type} {L R : Ω → V → V → ℕ} {o : Ω} (hs : Marriage.Reports L R) (h : Marriage.Feasible L R X u)
+  (g : Marriage.Linked L R o) (ht : 0 < t) (ht' : t ≤ u) :
+  ∃ p, Marriage.Common L R p ∧ ∀ (a : Ω), Marriage.Slice (L a) X t p
+'Marriage.simultaneous' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.trace : {K : Type} → [CommRing K] → [LinearOrder K] → Finset K → (K → K) → K → K :=
+fun {K} [CommRing K] [LinearOrder K] G w s => ∑ t ∈ G, if t ≤ s then w t else 0
+'Marriage.trace' depends on axioms: [propext, Quot.sound]
+def Marriage.Samples : {K : Type} → [CommRing K] → [LinearOrder K] → Finset K → Finset K → (K → K) → Prop :=
+fun {K} [CommRing K] [LinearOrder K] S G w => G ⊆ S ∧ (∀ t ∈ G, 0 < t ∧ 0 < w t) ∧ ∀ s ∈ S, Marriage.trace G w s = s
+'Marriage.Samples' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.sample' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.unit_sample' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.cuts : {V K : Type} →
+  [Fintype V] → [CommRing K] → [LinearOrder K] → (V → V → ℕ) → (V → V → K) → K → Finset K :=
+fun {V K} [Fintype V] [CommRing K] [LinearOrder K] A X u =>
+  insert u
+    (Finset.univ.biUnion fun i =>
+      Finset.univ.biUnion fun j => {Marriage.pre (A i) (X i) j, Marriage.pre (A i) (X i) j + X i j})
+'Marriage.cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.cuts_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.Resolution : {V K : Type} →
+  [Fintype V] →
+    [CommRing K] →
+      [LinearOrder K] →
+        {Ω : Type} →
+          (Ω → V → V → ℕ) → (Ω → V → V → ℕ) → (V → V → K) → K → Finset K → (K → K) → (K → Equiv.Perm V) → Prop :=
+fun {V K} [Fintype V] [CommRing K] [LinearOrder K] {Ω} L R X u G w p =>
+  (∀ t ∈ G, 0 < t ∧ t ≤ u ∧ 0 < w t ∧ Marriage.Common L R (p t) ∧ ∀ (a : Ω), Marriage.Slice (L a) X t (p t)) ∧
+    ∑ t ∈ G, w t = u ∧ ∀ (i j : V), (∑ t ∈ G, if (p t) i = j then w t else 0) = X i j
+'Marriage.Resolution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.resolve' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.decompose {V K : Type} [Fintype V] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] {Ω : Type}
+  {L R : Ω → V → V → ℕ} {o : Ω} {X : V → V → K} {u : K} (hs : Marriage.Reports L R) (h : Marriage.Feasible L R X u)
+  (g : Marriage.Linked L R o) (hu : 0 ≤ u) : ∃ G w p, G ⊆ Marriage.cuts (L o) X u ∧ Marriage.Resolution L R X u G w p
+'Marriage.decompose' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.integer_decompose {V : Type} [Fintype V] {Ω : Type} {L R : Ω → V → V → ℕ} {o : Ω} {X : V → V → ℤ} {n : ℤ}
+  (hs : Marriage.Reports L R) (h : Marriage.Feasible L R X n) (g : Marriage.Linked L R o) (hn : 0 ≤ n) :
+  ∃ p, Marriage.Resolution L R X n (Finset.Ioc 0 n) (fun x => 1) p
+'Marriage.integer_decompose' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.atom : {V K : Type} → [CommRing K] → Equiv.Perm V → K → V → V → K :=
+fun {V K} [CommRing K] p w i j => if p i = j then w else 0
+'Marriage.atom' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.pair : {V K : Type} → [CommRing K] → Equiv.Perm V → Equiv.Perm V → K → V → V → K :=
+fun {V K} [CommRing K] p q w i j => Marriage.atom p w i j + Marriage.atom q w i j
+'Marriage.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.atom_pre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.atom_flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.atom_fair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.pre_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.combine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.mixture' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.Coherent : {V K : Type} →
+  [CommRing K] → [LinearOrder K] → {Ω : Type} → (Ω → V → V → ℕ) → (V → V → K) → Prop :=
+fun {V K} [CommRing K] [LinearOrder K] {Ω} L X =>
+  ∀ (a b : Ω) (i j k : V), 0 < X i j → 0 < X i k → (L a i j < L a i k ↔ L b i j < L b i k)
+'Marriage.Coherent' depends on axioms: [propext]
+def Marriage.Aligned : {V K : Type} →
+  [Fintype V] → [CommRing K] → [LinearOrder K] → {Ω : Type} → (Ω → V → V → ℕ) → (V → V → K) → K → Prop :=
+fun {V K} [Fintype V] [CommRing K] [LinearOrder K] {Ω} L X u =>
+  ∀ (t : K), 0 < t → t ≤ u → ∃ p, ∀ (a : Ω), Marriage.Slice (L a) X t p
+'Marriage.Aligned' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.slice_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.infer_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.exact_alignment {V K : Type} [Fintype V] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] {Ω : Type}
+  {L R : Ω → V → V → ℕ} {X : V → V → K} {u : K} (hs : Marriage.Reports L R) (h : Marriage.Feasible L R X u) (o : Ω) :
+  Marriage.Aligned L X u ↔ Marriage.Coherent L X
+'Marriage.exact_alignment' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.support_order {V K : Type} [Fintype V] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] {Ω : Type}
+  {L R : Ω → V → V → ℕ} {o : Ω} {X : V → V → K} {u : K} (hs : Marriage.Reports L R) (h : Marriage.Feasible L R X u)
+  (g : Marriage.Linked L R o) : Marriage.Coherent L X
+'Marriage.support_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.label : {V : Type} → [Fintype V] → V → ℕ :=
+fun {V} [Fintype V] i => ↑((Fintype.equivFin V) i)
+'Marriage.label' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.label_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.score : {V : Type} → [Fintype V] → V → V → V → V → ℕ :=
+fun {V} [Fintype V] x y z j => if j = x then 0 else if j = y then 2 else if j = z then 1 else Marriage.label j + 3
+'Marriage.score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.score_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.fixed_outside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.score_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.bridge_wins' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.left : {V : Type} → [Fintype V] → Equiv.Perm V → Equiv.Perm V → (V → V) → V → V → ℕ :=
+fun {V} [Fintype V] p q r i => Marriage.score (p i) (q i) (r i)
+'Marriage.left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.strict_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.poles' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.twist : {V : Type} → Equiv.Perm V → V → V → V ≃ V :=
+fun {V} p a b => Equiv.trans (Equiv.swap a b) p
+'Marriage.twist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.twist_out' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.fixed_col' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.atom_exchange' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.worker : {V : Type} → [Fintype V] → Equiv.Perm V → Equiv.Perm V → V → V → V → V → V → ℕ :=
+fun {V} [Fintype V] p q a b j => Marriage.left p (Marriage.twist q a b) fun r => if r = a then j else p a
+'Marriage.worker' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.firm : {V : Type} → [Fintype V] → Equiv.Perm V → Equiv.Perm V → V → V → V → V → V → ℕ :=
+fun {V} [Fintype V] p q a b i =>
+  Marriage.left (Marriage.twist q a b).symm (Equiv.symm p) fun j => if j = p a then i else a
+'Marriage.firm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.no_move_agree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.no_move_col' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.mask_bound {V : Type} [Fintype V] {p q : Equiv.Perm V} {a b : V} {M : V → V → Prop} (ha : p a = q a)
+  (hb : p b = q b) (allowed : ∀ (r : V), p r ≠ q r → M r (p r) ∧ M r (q r)) (i d r j : V) :
+  Marriage.Mutual (Marriage.worker p q a b d) (Marriage.firm p q a b i) (Marriage.worker q p a b d)
+      (Marriage.firm q p a b i) r j →
+    M r j
+'Marriage.mask_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.lock_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.lock_col' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.in_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.obstruction {V K : Type} [Fintype V] [CommRing K] {p q r : Equiv.Perm V} {a b i : V} (ha : p a = q a)
+  (hb : p b = q b) (hi : p i ≠ q i) (hab : a ≠ b) {w : K}
+  (s : ∀ (v : V), Marriage.pair p (Marriage.twist q a b) w v (r v) ≠ 0)
+  (h : Marriage.Stable (Marriage.worker p q a b (p i)) (Marriage.firm p q a b i) r)
+  (k : Marriage.Stable (Marriage.worker q p a b (p i)) (Marriage.firm q p a b i) r) : False
+'Marriage.obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.Fits : {V : Type} → (V → V → Prop) → (V → V → ℕ) → (V → V → ℕ) → (V → V → ℕ) → (V → V → ℕ) → Prop :=
+fun {V} M A B C D =>
+  Marriage.Strict A ∧
+    Marriage.Strict B ∧ Marriage.Strict C ∧ Marriage.Strict D ∧ ∀ (i j : V), Marriage.Mutual A B C D i j → M i j
+'Marriage.Fits' does not depend on any axioms
+def Marriage.Spares : {V : Type} → (V → V → Prop) → Prop :=
+fun {V} M => ∃ a b, a ≠ b ∧ (∀ (j : V), ¬M a j) ∧ ∀ (j : V), ¬M b j
+'Marriage.Spares' does not depend on any axioms
+def Marriage.UnsafePoint : {V K : Type} →
+  [CommRing K] → (V → V → ℕ) → (V → V → ℕ) → (V → V → ℕ) → (V → V → ℕ) → (V → V → K) → Prop :=
+fun {V K} [CommRing K] A B C D X =>
+  ∀ (p : Equiv.Perm V), (∀ (i : V), X i (p i) ≠ 0) → Marriage.Stable A B p → Marriage.Stable C D p → False
+'Marriage.UnsafePoint' depends on axioms: [Quot.sound]
+def Marriage.select : {V : Type} → (V → V → ℕ) → (V → V → ℕ) → Bool → V → V → ℕ :=
+fun {V} x y b => if b = true then y else x
+'Marriage.select' does not depend on any axioms
+'Marriage.two' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.sharp {V K : Type} [Fintype V] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] {M : V → V → Prop} {w : K}
+  (hs : Marriage.Spares M) (hf : ¬Marriage.Forest M) (hw : 0 ≤ w) :
+  ∃ A B C D X,
+    Marriage.Fits M A B C D ∧
+      Marriage.Fair A B X (w + w) ∧
+        Marriage.Fair C D X (w + w) ∧
+          Marriage.UnsafePoint A B C D X ∧ ∀ (i j : V), X i j = 0 ∨ X i j = w ∨ X i j = w + w
+'Marriage.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.Expansion : {V K : Type} →
+  [CommRing K] → [LinearOrder K] → (V → V → ℕ) → (V → V → ℕ) → (V → V → ℕ) → (V → V → ℕ) → (V → V → K) → K → Prop :=
+fun {V K} [CommRing K] [LinearOrder K] A B C D X u =>
+  ∃ G f p,
+    (∀ t ∈ G, 0 ≤ f t ∧ Marriage.Stable A B (p t) ∧ Marriage.Stable C D (p t)) ∧
+      ∑ t ∈ G, f t = u ∧ ∀ (i j : V), ∑ t ∈ G, Marriage.atom (p t) (f t) i j = X i j
+'Marriage.Expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.supported' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.mask_iff {V K : Type} [Fintype V] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] {M : V → V → Prop}
+  {w : K} (hs : Marriage.Spares M) (hw : 0 < w) :
+  Marriage.Forest M ↔
+    ∀ (A B C D : V → V → ℕ) (X : V → V → K),
+      Marriage.Fits M A B C D →
+        Marriage.Fair A B X (w + w) → Marriage.Fair C D X (w + w) → Marriage.Expansion A B C D X (w + w)
+'Marriage.mask_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.binary : {V : Type} → [Fintype V] → Equiv.Perm V → Equiv.Perm V → V → V → ℕ :=
+fun {V} [Fintype V] p q => Marriage.left p q ⇑p
+'Marriage.binary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.binary_only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.binary_poles' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.synchrony_iff {V K : Type} [Fintype V] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] {M : V → V → Prop}
+  {w : K} (hw : 0 < w) :
+  Marriage.Forest M ↔
+    ∀ (A B C D : V → V → ℕ) (X : V → V → K),
+      Marriage.Fits M A B C D →
+        Marriage.Fair A B X (w + w) → Marriage.Fair C D X (w + w) → Marriage.Coherent (Marriage.select A C) X
+'Marriage.synchrony_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.trim_row' depends on axioms: [Quot.sound]
+'Marriage.flip_forest' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.forward : {n : ℕ} → Equiv.Perm (Fin n) → Fin n → Fin n → ℕ :=
+fun {n} p i j => ↑(j - p i)
+'Marriage.forward' depends on axioms: [Quot.sound]
+def Marriage.reverse : {n : ℕ} → Equiv.Perm (Fin n) → Fin n → Fin n → ℕ :=
+fun {n} p j i => n - ↑(j - p i)
+'Marriage.reverse' depends on axioms: [Quot.sound]
+'Marriage.circular_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.colors : {n : ℕ} → {K : Type} → Equiv.Perm (Fin n) → (Fin n → K) → Fin n → Fin n → K :=
+fun {n} {K} p f i j => f (j - p i)
+'Marriage.colors' depends on axioms: [Quot.sound]
+def Marriage.across : {n : ℕ} → [NeZero n] → Equiv.Perm (Fin n) → Fin n → Equiv.Perm (Fin n) :=
+fun {n} [NeZero n] p i => { toFun := fun s => p i + s, invFun := fun j => j - p i, left_inv := ⋯, right_inv := ⋯ }
+'Marriage.across' depends on axioms: [propext, Quot.sound]
+def Marriage.down : {n : ℕ} → [NeZero n] → Equiv.Perm (Fin n) → Fin n → Equiv.Perm (Fin n) :=
+fun {n} [NeZero n] p j =>
+  { toFun := fun s => (Equiv.symm p) (j - s), invFun := fun i => j - p i, left_inv := ⋯, right_inv := ⋯ }
+'Marriage.down' depends on axioms: [propext, Quot.sound]
+'Marriage.across_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.down_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.band : {n : ℕ} → {K : Type} → [CommRing K] → (Fin n → K) → ℕ → K :=
+fun {n} {K} [CommRing K] x k => ∑ s, if ↑s < k then x s else 0
+'Marriage.band' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.rline : {n : ℕ} → {K : Type} → Equiv.Perm (Fin n) → (Fin n → Fin n → K) → Fin n → Fin n → K :=
+fun {n} {K} p X i s => X i (p i + s)
+'Marriage.rline' depends on axioms: [Quot.sound]
+def Marriage.cline : {n : ℕ} → {K : Type} → Equiv.Perm (Fin n) → (Fin n → Fin n → K) → Fin n → Fin n → K :=
+fun {n} {K} p X j s => X ((Equiv.symm p) (j - s)) j
+'Marriage.cline' depends on axioms: [Quot.sound]
+'Marriage.readings' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.colors_fair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.band_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.band_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.all_bands' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.next_band' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.periodic_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Marriage.flat_bands' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.simplex {n : ℕ} [NeZero n] {K : Type} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
+  (p : Equiv.Perm (Fin n)) (X : Fin n → Fin n → K) (u : K) :
+  Marriage.Fair (Marriage.forward p) (Marriage.reverse p) X u ↔
+    ∃ f, (∀ (s : Fin n), 0 ≤ f s) ∧ ∑ s, f s = u ∧ X = Marriage.colors p f
+'Marriage.simplex' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.drift : {n : ℕ} → Equiv.Perm (Fin n) → Equiv.Perm (Fin n) → Fin n → Fin n → Fin n :=
+fun {n} p q a i => q a - p a - (q i - p i)
+'Marriage.drift' depends on axioms: [Quot.sound]
+Marriage.common_simplex {n : ℕ} [NeZero n] {K : Type} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
+  (p q : Equiv.Perm (Fin n)) (a : Fin n) (X : Fin n → Fin n → K) (u : K) :
+  Marriage.Fair (Marriage.forward p) (Marriage.reverse p) X u ∧
+      Marriage.Fair (Marriage.forward q) (Marriage.reverse q) X u ↔
+    ∃ f,
+      (∀ (s : Fin n), 0 ≤ f s) ∧
+        ∑ s, f s = u ∧ X = Marriage.colors p f ∧ ∀ (i s : Fin n), f s = f (s + Marriage.drift p q a i)
+'Marriage.common_simplex' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.Shared : {n : ℕ} →
+  {K : Type} →
+    [CommRing K] → [LinearOrder K] → Equiv.Perm (Fin n) → Equiv.Perm (Fin n) → (Fin n → Fin n → K) → K → Prop :=
+fun {n} {K} [CommRing K] [LinearOrder K] p q X u =>
+  Marriage.Fair (Marriage.forward p) (Marriage.reverse p) X u ∧
+    Marriage.Fair (Marriage.forward q) (Marriage.reverse q) X u
+'Marriage.Shared' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.common_atom {n : ℕ} [NeZero n] (p q : Equiv.Perm (Fin n)) (a : Fin n) :
+  (∃ r,
+      Marriage.Stable (Marriage.forward p) (Marriage.reverse p) r ∧
+        Marriage.Stable (Marriage.forward q) (Marriage.reverse q) r) ↔
+    ∀ (i : Fin n), q i - p i = q a - p a
+'Marriage.common_atom' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.force_uniform {n : ℕ} [NeZero n] {K : Type} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
+  {X : Fin n → Fin n → K} {u : K} (p q : Equiv.Perm (Fin n)) {a i : Fin n} (d : Marriage.drift p q a i = 1) :
+  Marriage.Shared p q X u ↔ ∃ w, 0 ≤ w ∧ ↑n * w = u ∧ X = fun x x_1 => w
+'Marriage.force_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Marriage.adjacent : (n : ℕ) → [NeZero n] → Equiv.Perm (Fin n) :=
+fun n [NeZero n] => Equiv.swap 0 1
+'Marriage.adjacent' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.adjacent_step {n : ℕ} [NeZero n] (hn : 3 ≤ n) :
+  Marriage.drift (Equiv.refl (Fin n)) (Marriage.adjacent n) ⟨2, ⋯⟩ 1 = 1
+'Marriage.adjacent_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+Marriage.denominator {n : ℕ} [NeZero n] (hn : 3 ≤ n) {d : ℤ} (hd : 0 ≤ d) :
+  (∃ X, Marriage.Shared (Equiv.refl (Fin n)) (Marriage.adjacent n) X d) ↔ ↑n ∣ d
+'Marriage.denominator' depends on axioms: [propext, Classical.choice, Quot.sound]
