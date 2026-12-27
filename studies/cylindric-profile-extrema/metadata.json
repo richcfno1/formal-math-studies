@@ -1,0 +1,114 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "cylindric-profile-extrema",
+  "title": "Sharp coefficient extrema for cylindric partition profile products",
+  "summary": "Among binary profiles with fixed color counts, clustering minimizes and balanced spacing maximizes every coefficient of Borodin’s periodic product. Lean proves an exact tie criterion for comparable spectra, sharp single-degree tests and an optimal prefix for inversion.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Guo-Niu Han and Huan Xiong, Some useful theorems for asymptotic formulas and their applications to skew plane partitions and cylindric partitions (2017)",
+      "url": "https://arxiv.org/abs/1707.04907",
+      "note": "Section 4, Lemma 4.1 and Theorem 4.2 describe the periodic product and asymptotics. The present problem concerns coefficientwise extrema with exact finite-degree tie rules."
+    },
+    {
+      "citation": "Aernout van Enter, Henna Koivusalo and Jacek Miękisz, Sturmian ground states in classical lattice-gas models, arXiv:1906.12103v2 (2019)",
+      "url": "https://arxiv.org/abs/1906.12103",
+      "note": "Section 2 treats most-homogeneous configurations and balanced sequences. The study uses a finite periodic rank condition and proves all needed hinge inequalities directly."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Alexei Borodin"
+    ],
+    "venue": "Periodic Schur process and cylindric partitions, arXiv:math/0601019v1 (2006)",
+    "reference": "Section 5, pp. 40–42, Proposition 5.1. The product is the starting point. The extremal conjecture was formulated for this study.",
+    "url": "https://arxiv.org/pdf/math/0601019#page=41"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Checked repository metadata and active worktrees. Searched indexed literature on cylindric partition profiles, majorization, coefficient inequalities, balanced words, asymptotics and works citing Borodin, including arXiv and queries targeting Scholar, zbMATH, OEIS and formal-conjectures. MathSciNet and Erdős Problems blocked direct access. No matching theorem was located. Search coverage is incomplete and priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Codex formulated the coefficientwise question, tested small periods, derived and formalized the proofs, and prepared the exposition. No peer review is claimed."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "CylEuler",
+      "CylBlocks",
+      "CylOrder",
+      "CylGeometry",
+      "CylSpectrum",
+      "CylHinges",
+      "CylEnds",
+      "CylCutoff",
+      "CylExtrema",
+      "CylRange",
+      "CylPeriod",
+      "CylSupply",
+      "CylThreshold",
+      "CylLocal",
+      "CylEquality",
+      "CylParity",
+      "CylSharp",
+      "CylWords",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Cylinder.word_extrema",
+      "Cylinder.word_realization",
+      "Cylinder.word_support",
+      "Cylinder.stable",
+      "Cylinder.extremes",
+      "Cylinder.comparison",
+      "Cylinder.packed_test",
+      "Cylinder.maximum_test",
+      "Cylinder.tie_test",
+      "Cylinder.sharp",
+      "Cylinder.lower_two",
+      "Cylinder.finite_inversion",
+      "Cylinder.half_test",
+      "Cylinder.strict_hinge",
+      "Cylinder.compare_two",
+      "Cylinder.compare_one",
+      "Cylinder.period_bound",
+      "Cylinder.source_example"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 149,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "enumerative-combinatorics",
+    "cylindric-partitions",
+    "generating-functions",
+    "majorization",
+    "balanced-words"
+  ],
+  "related_studies": [],
+  "audit_notes": [
+    {
+      "date": "2026-12-26",
+      "summary": "Checked the two representations of a periodic support in Lean, including Borodin’s seven-site example. The identification with enumeration of cylindric partitions is external. The Lean results start from the periodic product."
+    }
+  ]
+}
