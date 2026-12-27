@@ -1,0 +1,112 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "stable-matching-change-masks",
+  "title": "Where common stable matchings admit simultaneous rounding",
+  "summary": "An acyclic mask of bilateral preference changes is an exact universal test for synchronized rounding. With two spare rows it also characterizes universal decomposition. A separate cyclic family has an exact displacement formula and a singleton fractional intersection of denominator n at every size n ≥ 3.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "R. R. Gangam, T. Mai, N. Raju and V. V. Vazirani, Robust Stable Matchings: Dealing with Changes in Preferences, arXiv:2601.07959 (2026), §4.4, pp. 36–38, Lemma 35 and Theorems 24–26.",
+      "url": "https://arxiv.org/pdf/2601.07959#page=36",
+      "note": "Common fractional stability constraints, synchronization when only one row can change, and a four-by-four fractional singleton. The two-row bridge construction below generalizes that obstruction to arbitrary allowed alternating cycles."
+    },
+    {
+      "citation": "C.-P. Teo and J. Sethuraman, The Geometry of Fractional Stable Matchings and Its Applications, Mathematics of Operations Research 23(4), 874–891 (1998).",
+      "url": "https://doi.org/10.1287/moor.23.4.874",
+      "note": "The single-profile interval rounding argument behind the comparison of reports."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Rohith Reddy Gangam",
+      "Tung Mai",
+      "Nitya Raju",
+      "Vijay V. Vazirani"
+    ],
+    "venue": "Robust Stable Matchings: Dealing with Changes in Preferences, arXiv:2601.07959 (2026)",
+    "reference": "Section 4.4, LP (2), Lemma 35 and Theorems 24 and 25, pp. 36–38. Mask classification and unbounded denominator questions posed here.",
+    "url": "https://arxiv.org/pdf/2601.07959#page=36"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked local study metadata and other worktree topics. Searched for simultaneous robust stable polyhedra, support order, acyclic inversion graphs, alternating cycles and unbounded denominators, including arXiv, related and citing papers, a dissertation and formalizations. Targeted site searches for Google Scholar, MathSciNet, zbMATH, OEIS, Erdős Problems and formal-conjectures were incomplete and some returned only indexing pages. Found no exact treatment of the mask equivalences or cyclic displacement classification. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT proposed the refinements, tested instances, developed the proofs, formalized them in Lean and wrote the exposition. The finite searches and diagnostic scripts have no role in the proof premises."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Mass",
+      "Quantile",
+      "Changes",
+      "Samples",
+      "Decompose",
+      "Atoms",
+      "Orders",
+      "Bridge",
+      "Mask",
+      "Obstruction",
+      "Frontier",
+      "Synchrony",
+      "Circular",
+      "Band",
+      "Simplex",
+      "Denominator",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Marriage.tight",
+      "Marriage.rounding",
+      "Marriage.slice_stable",
+      "Marriage.change_at",
+      "Marriage.synchronize",
+      "Marriage.simultaneous",
+      "Marriage.decompose",
+      "Marriage.integer_decompose",
+      "Marriage.exact_alignment",
+      "Marriage.support_order",
+      "Marriage.mask_bound",
+      "Marriage.obstruction",
+      "Marriage.sharp",
+      "Marriage.mask_iff",
+      "Marriage.synchrony_iff",
+      "Marriage.simplex",
+      "Marriage.common_simplex",
+      "Marriage.common_atom",
+      "Marriage.force_uniform",
+      "Marriage.adjacent_step",
+      "Marriage.denominator"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 121,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "stable-matching",
+    "polyhedral-combinatorics",
+    "robustness",
+    "integrality"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
