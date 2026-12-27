@@ -1,0 +1,108 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "ferrers-rook-order",
+  "title": "Convex order and sharp stability for Ferrers rook placements",
+  "summary": "At each fixed square size and area, a uniquely specified multiset of shifted heights maximizes every convex cost of permutation hits and every rook number. Lean proves the full order reversal, exact tie rules and a sharp discrete second-moment gap.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "J. R. Goldman, J. T. Joichi and D. E. White, Rook theory I. Rook equivalence of Ferrers boards, Proceedings of the AMS 52 (1975), 485–492.",
+      "url": "https://arxiv.org/pdf/1812.00533#page=4",
+      "note": "Theorem 1 and Corollary 2 in the linked restatement give the classical factorization and equivalence by root multisets. This study supplies its own proof of the permutation hit transform."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Kenneth Barrese"
+    ],
+    "venue": "A Graph Theory of Rook Placements, arXiv:1812.00533v2 (2019)",
+    "reference": "Pages 3–4, Theorem 1, Corollary 2 and Figure 2. Classical root vector framework. The convex order, sharp gap and fixed-area optimization questions are posed here.",
+    "url": "https://arxiv.org/pdf/1812.00533#page=4"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Scanned the catalog and active worktrees. Queried indexed literature on Ferrers hit numbers, majorization, root vectors, convex order, extremal rook numbers and matchings, including arXiv, works citing Goldman–Joichi–White, Scholar, zbMATH, MathSciNet, OEIS and formal-conjectures. Erdős Problems blocked requests. Index coverage is incomplete. No matching order theorem was located and priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Codex proposed and tested the order and stability questions, developed the proofs, formalized them and prepared the documentation."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "RHChart",
+      "RHFactor",
+      "RHSupport",
+      "RHRoots",
+      "RHOrder",
+      "RHMove",
+      "RHFinal",
+      "RHPairing",
+      "RHLocal",
+      "RHCompare",
+      "RHPlacements",
+      "RHRooks",
+      "RHMinimum",
+      "RHStability",
+      "RHBand",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Rook.fixed_area",
+      "Rook.rook_bounds",
+      "Rook.rook_rigidity",
+      "Rook.convex_order",
+      "Rook.hit_transform",
+      "Rook.moment",
+      "Rook.support",
+      "Rook.realization",
+      "Rook.terminal",
+      "Rook.final_unique",
+      "Rook.local_law",
+      "Rook.strict_rigidity",
+      "Rook.square_gap",
+      "Rook.curvature_bound",
+      "Rook.first_layer",
+      "Rook.sharp_gap",
+      "Rook.band_final",
+      "Rook.minimum",
+      "Rook.example_three",
+      "Rook.source_four"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 104,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "rook-theory",
+    "ferrers-boards",
+    "convex-order",
+    "permutations",
+    "extremal-combinatorics"
+  ],
+  "related_studies": [],
+  "audit_notes": [
+    {
+      "date": "2026-12-27",
+      "summary": "Checked actual injection counts against the permutation moment identity, reversed the root sign explicitly and included the four-column source example. The formal results cover square Ferrers boards and do not optimize over arbitrary bipartite graphs."
+    }
+  ]
+}
