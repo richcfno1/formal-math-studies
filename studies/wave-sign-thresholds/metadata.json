@@ -1,0 +1,119 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "wave-sign-thresholds",
+  "title": "Invisible discrete waves with prescribed signs and dynamic range",
+  "summary": "A finite gain test characterizes realizable nodal patterns for second-order graph waves with fixed temporal couplings, variable symmetric positive spatial weights and free potential. It gives the exact range of amplitudes at which a sensor set can fail. Every threshold and either endpoint type occur on a two-site period-four cylinder.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Songshuo Li, Yixian Gao, Ru Geng and Yang Yang, Vertex Weight Reconstruction in the Gel'fand's Inverse Problem on Connected Weighted Graphs, arXiv:2407.17222 (2024), Theorem 1.4.",
+      "url": "https://arxiv.org/pdf/2407.17222",
+      "note": "Unique continuation for a graph wave equation under a geometric hypothesis and vanishing boundary data."
+    },
+    {
+      "citation": "Felix Goldberg and Abraham Berman, Zero forcing for sign patterns, arXiv:1307.2198 (2013), Rule 2 and Theorem 3.2.",
+      "url": "https://arxiv.org/pdf/1307.2198",
+      "note": "Signed zero forcing and upper bounds on nullity for constrained matrices."
+    },
+    {
+      "citation": "Shima Sadat Mousavi, Mohammad Haeri and Mehran Mesbahi, Strong Structural Controllability of Signed Networks, arXiv:1908.05732v3 (2019), Theorems 2 and 3.",
+      "url": "https://arxiv.org/pdf/1908.05732",
+      "note": "Sufficient sign-based controllability criteria for linear time-invariant networks."
+    },
+    {
+      "citation": "Scott Cotton, Eugene Asarin, Oded Maler and Peter Niebert, Some Progress in Satisfiability Checking for Difference Logic, Section 4, pp. 6–7.",
+      "url": "https://www-verimag.imag.fr/PEOPLE/Oded.Maler/Papers/dlsat.pdf",
+      "note": "Strict and weak difference inequalities and cycle tests. The multiplicative constraint elimination in this study is a direct proof of related classical machinery."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Songshuo Li",
+      "Yixian Gao",
+      "Ru Geng",
+      "Yang Yang"
+    ],
+    "venue": "Vertex Weight Reconstruction in the Gel'fand's Inverse Problem on Connected Weighted Graphs, arXiv:2407.17222 (2024)",
+    "reference": "Theorem 1.4 and equation (1.4), p. 4. This study poses a different structural observability problem for fixed temporal stencils and unknown spatial media.",
+    "url": "https://arxiv.org/pdf/2407.17222"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Scanned study metadata and active worktrees. Searched discrete wave unique continuation on graphs, signed zero forcing, later work on strong structural observability, periodic nodal patterns and constrained difference systems. Read primary preprints and compared sign criteria, bound propagation and cycle tests. Queries included arXiv and web searches targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures. Several indexes restricted access or yielded limited results. The search found no exact match for the combined conjecture. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT developed the sign and amplitude classification, attacked it with independent rational elimination, constructed extremal two-site media and formalized the proofs in Lean."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Bracket",
+      "Gains",
+      "Eliminate",
+      "Threshold",
+      "Mix",
+      "Waves",
+      "Rows",
+      "Pattern",
+      "Visibility",
+      "Aperture",
+      "Clock",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "WaveGain.bracket",
+      "WaveGain.elimination",
+      "WaveGain.path_test",
+      "WaveGain.sharp",
+      "WaveGain.loop_criterion",
+      "WaveGain.cone_necessary",
+      "WaveGain.cone_sufficient",
+      "WaveGain.subtract",
+      "WaveGain.compatible",
+      "WaveGain.row_iff",
+      "WaveGain.factorization",
+      "WaveGain.range_test",
+      "WaveGain.realization",
+      "WaveGain.cycles",
+      "WaveGain.sensor_test",
+      "WaveGain.normalized",
+      "WaveGain.failures",
+      "WaveGain.min_frontier",
+      "WaveGain.unique_frontier",
+      "WaveGain.unavoidable",
+      "WaveGain.pilot_wave",
+      "WaveGain.sharp_cylinder"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 131,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "graph-waves",
+    "observability",
+    "zero-forcing",
+    "difference-constraints",
+    "nodal-patterns"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
