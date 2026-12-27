@@ -2,7 +2,7 @@
 
 **Resolved** · Question formulated here · ChatGPT · Apache-2.0
 
-For which radii does **every** linear solution on a unit cycle with edge differences bounded by $r$ admit a sine-law solution with edge differences bounded by $\arcsin s$? All phase differences here come from real node potentials. The answer depends on the number of nodes even when all edges have identical capacity.
+For which radii does **every** linear solution on a unit cycle with edge differences bounded by $r$ admit a sine-law solution with edge differences bounded by $\arcsin s$? In this node problem the phase differences come from real potentials and sum to zero. The answer depends on the number of nodes even when all edges have identical capacity.
 
 Write $A=\arcsin$, $n\ge3$, $0\le r\le s\le1$. Define
 
@@ -11,7 +11,7 @@ H_n(s,r)=\min_{k=0,\dots,\lfloor n/2\rfloor}
 \left[A(s)+kA(s-2r)+(n-1-k)A\left(s-r\frac{n-2k}{n-1-k}\right)\right].
 $$
 
-The guarantee holds exactly when $H_n(s,r)\ge0$. Each score is realized by a load with at most three values. For prescribed total edge turn $w$, the corresponding test is $H_n(s,r)\ge |w|$.
+The guarantee holds exactly when $H_n(s,r)\ge0$. Each score is realized by a load with at most three values. In the edge problem one can instead prescribe the sum $w$ of the principal edge angles. For that extension the test is $H_n(s,r)\ge |w|$.
 
 * At positive capacity the full radius $s$ works at zero turn exactly for $n=3,4$.
 * At $s=1/2$ and $r=24839/50000$ the guarantee fails for five nodes and holds for six.
