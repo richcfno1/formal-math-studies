@@ -1,0 +1,393 @@
+structure Moment.Jet (l u : ℝ) : Type
+number of parameters: 2
+fields:
+  Moment.Jet.f : ℝ → ℝ
+  Moment.Jet.d : ℝ → ℝ
+  Moment.Jet.e : ℝ → ℝ
+  Moment.Jet.g : ℝ → ℝ
+  Moment.Jet.j : ℝ → ℝ
+  Moment.Jet.d1 : ∀ x ∈ Set.Icc l u, HasDerivAt self.f (self.d x) x
+  Moment.Jet.d2 : ∀ x ∈ Set.Icc l u, HasDerivAt self.d (self.e x) x
+  Moment.Jet.d3 : ∀ x ∈ Set.Icc l u, HasDerivAt self.e (self.g x) x
+  Moment.Jet.d4 : ∀ x ∈ Set.Icc l u, HasDerivAt self.g (self.j x) x
+constructor:
+  Moment.Jet.mk {l u : ℝ} (f d e g j : ℝ → ℝ) (d1 : ∀ x ∈ Set.Icc l u, HasDerivAt f (d x) x)
+    (d2 : ∀ x ∈ Set.Icc l u, HasDerivAt d (e x) x) (d3 : ∀ x ∈ Set.Icc l u, HasDerivAt e (g x) x)
+    (d4 : ∀ x ∈ Set.Icc l u, HasDerivAt g (j x) x) : Moment.Jet l u
+def Moment.minus : {l u : ℝ} → Moment.Jet l u → Moment.Jet l u → Moment.Jet l u :=
+fun {l u} F G =>
+  { f := fun y => F.f y - G.f y, d := fun y => F.d y - G.d y, e := fun y => F.e y - G.e y, g := fun y => F.g y - G.g y,
+    j := fun y => F.j y - G.j y, d1 := ⋯, d2 := ⋯, d3 := ⋯, d4 := ⋯ }
+def Moment.cubic : (ℝ → ℝ) → Prop :=
+fun P => ∃ A B C D, ∀ (x : ℝ), P x = A + B * x + C * x ^ 2 + D * x ^ 3
+def Moment.poly4 : (l u : ℝ) → ℝ → ℝ → ℝ → ℝ → ℝ → Moment.Jet l u :=
+fun l u A B C D E =>
+  { f := fun x => A + B * x + C * x ^ 2 + D * x ^ 3 + E * x ^ 4,
+    d := fun x => B + 2 * C * x + 3 * D * x ^ 2 + 4 * E * x ^ 3, e := fun x => 2 * C + 6 * D * x + 12 * E * x ^ 2,
+    g := fun x => 6 * D + 24 * E * x, j := fun x => 24 * E, d1 := ⋯, d2 := ⋯, d3 := ⋯, d4 := ⋯ }
+def Moment.pane : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun A B C D a b x => A + B * (x - a) + C * (x - a) ^ 2 + D * (x - a) ^ 2 * (x - b)
+def Moment.zeros : ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun a b c x => (x - a) ^ 2 * (x - b) * (x - c)
+structure Moment.Window : Type
+number of parameters: 0
+fields:
+  Moment.Window.a : ℝ
+  Moment.Window.b : ℝ
+  Moment.Window.v : ℝ
+  Moment.Window.pa : 0 < self.a
+  Moment.Window.pb : 0 < self.b
+  Moment.Window.pv : 0 < self.v
+  Moment.Window.room : self.v < self.a * self.b
+constructor:
+  Moment.Window.mk (a b v : ℝ) (pa : 0 < a) (pb : 0 < b) (pv : 0 < v) (room : v < a * b) : Moment.Window
+def Moment.slack : Moment.Window → ℝ :=
+fun W => W.a * W.b - W.v
+def Moment.left : Moment.Window → ℝ :=
+fun W => W.v / W.a - W.a
+def Moment.right : Moment.Window → ℝ :=
+fun W => W.b - W.v / W.b
+def Moment.band : Moment.Window → Set ℝ :=
+fun W => Set.Icc (Moment.left W) (Moment.right W)
+structure Moment.Law : Type 1
+number of parameters: 0
+fields:
+  Moment.Law.I : Type
+  Moment.Law.finite : Fintype self.I
+  Moment.Law.w : self.I → ℝ
+  Moment.Law.x : self.I → ℝ
+constructor:
+  Moment.Law.mk (I : Type) (finite : Fintype I) (w x : I → ℝ) : Moment.Law
+def Moment.avg : Moment.Law → (ℝ → ℝ) → ℝ :=
+fun M f => ∑ i, M.w i * f (M.x i)
+def Moment.size : Moment.Law → ℕ :=
+fun M => Fintype.card M.I
+structure Moment.Fits (W : Moment.Window) (M : Moment.Law) : Prop
+number of parameters: 2
+fields:
+  Moment.Fits.nn : ∀ (i : M.I), 0 ≤ M.w i
+  Moment.Fits.loc : ∀ (i : M.I), M.x i ∈ Set.Icc (-W.a) W.b
+  Moment.Fits.mass : ∑ i, M.w i = 1
+  Moment.Fits.one : (Moment.avg M fun x => x) = 0
+  Moment.Fits.two : (Moment.avg M fun x => x ^ 2) = W.v
+constructor:
+  Moment.Fits.mk {W : Moment.Window} {M : Moment.Law} (nn : ∀ (i : M.I), 0 ≤ M.w i)
+    (loc : ∀ (i : M.I), M.x i ∈ Set.Icc (-W.a) W.b) (mass : ∑ i, M.w i = 1) (one : (Moment.avg M fun x => x) = 0)
+    (two : (Moment.avg M fun x => x ^ 2) = W.v) : Moment.Fits W M
+structure Moment.Slice (W : Moment.Window) (z : ℝ) (M : Moment.Law) : Prop
+number of parameters: 3
+parents:
+  Moment.Slice.toFits : Moment.Fits W M
+fields:
+  Moment.Fits.nn : ∀ (i : M.I), 0 ≤ M.w i
+  Moment.Fits.loc : ∀ (i : M.I), M.x i ∈ Set.Icc (-W.a) W.b
+  Moment.Fits.mass : ∑ i, M.w i = 1
+  Moment.Fits.one : (Moment.avg M fun x => x) = 0
+  Moment.Fits.two : (Moment.avg M fun x => x ^ 2) = W.v
+  Moment.Slice.three : (Moment.avg M fun x => x ^ 3) = W.v * z
+constructor:
+  Moment.Slice.mk {W : Moment.Window} {z : ℝ} {M : Moment.Law} (toFits : Moment.Fits W M)
+    (three : (Moment.avg M fun x => x ^ 3) = W.v * z) : Moment.Slice W z M
+field notation resolution order:
+  Moment.Slice, Moment.Fits
+def Moment.p : Moment.Window → ℝ → ℝ :=
+fun W z => (z - √(z ^ 2 + 4 * W.v)) / 2
+def Moment.q : Moment.Window → ℝ → ℝ :=
+fun W z => (z + √(z ^ 2 + 4 * W.v)) / 2
+def Moment.binary : ℝ → ℝ → ℝ → ℝ → Moment.Law :=
+fun i j u v =>
+  { I := Bool, finite := inferInstance, w := fun k => if k = true then i else j,
+    x := fun k => if k = true then u else v }
+def Moment.gauss : Moment.Window → ℝ → Moment.Law :=
+fun W z =>
+  Moment.binary (Moment.q W z / (Moment.q W z - Moment.p W z)) (-Moment.p W z / (Moment.q W z - Moment.p W z))
+    (Moment.p W z) (Moment.q W z)
+def Moment.mid : Moment.Window → ℝ → ℝ :=
+fun W z => (W.b - W.a - z) * W.v / Moment.slack W
+def Moment.triple : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → Moment.Law :=
+fun A B C x y z =>
+  { I := Option Bool, finite := inferInstance,
+    w := fun k =>
+      match k with
+      | none => A
+      | some true => B
+      | some false => C,
+    x := fun k =>
+      match k with
+      | none => x
+      | some true => y
+      | some false => z }
+def Moment.lobatto : Moment.Window → ℝ → Moment.Law :=
+fun W z =>
+  have t := Moment.mid W z;
+  Moment.triple ((W.v + W.b * t) / ((W.a + t) * (W.a + W.b))) (Moment.slack W / ((W.a + t) * (W.b - t)))
+    ((W.v - W.a * t) / ((W.a + W.b) * (W.b - t))) (-W.a) t W.b
+def Moment.high : Moment.Window → (ℝ → ℝ) → ℝ → ℝ :=
+fun W f z => Moment.avg (Moment.gauss W z) f
+def Moment.low : Moment.Window → (ℝ → ℝ) → ℝ → ℝ :=
+fun W f z => Moment.avg (Moment.lobatto W z) f
+def Moment.square : Moment.Window → ℝ → ℝ → ℝ :=
+fun W z x => (x ^ 2 - z * x - W.v) ^ 2
+def Moment.pinned : Moment.Window → ℝ → ℝ → ℝ :=
+fun W z x => (x + W.a) * (W.b - x) * (x - Moment.mid W z) ^ 2
+structure Moment.Control (W : Moment.Window) (f : ℝ → ℝ) (κ : ℝ) : Prop
+number of parameters: 3
+fields:
+  Moment.Control.pos : 0 < κ
+  Moment.Control.cont : ContinuousOn f (Set.Icc (-W.a) W.b)
+  Moment.Control.up : ∀ {z : ℝ} {M : Moment.Law},
+      Moment.Slice W z M → Moment.avg M f + κ * Moment.avg M (Moment.square W z) ≤ Moment.high W f z
+  Moment.Control.down : ∀ {z : ℝ} {M : Moment.Law},
+      Moment.Slice W z M → Moment.low W f z + κ * Moment.avg M (Moment.pinned W z) ≤ Moment.avg M f
+constructor:
+  Moment.Control.mk {W : Moment.Window} {f : ℝ → ℝ} {κ : ℝ} (pos : 0 < κ) (cont : ContinuousOn f (Set.Icc (-W.a) W.b))
+    (up :
+      ∀ {z : ℝ} {M : Moment.Law},
+        Moment.Slice W z M → Moment.avg M f + κ * Moment.avg M (Moment.square W z) ≤ Moment.high W f z)
+    (down :
+      ∀ {z : ℝ} {M : Moment.Law},
+        Moment.Slice W z M → Moment.low W f z + κ * Moment.avg M (Moment.pinned W z) ≤ Moment.avg M f) :
+    Moment.Control W f κ
+def Moment.lin : ℝ → ℝ → ℝ → ℝ :=
+fun m r x => m + r * x
+def Moment.part : {l u : ℝ} → (m r : ℝ) → (∀ x ∈ Set.Icc l u, 0 < Moment.lin m r x) → Moment.Jet l u :=
+fun {l u} m r hp =>
+  { f := fun x => (Moment.lin m r x).negMulLog, d := fun x => -r * (Real.log (Moment.lin m r x) + 1),
+    e := fun x => -r ^ 2 / Moment.lin m r x, g := fun x => r ^ 3 / Moment.lin m r x ^ 2,
+    j := fun x => -2 * r ^ 4 / Moment.lin m r x ^ 3, d1 := ⋯, d2 := ⋯, d3 := ⋯, d4 := ⋯ }
+def Moment.combine : {l u : ℝ} → Moment.Jet l u → Moment.Jet l u → Moment.Jet l u :=
+fun {l u} F G =>
+  { f := fun y => F.f y + G.f y, d := fun y => F.d y + G.d y, e := fun y => F.e y + G.e y, g := fun y => F.g y + G.g y,
+    j := fun y => F.j y + G.j y, d1 := ⋯, d2 := ⋯, d3 := ⋯, d4 := ⋯ }
+def Moment.entropy : ℝ → ℝ → ℝ → ℝ :=
+fun m r x => (Moment.lin m r x).negMulLog + (Moment.lin (1 - m) (-r) x).negMulLog
+def Moment.modulus : ℝ → ℝ :=
+fun r => 4 * r ^ 4 / 3
+def Moment.blend : ℝ → ℝ → ℝ → ℝ :=
+fun t x y => (1 - t) * x + t * y
+def Moment.mix : ℝ → Moment.Law → Moment.Law → Moment.Law :=
+fun t M N =>
+  { I := M.I ⊕ N.I, finite := inferInstance, w := Sum.elim (fun i => (1 - t) * M.w i) fun i => t * N.w i,
+    x := Sum.elim M.x N.x }
+def Moment.Bowl : Moment.Window → (ℝ → ℝ) → ℝ → Prop :=
+fun W g c =>
+  ∀ x ∈ Moment.band W,
+    ∀ y ∈ Moment.band W,
+      ∀ t ∈ Set.Icc 0 1, g (Moment.blend t x y) + c * t * (1 - t) * (x - y) ^ 2 ≤ Moment.blend t (g x) (g y)
+structure Moment.Apex (W : Moment.Window) (f : ℝ → ℝ) (z : ℝ) : Prop
+number of parameters: 3
+fields:
+  Moment.Apex.mem : z ∈ Moment.band W
+  Moment.Apex.best : ∀ y ∈ Moment.band W, Moment.high W f y ≤ Moment.high W f z
+constructor:
+  Moment.Apex.mk {W : Moment.Window} {f : ℝ → ℝ} {z : ℝ} (mem : z ∈ Moment.band W)
+    (best : ∀ y ∈ Moment.band W, Moment.high W f y ≤ Moment.high W f z) : Moment.Apex W f z
+structure Moment.FloorAt (W : Moment.Window) (f : ℝ → ℝ) (z : ℝ) : Prop
+number of parameters: 3
+fields:
+  Moment.FloorAt.mem : z ∈ Moment.band W
+  Moment.FloorAt.best : ∀ y ∈ Moment.band W, Moment.low W f z ≤ Moment.low W f y
+constructor:
+  Moment.FloorAt.mk {W : Moment.Window} {f : ℝ → ℝ} {z : ℝ} (mem : z ∈ Moment.band W)
+    (best : ∀ y ∈ Moment.band W, Moment.low W f z ≤ Moment.low W f y) : Moment.FloorAt W f z
+def Moment.narrow : (W : Moment.Window) → (r : ℝ) → 0 < r → W.v < W.a * r → Moment.Window :=
+fun W r hr hv => { a := W.a, b := r, v := W.v, pa := ⋯, pb := hr, pv := ⋯, room := hv }
+def Moment.tSlide : Moment.Window → ℝ → ℝ → ℝ :=
+fun W z r => (r - W.a - z) * W.v / (W.a * r - W.v)
+def Moment.path : Moment.Window → (ℝ → ℝ) → ℝ → ℝ → ℝ :=
+fun W f z r =>
+  have t := Moment.tSlide W z r;
+  (W.v + r * t) / ((W.a + t) * (W.a + r)) * f (-W.a) + (W.a * r - W.v) / ((W.a + t) * (r - t)) * f t +
+    (W.v - W.a * t) / ((W.a + r) * (r - t)) * f r
+def Moment.threshold : Moment.Window → (ℝ → ℝ) → ℝ :=
+fun W f => min (Moment.high W f (Moment.left W)) (Moment.high W f (Moment.right W))
+def Moment.realizes : Moment.Window → (ℝ → ℝ) → ℕ → ℝ → Prop :=
+fun W f n y => ∃ M, Moment.Fits W M ∧ Moment.size M ≤ n ∧ Moment.avg M f = y
+def Moment.twin : Moment.Window → ℝ → ℝ :=
+fun W x => W.b - W.a - x
+def Moment.EvenOn : Moment.Window → (ℝ → ℝ) → Prop :=
+fun W f => ∀ (x : ℝ), f (Moment.twin W x) = f x
+def Moment.reflect : Moment.Window → (ℝ → ℝ) → ℝ → ℝ :=
+fun W P x => (P x + P (Moment.twin W x)) / 2
+def Moment.centerSkew : Moment.Window → ℝ :=
+fun W => W.b - W.a - (W.b - W.a) * Moment.slack W / (2 * W.v)
+def Moment.clipped : Moment.Window → ℝ :=
+fun W => max (Moment.left W) (min (Moment.right W) (Moment.centerSkew W))
+Moment.majorant {l u a b κ : ℝ} (F : Moment.Jet l u) (hκ : ∀ y ∈ Set.Icc l u, F.j y ≤ -24 * κ) (ha : a ∈ Set.Icc l u)
+  (hb : b ∈ Set.Icc l u) (hab : a < b) :
+  ∃ P, Moment.cubic P ∧ P a = F.f a ∧ P b = F.f b ∧ ∀ x ∈ Set.Icc l u, F.f x + κ * ((x - a) * (x - b)) ^ 2 ≤ P x
+Moment.minorant {l u a κ : ℝ} (F : Moment.Jet l u) (hκ : ∀ y ∈ Set.Icc l u, F.j y ≤ -24 * κ) (ha : a ∈ Set.Ioo l u) :
+  ∃ P,
+    Moment.cubic P ∧
+      P l = F.f l ∧ P a = F.f a ∧ P u = F.f u ∧ ∀ x ∈ Set.Icc l u, P x + κ * ((x - l) * (u - x) * (x - a) ^ 2) ≤ F.f x
+Moment.feasible_band {W : Moment.Window} {z : ℝ} {M : Moment.Law} (h : Moment.Slice W z M) : z ∈ Moment.band W
+Moment.gauss_slice {W : Moment.Window} {z : ℝ} (hz : z ∈ Moment.band W) : Moment.Slice W z (Moment.gauss W z)
+Moment.lobatto_slice {W : Moment.Window} {z : ℝ} (hz : z ∈ Moment.band W) : Moment.Slice W z (Moment.lobatto W z)
+Moment.top_eq {W : Moment.Window} {z κ : ℝ} {M : Moment.Law} {f : ℝ → ℝ} (hf : Moment.Control W f κ)
+  (h : Moment.Slice W z M) :
+  Moment.avg M f = Moment.high W f z ↔ ∀ (i : M.I), 0 < M.w i → M.x i = Moment.p W z ∨ M.x i = Moment.q W z
+Moment.bottom_eq {W : Moment.Window} {z κ : ℝ} {M : Moment.Law} {f : ℝ → ℝ} (hf : Moment.Control W f κ)
+  (h : Moment.Slice W z M) :
+  Moment.avg M f = Moment.low W f z ↔ ∀ (i : M.I), 0 < M.w i → M.x i = -W.a ∨ M.x i = W.b ∨ M.x i = Moment.mid W z
+Moment.entropy_control {W : Moment.Window} {m r : ℝ} (hr : r ≠ 0)
+  (h : ∀ x ∈ Set.Icc (-W.a) W.b, Moment.lin m r x ∈ Set.Icc 0 1) :
+  Moment.Control W (Moment.entropy m r) (Moment.modulus r)
+Moment.upper_shape {W : Moment.Window} {κ : ℝ} {f : ℝ → ℝ} (hf : Moment.Control W f κ) :
+  Moment.Bowl W (fun z => -Moment.high W f z) (κ * W.v)
+Moment.lower_shape {W : Moment.Window} {κ : ℝ} {f : ℝ → ℝ} (hf : Moment.Control W f κ) :
+  Moment.Bowl W (Moment.low W f) (κ * (W.v ^ 2 / Moment.slack W))
+Moment.apex_unique {W : Moment.Window} {κ : ℝ} {f : ℝ → ℝ} (hf : Moment.Control W f κ) : ∃! z, Moment.Apex W f z
+Moment.floor_unique {W : Moment.Window} {κ : ℝ} {f : ℝ → ℝ} (hf : Moment.Control W f κ) : ∃! z, Moment.FloorAt W f z
+Moment.strict_width {W : Moment.Window} {z κ : ℝ} {f : ℝ → ℝ} (hf : Moment.Control W f κ)
+  (hz : z ∈ Set.Ioo (Moment.left W) (Moment.right W)) : Moment.low W f z < Moment.high W f z
+Moment.slice_range {W : Moment.Window} {z κ : ℝ} {f : ℝ → ℝ} (hz : z ∈ Moment.band W) (hf : Moment.Control W f κ)
+  (y : ℝ) :
+  (∃ M, Moment.Slice W z M ∧ Moment.size M ≤ 3 ∧ Moment.avg M f = y) ↔
+    y ∈ Set.Icc (Moment.low W f z) (Moment.high W f z)
+Moment.two_range {W : Moment.Window} {z κ : ℝ} {f : ℝ → ℝ} (hf : Moment.Control W f κ) (h : Moment.Apex W f z) (y : ℝ) :
+  Moment.realizes W f 2 y ↔ y ∈ Set.Icc (Moment.threshold W f) (Moment.high W f z)
+Moment.three_range {W : Moment.Window} {z κ : ℝ} {f : ℝ → ℝ} (hf : Moment.Control W f κ) {s : ℝ} (h : Moment.Apex W f z)
+  (hs : Moment.FloorAt W f s) (y : ℝ) : Moment.realizes W f 3 y ↔ y ∈ Set.Icc (Moment.low W f s) (Moment.high W f z)
+Moment.optimal_symmetric {W : Moment.Window} {m r : ℝ} (hr : r ≠ 0) (hs : 2 * m + r * (W.b - W.a) = 1)
+  (h : ∀ x ∈ Set.Icc (-W.a) W.b, Moment.lin m r x ∈ Set.Icc 0 1) :
+  Moment.Apex W (Moment.entropy m r) (W.b - W.a) ∧ Moment.FloorAt W (Moment.entropy m r) (Moment.clipped W)
+Moment.global_defects {W : Moment.Window} {κ z : ℝ} {f : ℝ → ℝ} {M : Moment.Law} (hf : Moment.Control W f κ) {s : ℝ}
+  (h : Moment.Apex W f z) (hs : Moment.FloorAt W f s) (hm : Moment.Fits W M) :
+  Moment.low W f s + κ * Moment.avg M (Moment.pinned W s) ≤ Moment.avg M f ∧
+    Moment.avg M f + κ * Moment.avg M (Moment.square W z) ≤ Moment.high W f z
+Moment.fixed_skew {W : Moment.Window} {m r z : ℝ} (hr : r ≠ 0)
+  (h : ∀ x ∈ Set.Icc (-W.a) W.b, Moment.lin m r x ∈ Set.Icc 0 1) (hz : z ∈ Moment.band W) (y : ℝ) :
+  have f := Moment.entropy m r;
+  ((∃ M, Moment.Slice W z M ∧ Moment.size M ≤ 2 ∧ Moment.avg M f = y) ↔ y = Moment.high W f z) ∧
+    ((∃ M, Moment.Slice W z M ∧ Moment.size M ≤ 3 ∧ Moment.avg M f = y) ↔
+      y ∈ Set.Icc (Moment.low W f z) (Moment.high W f z))
+Moment.channel_frontier {W : Moment.Window} {m r : ℝ} (hr : r ≠ 0) (hs : 2 * m + r * (W.b - W.a) = 1)
+  (h : ∀ x ∈ Set.Icc (-W.a) W.b, Moment.lin m r x ∈ Set.Icc 0 1) :
+  have f := Moment.entropy m r;
+  have u := W.b - W.a;
+  have l := Moment.clipped W;
+  (∀ (y : ℝ), Moment.realizes W f 2 y ↔ y ∈ Set.Icc (Moment.threshold W f) (Moment.high W f u)) ∧
+    (∀ (y : ℝ), Moment.realizes W f 3 y ↔ y ∈ Set.Icc (Moment.low W f l) (Moment.high W f u)) ∧
+      (Moment.realizes W f 2 (Moment.low W f l) ↔ 2 * W.v ≤ W.a * (W.b - W.a) ∨ 2 * W.v ≤ W.b * (W.a - W.b)) ∧
+        ∀ (M : Moment.Law),
+          Moment.Fits W M →
+            Moment.low W f l + Moment.modulus r * Moment.avg M (Moment.pinned W l) ≤ Moment.avg M f ∧
+              Moment.avg M f + Moment.modulus r * Moment.avg M (Moment.square W u) ≤ Moment.high W f u
+Moment.posterior_channel {W : Moment.Window} (hw : W.a + W.b = 1) {e : ℝ} (he : e ∈ Set.Icc 0 1) (hn : e ≠ 1 / 2) :
+  have f := Moment.entropy (e + (1 - 2 * e) * W.a) (1 - 2 * e);
+  Moment.Apex W f (W.b - W.a) ∧
+    Moment.FloorAt W f (Moment.clipped W) ∧
+      (Moment.realizes W f 2 (Moment.low W f (Moment.clipped W)) ↔
+        2 * W.v ≤ W.a * (W.b - W.a) ∨ 2 * W.v ≤ W.b * (W.a - W.b))
+'Moment.between' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.four_slopes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.double_contacts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.edge_contacts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.pane_cubic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.pane_deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.zeros_deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.remainder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.contact_deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.majorant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.minorant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.slack_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.separated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.avg_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.avg_smul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.avg_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.avg_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.avg_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.cubic_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.slice_of_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.lower_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.upper_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.feasible_band' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.pq_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.pq_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.pq_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.pq_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.product_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.band_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.mean_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.gauss_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.gauss_slice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.gauss_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.mid_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.mid_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.mid_in' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.mid_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.mid_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.mean_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.lobatto_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.lobatto_slice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.cubic_same' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.analytic_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.nonneg_pin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.slice_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.agrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.pin_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.square_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.top_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.bottom_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.top_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.bottom_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.reciprocal_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.interior_entropy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.entropy_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.extend_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.entropy_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.mix_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.mix_slice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.distance_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.distance_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.gauss_vanish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.lobatto_vanish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.upper_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.lower_shape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.blend_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.bowl_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.low_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.upper_global' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.lower_global' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.apex_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.floor_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.high_chord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.pair_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.pair_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.close_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.close_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.strict_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.narrow_band' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.narrow_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.extend_slice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.path_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.path_limits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.path_cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.size_gauss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.size_lobatto' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.three_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.slice_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.two_needed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.small_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.pair_only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.strict_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.slice_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.at_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.two_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.three_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.twin_in' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.reflect_same' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.balance_in' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.clipped_in' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.mid_offset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.clip_cases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.smooth_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.smooth_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.symmetric_jet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.optimal_symmetric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.global_defects' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.floor_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.clip_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.fixed_skew' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.channel_frontier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Moment.posterior_channel' depends on axioms: [propext, Classical.choice, Quot.sound]
