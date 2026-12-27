@@ -1,0 +1,101 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "rebate-delivery-guarantees",
+  "title": "Surviving rebates in multi-unit auctions",
+  "summary": "If as many as n−s promised rebates may fail after a uniform-price auction, a two-rank recursion gives the optimal delivered fraction. It proves a sharp saturation regime, individual stability bounds, and matching limits for label-dependent rebate rules on binary profiles.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "M. Guo and V. Conitzer, Worst-case optimal redistribution of VCG payments in multi-unit auctions, Games and Economic Behavior 67 (2009), 69–98.",
+      "url": "https://doi.org/10.1016/j.geb.2008.06.007",
+      "note": "Theorems 1–2 in the author version address the ordinary full-payment worst-case problem. Linear extension and binary upper-bound tests build on that work."
+    },
+    {
+      "citation": "H. Moulin, Almost budget-balanced VCG mechanisms to assign multiple objects, Journal of Economic Theory 144 (2009), 96–119.",
+      "url": "https://ideas.repec.org/a/eee/jetheo/v144y2009i1p96-119.html",
+      "note": "Prior analysis of worst-case imbalance and redistribution. Here the budget is charged on every promise while the objective credits only successful payments."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Mingyu Guo",
+      "Vincent Conitzer"
+    ],
+    "venue": "Games and Economic Behavior 67(1), 2009, pp. 69–98",
+    "reference": "Theorems 1 and 2 in the author manuscript, including p. 18. The adversarial delivery question is formulated here.",
+    "url": "https://www.cs.cmu.edu/~conitzer/redistributionGEB08.pdf#page=18"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked repository metadata and simultaneous worktrees, the source and related articles, citing work, web and arXiv queries on redistribution, lost or unclaimed payments, partial delivery, worst-case ratios, robustness to dropout, nonanonymous rules and caps. Targeted Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures searches had limited coverage or access. No equivalent two-rank survival recursion was identified. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the delivery guarantee, explored finite linear programs, derived and tested the recurrence and affine certificates, formalized the matching bounds and individual stability in Lean, and wrote technical notes and rational checks."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Ranks",
+      "Layers",
+      "Obligations",
+      "Facets",
+      "Backward",
+      "Forward",
+      "Optimum",
+      "Regimes",
+      "Labels",
+      "Stability",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Rebate.extend_secure",
+      "Rebate.push",
+      "Rebate.pull",
+      "Rebate.necessary",
+      "Rebate.sufficient",
+      "Rebate.attainable",
+      "Rebate.complete",
+      "Rebate.positive_iff",
+      "Rebate.strict",
+      "Rebate.saturation",
+      "Rebate.named_iff",
+      "Rebate.labeled_stability",
+      "Rebate.delivery_rigidity",
+      "Rebate.short_optimum",
+      "Rebate.five_bidders",
+      "Rebate.incentive",
+      "Rebate.rational"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 129,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "mechanism-design",
+    "auctions",
+    "robust-optimization",
+    "linear-programming",
+    "inequalities"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}

@@ -1,0 +1,435 @@
+@[reducible] def Rebate.Bids : Type :=
+ℕ → ℝ
+@[reducible] def Rebate.Rule : Type :=
+Rebate.Bids → ℝ
+def Rebate.Ranked : ℕ → Rebate.Bids → Prop :=
+fun n v => Antitone v ∧ (∀ (i : ℕ), 0 ≤ v i) ∧ v n = 0
+def Rebate.eraseBid : Rebate.Bids → ℕ → Rebate.Bids :=
+fun v i j => v (if j < i then j else j + 1)
+def Rebate.issue : Rebate.Rule → Rebate.Bids → ℕ → ℝ :=
+fun F v i => F (Rebate.eraseBid v i)
+def Rebate.amount : Rebate.Rule → Rebate.Bids → Finset ℕ → ℝ :=
+fun F v S => ∑ i ∈ S, Rebate.issue F v i
+def Rebate.Survives : ℕ → ℕ → Finset ℕ → Prop :=
+fun n s S => S ⊆ Finset.range n ∧ S.card = s
+structure Rebate.Secure (n m s : ℕ) (B T : ℝ) (F : Rebate.Rule) : Prop
+number of parameters: 6
+fields:
+  Rebate.Secure.nn : ∀ (v : Rebate.Bids), Rebate.Ranked n v → ∀ i < n, 0 ≤ Rebate.issue F v i
+  Rebate.Secure.budget : ∀ (v : Rebate.Bids), Rebate.Ranked n v → Rebate.amount F v (Finset.range n) ≤ B * v m
+  Rebate.Secure.paid : ∀ (v : Rebate.Bids),
+      Rebate.Ranked n v → ∀ (S : Finset ℕ), Rebate.Survives n s S → T * v m ≤ Rebate.amount F v S
+constructor:
+  Rebate.Secure.mk {n m s : ℕ} {B T : ℝ} {F : Rebate.Rule}
+    (nn : ∀ (v : Rebate.Bids), Rebate.Ranked n v → ∀ i < n, 0 ≤ Rebate.issue F v i)
+    (budget : ∀ (v : Rebate.Bids), Rebate.Ranked n v → Rebate.amount F v (Finset.range n) ≤ B * v m)
+    (paid :
+      ∀ (v : Rebate.Bids),
+        Rebate.Ranked n v → ∀ (S : Finset ℕ), Rebate.Survives n s S → T * v m ≤ Rebate.amount F v S) :
+    Rebate.Secure n m s B T F
+def Rebate.step : ℕ → Rebate.Bids :=
+fun k i => if i < k then 1 else 0
+def Rebate.block : ℕ → ℝ → ℝ → ℕ → ℝ :=
+fun k x y i => if i < k then x else y
+def Rebate.total : ℕ → ℕ → ℝ → ℝ → ℝ :=
+fun n k x y => ↑k * x + (↑n - ↑k) * y
+def Rebate.firstPaid : ℕ → ℕ → ℝ → ℝ → ℝ :=
+fun s k x y => if k < s then Rebate.total s k x y else ↑s * x
+def Rebate.Readout : Rebate.Rule → ℕ → ℝ :=
+fun F k => F (Rebate.step (k - 1))
+def Rebate.price : Rebate.Bids → ℕ → ℝ :=
+fun v j => v j - v (j + 1)
+def Rebate.extend : ℕ → Rebate.Bids → Rebate.Bids → ℝ :=
+fun n r v => ∑ j ∈ Finset.range n, v j * (r (j + 2) - r (j + 1))
+def Rebate.blockAmount : Rebate.Bids → ℕ → Finset ℕ → ℝ :=
+fun r k S => ∑ i ∈ S, Rebate.block k (r k) (r (k + 1)) i
+structure Rebate.Stage (n s : ℕ) (B T : ℝ) (r : Rebate.Bids) (k : ℕ) : Prop
+number of parameters: 6
+fields:
+  Rebate.Stage.nn : 0 ≤ r k
+  Rebate.Stage.next : 0 ≤ r (k + 1)
+  Rebate.Stage.budget : Rebate.total n k (r k) (r (k + 1)) ≤ B
+  Rebate.Stage.kept : ∀ (S : Finset ℕ), Rebate.Survives n s S → T ≤ Rebate.blockAmount r k S
+constructor:
+  Rebate.Stage.mk {n s : ℕ} {B T : ℝ} {r : Rebate.Bids} {k : ℕ} (nn : 0 ≤ r k) (next : 0 ≤ r (k + 1))
+    (budget : Rebate.total n k (r k) (r (k + 1)) ≤ B)
+    (kept : ∀ (S : Finset ℕ), Rebate.Survives n s S → T ≤ Rebate.blockAmount r k S) : Rebate.Stage n s B T r k
+def Rebate.Schedule : ℕ → ℕ → ℕ → ℝ → ℝ → Rebate.Bids → Prop :=
+fun n s k B T r => ∀ (j : ℕ), k ≤ j → j ≤ n → Rebate.Stage n s B T r j
+structure Rebate.Weak (n s k : ℕ) (B T : ℝ) (r : Rebate.Bids) : Prop
+number of parameters: 6
+fields:
+  Rebate.Weak.nn : ∀ (j : ℕ), k ≤ j → j ≤ n → 0 ≤ r j
+  Rebate.Weak.budget : ∀ (j : ℕ), k ≤ j → j ≤ n → Rebate.total n j (r j) (r (j + 1)) ≤ B
+  Rebate.Weak.head : ∀ (j : ℕ), k ≤ j → j ≤ n → T ≤ Rebate.firstPaid s j (r j) (r (j + 1))
+constructor:
+  Rebate.Weak.mk {n s k : ℕ} {B T : ℝ} {r : Rebate.Bids} (nn : ∀ (j : ℕ), k ≤ j → j ≤ n → 0 ≤ r j)
+    (budget : ∀ (j : ℕ), k ≤ j → j ≤ n → Rebate.total n j (r j) (r (j + 1)) ≤ B)
+    (head : ∀ (j : ℕ), k ≤ j → j ≤ n → T ≤ Rebate.firstPaid s j (r j) (r (j + 1))) : Rebate.Weak n s k B T r
+structure Rebate.Row : Type
+number of parameters: 0
+fields:
+  Rebate.Row.a : ℝ
+  Rebate.Row.x : ℝ
+  Rebate.Row.y : ℝ
+constructor:
+  Rebate.Row.mk (a x y : ℝ) : Rebate.Row
+def Rebate.Row.Holds : Rebate.Row → ℝ → ℝ → ℝ → Prop :=
+fun l t b z => l.a * z ≤ l.x * t + l.y * b
+def Rebate.Row.Positive : Rebate.Row → Prop :=
+fun l => 0 ≤ l.a ∧ 0 ≤ l.x ∧ 0 ≤ l.y
+def Rebate.boundRow : ℕ → ℕ → ℕ → Rebate.Row :=
+fun n s k => { a := (↑n - ↑s) * ↑k, x := 0, y := ↑s - ↑k }
+def Rebate.move : ℕ → ℕ → ℕ → Rebate.Row → Rebate.Row :=
+fun n s k l =>
+  { a := ↑k * (↑k + 1) * l.a, x := (↑s - ↑k) * (↑n - ↑k - 1) * l.x, y := (↑s - ↑k) * (l.a + (↑n - ↑k - 1) * l.y) }
+def Rebate.rows : ℕ → ℕ → ℕ → ℕ → Finset Rebate.Row :=
+fun n s x x_1 => Nat.brecOn (motive := fun x => ℕ → Finset Rebate.Row) x_1 (Rebate.rows._f n s) x
+def Rebate.Good : ℕ → ℕ → ℕ → ℕ → ℝ → ℝ → ℝ → Prop :=
+fun n s k f t b z => ∀ l ∈ Rebate.rows n s k f, l.Holds t b z
+def Rebate.Row.denom : Rebate.Row → ℕ → ℝ :=
+fun l n => l.a - l.x + ↑n * l.y
+def Rebate.Row.ceiling : Rebate.Row → ℕ → ℝ :=
+fun l n => if 0 < l.denom n then l.y / l.denom n else 1 / ↑n
+@[reducible] def Rebate.candidates : ℕ → ℕ → ℕ → Finset ℝ :=
+fun n s k => insert (1 / ↑n) (Finset.image (fun l => l.ceiling n) (Rebate.rows n s k (s + 1)))
+def Rebate.baseline : ℕ → ℕ → ℕ → ℝ :=
+fun n s k => (Rebate.candidates n s k).min' ⋯
+def Rebate.optimum : ℕ → ℕ → ℕ → ℝ :=
+fun n m s => ↑s * Rebate.baseline n s (m + 1)
+@[reducible] def Rebate.Labels : ℕ → Type :=
+fun n => Equiv.Perm (Fin n)
+@[reducible] def Rebate.NamedRule : Type :=
+ℕ → Finset ℕ → ℝ
+def Rebate.label : {n : ℕ} → Rebate.Labels n → ℕ → ℕ :=
+fun {n} σ i => if h : i < n then ↑(σ ⟨i, h⟩) else i
+def Rebate.pay : {n : ℕ} → Rebate.NamedRule → Rebate.Labels n → ℕ → ℕ → ℝ :=
+fun {n} F σ k i => F (Rebate.label σ i) (Finset.image (Rebate.label σ) ((Finset.range k).erase i))
+structure Rebate.Named (n m s : ℕ) (T : ℝ) (F : Rebate.NamedRule) : Prop
+number of parameters: 5
+fields:
+  Rebate.Named.nn : ∀ (σ : Rebate.Labels n), ∀ k ≤ n, ∀ i < n, 0 ≤ Rebate.pay F σ k i
+  Rebate.Named.budget : ∀ (σ : Rebate.Labels n), ∀ k ≤ n, ∑ i ∈ Finset.range n, Rebate.pay F σ k i ≤ Rebate.step k m
+  Rebate.Named.kept : ∀ (σ : Rebate.Labels n),
+      ∀ k ≤ n, ∀ (S : Finset ℕ), Rebate.Survives n s S → T * Rebate.step k m ≤ ∑ i ∈ S, Rebate.pay F σ k i
+constructor:
+  Rebate.Named.mk {n m s : ℕ} {T : ℝ} {F : Rebate.NamedRule}
+    (nn : ∀ (σ : Rebate.Labels n), ∀ k ≤ n, ∀ i < n, 0 ≤ Rebate.pay F σ k i)
+    (budget : ∀ (σ : Rebate.Labels n), ∀ k ≤ n, ∑ i ∈ Finset.range n, Rebate.pay F σ k i ≤ Rebate.step k m)
+    (kept :
+      ∀ (σ : Rebate.Labels n),
+        ∀ k ≤ n, ∀ (S : Finset ℕ), Rebate.Survives n s S → T * Rebate.step k m ≤ ∑ i ∈ S, Rebate.pay F σ k i) :
+    Rebate.Named n m s T F
+def Rebate.exchange : ℕ → ℕ → ℕ → ℕ :=
+fun i j x => if x = i then j else if x = j then i else x
+def Rebate.average : (n : ℕ) → (Rebate.Labels n → ℝ) → ℝ :=
+fun n a => (∑ σ, a σ) / ↑(Fintype.card (Rebate.Labels n))
+def Rebate.pooled : ℕ → Rebate.NamedRule → ℕ → ℝ :=
+fun n F k => Rebate.average n fun σ => Rebate.pay F σ k (k - 1)
+def Rebate.losers : ℕ → ℕ → Finset ℕ :=
+fun n m => Finset.range n \ Finset.range (m + 1)
+def Rebate.shortValue : ℕ → ℕ → ℕ → ℝ :=
+fun n s k => ↑s * (↑s - ↑k) / (↑n * (↑s - ↑k) + ↑k * max (↑n - ↑s) (↑k + 1))
+def Rebate.utility : ℝ → ℝ → ℝ → ℝ → Bool → ℝ :=
+fun value price rebate report tie => rebate + if price < report ∨ price = report ∧ tie = true then value - price else 0
+Rebate.head_survives {n s : ℕ} (hs : s ≤ n) : Rebate.Survives n s (Finset.range s)
+Rebate.longer {n m s : ℕ} {F : Rebate.Rule} {B T : ℝ} (h : Rebate.Secure n m s B T F) (v : Rebate.Bids)
+  (hv : Rebate.Ranked n v) (S : Finset ℕ) (hs : S ⊆ Finset.range n) (hc : s ≤ S.card) : T * v m ≤ Rebate.amount F v S
+Rebate.ranked_step {n k : ℕ} (hk : k ≤ n) : Rebate.Ranked n (Rebate.step k)
+Rebate.erase_step (i k : ℕ) : Rebate.eraseBid (Rebate.step k) i = if i < k then Rebate.step (k - 1) else Rebate.step k
+Rebate.issue_step (F : Rebate.Rule) (i k : ℕ) :
+  Rebate.issue F (Rebate.step k) i = Rebate.block k (Rebate.Readout F k) (Rebate.Readout F (k + 1)) i
+Rebate.sum_block {n k : ℕ} (hk : k ≤ n) (x y : ℝ) : ∑ i ∈ Finset.range n, Rebate.block k x y i = Rebate.total n k x y
+Rebate.sum_head (s k : ℕ) (x y : ℝ) : ∑ i ∈ Finset.range s, Rebate.block k x y i = Rebate.firstPaid s k x y
+Rebate.spend_step {n k : ℕ} (F : Rebate.Rule) (hk : k ≤ n) :
+  Rebate.amount F (Rebate.step k) (Finset.range n) = Rebate.total n k (Rebate.Readout F k) (Rebate.Readout F (k + 1))
+Rebate.receive_step (F : Rebate.Rule) (k s : ℕ) :
+  Rebate.amount F (Rebate.step k) (Finset.range s) =
+    Rebate.firstPaid s k (Rebate.Readout F k) (Rebate.Readout F (k + 1))
+Rebate.layers {n : ℕ} {v : Rebate.Bids} (hv : Rebate.Ranked n v) (i : ℕ) :
+  v i = ∑ j ∈ Finset.range n, Rebate.price v j * Rebate.step (j + 1) i
+Rebate.extension_step {n k : ℕ} (r : Rebate.Bids) (h : r 1 = 0) (hk : k ≤ n) :
+  Rebate.extend n r (Rebate.step k) = r (k + 1)
+Rebate.extension_issue {n k : ℕ} (r : Rebate.Bids) (h : r 1 = 0) (hk : k ≤ n) (i : ℕ) :
+  Rebate.issue (Rebate.extend n r) (Rebate.step k) i = Rebate.block k (r k) (r (k + 1)) i
+Rebate.issue_layers {n : ℕ} {v : Rebate.Bids} (hv : Rebate.Ranked n v) (r : Rebate.Bids) (h : r 1 = 0) (i : ℕ) :
+  Rebate.issue (Rebate.extend n r) v i =
+    ∑ j ∈ Finset.range n, Rebate.price v j * Rebate.block (j + 1) (r (j + 1)) (r (j + 2)) i
+Rebate.amount_layers {n : ℕ} {v : Rebate.Bids} (hv : Rebate.Ranked n v) (r : Rebate.Bids) (h : r 1 = 0) (S : Finset ℕ) :
+  Rebate.amount (Rebate.extend n r) v S = ∑ j ∈ Finset.range n, Rebate.price v j * Rebate.blockAmount r (j + 1) S
+Rebate.dormant {n m s k : ℕ} {r : Rebate.Bids} (hr : ∀ i ≤ m + 1, r i = 0) (hk : k ≤ m) : Rebate.Stage n s 0 0 r k
+Rebate.stage_all {n m s : ℕ} {B T : ℝ} {r : Rebate.Bids} (hr : ∀ i ≤ m + 1, r i = 0)
+  (hc : Rebate.Schedule n s (m + 1) B T r) (k : ℕ) (hk : k ≤ n) :
+  Rebate.Stage n s (B * Rebate.step k m) (T * Rebate.step k m) r k
+Rebate.extend_secure {n m s : ℕ} {B T : ℝ} {r : Rebate.Bids} (hr : ∀ i ≤ m + 1, r i = 0)
+  (hc : Rebate.Schedule n s (m + 1) B T r) : Rebate.Secure n m s B T (Rebate.extend n r)
+Rebate.readout_nn {n m s k : ℕ} {B T : ℝ} {F : Rebate.Rule} (h : Rebate.Secure n m s B T F) (hk : 0 < k) (hn : k ≤ n) :
+  0 ≤ Rebate.Readout F k
+Rebate.readout_zero {n m s : ℕ} {B T : ℝ} {F : Rebate.Rule} (h : Rebate.Secure n m s B T F) (hm : m < n) :
+  Rebate.Readout F (m + 1) = 0
+Rebate.weak_readout {n m s : ℕ} {B T : ℝ} {F : Rebate.Rule} (h : Rebate.Secure n m s B T F) (hs : s ≤ n) :
+  Rebate.Weak n s (m + 1) B T (Rebate.Readout F)
+Rebate.Weak.later {n s k : ℕ} {B T : ℝ} {r : Rebate.Bids} (h : Rebate.Weak n s k B T r) {j : ℕ} (hj : k ≤ j) :
+  Rebate.Weak n s j B T r
+Rebate.Weak.slack {n s k : ℕ} {t B : ℝ} {r : Rebate.Bids} (h : Rebate.Weak n s k B (↑s * t) r) (hk : k ≤ n) (hs : s ≤ n)
+  (hs₀ : 0 < s) : ↑n * t ≤ B
+Rebate.max_loss {n s k : ℕ} {S : Finset ℕ} (hs : Rebate.Survives n s S) (hk : k ≤ n) (x y z : ℝ) (hx : x ≤ z)
+  (hy : y ≤ z) : Rebate.total n k x y - (↑n - ↑s) * z ≤ ∑ i ∈ S, Rebate.block k x y i
+Rebate.floor_paid {n s : ℕ} {t : ℝ} {S : Finset ℕ} (hs : Rebate.Survives n s S) (k : ℕ) {x y : ℝ} (hx : t ≤ x)
+  (hy : t ≤ y) : ↑s * t ≤ ∑ i ∈ S, Rebate.block k x y i
+Rebate.move_positive {n s k : ℕ} {l : Rebate.Row} (hs : s ≤ n) (hk : k < s) (h : l.Positive) :
+  (Rebate.move n s k l).Positive
+Rebate.rows_pos {n s k f : ℕ} {l : Rebate.Row} (hs : s ≤ n) (h : l ∈ Rebate.rows n s k f) : l.Positive
+Rebate.zero_good {n s k : ℕ} {t b : ℝ} {f : ℕ} (hs : s ≤ n) (ht : 0 ≤ t) (hb : 0 ≤ b) : Rebate.Good n s k f t b 0
+Rebate.terminal {n s k : ℕ} {t b : ℝ} {f : ℕ} {z : ℝ} (hk : s ≤ k) : Rebate.Good n s k f t b z ↔ z ≤ 0
+Rebate.active {n s k : ℕ} {t b : ℝ} {f : ℕ} {z : ℝ} (hk : k < s) :
+  Rebate.Good n s k (f + 1) t b z ↔
+    z ≤ t ∧ (↑n - ↑s) * ↑k * z ≤ (↑s - ↑k) * b ∧ ∀ l ∈ Rebate.rows n s (k + 2) f, (Rebate.move n s k l).Holds t b z
+Rebate.good_le {n s k : ℕ} {t b : ℝ} {f : ℕ} {z : ℝ} (ht : 0 ≤ t) (h : Rebate.Good n s k f t b z) : z ≤ t
+Rebate.move_iff {n s k : ℕ} {t b z e : ℝ} {l : Rebate.Row} (hk : k < s) (he : (↑s - ↑k) * e = ↑k * z) :
+  (Rebate.move n s k l).Holds t b z ↔ l.a * ((↑k + 1) * e - b) ≤ (↑n - ↑k - 1) * (l.x * t + l.y * b)
+Rebate.remaining {n s k : ℕ} (hs : s ≤ n) (hk : k < s) : 0 ≤ ↑n - ↑k - 1
+Rebate.one_positive (n s k f : ℕ) : ∃ l ∈ Rebate.rows n s k f, 0 < l.a
+Rebate.push {n s k : ℕ} {t b : ℝ} {f : ℕ} {z w e : ℝ} (hs : s ≤ n) (hk : k < s) (hz : z ≤ t)
+  (he : ↑k * z ≤ (↑s - ↑k) * e) (hb : (↑n - ↑s) * e ≤ b) (hw : (↑k + 1) * e - b ≤ (↑n - ↑k - 1) * w)
+  (hg : Rebate.Good n s (k + 2) f t b w) : Rebate.Good n s k (f + 1) t b z
+Rebate.pull {n s k : ℕ} {t b : ℝ} {f : ℕ} {z : ℝ} (hs : s ≤ n) (hk : k < s) (ht : 0 ≤ t) (hb : 0 ≤ b) (hz : 0 ≤ z)
+  (hg : Rebate.Good n s k (f + 1) t b z) :
+  ∃ e w,
+    0 ≤ e ∧
+      (↑s - ↑k) * e = ↑k * z ∧
+        (↑n - ↑s) * e ≤ b ∧
+          0 ≤ w ∧
+            Rebate.Good n s (k + 2) f t b w ∧
+              (↑k + 1) * e - b ≤ (↑n - ↑k - 1) * w ∧ (w = 0 ∨ (↑k + 1) * e - b = (↑n - ↑k - 1) * w)
+Rebate.head_short {s k : ℕ} {t : ℝ} {r : Rebate.Bids} (hs : 0 < s) (hk : s ≤ k)
+  (h : ↑s * t ≤ Rebate.firstPaid s k (r k) (r (k + 1))) : t ≤ r k
+Rebate.head_forces {s k : ℕ} {t : ℝ} {r : Rebate.Bids} (hk : k < s)
+  (h : ↑s * t ≤ Rebate.firstPaid s k (r k) (r (k + 1))) : ↑k * (t - r k) ≤ (↑s - ↑k) * (r (k + 1) - t)
+Rebate.premium_bound {n s k : ℕ} {t b : ℝ} {r : Rebate.Bids} (h : ↑s * t ≤ Rebate.firstPaid s k (r k) (r (k + 1)))
+  (hk : k < s) (hb : Rebate.total n k (r k) (r (k + 1)) ≤ ↑n * t + b) : (↑n - ↑s) * (r (k + 1) - t) ≤ b
+Rebate.weak_rows {n s k : ℕ} {t b : ℝ} {f : ℕ} {r : Rebate.Bids} (hs₀ : 0 < s) (hs : s ≤ n) (hk : k ≤ n)
+  (hf : s < k + f) (ht : 0 ≤ t) (hb : 0 ≤ b) (h : Rebate.Weak n s k (↑n * t + b) (↑s * t) r) :
+  Rebate.Good n s k f t b (max 0 (t - r k))
+Rebate.necessary {n m s : ℕ} {t : ℝ} {F : Rebate.Rule} (hm : m < n) (hs₀ : 0 < s) (hs : s ≤ n) (ht : 0 ≤ t)
+  (h : Rebate.Secure n m s 1 (↑s * t) F) : 0 ≤ 1 - ↑n * t ∧ Rebate.Good n s (m + 1) (s + 1) t (1 - ↑n * t) t
+Rebate.flat {n s k : ℕ} {t b : ℝ} (ht : 0 ≤ t) (hb : 0 ≤ b) : Rebate.Stage n s (↑n * t + b) (↑s * t) (fun x => t) k
+Rebate.high_stage {n s k : ℕ} {t b z e : ℝ} {r : Rebate.Bids} (hk : k < s) (hs : s ≤ n) (hz : 0 ≤ z) (ht : z ≤ t)
+  (hx : r k = t - z) (hy : r (k + 1) = t + e) (he : 0 ≤ e) (hp : (↑s - ↑k) * e = ↑k * z) (hb : (↑n - ↑s) * e ≤ b) :
+  Rebate.Stage n s (↑n * t + b) (↑s * t) r k
+Rebate.low_stage {n s k : ℕ} {t b e w : ℝ} {r : Rebate.Bids} (hk : k + 1 ≤ n) (ht : 0 ≤ t) (hx : r (k + 1) = t + e)
+  (hy : r (k + 2) = t - w) (he : 0 ≤ e) (hb : (↑n - ↑s) * e ≤ b) (hw : 0 ≤ w) (hu : w ≤ t)
+  (hc : (↑k + 1) * e - b ≤ (↑n - ↑k - 1) * w) (hv : w = 0 ∨ (↑k + 1) * e - b = (↑n - ↑k - 1) * w) :
+  Rebate.Stage n s (↑n * t + b) (↑s * t) r (k + 1)
+Rebate.same_stage {n s k : ℕ} {r : Rebate.Bids} {B T : ℝ} {q : Rebate.Bids} (h : Rebate.Stage n s B T r k)
+  (he : q k = r k) (hf : q (k + 1) = r (k + 1)) : Rebate.Stage n s B T q k
+Rebate.produce {n s k : ℕ} {t b : ℝ} {f : ℕ} {z : ℝ} (hs : s ≤ n) (hf : s < k + f) (ht : 0 ≤ t) (hb : 0 ≤ b)
+  (hz : 0 ≤ z) (hg : Rebate.Good n s k f t b z) : ∃ r, r k = t - z ∧ Rebate.Schedule n s k (↑n * t + b) (↑s * t) r
+Rebate.sufficient {n m s : ℕ} {t : ℝ} (hs : s ≤ n) (ht : 0 ≤ t) (hb : 0 ≤ 1 - ↑n * t)
+  (hg : Rebate.Good n s (m + 1) (s + 1) t (1 - ↑n * t) t) : ∃ r, Rebate.Secure n m s 1 (↑s * t) (Rebate.extend n r)
+Rebate.row_iff {n : ℕ} {t : ℝ} {l : Rebate.Row} (h : l.Positive) (ht : 0 ≤ t) (hu : t ≤ 1 / ↑n) :
+  l.Holds t (1 - ↑n * t) t ↔ t ≤ l.ceiling n
+Rebate.baseline_iff {n s k : ℕ} {t : ℝ} (hn : 0 < n) (hs : s ≤ n) (ht : 0 ≤ t) :
+  t ≤ Rebate.baseline n s k ↔ 0 ≤ 1 - ↑n * t ∧ Rebate.Good n s k (s + 1) t (1 - ↑n * t) t
+Rebate.baseline_nn {n s k : ℕ} (hn : 0 < n) (hs : s ≤ n) : 0 ≤ Rebate.baseline n s k
+Rebate.attainable {n m s : ℕ} (hm : m < n) (hs : s ≤ n) :
+  ∃ r, Rebate.Secure n m s 1 (Rebate.optimum n m s) (Rebate.extend n r)
+Rebate.exact_iff {n m s : ℕ} {T : ℝ} (hm : m < n) (hs₀ : 0 < s) (hs : s ≤ n) (hT : 0 ≤ T) :
+  (∃ F, Rebate.Secure n m s 1 T F) ↔ T ≤ Rebate.optimum n m s
+Rebate.survives_zero (n m : ℕ) : Rebate.optimum n m 0 = 0
+Rebate.no_survival {n m : ℕ} {F : Rebate.Rule} {T : ℝ} (h : Rebate.Secure n m 0 1 T F) (hm : m < n) : T ≤ 0
+Rebate.complete {n m s : ℕ} {T : ℝ} (hm : m < n) (hs : s ≤ n) (hT : 0 ≤ T) :
+  (∃ F, Rebate.Secure n m s 1 T F) ↔ T ≤ Rebate.optimum n m s
+Rebate.scarce {n m s : ℕ} (hm : m < n) (hs : s ≤ n) (hk : s ≤ m + 1) : Rebate.optimum n m s = 0
+Rebate.baseline_pos {n s k : ℕ} (hk : k < s) (hs : s ≤ n) (hk₀ : 0 < k) : 0 < Rebate.baseline n s k
+Rebate.positive_iff {n m s : ℕ} (hm : m < n) (hs : s ≤ n) : 0 < Rebate.optimum n m s ↔ m + 1 < s
+Rebate.pure_row (n s k f : ℕ) (hk : 0 < k) : ∃ l ∈ Rebate.rows n s k f, 0 < l.a ∧ l.x = 0
+Rebate.strict {n s : ℕ} (m : ℕ) (hs : s ≤ n) (hs₀ : 0 < s) : Rebate.optimum n m s < ↑s / ↑n
+Rebate.first_ceiling {n s k : ℕ} (hk : k < s) (hs : s ≤ n) (hk₀ : 0 < k) :
+  ↑s * Rebate.baseline n s k ≤ (↑s - ↑k) / (↑n - ↑k)
+Rebate.saturation {n s k : ℕ} (hk : k < s) (hs : s ≤ n) (hk₀ : 0 < k) (hd : k + 1 + s ≤ n) :
+  ↑s * Rebate.baseline n s k = (↑s - ↑k) / (↑n - ↑k)
+Rebate.label_injective {n : ℕ} (σ : Rebate.Labels n) : Function.Injective (Rebate.label σ)
+Rebate.named_of_secure {n m s : ℕ} {T : ℝ} {F : Rebate.Rule} (h : Rebate.Secure n m s 1 T F) :
+  ∃ f, Rebate.Named n m s T f
+Rebate.exchange_twice (i j x : ℕ) : Rebate.exchange i j (Rebate.exchange i j x) = x
+Rebate.exchange_label {n : ℕ} (σ : Rebate.Labels n) {i j : ℕ} (hi : i < n) (hj : j < n) (x : ℕ) :
+  Rebate.label (σ * Equiv.swap ⟨i, hi⟩ ⟨j, hj⟩) x = Rebate.label σ (Rebate.exchange i j x)
+Rebate.pay_swap {n k : ℕ} (F : Rebate.NamedRule) (σ : Rebate.Labels n) {i j : ℕ} (hi : i < n) (hj : j < n)
+  (h : ∀ (x : ℕ), x ∈ (Finset.range k).erase i ↔ Rebate.exchange i j x ∈ (Finset.range (j + 1)).erase j) :
+  Rebate.pay F σ k i = Rebate.pay F (σ * Equiv.swap ⟨i, hi⟩ ⟨j, hj⟩) (j + 1) j
+Rebate.avg_const (n : ℕ) (x : ℝ) : (Rebate.average n fun x_1 => x) = x
+Rebate.avg_mono {n : ℕ} {a b : Rebate.Labels n → ℝ} (h : ∀ (σ : Rebate.Labels n), a σ ≤ b σ) :
+  Rebate.average n a ≤ Rebate.average n b
+Rebate.avg_pay {n k : ℕ} (F : Rebate.NamedRule) {i : ℕ} (hi : i < n) (hk : k ≤ n) :
+  (Rebate.average n fun σ => Rebate.pay F σ k i) = Rebate.block k (Rebate.pooled n F k) (Rebate.pooled n F (k + 1)) i
+Rebate.avg_range {n s k : ℕ} (F : Rebate.NamedRule) (hs : s ≤ n) (hk : k ≤ n) :
+  (Rebate.average n fun σ => ∑ i ∈ Finset.range s, Rebate.pay F σ k i) =
+    ∑ i ∈ Finset.range s, Rebate.block k (Rebate.pooled n F k) (Rebate.pooled n F (k + 1)) i
+Rebate.pooled_nn {n m s k : ℕ} {F : Rebate.NamedRule} {T : ℝ} (h : Rebate.Named n m s T F) (hk : 0 < k) (hn : k ≤ n) :
+  0 ≤ Rebate.pooled n F k
+Rebate.pooled_budget {n m s k : ℕ} {F : Rebate.NamedRule} {T : ℝ} (h : Rebate.Named n m s T F) (hk : k ≤ n) :
+  Rebate.total n k (Rebate.pooled n F k) (Rebate.pooled n F (k + 1)) ≤ Rebate.step k m
+Rebate.pooled_paid {n m s k : ℕ} {F : Rebate.NamedRule} {T : ℝ} (h : Rebate.Named n m s T F) (hs : s ≤ n) (hk : k ≤ n) :
+  T * Rebate.step k m ≤ Rebate.firstPaid s k (Rebate.pooled n F k) (Rebate.pooled n F (k + 1))
+Rebate.pooled_zero {n m s : ℕ} {F : Rebate.NamedRule} {T : ℝ} (h : Rebate.Named n m s T F) (hm : m < n) :
+  Rebate.pooled n F (m + 1) = 0
+Rebate.pooled_weak {n m s : ℕ} {F : Rebate.NamedRule} {T : ℝ} (h : Rebate.Named n m s T F) (hs : s ≤ n) :
+  Rebate.Weak n s (m + 1) 1 T (Rebate.pooled n F)
+Rebate.named_iff {n m s : ℕ} {T : ℝ} (hm : m < n) (hs : s ≤ n) (ht : 0 ≤ T) :
+  (∃ f, Rebate.Named n m s T f) ↔ T ≤ Rebate.optimum n m s
+Rebate.cheapest {s : ℕ} (A : Finset ℕ) (f : Rebate.Bids) (h : s ≤ A.card) :
+  ∃ S ⊆ A, S.card = s ∧ ↑A.card * ∑ i ∈ S, f i ≤ ↑s * ∑ i ∈ A, f i
+Rebate.squeeze {s : ℕ} {A : Finset ℕ} {f : Rebate.Bids} {T : ℝ} {i : ℕ} (hi : i ∈ A) (hs : 0 < s) (hn : s < A.card)
+  (hb : ∑ j ∈ A, f j ≤ 1) (h : ∀ S ⊆ A, S.card = s → T ≤ ∑ j ∈ S, f j) :
+  (↑A.card - 1) * T ≤ ↑s * (1 - f i) ∧ (↑A.card - 1) * T ≤ (↑A.card - ↑s) * f i + (↑s - 1)
+Rebate.winners_zero {n m s : ℕ} {F : Rebate.NamedRule} {T : ℝ} (h : Rebate.Named n m s T F) (hm : m < n)
+  (σ : Rebate.Labels n) {i : ℕ} (hi : i < m + 1) : Rebate.pay F σ (m + 1) i = 0
+Rebate.labeled_stability {n m s : ℕ} {F : Rebate.NamedRule} {T : ℝ} (h : Rebate.Named n m s T F) (hk : m + 1 < s)
+  (hs : s < n) (σ : Rebate.Labels n) {i : ℕ} (hi : i ∈ Rebate.losers n m) :
+  have x := Rebate.pay F σ (m + 1) i;
+  have L := ↑n - (↑m + 1);
+  have c := ↑s - (↑m + 1);
+  (L - 1) * T ≤ c * (1 - x) ∧ (L - 1) * T ≤ (L - c) * x + (c - 1)
+Rebate.squeeze_exact {L c x : ℝ} (hc : 0 < c) (hL : c < L) (h₁ : (L - 1) * (c / L) ≤ c * (1 - x))
+  (h₂ : (L - 1) * (c / L) ≤ (L - c) * x + (c - 1)) : x = 1 / L
+Rebate.delivery_rigidity {n m s : ℕ} {F : Rebate.NamedRule} (h : Rebate.Named n m s (Rebate.optimum n m s) F)
+  (hk : m + 1 < s) (hd : m + 1 + 1 + s ≤ n) (σ : Rebate.Labels n) {i : ℕ} (hi : i ∈ Rebate.losers n m) :
+  Rebate.pay F σ (m + 1) i = 1 / (↑n - (↑m + 1))
+Rebate.short_feasible {n s k : ℕ} {t b : ℝ} (hk : k < s) (hs : s ≤ n) (hs' : s ≤ k + 2) (ht : 0 ≤ t) (hb : 0 ≤ b) :
+  Rebate.Good n s k (s + 1) t b t ↔ max (↑n - ↑s) (↑k + 1) * ↑k * t ≤ (↑s - ↑k) * b
+Rebate.short_optimum {n s k : ℕ} (hk : k < s) (hs : s ≤ n) (hs' : s ≤ k + 2) :
+  ↑s * Rebate.baseline n s k = Rebate.shortValue n s k
+Rebate.five_bidders : Rebate.optimum 5 1 4 = 1 / 2
+Rebate.incentive (value price rebate report : ℝ) (tie : Bool) :
+  Rebate.utility value price rebate report tie ≤ Rebate.utility value price rebate value tie
+Rebate.rational (value price rebate : ℝ) (tie : Bool) (h : 0 ≤ rebate) : 0 ≤ Rebate.utility value price rebate value tie
+'Rebate.Bids' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.Rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.Ranked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.eraseBid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.issue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.amount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.Survives' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.Secure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.firstPaid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.Readout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.blockAmount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.Stage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.Schedule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.Weak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.Row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.Row.Holds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.Row.Positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.boundRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.Good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.Row.denom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.Row.ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.candidates' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.baseline' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.Labels' does not depend on any axioms
+'Rebate.NamedRule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.label' depends on axioms: [Quot.sound]
+'Rebate.pay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.Named' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.exchange' does not depend on any axioms
+'Rebate.average' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.pooled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.losers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.shortValue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.utility' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.head_survives' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.longer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.ranked_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.erase_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.issue_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.sum_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.sum_head' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.spend_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.receive_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.layers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.extension_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.extension_issue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.issue_layers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.amount_layers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.dormant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.stage_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.extend_secure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.readout_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.readout_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.weak_readout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.Weak.later' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.Weak.slack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.max_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.floor_paid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.move_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.rows_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.zero_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.terminal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.active' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.good_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.move_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.remaining' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.one_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.push' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.pull' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.head_short' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.head_forces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.premium_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.weak_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.high_stage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.low_stage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.same_stage' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.produce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.row_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.baseline_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.baseline_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.attainable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.exact_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.survives_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.no_survival' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.scarce' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.baseline_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.positive_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.pure_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.first_ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.saturation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.label_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.named_of_secure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.exchange_twice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.exchange_label' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.pay_swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.avg_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.avg_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.avg_pay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.avg_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.pooled_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.pooled_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.pooled_paid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.pooled_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.pooled_weak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.named_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.cheapest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.squeeze' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.winners_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.labeled_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.squeeze_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.delivery_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.short_feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.short_optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.five_bidders' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.incentive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rebate.rational' depends on axioms: [propext, Classical.choice, Quot.sound]

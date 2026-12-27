@@ -1,0 +1,28 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Ranks compiled  036f4117ff409510b274dd382cf1cd24aff1e22059c069eb02b9c83d74c825f2
+Layers compiled  7a2a601fa03ec04f65a03bdf35a00585c4b1d5389e179798a2f710991ce94443
+Obligations compiled  831bfb525fed1facec769c032e167155136daef3af809ddbdf0ee408f3fe0fc4
+Facets compiled  0022db99daff49ae7965a274b117accf3e38dc1ffa8e8859ca2aa2e611dd048f
+Backward compiled  05bfcffd68900dc16c57da49f733d7f4a3d893c6a762132a09d7c1ae670dd42c
+Forward compiled  acffbd4204bfdf6fa98b238c6ffde5bab37d65f235646f8a70c9fd009620e225
+Optimum compiled  75599d5459d274fe6cc66e64c5f0669bdaa656e1e3beb6a63e3d3193ff999561
+Regimes compiled  cb01230133fd5ed345ed8cc667ba280d10cf27f1e027d50276008a3a98330b5e
+Labels compiled  37ea137421180dc5fcad2fc6e05568efce93a645bd1259e80abdb4aa4f1b0228
+Stability compiled  13116a140745e1db1c0c5d89379ba701edaec43f843601475d7fc8140c0fd9dd
+Main compiled  6dcc787329faf6c62c3744d136fcd2bb5c7953c599d1965cc5a69d54867df811
+Audit compiled  704b955f0e369836b2e633e650ecc0201f780ea0d3677f1e548013f322d95e59
+129 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Stability
+replaying Labels
+replaying Regimes
+replaying Optimum
+replaying Forward
+replaying Backward
+replaying Facets
+replaying Obligations
+replaying Layers
+replaying Ranks
+PASS: replay exit code 0.
