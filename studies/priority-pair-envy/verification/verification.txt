@@ -1,0 +1,18 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Priority compiled  ec491c9b250eb2c3a524b869642e00948fa9e703fafc24dc23cc06fbfeedaa5a
+Lottery compiled  bf1cd338193432198f43a0874767aaa3cf2a971931b92edf606814be5a326b10
+Witness compiled  5245867ef2756674169102f55af142a57b1f6a6a158547f8798c1e55e0d2cdb1
+Stability compiled  f2dde5bd65fadaa3a2f71f81e02393025d96978b9d5bdfb129b10adaedc89340
+Uniform compiled  63fbaf5e79d868aa6d8c3c2c3ae63652c66f7ab0f34b9828b98e61a1697af838
+Main compiled  837086edc5091e02c1333313595f3f21bdf011581bbe1ca7c7d9d38df9212375
+Audit compiled  4beb47d001fedd6faf7eb01a38e83f07c126511686f8e0fd1a177222b2935a26
+94 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Uniform
+replaying Stability
+replaying Witness
+replaying Lottery
+replaying Priority
+PASS: replay exit code 0.

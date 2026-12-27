@@ -1,0 +1,293 @@
+structure Priority.Ranking (G : Type) : Type
+number of parameters: 1
+fields:
+  Priority.Ranking.score : G → ℕ
+  Priority.Ranking.strict : ∀ (x y : G), 0 < self.score x → self.score x = self.score y → x = y
+constructor:
+  Priority.Ranking.mk {G : Type} (score : G → ℕ) (strict : ∀ (x y : G), 0 < score x → score x = score y → x = y) :
+    Priority.Ranking G
+def Priority.takeBest : {G : Type} → Priority.Ranking G → Finset G → Finset G :=
+fun {G} a S => {x ∈ S | 0 < a.score x ∧ ∀ y ∈ S, a.score y ≤ a.score x}
+def Priority.rest : {G : Type} → [DecidableEq G] → Priority.Ranking G → Finset G → Finset G :=
+fun {G} [DecidableEq G] a S => S \ Priority.takeBest a S
+def Priority.Near : {G : Type} → Finset G → Finset G → Prop :=
+fun {G} S T => S ⊆ T ∧ T.card ≤ S.card + 1
+structure Priority.Scene (G : Type) : Type
+number of parameters: 1
+fields:
+  Priority.Scene.initial : Finset G
+  Priority.Scene.A : Priority.Ranking G
+  Priority.Scene.B : Priority.Ranking G
+  Priority.Scene.other : ℕ → Priority.Ranking G
+constructor:
+  Priority.Scene.mk {G : Type} (initial : Finset G) (A B : Priority.Ranking G) (other : ℕ → Priority.Ranking G) :
+    Priority.Scene G
+def Priority.walk : {G : Type} → [DecidableEq G] → Priority.Scene G → ℕ → ℕ → Finset G → Finset G :=
+fun {G} [DecidableEq G] D i x x_1 => Nat.brecOn (motive := fun x => Finset G → Finset G) x (Priority.walk._f D i) x_1
+def Priority.stock : {G : Type} → [DecidableEq G] → Priority.Scene G → ℕ → Finset G :=
+fun {G} [DecidableEq G] D i => Priority.walk D 0 i D.initial
+def Priority.later : {G : Type} → [DecidableEq G] → Priority.Scene G → Priority.Ranking G → ℕ → ℕ → Finset G :=
+fun {G} [DecidableEq G] D a i j => Priority.walk D i (j - i) (Priority.rest a (Priority.stock D i))
+def Priority.Honest : {G : Type} → Priority.Ranking G → (G → ℝ) → Prop :=
+fun {G} a u => (∀ (x : G), 0 < u x → 0 < a.score x) ∧ ∀ (x y : G), u x < u y → a.score x < a.score y
+def Priority.pay : {G : Type} → (G → ℝ) → Priority.Ranking G → Finset G → ℝ :=
+fun {G} u a S => ∑ x ∈ Priority.takeBest a S, u x
+def Priority.flag : Prop → ℝ :=
+fun P => if P then 1 else 0
+def Priority.demand : {G : Type} → (G → ℝ) → Finset G → Finset G :=
+fun {G} u S => {x ∈ S | 0 < u x}
+def Priority.binary : {G : Type} → (G → ℝ) → G → ℝ :=
+fun {G} u x => Priority.flag (0 < u x)
+Priority.cuts {G : Type} [DecidableEq G] (D : Priority.Scene G) (u : G → ℝ) (N : ℕ) :
+  ∃ k p,
+    k ≤ N ∧
+      p ≤ N + 1 ∧
+        (k < p ∨ p = 0) ∧
+          ∀ i < N,
+            (0 < (Priority.demand u (Priority.stock D i)).card ↔ i < p) ∧
+              (1 < (Priority.demand u (Priority.stock D i)).card ↔ i < k)
+'Priority.pick_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.pick_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.pick_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.pick_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.rest_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.rest_near' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.near_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.stock_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.stock_nested' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.stock_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.walk_near' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.after_near' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.after_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.flag_yes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.flag_no' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.binary_pay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.sub_demand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.near_demand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.rest_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.cutoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+structure Priority.Lottery : Type
+number of parameters: 0
+fields:
+  Priority.Lottery.ab : ℕ → ℕ → ℝ
+  Priority.Lottery.ba : ℕ → ℕ → ℝ
+  Priority.Lottery.hab : ∀ (i j : ℕ), 0 ≤ self.ab i j
+  Priority.Lottery.hba : ∀ (i j : ℕ), 0 ≤ self.ba i j
+constructor:
+  Priority.Lottery.mk (ab ba : ℕ → ℕ → ℝ) (hab : ∀ (i j : ℕ), 0 ≤ ab i j) (hba : ∀ (i j : ℕ), 0 ≤ ba i j) :
+    Priority.Lottery
+def Priority.tri : ℕ → (ℕ → ℕ → ℝ) → ℝ :=
+fun N f => ∑ j ∈ Finset.range N, ∑ i ∈ Finset.range (j + 1), f i j
+def Priority.size : Priority.Lottery → ℕ → ℝ :=
+fun L N => Priority.tri N fun i j => L.ab i j + L.ba i j
+def Priority.row : Priority.Lottery → ℝ → ℕ → ℕ → ℕ → ℕ → ℝ :=
+fun L C k p i j =>
+  L.ab i j * (Priority.flag (i < k ∧ j < p) - C * Priority.flag (i < p)) +
+    L.ba i j * (Priority.flag (i < p) - C * Priority.flag (j < k))
+def Priority.test : Priority.Lottery → ℕ → ℝ → ℕ → ℕ → ℝ :=
+fun L N C k p => Priority.tri N (Priority.row L C k p)
+def Priority.Pass : Priority.Lottery → ℕ → ℝ → ℝ → Prop :=
+fun L N C z => ∀ (k p : ℕ), k ≤ N → p ≤ N + 1 → k < p → Priority.test L N C k p ≤ z
+def Priority.entry : {G : Type} → [DecidableEq G] → Priority.Lottery → ℝ → Priority.Scene G → (G → ℝ) → ℕ → ℕ → ℝ :=
+fun {G} [DecidableEq G] L C D u i j =>
+  L.ab i j * (Priority.pay u D.B (Priority.later D D.A i j) - C * Priority.pay u D.A (Priority.stock D i)) +
+    L.ba i j * (Priority.pay u D.B (Priority.stock D i) - C * Priority.pay u D.A (Priority.later D D.B i j))
+def Priority.envy : {G : Type} → [DecidableEq G] → Priority.Lottery → ℕ → ℝ → Priority.Scene G → (G → ℝ) → ℝ :=
+fun {G} [DecidableEq G] L N C D u => Priority.tri N (Priority.entry L C D u)
+def Priority.Fair : Priority.Lottery → ℕ → ℝ → ℝ → Prop :=
+fun L N C z =>
+  ∀ {G : Type} [inst : DecidableEq G] (D : Priority.Scene G) (u : G → ℝ),
+    (∀ (x : G), 0 ≤ u x ∧ u x ≤ 1) → Priority.Honest D.A u → Priority.envy L N C D u ≤ z
+Priority.entry_bound {G : Type} [DecidableEq G] (L : Priority.Lottery) (C : ℝ) (D : Priority.Scene G) (u : G → ℝ)
+  (hu : Priority.Honest D.A u) (hc : 0 ≤ C) {i j k p : ℕ} (hij : i ≤ j)
+  (hi :
+    (0 < (Priority.demand u (Priority.stock D i)).card ↔ i < p) ∧
+      (1 < (Priority.demand u (Priority.stock D i)).card ↔ i < k))
+  (hj :
+    (0 < (Priority.demand u (Priority.stock D j)).card ↔ j < p) ∧
+      (1 < (Priority.demand u (Priority.stock D j)).card ↔ j < k)) :
+  Priority.entry L C D (Priority.binary u) i j ≤ Priority.row L C k p i j
+Priority.envelope {G : Type} [DecidableEq G] (L : Priority.Lottery) (N : ℕ) (C : ℝ) (D : Priority.Scene G) (hc : 0 ≤ C)
+  {z : ℝ} (hz : 0 ≤ z) (h : Priority.Pass L N C z) (m : ℕ) (u : G → ℝ) (hu : Priority.Honest D.A u) (R : ℝ) (hr : 0 ≤ R)
+  (hb : ∀ x ∈ D.initial, 0 ≤ u x ∧ u x ≤ R) (hm : (Priority.demand u D.initial).card ≤ m) :
+  Priority.envy L N C D u ≤ R * z
+'Priority.tri_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.tri_congr' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.tri_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.tri_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.size_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.flag_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.other_at_most' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.entry_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.binary_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.pay_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.envy_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Priority.first : ℕ → Priority.Ranking ℕ :=
+fun n => { score := fun x => n - x, strict := ⋯ }
+def Priority.target : ℕ → Priority.Ranking ℕ :=
+fun k => { score := fun x => if x = k then 1 else 0, strict := ⋯ }
+def Priority.value : ℕ → ℕ → ℝ :=
+fun k x => Priority.flag (x ≤ k)
+def Priority.pile : ℕ → ℕ → Prop → Finset ℕ :=
+fun k i P => {x ∈ Finset.range (k + 1) | i ≤ x ∧ x < k ∨ x = k ∧ P}
+def Priority.script : ℕ → ℕ → Priority.Scene ℕ :=
+fun k p =>
+  { initial := Priority.pile k 0 True, A := Priority.first (k + 1), B := Priority.target k,
+    other := fun t => if t + 1 = p then Priority.target k else Priority.first k }
+Priority.scripted_entry (k p i j : ℕ) (L : Priority.Lottery) (C : ℝ) (h : k < p) (hij : i ≤ j) :
+  Priority.entry L C (Priority.script k p) (Priority.value k) i j = Priority.row L C k p i j
+Priority.fair_iff (L : Priority.Lottery) (N : ℕ) {C z : ℝ} (hc : 0 ≤ C) (hz : 0 ≤ z) :
+  Priority.Fair L N C z ↔ Priority.Pass L N C z
+'Priority.mem_pile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.pick_target' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.pick_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.rest_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.rest_A' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.rest_B' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.paid_B' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.paid_A' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.scripted_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.scripted_stock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.scripted_A' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.scripted_B' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.scripted_entry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.scripted_envy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.script_honest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.fair_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Priority.flip : Priority.Lottery → Priority.Lottery :=
+fun L => { ab := L.ba, ba := L.ab, hab := ⋯, hba := ⋯ }
+def Priority.both : Priority.Lottery → ℕ → ℝ → Prop :=
+fun L N z => Priority.Fair L N 1 z ∧ Priority.Fair (Priority.flip L) N 1 z
+def Priority.cut : Priority.Lottery → ℕ → ℕ → ℝ :=
+fun L N k => Priority.tri N fun i j => if i < k ∧ k ≤ j then L.ab i j + L.ba i j else 0
+def Priority.bias : Priority.Lottery → ℕ → ℕ → ℝ :=
+fun L N k => Priority.tri N fun i j => if i < k then L.ba i j - L.ab i j else 0
+def Priority.apart : Priority.Lottery → ℕ → ℝ :=
+fun L N => Priority.tri N fun i j => (L.ab i j + L.ba i j) * (↑j - ↑i)
+def Priority.Blocks : Priority.Lottery → ℕ → Prop :=
+fun L N => ∀ (i j : ℕ), i ≤ j → j < N → L.ab i j = L.ba i j ∧ (i ≠ j → L.ab i j = 0)
+def Priority.spaced : ℕ → Priority.Lottery :=
+fun n =>
+  let f := fun i j => if i = 0 ∧ j = n then 1 else 0;
+  have h := ⋯;
+  { ab := f, ba := f, hab := h, hba := h }
+Priority.cut_bound (L : Priority.Lottery) (N k : ℕ) {z : ℝ} (h : Priority.both L N z) (hk : k ≤ N) :
+  Priority.cut L N k ≤ 2 * z
+Priority.bias_bound (L : Priority.Lottery) (N k : ℕ) {z : ℝ} (h : Priority.both L N z) (hk : k ≤ N) :
+  |Priority.bias L N k| ≤ z
+Priority.block_rigidity (L : Priority.Lottery) (N : ℕ) : Priority.both L N 0 ↔ Priority.Blocks L N
+Priority.symmetric_iff (L : Priority.Lottery) (N : ℕ) (hs : L.ab = L.ba) {z : ℝ} (hz : 0 ≤ z) :
+  Priority.both L N z ↔ ∀ r ≤ N, Priority.cut L N r ≤ 2 * z
+Priority.apart_bound (L : Priority.Lottery) (n : ℕ) {z : ℝ} (h : Priority.both L (n + 1) z) :
+  Priority.apart L (n + 1) ≤ ↑n * (2 * z)
+Priority.apart_sharp (n : ℕ) :
+  Priority.both (Priority.spaced n) (n + 1) 1 ∧
+    Priority.size (Priority.spaced n) (n + 1) = 2 ∧ Priority.apart (Priority.spaced n) (n + 1) = ↑n * (2 * 1)
+'Priority.cut_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.bias_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.bias_flip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.cut_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.bias_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.mass_below_cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.off_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.diag_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.blocks_fair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.block_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.symmetric_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.count_cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.apart_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.apart_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.spaced_eval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.apart_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Priority.flat : Priority.Lottery :=
+{ ab := fun x x_1 => 1, ba := fun x x_1 => 1, hab := Priority.flat._proof_1, hba := Priority.flat._proof_1 }
+def Priority.chart : ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun n c r s => r * (s - r) - (c - 1) / 2 * (s * (2 * n - s + 1) + r * (r + 1))
+def Priority.frontier : ℕ → ℝ → ℕ → ℝ :=
+fun N C k => Priority.chart (↑N) C ↑k ↑N
+def Priority.peak : ℕ → ℝ → ℕ → Prop :=
+fun N C k => (k = 0 ∨ (C + 1) * (2 * ↑k - 1) ≤ 2 * ↑N - (C - 1)) ∧ (k = N ∨ 2 * ↑N - (C - 1) ≤ (C + 1) * (2 * ↑k + 1))
+Priority.test_chart (N : ℕ) (C : ℝ) (k p : ℕ) (hkp : k ≤ p) (hp : p ≤ N) :
+  Priority.test Priority.flat N C k p = Priority.chart (↑N) C ↑k ↑p
+Priority.uniform_iff (N : ℕ) (C : ℝ) {z : ℝ} (hc : 1 ≤ C) (hz : 0 ≤ z) :
+  Priority.Fair Priority.flat N C z ↔ ∀ r ≤ N, Priority.frontier N C r ≤ z
+Priority.additive_iff (N : ℕ) {z : ℝ} (hz : 0 ≤ z) : Priority.Fair Priority.flat N 1 z ↔ ↑(N / 2) * (↑N - ↑(N / 2)) ≤ z
+Priority.peak_iff (N : ℕ) (C : ℝ) (k : ℕ) (hc : 1 ≤ C) (hk : k ≤ N) :
+  Priority.peak N C k ↔ ∀ r ≤ N, Priority.frontier N C r ≤ Priority.frontier N C k
+Priority.peak_exists (N : ℕ) (C : ℝ) (hc : 1 ≤ C) : ∃ r ≤ N, Priority.peak N C r
+Priority.peak_test (N : ℕ) (C : ℝ) (k : ℕ) {z : ℝ} (hc : 1 ≤ C) (hz : 0 ≤ z) (hk : k ≤ N) (hp : Priority.peak N C k) :
+  Priority.Fair Priority.flat N C z ↔ Priority.frontier N C k ≤ z
+'Priority.sum_flag' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.mass_flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.trim_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.column' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.test_chart' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.last_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.chart_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.uniform_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.additive_best' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.additive_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.peak_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.peak_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.peak_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Priority.Balanced : {I : Type} → [Fintype I] → ℕ → (I → Priority.Lottery) → Prop :=
+fun {I} [Fintype I] N Q => ∀ (i j : ℕ), i ≤ j → j < N → ∑ a, (Q a).ab i j = 1 ∧ ∑ a, (Q a).ba i j = 1
+def Priority.Anonymous : {I : Type} → ℕ → (I → Priority.Lottery) → ℝ → ℝ → Prop :=
+fun {I} N Q C z =>
+  ∀ (a : I), ∀ k ≤ N, Priority.envy (Q a) N C (Priority.script k (N + 1)) (Priority.value k) ≤ z * Priority.size (Q a) N
+@[reducible] def Priority.Pair : ℕ → Type :=
+fun N => Fin (N + 1) × Fin (N + 1)
+structure Priority.Orders (N : ℕ) (T : Type) [Fintype T] : Type
+number of parameters: 3
+fields:
+  Priority.Orders.rank : T → Equiv.Perm (Fin (N + 1))
+  Priority.Orders.w : T → ℝ
+  Priority.Orders.nn : ∀ (t : T), 0 ≤ self.w t
+  Priority.Orders.mass : ∑ t, self.w t = 1
+constructor:
+  Priority.Orders.mk {N : ℕ} {T : Type} [Fintype T] (rank : T → Equiv.Perm (Fin (N + 1))) (w : T → ℝ)
+    (nn : ∀ (t : T), 0 ≤ w t) (mass : ∑ t, w t = 1) : Priority.Orders N T
+def Priority.spot : {N : ℕ} → {T : Type} → [inst : Fintype T] → Priority.Orders N T → T → ℕ → ℕ → Priority.Pair N :=
+fun {N} {T} [Fintype T] R t i j => if h : i ≤ j ∧ j < N then ((R.rank t) ⟨i, ⋯⟩, (R.rank t) ⟨j + 1, ⋯⟩) else (0, 0)
+def Priority.cell : {N : ℕ} → {T : Type} → [inst : Fintype T] → Priority.Orders N T → Priority.Pair N → ℕ → ℕ → ℝ :=
+fun {N} {T} [Fintype T] R a i j => ∑ t, if a = Priority.spot R t i j then R.w t else 0
+def Priority.marginal : {N : ℕ} →
+  {T : Type} → [inst : Fintype T] → Priority.Orders N T → Priority.Pair N → Priority.Lottery :=
+fun {N} {T} [Fintype T] R a => { ab := Priority.cell R a, ba := Priority.cell R (Prod.swap a), hab := ⋯, hba := ⋯ }
+Priority.anonymous_sum {I : Type} [Fintype I] (N : ℕ) (Q : I → Priority.Lottery) (h : Priority.Balanced N Q) (C : ℝ)
+  {k : ℕ} (hk : k ≤ N) :
+  ∑ a, Priority.envy (Q a) N C (Priority.script k (N + 1)) (Priority.value k) = Priority.frontier N C k
+Priority.minimax {I : Type} [Fintype I] (N : ℕ) (Q : I → Priority.Lottery) (h : Priority.Balanced N Q) {C z : ℝ}
+  (hc : 1 ≤ C) (hz : 0 ≤ z) (hs : Priority.Anonymous N Q C z) :
+  Priority.Fair Priority.flat N C (z * Priority.size Priority.flat N)
+Priority.equalizers {I : Type} [Fintype I] (N : ℕ) (Q : I → Priority.Lottery) (h : Priority.Balanced N Q) {C z : ℝ}
+  (hs : Priority.Anonymous N Q C z) {k : ℕ} (hk : k ≤ N)
+  (he : Priority.frontier N C k = z * Priority.size Priority.flat N) (a : I) :
+  Priority.envy (Q a) N C (Priority.script k (N + 1)) (Priority.value k) = z * Priority.size (Q a) N
+Priority.orders_balanced {N : ℕ} {T : Type} [Fintype T] (R : Priority.Orders N T) :
+  Priority.Balanced N (Priority.marginal R)
+Priority.order_minimax {N : ℕ} {T : Type} [Fintype T] (R : Priority.Orders N T) {C z : ℝ} (hc : 1 ≤ C) (hz : 0 ≤ z)
+  (hs : Priority.Anonymous N (Priority.marginal R) C z) : Priority.Fair Priority.flat N C (z * (↑N * (↑N + 1)))
+Priority.marginal_size {N : ℕ} {T : Type} [Fintype T] (R : Priority.Orders N T) (a : Priority.Pair N) :
+  Priority.size (Priority.marginal R a) N = if a.1 = a.2 then 0 else 1
+Priority.bad_ordered_pair {N : ℕ} {T : Type} [Fintype T] (R : Priority.Orders N T) {C z : ℝ} (hc : 1 ≤ C) (hz : 0 ≤ z)
+  (hn : ¬Priority.Fair Priority.flat N C (z * (↑N * (↑N + 1)))) :
+  ∃ a, a.1 ≠ a.2 ∧ ∃ k ≤ N, z < Priority.envy (Priority.marginal R a) N C (Priority.script k (N + 1)) (Priority.value k)
+'Priority.tri_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.test_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.size_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.anonymous_script' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.anonymous_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.minimax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.equalizers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.cell_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.orders_balanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.order_minimax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.atom_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.marginal_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Priority.bad_ordered_pair' depends on axioms: [propext, Classical.choice, Quot.sound]

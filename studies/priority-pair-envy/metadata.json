@@ -1,0 +1,109 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "priority-pair-envy",
+  "title": "Exact envy tests for biased insertion lotteries in serial dictatorship",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT investigated the cited question, developed the proofs and constructions, formalized them in Lean, and wrote the technical exposition and independent exact checks."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Priority",
+      "Lottery",
+      "Witness",
+      "Stability",
+      "Uniform",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Priority.cuts",
+      "Priority.entry_bound",
+      "Priority.envelope",
+      "Priority.scripted_entry",
+      "Priority.fair_iff",
+      "Priority.cut_bound",
+      "Priority.bias_bound",
+      "Priority.block_rigidity",
+      "Priority.symmetric_iff",
+      "Priority.apart_bound",
+      "Priority.apart_sharp",
+      "Priority.test_chart",
+      "Priority.uniform_iff",
+      "Priority.additive_iff",
+      "Priority.peak_iff",
+      "Priority.peak_exists",
+      "Priority.peak_test",
+      "Priority.anonymous_sum",
+      "Priority.minimax",
+      "Priority.equalizers",
+      "Priority.orders_balanced",
+      "Priority.order_minimax",
+      "Priority.marginal_size",
+      "Priority.bad_ordered_pair"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 94,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "related_studies": [],
+  "audit_notes": [],
+  "summary": "Universal ex ante affine envy bounds for a named pair under arbitrary correlated insertions are equivalent to a finite family of sharp binary tests. Lean proves adjacency rigidity, a sharp separation bound and the exact finite uniform frontier, with matching lower bounds and necessary equalities for arbitrary random orders.",
+  "source": {
+    "authors": [
+      "Frank Connor",
+      "Max Dupré la Tour",
+      "Louis-Roy Langevin",
+      "Vishnu V. Narayan",
+      "Ndiamé Ndiaye",
+      "Neil Rahman",
+      "Adrian Vetta"
+    ],
+    "venue": "arXiv:2607.03463v1 (3 July 2026)",
+    "reference": "Random Serial Dictatorship is sqrt(2)-Envy-Free, Sections 3.1–3.3, especially Lemmas 3.3–3.8 and Theorem 3.9. The biased insertion and affine frontier question is formulated here.",
+    "url": "https://arxiv.org/pdf/2607.03463#page=8"
+  },
+  "prior_art": [
+    {
+      "citation": "F. Connor et al., Random Serial Dictatorship is sqrt(2)-Envy-Free, arXiv:2607.03463v1, Section 3.",
+      "url": "https://arxiv.org/abs/2607.03463",
+      "note": "The uniform asymptotic envy ratio, conditioning on outsider order and a two-sequence reduction are prior work. This study asks for exact universal affine tests at each horizon for arbitrary insertion weights and characterizes robust bilateral fairness."
+    },
+    {
+      "citation": "M. Feldman, S. Mauras, V. V. Narayan and T. Ponitka, Breaking the Envy Cycle, Proposition D.2.",
+      "url": "https://arxiv.org/pdf/2304.03706",
+      "note": "A lower bound for RSD. Anonymous outsider examples in the uniform specialization have this precedent. Here a timed withdrawal extends the construction to all admissible binary cutoffs under arbitrary slot correlations."
+    }
+  ],
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Reviewed repository catalog, local branches, active worktrees, primary RSD envy proofs and nearby results on justified envy, uncertain priorities, weighted picking and tier preferences. Web and arXiv searches for biased order laws, affine envy, adjacency and minimax guarantees did not locate this characterization. Targeted Google Scholar, zbMATH, MathSciNet, Erdős Problems, GitHub and OEIS queries had limited coverage including access restrictions. Priority remains unverified."
+  },
+  "tags": [
+    "fair-division",
+    "serial-dictatorship",
+    "random-assignment",
+    "envy",
+    "minimax",
+    "stability"
+  ]
+}
