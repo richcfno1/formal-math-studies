@@ -1,0 +1,112 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "truncated-plane-packings",
+  "title": "Fractional matching after deleting edges of a truncated projective plane",
+  "summary": "The largest deleted fiber in each part determines the exact fractional matching number for sparse deletions. The study gives sharp extremal values with equality and stability, characterizes optimality of uniform weights for every deletion pattern, and reconstructs the ambient plane from a dense linear intersecting family.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Zoltán Füredi, Maximum degree and fractional matchings in uniform hypergraphs, Combinatorica 1 (1981), 155–162, Section 3.3, Corollary 5, p. 158.",
+      "url": "https://www.renyi.hu/~furedi/PUBS3/furedi_007_cca1981_fractional_matchings.pdf#page=4",
+      "note": "The fractional analogue of Ryser's bound gives the ceiling q for intersecting (q+1)-partite hypergraphs. Our problem asks for the changes below that ceiling."
+    },
+    {
+      "citation": "Nevena Francetić, Sarada Herke, Brendan D. McKay and Ian M. Wanless, On Ryser's Conjecture for Linear Intersecting Multipartite Hypergraphs, arXiv:1508.00951v3 (2015), Introduction, pp. 1–2.",
+      "url": "https://arxiv.org/pdf/1508.00951v3",
+      "note": "Truncated planes and prior work on linear intersecting multipartite hypergraphs. The integral covering problem is distinct from the fractional packing question."
+    },
+    {
+      "citation": "D. R. Stinson, A short proof of a theorem of de Witte, abstract and Section 1.",
+      "url": "https://cs.uwaterloo.ca/~dstinson/papers/J28.pdf",
+      "note": "Classical completion context for linear spaces. Here the completion step uses the given parts and constructs the missing tuples directly."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Zoltán Füredi"
+    ],
+    "venue": "Maximum degree and fractional matchings in uniform hypergraphs, Combinatorica 1 (1981), 155–162",
+    "reference": "Section 3.3, Corollary 5, p. 158. Section 1 of this study formulates the deletion and inverse problems.",
+    "url": "https://www.renyi.hu/~furedi/PUBS3/furedi_007_cca1981_fractional_matchings.pdf#page=4"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked all 178 records at the base revision and active worktree subjects, including the cross-intersecting triple and degree-gap studies. Reviewed fractional matching, Ryser, truncated plane and embedding sources and web and arXiv results. Queries targeting Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formalization repositories had uneven coverage. No equivalent sharp sparse-deletion law or uniform optimality criterion was located. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT derived the deficit and transfer arguments, wrote and tested the Lean proofs, and checked finite models. The Python experiments are independent of the proof. This is a research formalization with no claim of external review."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Rows",
+      "Gap",
+      "Second",
+      "Margins",
+      "Completion",
+      "Coordinates",
+      "Peaks",
+      "Budget",
+      "Allocation",
+      "Transfer",
+      "Patterns",
+      "Examples",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "PlanePack.reconstruction",
+      "PlanePack.profile",
+      "PlanePack.deletion_exact",
+      "PlanePack.deletion_bound",
+      "PlanePack.optimal_iff",
+      "PlanePack.stability",
+      "PlanePack.uniform_iff",
+      "PlanePack.nonflat_gain",
+      "PlanePack.isolated_top",
+      "PlanePack.first_gap",
+      "PlanePack.first_rigidity",
+      "PlanePack.runner_up",
+      "PlanePack.second_gap",
+      "PlanePack.absolute_bound",
+      "PlanePack.local_stability",
+      "PlanePack.completion",
+      "PlanePack.side_size",
+      "PlanePack.total_flat",
+      "PlanePack.total_sparse",
+      "PlanePack.net_plane",
+      "PlanePack.attain_both",
+      "PlanePack.unbounded"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 155,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "hypergraphs",
+    "fractional-matching",
+    "finite-geometry",
+    "extremal-combinatorics",
+    "stability"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
