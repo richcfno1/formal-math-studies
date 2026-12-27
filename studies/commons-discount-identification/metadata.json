@@ -1,0 +1,143 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "commons-discount-identification",
+  "title": "Identifying patience and technology from proportional commons equilibria",
+  "summary": "An interacting log-stock game has a unique proportional equilibrium, strictly optimal against arbitrary unilateral paths in the overtaking sense. A rank and calibration test diagnoses joint identification of technology and discounts. For singular technology with a cyclic utility vector and more distinct discounts than stocks, an explicit two-parameter family describes all alternatives, with remedies by growth responses or a second utility vector.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "source": {
+    "authors": [
+      "Michèle Breton",
+      "Michel Y. Keoula"
+    ],
+    "venue": "A Great Fish War Model with Asymmetric Players, Les Cahiers du GERAD G–2010–73 (2010)",
+    "reference": "Proposition 1 and section 3.1, equation (3), PDF pp. 8–10. The one-stock benchmark motivates the multistock model. The identification problem is posed in this study.",
+    "url": "https://www.feem-web.it/ess/ess11/files/selected_papers/keoula.pdf#page=10"
+  },
+  "prior_art": [
+    {
+      "citation": "D. Levhari and L. J. Mirman, The Great Fish War, Bell Journal of Economics 11 (1980), 322–334.",
+      "url": "https://ideas.repec.org/a/rje/bellje/v11y1980ispringp322-334.html",
+      "note": "Foundational dynamic Cournot–Nash resource game."
+    },
+    {
+      "citation": "M. Breton and M.Y. Keoula, A Great Fish War Model with Asymmetric Players, GERAD G–2010–73 (2010), Proposition 1 and equation (3).",
+      "url": "https://www.feem-web.it/ess/ess11/files/selected_papers/keoula.pdf#page=10",
+      "note": "Heterogeneous discount factors and proportional extraction in the scalar game."
+    },
+    {
+      "citation": "M. Breton and M. Y. Keoula, A great fish war model with asymmetric players, Ecological Economics 97 (2014), 209–223.",
+      "url": "https://doi.org/10.1016/j.ecolecon.2013.11.002",
+      "note": "Journal article on asymmetric discounting and coalitional behavior. Equation numbers above refer to the 2010 GERAD version."
+    },
+    {
+      "citation": "M. Breton, I. Dahmouni and G. Zaccour, Equilibria in a two-species fishery, Mathematical Biosciences 309 (2019), 78–91.",
+      "url": "https://doi.org/10.1016/j.mbs.2019.01.004",
+      "note": "Interacting species with specialized fleets, including proportional harvest solutions."
+    },
+    {
+      "citation": "Y. Li, K. Lee and Y. Bresler, A Unified Framework for Identifiability Analysis in Bilinear Inverse Problems with Applications to Subspace and Sparsity Models, arXiv:1501.06120, Theorem 3.3.",
+      "url": "https://arxiv.org/pdf/1501.06120#page=13",
+      "note": "Full-rank identifiability up to scale with nondecomposable row space in subspace gain calibration. The inverse equations here include a singular technology regime."
+    }
+  ],
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked all metadata at 8280f0f and competing worktrees. Searched fish wars, multispecies commons, inverse dynamic games, identification of discounts, rational resolvents, projective frames, gain calibration, related citing literature and dissertations, including arXiv. Targeted indexed Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures. Coverage incomplete, including blocked sites. No matching singular versus invertible calibration classification for equilibrium harvest panels was located. Novelty is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the inverse game, explored exact ranks and paths, derived the classification and formal proofs, and implemented the independent checks."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Technology",
+      "Shadows",
+      "Paths",
+      "Terminal",
+      "Transversality",
+      "Optimal",
+      "Equilibrium",
+      "Policy",
+      "Probes",
+      "Cyclicity",
+      "Rigidity",
+      "Ambiguity",
+      "Obstructions",
+      "Threshold",
+      "Perturb",
+      "Market",
+      "Identification",
+      "Observable",
+      "Families",
+      "Measurements",
+      "Shocks",
+      "Reweight",
+      "Ordering",
+      "Interpolation",
+      "ShortPanels",
+      "Examples",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Commons.diagnosis",
+      "Commons.equilibrium_unique",
+      "Commons.equilibrium_strict",
+      "Commons.regret_formula",
+      "Commons.optimal_iff",
+      "Commons.harvest_order",
+      "Commons.identification",
+      "Commons.data_only",
+      "Commons.ambiguity_interval",
+      "Commons.anchors_square",
+      "Commons.anchors_invertible",
+      "Commons.anchors_singular",
+      "Commons.local_freedom",
+      "Commons.nonsingular_family",
+      "Commons.singular_family",
+      "Commons.scale_positive",
+      "Commons.measured_plane",
+      "Commons.sensor_iff",
+      "Commons.single_output",
+      "Commons.two_panels_identify",
+      "Commons.singular_example"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 152,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "dynamic-games",
+    "common-pool-resources",
+    "inverse-problems",
+    "identification",
+    "optimal-control",
+    "linear-algebra"
+  ],
+  "related_studies": [],
+  "audit_notes": [
+    {
+      "date": "2026-12-27",
+      "auditor": "ChatGPT",
+      "summary": "Inspected all positivity and nonzero guards, arbitrary path quantification, the terminal estimate without transversality assumptions, the interior restriction for perturbations, repeated discount types and the observable rank test. Verified singular, nonsingular and noncyclic instances."
+    }
+  ]
+}
