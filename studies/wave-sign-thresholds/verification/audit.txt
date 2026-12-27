@@ -1,0 +1,472 @@
+def WaveGain.cmp : Prop → ℝ → ℝ → Prop :=
+fun d x y => x ≤ y ∧ (d → x < y)
+@[reducible] def WaveGain.Ends : Type :=
+Finset (ℝ × Prop)
+structure WaveGain.Arc (S : Type) : Type
+number of parameters: 1
+fields:
+  WaveGain.Arc.src : S
+  WaveGain.Arc.dst : S
+  WaveGain.Arc.gain : ℝ
+  WaveGain.Arc.flag : Prop
+  WaveGain.Arc.pos : 0 < self.gain
+constructor:
+  WaveGain.Arc.mk {S : Type} (src dst : S) (gain : ℝ) (flag : Prop) (pos : 0 < gain) : WaveGain.Arc S
+@[reducible] def WaveGain.Rules : Type → Type :=
+fun S => Finset (WaveGain.Arc S)
+def WaveGain.join : {S : Type} → WaveGain.Arc S → WaveGain.Arc S → WaveGain.Arc S :=
+fun {S} e f => { src := e.src, dst := f.dst, gain := f.gain * e.gain, flag := e.flag ∨ f.flag, pos := ⋯ }
+def WaveGain.satisfies : {S : Type} → (S → ℝ) → WaveGain.Arc S → Prop :=
+fun {S} x e => WaveGain.cmp e.flag (e.gain * x e.src) (x e.dst)
+def WaveGain.Box : {S : Type} → ℝ → (S → ℝ) → Prop :=
+fun {S} H x => ∀ (i : S), 1 ≤ x i ∧ x i ≤ H
+def WaveGain.Loops : {S : Type} → WaveGain.Rules S → Prop :=
+fun {S} E => ∀ e ∈ E, e.src = e.dst → WaveGain.cmp e.flag e.gain 1
+def WaveGain.Ceiling : {S : Type} → WaveGain.Rules S → ℝ → Prop :=
+fun {S} E H => ∀ e ∈ E, WaveGain.cmp e.flag e.gain H
+def WaveGain.pivot : {S : Type} → S → WaveGain.Rules S → WaveGain.Rules S :=
+fun {S} v E => E ∪ Finset.image (fun p => WaveGain.join p.1 p.2) ({p ∈ E ×ˢ E | p.1.dst = v ∧ p.2.src = v})
+def WaveGain.sweep : {S : Type} → List S → WaveGain.Rules S → WaveGain.Rules S :=
+fun {S} x x_1 => List.brecOn (motive := fun x => WaveGain.Rules S → WaveGain.Rules S) x WaveGain.sweep._f x_1
+def WaveGain.fill : {S : Type} → List S → (S → ℝ) → ℝ → S → ℝ :=
+fun {S} l x c i => if i ∈ l then x i else c
+def WaveGain.Partial : {S : Type} → WaveGain.Rules S → List S → ℝ → (S → ℝ) → Prop :=
+fun {S} E l H x => ∀ e ∈ E, WaveGain.cmp e.flag (e.gain * WaveGain.fill l x 1 e.src) (WaveGain.fill l x H e.dst)
+def WaveGain.lower : {S : Type} → WaveGain.Rules S → List S → (S → ℝ) → S → WaveGain.Ends :=
+fun {S} E l x v =>
+  insert (1, False) (Finset.image (fun e => (e.gain * WaveGain.fill l x 1 e.src, e.flag)) ({e ∈ E | e.dst = v}))
+def WaveGain.upper : {S : Type} → WaveGain.Rules S → List S → (S → ℝ) → S → ℝ → WaveGain.Ends :=
+fun {S} E l x v H =>
+  insert (H, False) (Finset.image (fun e => (WaveGain.fill l x H e.dst / e.gain, e.flag)) ({e ∈ E | e.src = v}))
+def WaveGain.Assign : {S : Type} → WaveGain.Rules S → ℝ → Prop :=
+fun {S} E H => ∃ x, WaveGain.Box H x ∧ ∀ e ∈ E, WaveGain.satisfies x e
+inductive WaveGain.Path : {S : Type} → WaveGain.Rules S → WaveGain.Arc S → Prop
+number of parameters: 2
+constructors:
+WaveGain.Path.one : ∀ {S : Type} {E : WaveGain.Rules S} {e : WaveGain.Arc S}, e ∈ E → WaveGain.Path E e
+WaveGain.Path.step : ∀ {S : Type} {E : WaveGain.Rules S} {e f : WaveGain.Arc S},
+  WaveGain.Path E e → WaveGain.Path E f → e.dst = f.src → WaveGain.Path E (WaveGain.join e f)
+def WaveGain.Consistent : {S : Type} → WaveGain.Rules S → Prop :=
+fun {S} E => ∀ (e : WaveGain.Arc S), WaveGain.Path E e → e.src = e.dst → WaveGain.cmp e.flag e.gain 1
+def WaveGain.Capped : {S : Type} → WaveGain.Rules S → ℝ → Prop :=
+fun {S} E H => ∀ (e : WaveGain.Arc S), WaveGain.Path E e → WaveGain.cmp e.flag e.gain H
+def WaveGain.close : {S : Type} → [Fintype S] → WaveGain.Rules S → WaveGain.Rules S :=
+fun {S} [Fintype S] E => WaveGain.sweep Finset.univ.toList E
+def WaveGain.levels : {S : Type} → [Fintype S] → WaveGain.Rules S → Finset ℝ :=
+fun {S} [Fintype S] E => insert 1 (Finset.image WaveGain.Arc.gain (WaveGain.close E))
+def WaveGain.peak : {S : Type} → [Fintype S] → WaveGain.Rules S → ℝ :=
+fun {S} [Fintype S] E => (WaveGain.levels E).max' ⋯
+def WaveGain.OpenTop : {S : Type} → [Fintype S] → WaveGain.Rules S → Prop :=
+fun {S} [Fintype S] E => ∃ e ∈ WaveGain.close E, e.gain = WaveGain.peak E ∧ e.flag
+def WaveGain.Plus : {S : Type} → (S → ℝ) → Prop :=
+fun {S} x => ∃ j, 0 < x j
+def WaveGain.Minus : {S : Type} → (S → ℝ) → Prop :=
+fun {S} x => ∃ j, x j < 0
+def WaveGain.Cone : {S : Type} → (S → ℝ) → ℝ → Prop :=
+fun {S} x t =>
+  (¬WaveGain.Minus x → WaveGain.cmp (WaveGain.Plus x) 0 t) ∧ (¬WaveGain.Plus x → WaveGain.cmp (WaveGain.Minus x) t 0)
+structure WaveGain.Frame (S : Type) : Type
+number of parameters: 1
+fields:
+  WaveGain.Frame.left : S → S
+  WaveGain.Frame.right : S → S
+  WaveGain.Frame.α : S → ℝ
+  WaveGain.Frame.β : S → ℝ
+  WaveGain.Frame.adjacent : S → S → Prop
+  WaveGain.Frame.symmetric : ∀ (i j : S), self.adjacent i j → self.adjacent j i
+constructor:
+  WaveGain.Frame.mk {S : Type} (left right : S → S) (α β : S → ℝ) (adjacent : S → S → Prop)
+    (symmetric : ∀ (i j : S), adjacent i j → adjacent j i) : WaveGain.Frame S
+def WaveGain.cylinder : {V T : Type} →
+  Equiv.Perm T →
+    (T × V → ℝ) →
+      (T × V → ℝ) → (G : T → V → V → Prop) → (∀ (t : T) (i j : V), G t i j → G t j i) → WaveGain.Frame (T × V) :=
+fun {V T} next a b G sym =>
+  { left := fun i => ((Equiv.symm next) i.1, i.2), right := fun i => (next i.1, i.2), α := a, β := b,
+    adjacent := fun i j => i.1 = j.1 ∧ G i.1 i.2 j.2, symmetric := ⋯ }
+structure WaveGain.Medium (S : Type) : Type
+number of parameters: 1
+fields:
+  WaveGain.Medium.weight : S → S → ℝ
+  WaveGain.Medium.potential : S → ℝ
+  WaveGain.Medium.pos : ∀ (i j : S), 0 < self.weight i j
+  WaveGain.Medium.sym : ∀ (i j : S), self.weight i j = self.weight j i
+constructor:
+  WaveGain.Medium.mk {S : Type} (weight : S → S → ℝ) (potential : S → ℝ) (pos : ∀ (i j : S), 0 < weight i j)
+    (sym : ∀ (i j : S), weight i j = weight j i) : WaveGain.Medium S
+def WaveGain.temporal : {S : Type} → WaveGain.Frame S → (S → ℝ) → S → ℝ :=
+fun {S} F x i => F.α i * x (F.left i) + F.β i * x (F.right i)
+def WaveGain.spatial : {S : Type} → WaveGain.Frame S → (S → ℝ) → S → S → ℝ :=
+fun {S} F x i j => if F.adjacent i j then x j else 0
+def WaveGain.Solves : {S : Type} → WaveGain.Frame S → [Fintype S] → WaveGain.Medium S → (S → ℝ) → Prop :=
+fun {S} F [Fintype S] M x =>
+  ∀ (i : S), WaveGain.temporal F x i = M.potential i * x i + ∑ j, M.weight i j * WaveGain.spatial F x i j
+def WaveGain.Wave : {S : Type} → WaveGain.Frame S → [Fintype S] → (S → ℝ) → Prop :=
+fun {S} F [Fintype S] x => ∃ M, WaveGain.Solves F M x
+structure WaveGain.Row (S : Type) : Type
+number of parameters: 1
+fields:
+  WaveGain.Row.j : S
+  WaveGain.Row.k : S
+  WaveGain.Row.a : ℝ
+  WaveGain.Row.b : ℝ
+  WaveGain.Row.strict : Prop
+constructor:
+  WaveGain.Row.mk {S : Type} (j k : S) (a b : ℝ) (strict : Prop) : WaveGain.Row S
+def WaveGain.viable : {S : Type} → WaveGain.Row S → Prop :=
+fun {S} u => 0 < u.a ∨ 0 < u.b ∨ u.a = 0 ∧ u.b = 0 ∧ ¬u.strict
+def WaveGain.obey : {S : Type} → (S → ℝ) → WaveGain.Row S → Prop :=
+fun {S} x u => WaveGain.cmp u.strict 0 (u.a * x u.j + u.b * x u.k)
+def WaveGain.convertRow : {S : Type} → WaveGain.Row S → WaveGain.Rules S :=
+fun {S} u =>
+  if h : u.a < 0 ∧ 0 < u.b then {{ src := u.j, dst := u.k, gain := -u.a / u.b, flag := u.strict, pos := ⋯ }}
+  else if h : u.b < 0 ∧ 0 < u.a then {{ src := u.k, dst := u.j, gain := -u.b / u.a, flag := u.strict, pos := ⋯ }} else ∅
+@[reducible] def WaveGain.Tag : Type :=
+Option Bool
+def WaveGain.sign : WaveGain.Tag → ℝ :=
+fun x =>
+  match x with
+  | none => 0
+  | some true => 1
+  | some false => -1
+def WaveGain.signs : {S : Type} → (S → WaveGain.Tag) → S → ℝ :=
+fun {S} u i => WaveGain.sign (u i)
+def WaveGain.field : {S : Type} → (S → WaveGain.Tag) → (S → ℝ) → S → ℝ :=
+fun {S} u x i => WaveGain.signs u i * x i
+def WaveGain.plusRow : {S : Type} → WaveGain.Frame S → (S → WaveGain.Tag) → S → WaveGain.Row S :=
+fun {S} F u i =>
+  { j := F.left i, k := F.right i, a := F.α i * WaveGain.signs u (F.left i), b := F.β i * WaveGain.signs u (F.right i),
+    strict := WaveGain.Plus (WaveGain.spatial F (WaveGain.signs u) i) }
+def WaveGain.minusRow : {S : Type} → WaveGain.Frame S → (S → WaveGain.Tag) → S → WaveGain.Row S :=
+fun {S} F u i =>
+  { j := F.left i, k := F.right i, a := -(F.α i * WaveGain.signs u (F.left i)),
+    b := -(F.β i * WaveGain.signs u (F.right i)), strict := WaveGain.Minus (WaveGain.spatial F (WaveGain.signs u) i) }
+def WaveGain.rows : {S : Type} → WaveGain.Frame S → (S → WaveGain.Tag) → [Fintype S] → Finset (WaveGain.Row S) :=
+fun {S} F u [Fintype S] =>
+  Finset.image (WaveGain.plusRow F u) {i | u i = none ∧ ¬WaveGain.Minus (WaveGain.spatial F (WaveGain.signs u) i)} ∪
+    Finset.image (WaveGain.minusRow F u) {i | u i = none ∧ ¬WaveGain.Plus (WaveGain.spatial F (WaveGain.signs u) i)}
+def WaveGain.Local : {S : Type} → WaveGain.Frame S → (S → WaveGain.Tag) → [Fintype S] → Prop :=
+fun {S} F u [Fintype S] => ∀ v ∈ WaveGain.rows F u, WaveGain.viable v
+def WaveGain.edges : {S : Type} → WaveGain.Frame S → (S → WaveGain.Tag) → [Fintype S] → Finset (WaveGain.Arc S) :=
+fun {S} F u [Fintype S] => (WaveGain.rows F u).biUnion WaveGain.convertRow
+def WaveGain.Realized : {S : Type} → [Fintype S] → WaveGain.Frame S → (S → WaveGain.Tag) → Prop :=
+fun {S} [Fintype S] F u => ∃ x, (∀ (i : S), 0 < x i) ∧ WaveGain.Wave F (WaveGain.field u x)
+def WaveGain.AtRange : {S : Type} → [Fintype S] → WaveGain.Frame S → (S → WaveGain.Tag) → ℝ → Prop :=
+fun {S} [Fintype S] F u H => ∃ x, WaveGain.Box H x ∧ WaveGain.Wave F (WaveGain.field u x)
+def WaveGain.Pass : {S : Type} → [Fintype S] → WaveGain.Frame S → (S → WaveGain.Tag) → Prop :=
+fun {S} [Fintype S] F u => WaveGain.Local F u ∧ WaveGain.Loops (WaveGain.close (WaveGain.edges F u))
+def WaveGain.Candidate : {S : Type} → [Fintype S] → WaveGain.Frame S → (S → WaveGain.Tag) → (S → Prop) → Prop :=
+fun {S} [Fintype S] F u D => (∃ i, u i ≠ none) ∧ (∀ (i : S), D i → u i = none) ∧ WaveGain.Pass F u
+def WaveGain.Silent : {S : Type} → (S → Prop) → (S → ℝ) → Prop :=
+fun {S} D x => (∃ i, x i ≠ 0) ∧ ∀ (i : S), D i → x i = 0
+def WaveGain.Observable : {S : Type} → [Fintype S] → WaveGain.Frame S → (S → Prop) → Prop :=
+fun {S} [Fintype S] F D =>
+  ∀ (M : WaveGain.Medium S) (x y : S → ℝ),
+    WaveGain.Solves F M x → WaveGain.Solves F M y → (∀ (i : S), D i → x i = y i) → x = y
+def WaveGain.Dynamic : {S : Type} → ℝ → (S → ℝ) → Prop :=
+fun {S} H z => ∀ (i j : S), z i ≠ 0 → |z j| ≤ H * |z i|
+def WaveGain.Fails : {S : Type} → [Fintype S] → WaveGain.Frame S → (S → Prop) → ℝ → Prop :=
+fun {S} [Fintype S] F D H => ∃ z, WaveGain.Silent D z ∧ WaveGain.Dynamic H z ∧ WaveGain.Wave F z
+def WaveGain.signsToTest : {S : Type} → [Fintype S] → WaveGain.Frame S → (S → Prop) → Finset (S → WaveGain.Tag) :=
+fun {S} [Fintype S] F D => {v | WaveGain.Candidate F v D}
+def WaveGain.Frontier : {S : Type} → [Fintype S] → WaveGain.Frame S → (S → Prop) → ℝ → Prop → Prop :=
+fun {S} [Fintype S] F D K d => 1 ≤ K ∧ ∀ (h : ℝ), 1 ≤ h → (WaveGain.Fails F D h ↔ WaveGain.cmp d K h)
+@[reducible] def WaveGain.Time : Type :=
+Bool × Bool
+@[reducible] def WaveGain.Point : Type :=
+WaveGain.Time × Bool
+def WaveGain.clock : Equiv.Perm WaveGain.Time :=
+{ toFun := fun t => (t.2, !t.1), invFun := fun t => (!t.2, t.1), left_inv := WaveGain.clock._proof_1,
+  right_inv := WaveGain.clock._proof_2 }
+@[reducible] def WaveGain.t0 : WaveGain.Time :=
+(false, false)
+@[reducible] def WaveGain.t1 : WaveGain.Time :=
+(false, true)
+@[reducible] def WaveGain.t2 : WaveGain.Time :=
+(true, true)
+@[reducible] def WaveGain.t3 : WaveGain.Time :=
+(true, false)
+def WaveGain.active : Prop → WaveGain.Time → Prop :=
+fun d t => t = WaveGain.t0 ∧ d ∨ t = WaveGain.t2
+def WaveGain.demo : ℝ → Prop → WaveGain.Frame (WaveGain.Time × Bool) :=
+fun R d =>
+  WaveGain.cylinder WaveGain.clock (fun i => if i.1 = WaveGain.t0 ∧ i.2 = false then R else 1)
+    (fun i => if i.1 = WaveGain.t2 ∧ i.2 = false then R + 1 else 1) (fun t i j => WaveGain.active d t ∧ i ≠ j) ⋯
+def WaveGain.opposite : WaveGain.Point → WaveGain.Point :=
+fun i => (i.1, !i.2)
+def WaveGain.sensors : WaveGain.Point → Prop :=
+fun i => i.2 = false ∧ (i.1 = WaveGain.t0 ∨ i.1 = WaveGain.t2) ∨ i.2 = true ∧ (i.1 = WaveGain.t1 ∨ i.1 = WaveGain.t3)
+def WaveGain.pilot : ℝ → WaveGain.Point → ℝ :=
+fun r i =>
+  if WaveGain.sensors i then 0 else if i = (WaveGain.t1, false) then -r else if i = (WaveGain.t0, true) then -1 else 1
+WaveGain.cmp_refl (x : ℝ) : WaveGain.cmp False x x
+WaveGain.cmp_open {x y : ℝ} (d : Prop) (h : x < y) : WaveGain.cmp d x y
+WaveGain.cmp_trans {x y z : ℝ} {a b : Prop} (h : WaveGain.cmp a x y) (g : WaveGain.cmp b y z) : WaveGain.cmp (a ∨ b) x z
+WaveGain.cmp_mul {x y r : ℝ} {a : Prop} (hr : 0 < r) : WaveGain.cmp a (r * x) (r * y) ↔ WaveGain.cmp a x y
+WaveGain.cmp_div {x y r : ℝ} {a : Prop} (hr : 0 < r) : WaveGain.cmp a x (y / r) ↔ WaveGain.cmp a (r * x) y
+WaveGain.bracket (A B : WaveGain.Ends) (ha : Finset.Nonempty A) (hb : Finset.Nonempty B)
+  (h : ∀ a ∈ A, ∀ b ∈ B, WaveGain.cmp (a.2 ∨ b.2) a.1 b.1) :
+  ∃ x, (∀ a ∈ A, WaveGain.cmp a.2 a.1 x) ∧ ∀ b ∈ B, WaveGain.cmp b.2 x b.1
+WaveGain.pivot_mem {S : Type} {v : S} {E : WaveGain.Rules S} {e : WaveGain.Arc S} :
+  e ∈ WaveGain.pivot v E ↔ e ∈ E ∨ ∃ a ∈ E, ∃ b ∈ E, a.dst = v ∧ b.src = v ∧ WaveGain.join a b = e
+WaveGain.pivot_sub {S : Type} (v : S) (E : WaveGain.Rules S) : E ⊆ WaveGain.pivot v E
+WaveGain.sweep_sub {S : Type} (l : List S) (E : WaveGain.Rules S) : E ⊆ WaveGain.sweep l E
+WaveGain.compose {S : Type} {x : S → ℝ} {e f : WaveGain.Arc S} (he : WaveGain.satisfies x e)
+  (hf : WaveGain.satisfies x f) (h : e.dst = f.src) : WaveGain.satisfies x (WaveGain.join e f)
+WaveGain.sweep_ok {S : Type} {x : S → ℝ} {E : WaveGain.Rules S} (l : List S) (h : ∀ e ∈ E, WaveGain.satisfies x e)
+  (e : WaveGain.Arc S) : e ∈ WaveGain.sweep l E → WaveGain.satisfies x e
+WaveGain.check_loops {S : Type} {x : S → ℝ} {E : WaveGain.Rules S} (h : ∀ (i : S), 0 < x i)
+  (g : ∀ e ∈ E, WaveGain.satisfies x e) : WaveGain.Loops E
+WaveGain.check_ceiling {S : Type} {x : S → ℝ} {E : WaveGain.Rules S} {H : ℝ} (h : WaveGain.Box H x)
+  (g : ∀ e ∈ E, WaveGain.satisfies x e) : WaveGain.Ceiling E H
+WaveGain.interleave {S : Type} {E : WaveGain.Rules S} {l : List S} {x : S → ℝ} {H : ℝ} {v : S} (hv : v ∉ l) (hH : 1 ≤ H)
+  (hx : WaveGain.Partial (WaveGain.pivot v E) l H x) :
+  ∃ z, (∀ a ∈ WaveGain.lower E l x v, WaveGain.cmp a.2 a.1 z) ∧ ∀ b ∈ WaveGain.upper E l x v H, WaveGain.cmp b.2 z b.1
+WaveGain.extend {S : Type} {E : WaveGain.Rules S} {l : List S} {x : S → ℝ} {H : ℝ} {v : S} (hv : v ∉ l) (hH : 1 ≤ H)
+  (hloop : WaveGain.Loops E) (bx : WaveGain.Box H x) (hx : WaveGain.Partial (WaveGain.pivot v E) l H x) :
+  ∃ y, WaveGain.Box H y ∧ WaveGain.Partial E (v :: l) H y
+WaveGain.reconstruct {S : Type} {E : WaveGain.Rules S} {H : ℝ} (l : List S) (hH : 1 ≤ H)
+  (hl : WaveGain.Loops (WaveGain.sweep l E)) (hc : WaveGain.Ceiling (WaveGain.sweep l E) H) :
+  ∃ x, WaveGain.Box H x ∧ WaveGain.Partial E l H x
+WaveGain.elimination {S : Type} {E : WaveGain.Rules S} {l : List S} {H : ℝ} (all : ∀ (i : S), i ∈ l) (hH : 1 ≤ H) :
+  WaveGain.Assign E H ↔ WaveGain.Loops (WaveGain.sweep l E) ∧ WaveGain.Ceiling (WaveGain.sweep l E) H
+WaveGain.path_ok {S : Type} {E : WaveGain.Rules S} {x : S → ℝ} {e : WaveGain.Arc S}
+  (h : ∀ e ∈ E, WaveGain.satisfies x e) (w : WaveGain.Path E e) : WaveGain.satisfies x e
+WaveGain.path_of_sweep {S : Type} {E : WaveGain.Rules S} (l : List S) {A : WaveGain.Rules S}
+  (ha : ∀ e ∈ A, WaveGain.Path E e) (e : WaveGain.Arc S) : e ∈ WaveGain.sweep l A → WaveGain.Path E e
+WaveGain.decide_box {S : Type} {E : WaveGain.Rules S} {H : ℝ} [Fintype S] (hH : 1 ≤ H) :
+  WaveGain.Assign E H ↔ WaveGain.Loops (WaveGain.close E) ∧ WaveGain.Ceiling (WaveGain.close E) H
+WaveGain.path_test {S : Type} {E : WaveGain.Rules S} {H : ℝ} [Fintype S] (hH : 1 ≤ H) :
+  WaveGain.Assign E H ↔ WaveGain.Consistent E ∧ WaveGain.Capped E H
+WaveGain.one_le_peak {S : Type} [Fintype S] (E : WaveGain.Rules S) : 1 ≤ WaveGain.peak E
+WaveGain.le_peak {S : Type} {E : WaveGain.Rules S} [Fintype S] {e : WaveGain.Arc S} (he : e ∈ WaveGain.close E) :
+  e.gain ≤ WaveGain.peak E
+WaveGain.sharp {S : Type} {E : WaveGain.Rules S} {H : ℝ} [Fintype S] (hH : 1 ≤ H) :
+  WaveGain.Assign E H ↔ WaveGain.Loops (WaveGain.close E) ∧ WaveGain.cmp (WaveGain.OpenTop E) (WaveGain.peak E) H
+WaveGain.loop_criterion {S : Type} {E : WaveGain.Rules S} [Fintype S] :
+  WaveGain.Loops (WaveGain.close E) ↔ WaveGain.Consistent E
+WaveGain.cone_necessary {S : Type} [Fintype S] {x w : S → ℝ} (hw : ∀ (j : S), 0 < w j) :
+  WaveGain.Cone x (∑ j, w j * x j)
+WaveGain.adjust {S : Type} [Fintype S] {x : S → ℝ} {t : ℝ} (j : S) (hj : x j ≠ 0) (hd : 0 < (t - ∑ i, x i) / x j) :
+  ∃ w, (∀ (i : S), 0 < w i) ∧ ∑ i, w i * x i = t
+WaveGain.cone_sufficient {S : Type} [Fintype S] {x : S → ℝ} {t : ℝ} (h : WaveGain.Cone x t) :
+  ∃ w, (∀ (i : S), 0 < w i) ∧ ∑ i, w i * x i = t
+WaveGain.subtract {S : Type} (F : WaveGain.Frame S) [Fintype S] {M : WaveGain.Medium S} {x y : S → ℝ}
+  (hx : WaveGain.Solves F M x) (hy : WaveGain.Solves F M y) : WaveGain.Solves F M (x - y)
+WaveGain.compatible {S : Type} (F : WaveGain.Frame S) [Fintype S] (x : S → ℝ) :
+  WaveGain.Wave F x ↔ ∀ (i : S), x i = 0 → WaveGain.Cone (WaveGain.spatial F x i) (WaveGain.temporal F x i)
+WaveGain.cross {a b : ℝ} (x y : ℝ) (d : Prop) (hb : 0 < b) :
+  WaveGain.cmp d 0 (a * x + b * y) ↔ WaveGain.cmp d (-a / b * x) y
+WaveGain.row_iff {S : Type} {x : S → ℝ} (hx : ∀ (i : S), 0 < x i) (u : WaveGain.Row S) :
+  WaveGain.obey x u ↔ WaveGain.viable u ∧ ∀ e ∈ WaveGain.convertRow u, WaveGain.satisfies x e
+WaveGain.plus_row {S : Type} (F : WaveGain.Frame S) (u : S → WaveGain.Tag) (x : S → ℝ) (i : S) :
+  WaveGain.obey x (WaveGain.plusRow F u i) ↔
+    WaveGain.cmp (WaveGain.Plus (WaveGain.spatial F (WaveGain.signs u) i)) 0
+      (WaveGain.temporal F (WaveGain.field u x) i)
+WaveGain.minus_row {S : Type} (F : WaveGain.Frame S) (u : S → WaveGain.Tag) (x : S → ℝ) (i : S) :
+  WaveGain.obey x (WaveGain.minusRow F u i) ↔
+    WaveGain.cmp (WaveGain.Minus (WaveGain.spatial F (WaveGain.signs u) i)) (WaveGain.temporal F (WaveGain.field u x) i)
+      0
+WaveGain.mask_field {S : Type} (F : WaveGain.Frame S) (u : S → WaveGain.Tag) (x : S → ℝ) (i j : S) :
+  WaveGain.spatial F (WaveGain.field u x) i j = WaveGain.spatial F (WaveGain.signs u) i j * x j
+WaveGain.field_zero {S : Type} (u : S → WaveGain.Tag) {x : S → ℝ} (hx : ∀ (i : S), 0 < x i) (i : S) :
+  WaveGain.field u x i = 0 ↔ u i = none
+WaveGain.cone_field {S : Type} (F : WaveGain.Frame S) (u : S → WaveGain.Tag) {x : S → ℝ} (hx : ∀ (i : S), 0 < x i)
+  (i : S) (y : ℝ) :
+  WaveGain.Cone (WaveGain.spatial F (WaveGain.field u x) i) y ↔
+    WaveGain.Cone (WaveGain.spatial F (WaveGain.signs u) i) y
+WaveGain.mask_rows {S : Type} (F : WaveGain.Frame S) (u : S → WaveGain.Tag) {x : S → ℝ} [Fintype S]
+  (hx : ∀ (i : S), 0 < x i) : WaveGain.Wave F (WaveGain.field u x) ↔ ∀ v ∈ WaveGain.rows F u, WaveGain.obey x v
+WaveGain.factorization {S : Type} (F : WaveGain.Frame S) (u : S → WaveGain.Tag) {x : S → ℝ} [Fintype S]
+  (hx : ∀ (i : S), 0 < x i) :
+  WaveGain.Wave F (WaveGain.field u x) ↔ WaveGain.Local F u ∧ ∀ e ∈ WaveGain.edges F u, WaveGain.satisfies x e
+WaveGain.range_test {S : Type} [Fintype S] (F : WaveGain.Frame S) (u : S → WaveGain.Tag) {H : ℝ} (hH : 1 ≤ H) :
+  WaveGain.AtRange F u H ↔
+    WaveGain.Pass F u ∧ WaveGain.cmp (WaveGain.OpenTop (WaveGain.edges F u)) (WaveGain.peak (WaveGain.edges F u)) H
+WaveGain.realization {S : Type} [Fintype S] (F : WaveGain.Frame S) (u : S → WaveGain.Tag) :
+  WaveGain.Realized F u ↔ WaveGain.Pass F u
+WaveGain.cycles {S : Type} [Fintype S] (F : WaveGain.Frame S) (u : S → WaveGain.Tag) :
+  WaveGain.Realized F u ↔ WaveGain.Local F u ∧ WaveGain.Consistent (WaveGain.edges F u)
+WaveGain.silence {S : Type} [Fintype S] (F : WaveGain.Frame S) (D : S → Prop) :
+  ¬WaveGain.Observable F D ↔ ∃ z, WaveGain.Silent D z ∧ WaveGain.Wave F z
+WaveGain.split_sign {S : Type} (x : S → ℝ) : ∃ v a, (∀ (i : S), 0 < a i) ∧ WaveGain.field v a = x
+WaveGain.sensor_test {S : Type} [Fintype S] (F : WaveGain.Frame S) (D : S → Prop) :
+  ¬WaveGain.Observable F D ↔ ∃ v, WaveGain.Candidate F v D
+WaveGain.scale_wave {S : Type} [Fintype S] (F : WaveGain.Frame S) {z : S → ℝ} (h : WaveGain.Wave F z) (c : ℝ) :
+  WaveGain.Wave F fun i => z i / c
+WaveGain.normalized {S : Type} [Fintype S] (F : WaveGain.Frame S) {H : ℝ} {D : S → Prop} {z : S → ℝ} (hH : 1 ≤ H)
+  (hs : WaveGain.Silent D z) (hd : WaveGain.Dynamic H z) (h : WaveGain.Wave F z) :
+  ∃ v, WaveGain.Candidate F v D ∧ WaveGain.AtRange F v H
+WaveGain.field_abs {S : Type} {H : ℝ} (v : S → WaveGain.Tag) {x : S → ℝ} (h : WaveGain.Box H x) (i : S) :
+  |WaveGain.field v x i| = if v i = none then 0 else x i
+WaveGain.failures {S : Type} [Fintype S] (F : WaveGain.Frame S) (D : S → Prop) {H : ℝ} (hH : 1 ≤ H) :
+  WaveGain.Fails F D H ↔
+    ∃ v,
+      WaveGain.Candidate F v D ∧
+        WaveGain.cmp (WaveGain.OpenTop (WaveGain.edges F v)) (WaveGain.peak (WaveGain.edges F v)) H
+WaveGain.min_frontier {S : Type} [Fintype S] (F : WaveGain.Frame S) (D : S → Prop) (h : ¬WaveGain.Observable F D) :
+  ∃ u,
+    WaveGain.Candidate F u D ∧
+      WaveGain.Frontier F D (WaveGain.peak (WaveGain.edges F u))
+        (∀ (v : S → WaveGain.Tag),
+          WaveGain.Candidate F v D →
+            WaveGain.peak (WaveGain.edges F v) = WaveGain.peak (WaveGain.edges F u) →
+              WaveGain.OpenTop (WaveGain.edges F v))
+WaveGain.unique_frontier {S : Type} [Fintype S] (F : WaveGain.Frame S) (D : S → Prop) {K J : ℝ} {d e : Prop}
+  (h : WaveGain.Frontier F D K d) (g : WaveGain.Frontier F D J e) : K = J ∧ (d ↔ e)
+WaveGain.other (i : WaveGain.Point) (b : Bool) (h : i.2 ≠ b) : b = !i.2
+WaveGain.slice (R : ℝ) (d : Prop) (x : WaveGain.Point → ℝ) (i : WaveGain.Point) (w : WaveGain.Point → ℝ) :
+  ∑ j, w j * WaveGain.spatial (WaveGain.demo R d) x i j =
+    if WaveGain.active d i.1 then w (WaveGain.opposite i) * x (WaveGain.opposite i) else 0
+WaveGain.equations {R : ℝ} {d : Prop} {x : WaveGain.Point → ℝ} {M : WaveGain.Medium WaveGain.Point}
+  (hs : WaveGain.Silent WaveGain.sensors x) (h : WaveGain.Solves (WaveGain.demo R d) M x) :
+  R * x (WaveGain.t3, false) + x (WaveGain.t1, false) =
+      (if d then M.weight (WaveGain.t0, false) (WaveGain.t0, true) else 0) * x (WaveGain.t0, true) ∧
+    x (WaveGain.t1, false) + (R + 1) * x (WaveGain.t3, false) =
+        M.weight (WaveGain.t2, false) (WaveGain.t2, true) * x (WaveGain.t2, true) ∧
+      x (WaveGain.t2, true) = -x (WaveGain.t0, true)
+WaveGain.live_pair {x : WaveGain.Point → ℝ} (hs : WaveGain.Silent WaveGain.sensors x) (hc : x (WaveGain.t0, true) = 0)
+  (ha : x (WaveGain.t1, false) = 0) (hb : x (WaveGain.t3, false) = 0) (hd : x (WaveGain.t2, true) = 0) : False
+WaveGain.ratio {R a b c u v : ℝ} (hr : 1 ≤ R) (hu : 0 ≤ u) (hv : 0 < v) (hc : c ≠ 0) (ha : R * b + a = u * c)
+  (he : a + (R + 1) * b = v * -c) : b ≠ 0 ∧ |a| = (R + u / (u + v)) * |b|
+WaveGain.unavoidable {R H : ℝ} {d : Prop} (hr : 1 ≤ R) (h : WaveGain.Fails (WaveGain.demo R d) WaveGain.sensors H) :
+  WaveGain.cmp d R H
+WaveGain.pilot_silent (r : ℝ) : WaveGain.Silent WaveGain.sensors (WaveGain.pilot r)
+WaveGain.pilot_dynamic {r H : ℝ} (hr : 1 ≤ r) (hH : r ≤ H) : WaveGain.Dynamic H (WaveGain.pilot r)
+WaveGain.pilot_wave {R u : ℝ} {d : Prop} (hr : 1 ≤ R) (hu : 0 < u) (h1 : u < 1) :
+  WaveGain.Wave (WaveGain.demo R d) (WaveGain.pilot (R + if d then u else 0))
+WaveGain.sharp_cylinder (R : ℝ) (d : Prop) (hr : 1 ≤ R) : WaveGain.Frontier (WaveGain.demo R d) WaveGain.sensors R d
+WaveGain.Path.one {S : Type} {E : WaveGain.Rules S} {e : WaveGain.Arc S} : e ∈ E → WaveGain.Path E e
+WaveGain.Path.step {S : Type} {E : WaveGain.Rules S} {e f : WaveGain.Arc S} :
+  WaveGain.Path E e → WaveGain.Path E f → e.dst = f.src → WaveGain.Path E (WaveGain.join e f)
+'WaveGain.cmp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Ends' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Arc' does not depend on any axioms
+'WaveGain.Rules' depends on axioms: [propext, Quot.sound]
+'WaveGain.join' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.satisfies' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Loops' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.pivot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.sweep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.fill' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Partial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Assign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Consistent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Capped' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.close' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.levels' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.OpenTop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Plus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Minus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Cone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.cylinder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Medium' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.temporal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.spatial' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Solves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Wave' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Row' does not depend on any axioms
+'WaveGain.viable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.obey' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.convertRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Tag' does not depend on any axioms
+'WaveGain.sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.signs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.field' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.plusRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.minusRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.edges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Realized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.AtRange' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Pass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Candidate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Silent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Observable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Dynamic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.signsToTest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Frontier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Time' does not depend on any axioms
+'WaveGain.Point' does not depend on any axioms
+'WaveGain.clock' depends on axioms: [propext]
+'WaveGain.t0' does not depend on any axioms
+'WaveGain.t1' does not depend on any axioms
+'WaveGain.t2' does not depend on any axioms
+'WaveGain.t3' does not depend on any axioms
+'WaveGain.active' does not depend on any axioms
+'WaveGain.demo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.opposite' does not depend on any axioms
+'WaveGain.sensors' does not depend on any axioms
+'WaveGain.pilot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.cmp_refl' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.cmp_open' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.cmp_trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.cmp_mul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.cmp_div' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.bracket' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.pivot_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.pivot_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.sweep_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.compose' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.sweep_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.check_loops' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.check_ceiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.interleave' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.reconstruct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.elimination' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.path_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.path_of_sweep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.decide_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.path_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.one_le_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.le_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.loop_criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.cone_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.adjust' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.cone_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.subtract' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.compatible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.row_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.plus_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.minus_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.mask_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.field_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.cone_field' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.mask_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.factorization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.range_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.realization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.cycles' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.silence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.split_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.sensor_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.scale_wave' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.normalized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.field_abs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.failures' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.min_frontier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.unique_frontier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.other' depends on axioms: [propext]
+'WaveGain.slice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.equations' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.live_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.unavoidable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.pilot_silent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.pilot_dynamic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.pilot_wave' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.sharp_cylinder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Path.one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'WaveGain.Path.step' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Bracket compiled  eca2375b7a67b498befa55fa3b8c7a4600d234ef19cde43d9e12812a1b9964db
+Gains compiled  31f5cd050396848ff6cd69cdcb8677648a2bb16002e22dd9c0fa969d05bb4e33
+Eliminate compiled  7e74cdb312010b3e37b81ab8365c5a294186e76e3edb7f079b3023ceabfc9925
+Threshold compiled  fc67299842151633ca2add5caa77c6628e7ede47539945957b0460d4b282b8e4
+Mix compiled  b66ea16883605e23e9a374a08396baebcafa748b82869e993893fee6228e6921
+Waves compiled  6de0bc705912176f0a2df447d9ddf8081ef0932053c32243a5b1dcccada71e27
+Rows compiled  8d158c62ac967a263a7522672e75c0058244d0ef0cd475c6f3af8c1cc926e866
+Pattern compiled  2ad6ed0885a42bc9b9aef6fb943a36fd32198a61474b441f2b72f9fc4e243617
+Visibility compiled  b108b02903c2ce6281718a5f161d068e856081e8ca3a87fa332739f43265538f
+Aperture compiled  1edd06f88178b0cb430bbb169ffc95b7d0e334c1380f3c9a28cd34018e23e7de
+Clock compiled  58f204f4029b6b99041dbc47ad703d193b0f0e40d9f9aa7227a93c2e1b283872
+Main compiled  19dc2c9b5b42ca3db422fc2e79b4a1728dc126ad273777b4576d78b764355885
+Audit compiled  e367d2d7a2f9b3daaab162cd361ea7e33fe195ab72942f230b19e27d0c454d23
+131 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Clock
+replaying Aperture
+replaying Visibility
+replaying Pattern
+replaying Rows
+replaying Waves
+replaying Mix
+replaying Threshold
+replaying Eliminate
+replaying Gains
+replaying Bracket
+PASS: replay exit code 0.
