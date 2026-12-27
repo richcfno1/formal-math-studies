@@ -1,0 +1,134 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "shearer-boundary-rigidity",
+  "title": "Extremal distances from the smallest independence root",
+  "summary": "For connected n-vertex graphs the smallest possible distance from the first independence root to a distinct complex root has negative logarithm (n/2)(log n − log log n) up to 6n for n ≥ 32. The same estimate holds for positive real competitors. Weighted deletion bounds also control the difference of moduli.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Om Prakash and Vikram Sharma, On the Roots of Independence Polynomial: Quantifying the Gap, FSTTCS 2025, LIPIcs 360, article 48, Theorems 1.1 and 2.1, equations (7), (12) and Corollary 2.5.",
+      "url": "https://doi.org/10.4230/LIPIcs.FSTTCS.2025.48",
+      "note": "Earlier local and annular lower bounds. The end of Section 5 of the preprint also discusses diameter dependence."
+    },
+    {
+      "citation": "Péter Csikvári, Note on the Smallest Root of the Independence Polynomial, Combinatorics, Probability and Computing 22 (2013), Theorem 1.1 and Section 4.",
+      "url": "https://csikvarip.web.elte.hu/independence_polynomial_uniqueV2.pdf",
+      "note": "Minimum-modulus uniqueness, weighted extension and quotient argument."
+    },
+    {
+      "citation": "Alexander D. Scott and Alan D. Sokal, The Repulsive Lattice Gas, the Independent-Set Polynomial, and the Lovász Local Lemma, Journal of Statistical Physics 118 (2005), Theorem 2.10, Proposition 2.18, Corollary 2.19 and Proposition 2.26.",
+      "url": "https://arxiv.org/abs/cond-mat/0309352",
+      "note": "Polydisc nonvanishing, boundary positivity and monotonicity of deletion ratios."
+    },
+    {
+      "citation": "Ferenc Bencs, Christoffel-Darboux type identities for independence polynomial, arXiv:1409.2527, Theorem 1.3.",
+      "url": "https://arxiv.org/abs/1409.2527",
+      "note": "Related two-vertex determinant identity. Here a recursive inequality propagates along a single available path."
+    },
+    {
+      "citation": "Lele Liu, Michael Tait and Yi Wang, Connected graphs with minimum adjacency spectral gap, arXiv:2609.37774 (2026).",
+      "url": "https://arxiv.org/abs/2609.37774",
+      "note": "Related extremal geometry for a different invariant. The clique substitutions here concern independence roots and give explicit witnesses without asserting exact extremality."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Om Prakash",
+      "Vikram Sharma"
+    ],
+    "venue": "On the Roots of Independence Polynomial: Quantifying the Gap, FSTTCS 2025, LIPIcs 360, article 48",
+    "reference": "Signed convention in equation (1), p. 48:1. Theorems 1.1 and 2.1, pp. 48:3–4, motivate the fixed-order extremal distance question formulated here. The separate algorithmic question in Section 7 remains outside the scope.",
+    "url": "https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.FSTTCS.2025.48",
+    "doi": "10.4230/LIPIcs.FSTTCS.2025.48"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Compared the repository metadata, open reviews, branches and concurrent worktrees. Checked the LIPIcs and arXiv versions of Prakash–Sharma, their references, weighted uniqueness, hard-core polydiscs, root separation and double-kite spectral gaps. Web searches included arXiv and queries targeting citation indexes, Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures. Some indexes had restricted access or yielded no usable results. No matching two-term extremal distance result was located. This search cannot establish priority."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Codex agents developed the estimates, transfer recurrence and extremal construction, compared the source literature, and wrote and tested the Lean formalization and technical notes. No peer review is implied."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Gas",
+      "Deletion",
+      "Angular",
+      "Boundary",
+      "Sharp",
+      "PathBound",
+      "Distance",
+      "Thinning",
+      "Layers",
+      "Simplicity",
+      "Reinsert",
+      "Annulus",
+      "Separation",
+      "Blowup",
+      "TunnelGraph",
+      "SuperTransfer",
+      "Tunnel",
+      "Examples",
+      "Degree",
+      "Corridor",
+      "Extremes",
+      "EnvelopeLog",
+      "Rates",
+      "Attainment",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Shearer.extremal_gaps",
+      "Shearer.modulus_rate",
+      "Shearer.plane_rate",
+      "Shearer.complex_separation",
+      "Shearer.reciprocal_separation",
+      "Shearer.weighted_gap",
+      "Shearer.pair_gap",
+      "Shearer.pair_return",
+      "Shearer.return_pair",
+      "Shearer.real_rate_upper",
+      "Shearer.envelope_lower",
+      "Shearer.envelope_upper",
+      "Shearer.bar_roots",
+      "Shearer.bar_diameter",
+      "Shearer.path_tunnelling_scaled",
+      "Shearer.boundary_exists",
+      "Shearer.ray_simple",
+      "Shearer.boundary_stability",
+      "Shearer.exponent_sharp",
+      "Shearer.constant_sharp"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 172,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "graph-theory",
+    "independence-polynomials",
+    "root-separation",
+    "extremal-combinatorics",
+    "hard-core-model"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
