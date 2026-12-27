@@ -1,0 +1,113 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "kinetic-response-extrema",
+  "title": "Exact dissipation range at fixed single-edge response",
+  "summary": "For a driven edge in parallel with at least two two-step paths, all positive networks fitting a fixed occupation response correspond to pairs of positive probability vectors. Two ordered relative entropies give the entire excess dissipation curve. Its exact open cone, reversible endpoint, sharp bounded-contrast envelope and equality tests hold even with just two paths.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "J. A. Owen, T. R. Gingrich and J. M. Horowitz, Physical Review X 10, 011066 (2020), equations (10), (16).",
+      "url": "https://doi.org/10.1103/PhysRevX.10.011066",
+      "note": "Static response to symmetric rate changes at one edge."
+    },
+    {
+      "citation": "M. Polettini and M. Esposito, Effective Thermodynamics for a Marginal Observer, Physical Review Letters 119, 240601 (2017), preprint equation (11).",
+      "url": "https://arxiv.org/abs/1703.05715",
+      "note": "The effective affinity from the stationary law with the observed edge removed is the log ratio in the baseline term here."
+    },
+    {
+      "citation": "P. Harremoës and I. Vajda, On Pairs of f-divergences and their Joint Range, arXiv:1007.0097, Section IV.D, p. 6.",
+      "url": "https://arxiv.org/abs/1007.0097",
+      "note": "The unrestricted joint range of relative entropy and its reverse is known. This proof uses a direct binary construction with positive entries for any two positive targets."
+    },
+    {
+      "citation": "O. Binette, A Note on Reverse Pinsker Inequalities, arXiv:1805.05135, Corollary 2.",
+      "url": "https://arxiv.org/abs/1805.05135",
+      "note": "The likelihood-ratio bound for each individual divergence is a specialization of the tight general bound. We prove a remainder identity and simultaneous network extremality."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Jeremy A. Owen",
+      "Todd R. Gingrich",
+      "Jordan M. Horowitz"
+    ],
+    "venue": "Universal Thermodynamic Bounds on Nonequilibrium Response with Biochemical Applications, Physical Review X 10 (2020), 011066",
+    "reference": "Section IV, equation (10), p. 3, and the single-edge bound (16), p. 4. The inverse problem fixing a full response curve on the parallel-path graph is formulated here.",
+    "url": "https://jaowen.github.io/papers/universal_thermo_bounds_2020.pdf",
+    "doi": "10.1103/PhysRevX.10.011066"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Compared local metadata, open reviews and concurrent worktrees. Web and arXiv searches included barrier perturbations, response bounds, inverse steady-state design, stalling, marginal and hidden entropy production, coarse graining, joint ranges of forward and reverse KL, binary realizations, and reverse Pinsker bounds. Reviewed source references and later work. Queries also targeted Google Scholar, MathSciNet, zbMATH, OEIS, Erdős Problems and formal-conjectures. Several searches had limited coverage. No matching complete classification for the prescribed parallel-path response was located. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "Developed the response and dissipation classification, checked flux identities on numerical examples and formalized the network, divergence bounds and constructive realization in Lean. No peer review is claimed."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Channels",
+      "Stationary",
+      "BinaryShift",
+      "Binary",
+      "Divergence",
+      "Production",
+      "Realization",
+      "Bounded",
+      "Stability",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Kinetic.two_tests",
+      "Kinetic.parametrization",
+      "Kinetic.build_injective",
+      "Kinetic.stationary_unique",
+      "Kinetic.binary_realization",
+      "Kinetic.production_identity",
+      "Kinetic.sharp_floor",
+      "Kinetic.realize_kl",
+      "Kinetic.full_range",
+      "Kinetic.kl_ceiling",
+      "Kinetic.reversible_stability",
+      "Kinetic.one_path",
+      "Kinetic.capped_envelope",
+      "Kinetic.simultaneous_extrema",
+      "Kinetic.two_readings",
+      "Kinetic.observational_equivalence",
+      "Kinetic.all_drives",
+      "Kinetic.four_states"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 79,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "markov-chains",
+    "stochastic-thermodynamics",
+    "inverse-problems",
+    "relative-entropy",
+    "extremal-problems"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
