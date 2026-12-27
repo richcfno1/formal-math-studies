@@ -1,0 +1,369 @@
+def PlanePack.slice : {D V : Type} → [DecidableEq V] → Finset (D → V) → D → V → Finset (D → V) :=
+fun {D V} [DecidableEq V] F i v => {x ∈ F | x i = v}
+def PlanePack.side : {D V : Type} → [DecidableEq V] → Finset (D → V) → D → Finset V :=
+fun {D V} [DecidableEq V] F i => Finset.image (fun x => x i) F
+def PlanePack.deg : {D V : Type} → [DecidableEq V] → Finset (D → V) → D → V → ℝ :=
+fun {D V} [DecidableEq V] F i v => ↑(PlanePack.slice F i v).card
+def PlanePack.load : {D V : Type} → [DecidableEq V] → Finset (D → V) → ((D → V) → ℝ) → D → V → ℝ :=
+fun {D V} [DecidableEq V] F w i v => ∑ x ∈ PlanePack.slice F i v, w x
+def PlanePack.score : {D V : Type} → [Fintype D] → (D → V → ℝ) → (D → V) → ℝ :=
+fun {D V} [Fintype D] h x => ∑ i, h i (x i)
+def PlanePack.Linear : {D V : Type} → Finset (D → V) → Prop :=
+fun {D V} F => ∀ x ∈ F, ∀ y ∈ F, x ≠ y → ∃! i, x i = y i
+def PlanePack.Star : {D V : Type} → Finset (D → V) → Prop :=
+fun {D V} F => ∃ i v, ∀ x ∈ F, x i = v
+structure PlanePack.Family {D V : Type} [DecidableEq V] [Fintype D] (q : ℕ) (F : Finset (D → V)) : Prop
+number of parameters: 6
+fields:
+  PlanePack.Family.order : 2 ≤ q
+  PlanePack.Family.dim : Fintype.card D = q + 1
+  PlanePack.Family.one : PlanePack.Linear F
+  PlanePack.Family.bound : ∀ (i : D) (v : V), PlanePack.deg F i v ≤ ↑q
+constructor:
+  PlanePack.Family.mk {D V : Type} [DecidableEq V] [Fintype D] {q : ℕ} {F : Finset (D → V)} (order : 2 ≤ q)
+    (dim : Fintype.card D = q + 1) (one : PlanePack.Linear F) (bound : ∀ (i : D) (v : V), PlanePack.deg F i v ≤ ↑q) :
+    PlanePack.Family q F
+def PlanePack.Plane : {D V : Type} → [DecidableEq V] → [Fintype D] → ℕ → Finset (D → V) → Prop :=
+fun {D V} [DecidableEq V] [Fintype D] q F => PlanePack.Family q F ∧ F.card = q ^ 2
+def PlanePack.Packing : {D V : Type} → [DecidableEq V] → Finset (D → V) → ((D → V) → ℝ) → Prop :=
+fun {D V} [DecidableEq V] F w => (∀ x ∈ F, 0 ≤ w x) ∧ ∀ (i : D) (v : V), PlanePack.load F w i v ≤ 1
+def PlanePack.Exact : {D V : Type} → [DecidableEq V] → Finset (D → V) → ℝ → Prop :=
+fun {D V} [DecidableEq V] F r =>
+  (∀ (w : (D → V) → ℝ), PlanePack.Packing F w → ∑ x ∈ F, w x ≤ r) ∧ ∃ w, PlanePack.Packing F w ∧ ∑ x ∈ F, w x = r
+def PlanePack.Repair : {D V : Type} → [DecidableEq V] → Finset (D → V) → D → V → (D → V) → Prop :=
+fun {D V} [DecidableEq V] F i v x =>
+  x i = v ∧ ∀ (j : D), i ≠ j → PlanePack.side F j \ PlanePack.side (PlanePack.slice F i v) j = {x j}
+def PlanePack.slack : {D V : Type} → [DecidableEq V] → Finset (D → V) → ((D → V) → ℝ) → D → V → ℝ :=
+fun {D V} [DecidableEq V] F w i v => 1 - PlanePack.load F w i v
+def PlanePack.Margin : {D V : Type} → [DecidableEq V] → Finset (D → V) → (D → V → ℝ) → ℝ → Prop :=
+fun {D V} [DecidableEq V] F a d =>
+  (∀ (i : D), ∀ v ∈ PlanePack.side F i, 0 ≤ a i v) ∧ ∀ (i : D), ∑ v ∈ PlanePack.side F i, a i v = d
+def PlanePack.recover : {D V : Type} → [Fintype D] → ℕ → (D → V → ℝ) → ℝ → (D → V) → ℝ :=
+fun {D V} [Fintype D] q a d x => (1 + d - PlanePack.score a x) / ↑q
+def PlanePack.Hollow : {D V : Type} → [DecidableEq V] → Finset (D → V) → Finset (D → V) → ((D → V) → ℝ) → Prop :=
+fun {D V} [DecidableEq V] F H w => PlanePack.Packing F w ∧ ∀ x ∈ H, w x = 0
+def PlanePack.pad : {D V : Type} → [Fintype D] → [DecidableEq V] → Finset (D → V) → ((D → V) → ℝ) → (D → V) → ℝ :=
+fun {D V} [Fintype D] [DecidableEq V] H w x => if x ∈ H then 0 else w x
+def PlanePack.Peaks : {D V : Type} → [DecidableEq V] → Finset (D → V) → (D → V) → Prop :=
+fun {D V} [DecidableEq V] H p =>
+  ∀ (i : D), p i ∈ PlanePack.side H i ∧ ∀ (v : V), PlanePack.deg H i v ≤ PlanePack.deg H i (p i)
+def PlanePack.top : {D V : Type} → [DecidableEq V] → Finset (D → V) → (D → V) → D → ℝ :=
+fun {D V} [DecidableEq V] H p i => PlanePack.deg H i (p i)
+def PlanePack.total : {D V : Type} → [Fintype D] → [DecidableEq V] → Finset (D → V) → (D → V) → ℝ :=
+fun {D V} [Fintype D] [DecidableEq V] H p => ∑ i, PlanePack.top H p i
+def PlanePack.Flat : {D V : Type} → [DecidableEq V] → Finset (D → V) → Prop :=
+fun {D V} [DecidableEq V] H =>
+  ∀ (i : D), ∀ v ∈ PlanePack.side H i, ∀ z ∈ PlanePack.side H i, PlanePack.deg H i v = PlanePack.deg H i z
+def PlanePack.Sparse : {D V : Type} → [DecidableEq V] → Finset (D → V) → Prop :=
+fun {D V} [DecidableEq V] H =>
+  ∀ (i : D),
+    (∀ (v : V), PlanePack.deg H i v ≤ 2) ∧ ∀ (v z : V), 1 < PlanePack.deg H i v → 1 < PlanePack.deg H i z → v = z
+def PlanePack.collisions : {D V : Type} → [DecidableEq V] → Finset (D → V) → D → ℝ :=
+fun {D V} [DecidableEq V] H i => ∑ v ∈ PlanePack.side H i, PlanePack.deg H i v * (PlanePack.deg H i v - 1)
+def PlanePack.shortfall : {D V : Type} → [Fintype D] → [DecidableEq V] → Finset (D → V) → (D → V) → ℝ :=
+fun {D V} [Fintype D] [DecidableEq V] H p => ↑H.card / (PlanePack.total H p - ↑H.card)
+def PlanePack.value : {D V : Type} → [Fintype D] → [DecidableEq V] → ℕ → Finset (D → V) → (D → V) → ℝ :=
+fun {D V} [Fintype D] [DecidableEq V] q H p => ↑q - PlanePack.shortfall H p
+def PlanePack.Abundant : {D V : Type} → [Fintype D] → [DecidableEq V] → Finset (D → V) → (D → V) → Prop :=
+fun {D V} [Fintype D] [DecidableEq V] H p => ↑H.card ^ 2 ≤ PlanePack.total H p
+def PlanePack.penalty : {D V : Type} →
+  [Fintype D] → [DecidableEq V] → Finset (D → V) → Finset (D → V) → (D → V) → (D → V → ℝ) → ℝ :=
+fun {D V} [Fintype D] [DecidableEq V] F H p a =>
+  ∑ i, ∑ v ∈ PlanePack.side F i, (PlanePack.top H p i - PlanePack.deg H i v) * a i v
+def PlanePack.Concentrated : {D V : Type} →
+  [DecidableEq V] → Finset (D → V) → Finset (D → V) → (D → V) → (D → V → ℝ) → Prop :=
+fun {D V} [DecidableEq V] F H p a =>
+  ∀ (i : D), ∀ v ∈ PlanePack.side F i, PlanePack.deg H i v < PlanePack.top H p i → a i v = 0
+def PlanePack.free : {D V : Type} → [DecidableEq V] → Finset (D → V) → (D → V) → D → ℝ :=
+fun {D V} [DecidableEq V] H p i => if PlanePack.top H p i = 1 then 1 else 0
+def PlanePack.count : {D V : Type} → [Fintype D] → [DecidableEq V] → Finset (D → V) → (D → V) → ℝ :=
+fun {D V} [Fintype D] [DecidableEq V] H p => ∑ i, PlanePack.free H p i
+def PlanePack.pick : {D V : Type} → [DecidableEq V] → Finset (D → V) → (D → V) → D → V → ℝ :=
+fun {D V} [DecidableEq V] H p i v => if PlanePack.top H p i = 1 then 0 else if p i = v then 1 else 0
+def PlanePack.remainder : {D V : Type} → [Fintype D] → [DecidableEq V] → Finset (D → V) → (D → V) → (D → V) → ℝ :=
+fun {D V} [Fintype D] [DecidableEq V] H p x =>
+  (1 + PlanePack.shortfall H p - PlanePack.shortfall H p * PlanePack.score (PlanePack.pick H p) x) / PlanePack.count H p
+def PlanePack.bank : {D V : Type} → [Fintype D] → [DecidableEq V] → Finset (D → V) → (D → V) → D → V → ℝ :=
+fun {D V} [Fintype D] [DecidableEq V] H p i v =>
+  PlanePack.shortfall H p * PlanePack.pick H p i v +
+    PlanePack.free H p i * PlanePack.load H (PlanePack.remainder H p) i v
+def PlanePack.sign : {V : Type} → [DecidableEq V] → V → V → V → ℝ :=
+fun {V} [DecidableEq V] v z u => (if u = v then 1 else 0) - if u = z then 1 else 0
+def PlanePack.transfer : {D V : Type} → [DecidableEq V] → ℕ → D → V → V → (D → V) → ℝ :=
+fun {D V} [DecidableEq V] q i v z x => (↑q + PlanePack.sign v z (x i)) / ↑q ^ 2
+def PlanePack.DistinctPairs : {D V : Type} → Finset (D → V) → Prop :=
+fun {D V} H => ∀ (i : D), ∀ x ∈ H, ∀ y ∈ H, x ≠ y → x i = y i → ∀ a ∈ H, ∀ b ∈ H, a ≠ b → a i = b i → x = a ∨ x = b
+def PlanePack.Sidon : {K : Type} → [Field K] → Finset K → Prop :=
+fun {K} [Field K] S => ∀ x ∈ S, ∀ y ∈ S, x ≠ y → ∀ a ∈ S, ∀ b ∈ S, a ≠ b → x + y = a + b → x = a ∨ x = b
+def PlanePack.forbidden : {K : Type} → [Field K] → [DecidableEq K] → Finset K → Finset K :=
+fun {K} [Field K] [DecidableEq K] S => Finset.image (fun p => p.1 + p.2.1 - p.2.2) (S ×ˢ S ×ˢ S)
+def PlanePack.row : {K : Type} → [Field K] → K → K → Option K → K :=
+fun {K} [Field K] a b x =>
+  match x with
+  | none => a
+  | some s => b - s * a
+def PlanePack.net : (K : Type) → [Field K] → [DecidableEq K] → [Fintype K] → Finset (Option K → K) :=
+fun K [Field K] [DecidableEq K] [Fintype K] => Finset.image (fun ab => PlanePack.row ab.1 ab.2) Finset.univ
+def PlanePack.arc : {K : Type} → [Field K] → [DecidableEq K] → [Fintype K] → Finset K → Finset (Option K → K) :=
+fun {K} [Field K] [DecidableEq K] [Fintype K] S => Finset.image (fun a => PlanePack.row a (a ^ 2)) S
+def PlanePack.lower : ℕ → ℕ → ℝ :=
+fun q t => ↑q - ↑t / ↑q
+def PlanePack.upper : ℕ → ℕ → ℝ :=
+fun q t => ↑q - ↑t / (↑q + 1 + ↑t * (↑t - 1) / 2 - ↑t)
+def PlanePack.leakage : {D V : Type} →
+  [Fintype D] → [DecidableEq V] → Finset (D → V) → Finset (D → V) → (D → V) → ((D → V) → ℝ) → ℝ :=
+fun {D V} [Fintype D] [DecidableEq V] F H p w =>
+  ∑ i,
+    ∑ v ∈ PlanePack.side F i,
+      if PlanePack.deg H i v < PlanePack.top H p i then PlanePack.slack F (PlanePack.pad H w) i v else 0
+PlanePack.reconstruction {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F : Finset (D → V)} {t : ℕ} [DecidableEq D]
+  (ho : 2 ≤ q) (hd : Fintype.card D = q + 1) (hl : PlanePack.Linear F) (hh : ¬PlanePack.Star F)
+  (hc : F.card + t = q ^ 2) (ht : 0 < t) (hs : t ^ 2 < q) :
+  (∃! G, PlanePack.Plane q G ∧ F ⊆ G) ∧
+    ∃ G H p,
+      PlanePack.Plane q G ∧
+        H ⊆ G ∧
+          F = G \ H ∧
+            H.card = t ∧
+              PlanePack.Peaks H p ∧
+                PlanePack.Exact F (PlanePack.value q H p) ∧
+                  PlanePack.lower q t ≤ PlanePack.value q H p ∧
+                    PlanePack.value q H p ≤ PlanePack.upper q t ∧
+                      (PlanePack.Exact F (PlanePack.lower q t) ↔ PlanePack.Flat H) ∧
+                        (PlanePack.Exact F (PlanePack.upper q t) ↔ PlanePack.Sparse H)
+PlanePack.profile {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F H : Finset (D → V)} {p : D → V}
+  (hp : PlanePack.Plane q F) (hs : H ⊆ F) (hn : H.Nonempty) (hk : PlanePack.Peaks H p) (ha : PlanePack.Abundant H p) :
+  PlanePack.Exact (F \ H) (PlanePack.value q H p) ∧
+    PlanePack.lower q H.card ≤ PlanePack.value q H p ∧
+      PlanePack.value q H p ≤ PlanePack.upper q H.card ∧
+        (PlanePack.Exact (F \ H) (PlanePack.lower q H.card) ↔ PlanePack.Flat H) ∧
+          (PlanePack.Exact (F \ H) (PlanePack.upper q H.card) ↔ PlanePack.Sparse H)
+PlanePack.deletion_exact {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F H : Finset (D → V)} {p : D → V}
+  (hp : PlanePack.Plane q F) (hs : H ⊆ F) (hn : H.Nonempty) (hk : PlanePack.Peaks H p) (ha : PlanePack.Abundant H p) :
+  PlanePack.Exact (F \ H) (PlanePack.value q H p)
+PlanePack.deletion_bound {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F H : Finset (D → V)} {w : (D → V) → ℝ}
+  {p : D → V} (hp : PlanePack.Plane q F) (hs : H ⊆ F) (hn : H.Nonempty) (hk : PlanePack.Peaks H p)
+  (hw : PlanePack.Packing (F \ H) w) : ∑ x ∈ F \ H, w x ≤ PlanePack.value q H p
+PlanePack.optimal_iff {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F H : Finset (D → V)} {w : (D → V) → ℝ}
+  {p : D → V} (hp : PlanePack.Plane q F) (hs : H ⊆ F) (hn : H.Nonempty) (hk : PlanePack.Peaks H p)
+  (hw : PlanePack.Packing (F \ H) w) :
+  ∑ x ∈ F \ H, w x = PlanePack.value q H p ↔ PlanePack.Concentrated F H p (PlanePack.slack F (PlanePack.pad H w))
+PlanePack.stability {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F H : Finset (D → V)} {w : (D → V) → ℝ}
+  {p : D → V} (hp : PlanePack.Plane q F) (hs : H ⊆ F) (hn : H.Nonempty) (hk : PlanePack.Peaks H p)
+  (hw : PlanePack.Packing (F \ H) w) :
+  PlanePack.leakage F H p w ≤ (PlanePack.total H p - ↑H.card) * (PlanePack.value q H p - ∑ x ∈ F \ H, w x)
+PlanePack.uniform_iff {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F H : Finset (D → V)} (hp : PlanePack.Plane q F)
+  (hs : H ⊆ F) : PlanePack.Exact (F \ H) (↑(F \ H).card / ↑q) ↔ PlanePack.Flat H
+PlanePack.nonflat_gain {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F H : Finset (D → V)}
+  (hp : PlanePack.Plane q F) (hs : H ⊆ F) (hn : ¬PlanePack.Flat H) :
+  ∃ w, PlanePack.Packing (F \ H) w ∧ ↑(F \ H).card / ↑q + 1 / ↑q ^ 2 ≤ ∑ x ∈ F \ H, w x
+PlanePack.isolated_top {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F : Finset (D → V)} {w : (D → V) → ℝ}
+  (hf : PlanePack.Family q F) (hw : PlanePack.Packing F w) (h : (↑q - 1) * (↑q - ∑ x ∈ F, w x) < 1) :
+  PlanePack.Plane q F ∨ F.card + 1 = q ^ 2 ∧ PlanePack.Exact F (↑q - 1 / ↑q) ∧ ∃! G, PlanePack.Plane q G ∧ F ⊆ G
+PlanePack.first_gap {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F : Finset (D → V)} {w : (D → V) → ℝ}
+  (hf : PlanePack.Family q F) (hw : PlanePack.Packing F w) (h : ↑q * (↑q - ∑ y ∈ F, w y) < 1) : PlanePack.Plane q F
+PlanePack.first_rigidity {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F : Finset (D → V)} {w : (D → V) → ℝ}
+  (hf : PlanePack.Family q F) (hw : PlanePack.Packing F w) (h : ↑q * (↑q - ∑ y ∈ F, w y) ≤ 1) (hn : F.card < q ^ 2) :
+  F.card + 1 = q ^ 2 ∧ ↑q * (↑q - ∑ y ∈ F, w y) = 1 ∧ ∀ x ∈ F, ↑q * w x = 1
+PlanePack.runner_up {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F : Finset (D → V)} (hf : PlanePack.Family q F)
+  (hc : F.card + 1 = q ^ 2) : PlanePack.Exact F (↑q - 1 / ↑q)
+PlanePack.second_gap {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F : Finset (D → V)} {w : (D → V) → ℝ}
+  (hf : PlanePack.Family q F) (hw : PlanePack.Packing F w) (hs : F.card + 2 ≤ q ^ 2) :
+  1 ≤ (↑q - 1) * (↑q - ∑ y ∈ F, w y)
+PlanePack.absolute_bound {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F : Finset (D → V)} {w : (D → V) → ℝ}
+  (hf : PlanePack.Family q F) (hw : PlanePack.Packing F w) : ∑ x ∈ F, w x ≤ ↑q
+PlanePack.local_stability {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F : Finset (D → V)} {x : D → V}
+  {w : (D → V) → ℝ} (hp : PlanePack.Plane q F) (hw : PlanePack.Packing F w) (hx : x ∈ F) :
+  have d := ↑q - ∑ y ∈ F, w y;
+  1 - ↑q * d ≤ ↑q * w x ∧ ↑q * w x ≤ 1 + d
+PlanePack.completion {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F : Finset (D → V)} {t : ℕ}
+  (hf : PlanePack.Family q F) (hc : F.card + t = q ^ 2) (hs : t ^ 2 < q) : ∃! G, PlanePack.Plane q G ∧ F ⊆ G
+PlanePack.side_size {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F : Finset (D → V)} {t : ℕ}
+  (hf : PlanePack.Family q F) (hc : F.card + t = q ^ 2) (hs : t ^ 2 < q) (i : D) : (PlanePack.side F i).card = q
+PlanePack.total_flat {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F H : Finset (D → V)} {p : D → V}
+  (hf : PlanePack.Family q F) (hs : H ⊆ F) (hn : H.Nonempty) (hk : PlanePack.Peaks H p) :
+  PlanePack.total H p = ↑H.card + ↑q ↔ PlanePack.Flat H
+PlanePack.total_sparse {D V : Type} [Fintype D] [DecidableEq V] {q : ℕ} {F H : Finset (D → V)} {p : D → V}
+  (hf : PlanePack.Family q F) (hs : H ⊆ F) (hk : PlanePack.Peaks H p) :
+  PlanePack.total H p = ↑q + 1 + ↑H.card * (↑H.card - 1) / 2 ↔ PlanePack.Sparse H
+PlanePack.net_plane (K : Type) [Field K] [DecidableEq K] [Fintype K] :
+  PlanePack.Plane (Fintype.card K) (PlanePack.net K)
+PlanePack.attain_both {t : ℕ} {K : Type} [Field K] [DecidableEq K] [Fintype K] (ht : 0 < t)
+  (hq : t ^ 3 < Fintype.card K) :
+  ∃ A B,
+    A ⊆ PlanePack.net K ∧
+      B ⊆ PlanePack.net K ∧
+        A.card = t ∧
+          B.card = t ∧
+            PlanePack.Flat A ∧
+              PlanePack.Sparse B ∧
+                PlanePack.Exact (PlanePack.net K \ A) (PlanePack.lower (Fintype.card K) t) ∧
+                  PlanePack.Exact (PlanePack.net K \ B) (PlanePack.upper (Fintype.card K) t)
+PlanePack.unbounded (t N : ℕ) (ht : 0 < t) :
+  ∃ q,
+    ∃ (_h : Fact (Nat.Prime q)),
+      N < q ∧
+        ∃ A B,
+          A ⊆ PlanePack.net (ZMod q) ∧
+            B ⊆ PlanePack.net (ZMod q) ∧
+              A.card = t ∧
+                B.card = t ∧
+                  PlanePack.Flat A ∧
+                    PlanePack.Sparse B ∧
+                      PlanePack.Exact (PlanePack.net (ZMod q) \ A) (PlanePack.lower q t) ∧
+                        PlanePack.Exact (PlanePack.net (ZMod q) \ B) (PlanePack.upper q t)
+'PlanePack.mem_slice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.slice_subset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.in_side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.side_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.load_if' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.load_const' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.deg_if' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.deg_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.deg_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.side_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.deg_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.side_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.pair_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.collision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.color_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.scan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.count_scan' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.degree_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.order_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.size_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.some_part' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.dimension' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.q_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.load_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.row_equation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.count_equation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.slack_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.slack_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.local_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.weight_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.local_vertex' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.absolute_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.deficit_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.size_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.near_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.first_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.first_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.constant_matching' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.second_defect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.pair_charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.max_excess' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.excess_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.second_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.full_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.runner_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.short_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.short_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.margin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.at_least_q' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.defect_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.side_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.plane_side' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.thin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.slice_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.side_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.projected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.exists_other' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.slice_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.repair_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.repair_missing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.repair_new' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.repair_compatible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.repair_insert' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.repair_forced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.completion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.margin_load' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.margin_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.local_stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.recovery' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.slice_score' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.recovered_load' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.recovered_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.recovered_packing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.erase_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.erase_load' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.pad_hollow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.hollow_pad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.restrict_hollow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.hollow_scores' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.outside_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.peaks_exist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.top_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.total_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.total_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.total_flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.collision_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.collision_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.collision_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.total_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.total_sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.denominator' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.reserve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.abundant_small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.summed_scores' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.penalty_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.penalty_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.penalty_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.deletion_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.optimal_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.low_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.high_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.low_weight_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.high_weight_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.pick_free_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.picked_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.pick_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.pick_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.pick_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.free_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.rest_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.rest_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.load_extension' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.bank_margin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.solo_fiber' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.bank_hole' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.bank_peak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.score_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.deletion_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.subfamily' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.remaining' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.sign_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.transfer_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.full_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.transfer_feasible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.transfer_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.nonflat_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.uniform_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.uniform_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.pairs_sparse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.collinear_flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.collinear_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.avoid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.fresh' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.sidon_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.sidon_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.row_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.same' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.one_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.row_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.net_plane' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.arc_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.arc_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.chord' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.sparse_arc' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.sparse_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.prime_plane' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.exact_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.reconstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.isolated_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.attain_both' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PlanePack.unbounded' depends on axioms: [propext, Classical.choice, Quot.sound]

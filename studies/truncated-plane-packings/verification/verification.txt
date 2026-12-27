@@ -1,0 +1,32 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Rows compiled  8b032aa1da21880d1d114778ef1d5ddaf3bc91d3a1f31bb9417b264aae532dde
+Gap compiled  41cf827e51853aa575853b8e8562e96f8373cb3f59803b4b055f0b60f7200830
+Second compiled  d473cc4b76691b7e84b778e6a7a3913e5c45b93cf7e19053b3b9b8d0ba28f639
+Margins compiled  4eafef067059997e42e0970a673956eb851f691e3b239851d361b672b95d6f66
+Completion compiled  5eff77f9043b1b2372b8af9ea14daed61d05214489beb34abc2530be2fc0d8b5
+Coordinates compiled  2cea86114871de126f4f91f96499506a722a74985dd84f59ab77b2165c7fb6b3
+Peaks compiled  553e68d4fb984c324b963a75e4df0fdc8adcb0dde1dba3352b555de864586ed4
+Budget compiled  0a6eb78fe624db1164dfe9ff5e2b9584deb0431539c8ba7fbbdc208fa4a9c167
+Allocation compiled  57ecc1783feb7b208f5701c185fb1e794cdca43b0e38e9abb337b44d2bfd68f7
+Transfer compiled  4441b0190afa2d43dce615e1167ded63db8122a0c0ba63cd25ad1837f50d8988
+Patterns compiled  a23aeb6c23e2563b1f9730fc40d28ac7a3d68110aba97eaa1c547f65d493aecb
+Examples compiled  4248c4d801799c4eac12dad4ea7bad85dd5561ba4056471847a407602b32eea7
+Main compiled  aec65f57b764638b149745ad89783e9b4f6c43469bd4ab2b39052509a37be730
+Audit compiled  bfc706d9d7cbe47c55bb0fe4debc61ed27fae6e1fc74458cbb6291fb463bb918
+155 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Examples
+replaying Patterns
+replaying Transfer
+replaying Allocation
+replaying Budget
+replaying Peaks
+replaying Coordinates
+replaying Completion
+replaying Margins
+replaying Second
+replaying Gap
+replaying Rows
+PASS: replay exit code 0.
