@@ -1,0 +1,283 @@
+def Tent.UnitPt : ℝ → Prop :=
+fun x => 0 ≤ x ∧ x ≤ 1
+def Tent.fold : ℝ → ℝ :=
+fun x => min (2 * x) (2 - 2 * x)
+def Tent.side : ℝ → ℝ :=
+fun p => if p ≤ 1 / 2 then -1 else 1
+def Tent.loss : ℝ → ℝ → ℝ :=
+fun p x => 2 * Tent.side p * (p - x) + Tent.fold p - Tent.fold x
+def Tent.clearance : ℝ → ℝ :=
+fun p => |1 - 2 * p|
+def Tent.buffer : ℝ → ℝ → ℝ :=
+fun p x => min |p - x| (min p (1 - p))
+def Tent.orbit : ℝ → ℕ → ℝ :=
+fun p x => Nat.brecOn x (Tent.orbit._f p)
+def Tent.back : ℝ → ℝ → ℝ :=
+fun p y => if p ≤ 1 / 2 then y / 2 else 1 - y / 2
+def Tent.pull : ℝ → ℝ → ℕ → ℝ :=
+fun p y x => Nat.brecOn (motive := fun x => ℝ → ℝ) x (Tent.pull._f y) p
+def Tent.Regular : ℝ → Prop :=
+fun p => ∀ (i : ℕ), 0 < Tent.clearance (Tent.orbit p i)
+def Tent.Separated : ℝ → Prop :=
+fun p => ∃ k, ∀ (i : ℕ), (1 / 2) ^ k ≤ Tent.clearance (Tent.orbit p i)
+def Tent.Shell : ℝ → ℝ → ℕ → Prop :=
+fun p x n => (1 / 2) ^ n / 8 < |p - x| ∧ |p - x| ≤ (1 / 2) ^ n / 4
+@[reducible] def Tent.Weights : Type :=
+ℕ → ℝ
+def Tent.Discount : ℝ → Prop :=
+fun r => 0 < r ∧ r < 1
+def Tent.Envelope : Tent.Weights → ℝ → ℝ → ℝ → Prop :=
+fun b r l u => Tent.Discount r ∧ 0 < l ∧ 0 < u ∧ ∀ (i : ℕ), l * r ^ i ≤ b i ∧ b i ≤ u * r ^ i
+def Tent.slope : Tent.Weights → ℝ → ℕ → ℝ :=
+fun b p i => 2 * Tent.side (Tent.orbit p i) * b i
+def Tent.lag : Tent.Weights → Tent.Weights :=
+fun b x =>
+  match x with
+  | 0 => 0
+  | i.succ => b i
+def Tent.coeff : Tent.Weights → ℝ → ℕ → ℝ :=
+fun b p i => Tent.slope b p i + Tent.lag b i
+def Tent.score : Tent.Weights → ℝ → ℝ → ℝ :=
+fun b p x => ∑' (i : ℕ), Tent.coeff b p i * Tent.orbit x i
+def Tent.defect : Tent.Weights → ℝ → ℝ → ℝ :=
+fun b p x => Tent.score b p p - Tent.score b p x
+def Tent.energy : ℝ → ℝ → ℝ → ℝ :=
+fun r p x => ∑' (i : ℕ), r ^ i * Tent.loss (Tent.orbit p i) (Tent.orbit x i)
+def Tent.Lower : Tent.Weights → ℝ → ℝ → Prop :=
+fun b r p => ∃ c > 0, ∀ (n : ℕ) (x : ℝ), Tent.UnitPt x → Tent.Shell p x n → c * r ^ n ≤ Tent.defect b p x
+def Tent.Upper : Tent.Weights → ℝ → ℝ → Prop :=
+fun b r p => ∃ C > 0, ∀ (n : ℕ) (x : ℝ), Tent.UnitPt x → Tent.Shell p x n → Tent.defect b p x ≤ C * r ^ n
+def Tent.Avoid : ℝ → ℕ → Prop :=
+fun p k => ∀ (i : ℕ), (1 / 2) ^ k ≤ Tent.clearance (Tent.orbit p i)
+def Tent.probe : ℝ → ℕ → ℝ :=
+fun p n => Tent.pull p (1 - Tent.orbit p n) n
+def Tent.Visit : ℕ → Set ℝ :=
+fun N => (Set.Icc 0 1)ᶜ ∪ ⋃ i, {p | N ≤ i ∧ Tent.clearance (Tent.orbit p i) < (1 / 2) ^ N}
+def Tent.drift : ℝ → ℝ → ℝ → ℝ :=
+fun r p x => ∑' (i : ℕ), r ^ i * |Tent.orbit p i - Tent.orbit x i|
+def Tent.Box : ℝ → ℝ → Tent.Weights → Prop :=
+fun r d a => ∀ (i : ℕ), |a i| ≤ d * r ^ i
+def Tent.tilt : Tent.Weights → ℝ → ℝ :=
+fun a x => ∑' (i : ℕ), a i * Tent.orbit x i
+def Tent.Stable : Tent.Weights → ℝ → ℝ → ℝ → Prop :=
+fun b r p d =>
+  ∀ (a : Tent.Weights),
+    Tent.Box r d a → ∀ (x : ℝ), Tent.UnitPt x → Tent.score b p x + Tent.tilt a x ≤ Tent.score b p p + Tent.tilt a p
+def Tent.hostile : ℝ → ℝ → ℝ → ℝ → ℕ → ℝ :=
+fun r p x d i => if Tent.orbit p i ≤ Tent.orbit x i then d * r ^ i else -(d * r ^ i)
+def Tent.gain : ℝ → ℕ → ℝ :=
+fun r x => Nat.brecOn x (Tent.gain._f r)
+def Tent.base : ℝ → ℕ → ℝ :=
+fun r i => r ^ i
+Tent.fold_left {x : ℝ} (h : x ≤ 1 / 2) : Tent.fold x = 2 * x
+Tent.fold_right {x : ℝ} (h : 1 / 2 ≤ x) : Tent.fold x = 2 - 2 * x
+Tent.fold_unit {x : ℝ} (h : Tent.UnitPt x) : Tent.UnitPt (Tent.fold x)
+Tent.distance_max {p x : ℝ} (hp : Tent.UnitPt p) (hx : Tent.UnitPt x) : |p - x| ≤ 1
+Tent.loss_low {p x : ℝ} (h : p ≤ 1 / 2) : Tent.loss p x = 2 * x - Tent.fold x
+Tent.loss_high {p x : ℝ} (h : ¬p ≤ 1 / 2) : Tent.loss p x = 2 - 2 * x - Tent.fold x
+Tent.loss_range {x : ℝ} (p : ℝ) (hx : Tent.UnitPt x) : 0 ≤ Tent.loss p x ∧ Tent.loss p x ≤ 2
+Tent.same_branch {p x : ℝ} (h : 2 * |p - x| ≤ Tent.clearance p) : Tent.loss p x = 0
+Tent.fold_lip (p x : ℝ) : |Tent.fold p - Tent.fold x| ≤ 2 * |p - x|
+Tent.distance_step {x : ℝ} (p : ℝ) (hx : Tent.UnitPt x) : 2 * |p - x| ≤ Tent.loss p x + |Tent.fold p - Tent.fold x|
+Tent.free_distance {p x : ℝ} (hx : Tent.UnitPt x) (h : Tent.loss p x = 0) : |Tent.fold p - Tent.fold x| = 2 * |p - x|
+Tent.buffer_bounds {p : ℝ} (hp : Tent.UnitPt p) (x : ℝ) : 0 ≤ Tent.buffer p x ∧ Tent.buffer p x ≤ |p - x|
+Tent.buffer_lip (p x : ℝ) : Tent.buffer (Tent.fold p) (Tent.fold x) ≤ 2 * Tent.buffer p x
+Tent.charge {p x : ℝ} (h : |p - x| ≤ 1 / 4) :
+  Tent.loss p x + 2 * Tent.buffer (Tent.fold p) (Tent.fold x) ≤ 4 * Tent.buffer p x
+Tent.orbit_unit {p : ℝ} (hp : Tent.UnitPt p) (i : ℕ) : Tent.UnitPt (Tent.orbit p i)
+Tent.advance (p : ℝ) (n : ℕ) : Tent.orbit p (n + 1) = Tent.orbit (Tent.fold p) n
+Tent.back_props {y : ℝ} (p : ℝ) (hy : Tent.UnitPt y) :
+  Tent.UnitPt (Tent.back p y) ∧
+    Tent.fold (Tent.back p y) = y ∧ Tent.loss p (Tent.back p y) = 0 ∧ |p - Tent.back p y| = 1 / 2 * |Tent.fold p - y|
+Tent.pull_props {y : ℝ} (p : ℝ) (hy : Tent.UnitPt y) (n : ℕ) :
+  Tent.UnitPt (Tent.pull p y n) ∧
+    Tent.orbit (Tent.pull p y n) n = y ∧
+      |p - Tent.pull p y n| = (1 / 2) ^ n * |Tent.orbit p n - y| ∧
+        ∀ j < n, Tent.loss (Tent.orbit p j) (Tent.orbit (Tent.pull p y n) j) = 0
+Tent.reflect_loss (p : ℝ) :
+  Tent.fold (1 - p) = Tent.fold p ∧ |p - (1 - p)| = Tent.clearance p ∧ Tent.loss p (1 - p) = 2 * Tent.clearance p
+Tent.shell_step {x p : ℝ} {n : ℕ} (hs : Tent.Shell p x (n + 1)) (hx : Tent.UnitPt x) (hl : Tent.loss p x = 0) :
+  Tent.Shell (Tent.fold p) (Tent.fold x) n
+Tent.weight_pos {r l u : ℝ} {b : Tent.Weights} (hb : Tent.Envelope b r l u) (i : ℕ) : 0 < b i
+Tent.geometric {r : ℝ} (hr : Tent.Discount r) : Summable fun n => r ^ n
+Tent.energy_sum {x r : ℝ} (hr : Tent.Discount r) (p : ℝ) (hx : Tent.UnitPt x) :
+  Summable fun n => r ^ n * Tent.loss (Tent.orbit p n) (Tent.orbit x n)
+Tent.energy_bounds {x r : ℝ} (hr : Tent.Discount r) (p : ℝ) (hx : Tent.UnitPt x) :
+  0 ≤ Tent.energy r p x ∧ Tent.energy r p x ≤ 2 / (1 - r)
+Tent.energy_step {x r : ℝ} (hr : Tent.Discount r) (p : ℝ) (hx : Tent.UnitPt x) :
+  Tent.energy r p x = Tent.loss p x + r * Tent.energy r (Tent.fold p) (Tent.fold x)
+Tent.slope_sum {x r l u : ℝ} {b : Tent.Weights} (hb : Tent.Envelope b r l u) (p : ℝ) (hx : Tent.UnitPt x) :
+  Summable fun n => Tent.slope b p n * Tent.orbit x n
+Tent.shifted_sum {x r l u : ℝ} {b : Tent.Weights} (hb : Tent.Envelope b r l u) (hx : Tent.UnitPt x) :
+  Summable fun n => b n * Tent.orbit x (n + 1)
+Tent.score_split {x r l u : ℝ} {b : Tent.Weights} (hb : Tent.Envelope b r l u) (p : ℝ) (hx : Tent.UnitPt x) :
+  (Summable fun n => Tent.coeff b p n * Tent.orbit x n) ∧
+    Tent.score b p x = ∑' (i : ℕ), (Tent.slope b p i * Tent.orbit x i + b i * Tent.orbit x (i + 1))
+Tent.calibration {p x r l u : ℝ} {b : Tent.Weights} (hb : Tent.Envelope b r l u) (hp : Tent.UnitPt p)
+  (hx : Tent.UnitPt x) :
+  (Summable fun i => b i * Tent.loss (Tent.orbit p i) (Tent.orbit x i)) ∧
+    Tent.defect b p x = ∑' (i : ℕ), b i * Tent.loss (Tent.orbit p i) (Tent.orbit x i)
+Tent.comparison {p x r l u : ℝ} {b : Tent.Weights} (hb : Tent.Envelope b r l u) (hp : Tent.UnitPt p)
+  (hx : Tent.UnitPt x) : l * Tent.energy r p x ≤ Tent.defect b p x ∧ Tent.defect b p x ≤ u * Tent.energy r p x
+Tent.escape {x q r : ℝ} (hr : Tent.Discount r) (hq : 0 < q) (hc : q ≤ r) (hh : q ≤ 1 / 2) (p : ℝ) (hp : Tent.UnitPt p)
+  (hx : Tent.UnitPt x) (m : ℕ) : 2 * (2 * q) ^ m * |p - x| ≤ Tent.energy r p x + 2 * q ^ m
+Tent.positive_energy {p x r : ℝ} (hr : Tent.Discount r) (hp : Tent.UnitPt p) (hx : Tent.UnitPt x) (hn : x ≠ p) :
+  0 < Tent.energy r p x
+Tent.shell_lower {p x q r : ℝ} (hr : Tent.Discount r) (hq : 0 < q) (hc : q ≤ r) (hh : q ≤ 1 / 2) (hp : Tent.UnitPt p)
+  (hx : Tent.UnitPt x) (n : ℕ) (hl : (1 / 2) ^ n / 8 < |p - x|) : 2 * q ^ 4 * q ^ n ≤ Tent.energy r p x
+Tent.accumulate {p x r : ℝ} (hr : Tent.Discount r) (hc : 1 / 2 ≤ r) (hp : Tent.UnitPt p) (hx : Tent.UnitPt x) (n : ℕ)
+  (hh : |p - x| ≤ (1 / 2) ^ n / 4) : Tent.energy r p x ≤ 4 * (2 * r) ^ n * Tent.buffer p x + 2 / (1 - r) * r ^ n
+Tent.shell_upper {p x r : ℝ} (hr : Tent.Discount r) (hc : 1 / 2 ≤ r) (hp : Tent.UnitPt p) (hx : Tent.UnitPt x) (n : ℕ)
+  (hh : |p - x| ≤ (1 / 2) ^ n / 4) : Tent.energy r p x ≤ (1 + 2 / (1 - r)) * r ^ n
+Tent.separated_shell {p x r q : ℝ} {k : ℕ} (hr : Tent.Discount r) (hq : 0 < q) (hc : q ≤ r) (hh : q ≤ 1 / 2)
+  (hp : Tent.UnitPt p) (ha : Tent.Avoid p k) (n : ℕ) (hx : Tent.UnitPt x) (hs : Tent.Shell p x n) :
+  2 * q ^ 4 * q ^ k * r ^ n ≤ Tent.energy r p x ∧ Tent.energy r p x ≤ 2 / (1 - r) / r ^ k * r ^ n
+Tent.separated_both {p r l u : ℝ} {b : Tent.Weights} (hb : Tent.Envelope b r l u) (hp : Tent.UnitPt p)
+  (ha : Tent.Separated p) : Tent.Lower b r p ∧ Tent.Upper b r p
+Tent.lower_slow {p r l u : ℝ} {b : Tent.Weights} (hb : Tent.Envelope b r l u) (hp : Tent.UnitPt p) (hc : r ≤ 1 / 2) :
+  Tent.Lower b r p
+Tent.upper_fast {p r l u : ℝ} {b : Tent.Weights} (hb : Tent.Envelope b r l u) (hp : Tent.UnitPt p) (hc : 1 / 2 ≤ r) :
+  Tent.Upper b r p
+Tent.maximizer {p x r l u : ℝ} {b : Tent.Weights} (hb : Tent.Envelope b r l u) (hp : Tent.UnitPt p) (hx : Tent.UnitPt x)
+  (hne : x ≠ p) : Tent.score b p x < Tent.score b p p
+Tent.reflected {p : ℝ} (hp : Tent.UnitPt p) (n : ℕ) : Tent.UnitPt (1 - Tent.orbit p n)
+Tent.probe_props {p : ℝ} (hp : Tent.UnitPt p) (n : ℕ) :
+  Tent.UnitPt (Tent.probe p n) ∧ |p - Tent.probe p n| = (1 / 2) ^ n * Tent.clearance (Tent.orbit p n)
+Tent.probe_read {p r l u : ℝ} {b : Tent.Weights} (hb : Tent.Envelope b r l u) (hp : Tent.UnitPt p) (n : ℕ) :
+  Tent.defect b p (Tent.probe p n) = b n * (2 * Tent.clearance (Tent.orbit p n))
+Tent.near_fold {p : ℝ} (hg : Tent.Regular p) (ha : ¬Tent.Separated p) (N : ℕ) :
+  ∃ i m, N ≤ m ∧ (1 / 2) ^ m / 8 < Tent.clearance (Tent.orbit p i) ∧ Tent.clearance (Tent.orbit p i) ≤ (1 / 2) ^ m / 4
+Tent.probe_shell {p : ℝ} (hp : Tent.UnitPt p) {i m : ℕ} (hl : (1 / 2) ^ m / 8 < Tent.clearance (Tent.orbit p i))
+  (hu : Tent.clearance (Tent.orbit p i) ≤ (1 / 2) ^ m / 4) : Tent.Shell p (Tent.probe p i) (i + m)
+Tent.lower_forces {p r l u : ℝ} {b : Tent.Weights} (hb : Tent.Envelope b r l u) (hp : Tent.UnitPt p)
+  (hg : Tent.Regular p) (hr : 1 / 2 < r) (hl : Tent.Lower b r p) : Tent.Separated p
+Tent.upper_forces {p r l u : ℝ} {b : Tent.Weights} (hb : Tent.Envelope b r l u) (hp : Tent.UnitPt p)
+  (hg : Tent.Regular p) (hr : r < 1 / 2) (hu : Tent.Upper b r p) : Tent.Separated p
+Tent.continuous_orbit (n : ℕ) : Continuous fun p => Tent.orbit p n
+Tent.visit_open (N : ℕ) : IsOpen (Tent.Visit N)
+Tent.visit_dense (N : ℕ) : Dense (Tent.Visit N)
+Tent.recurrent_dense : Dense (⋂ N, Tent.Visit N)
+Tent.zero_orbit (p : ℝ) (j : ℕ) (hj : Tent.orbit p j = 0) {i : ℕ} (hi : j ≤ i) : Tent.orbit p i = 0
+Tent.visit_gives_failure {p : ℝ} (hp : Tent.UnitPt p) (hv : p ∈ ⋂ N, Tent.Visit N) : Tent.Regular p ∧ ¬Tent.Separated p
+Tent.local_obstruction {a b : ℝ} (ha : 0 ≤ a) (hh : a < b) (hb : b ≤ 1) :
+  ∃ p ∈ Set.Ioo a b, Tent.Regular p ∧ ¬Tent.Separated p
+Tent.drift_sum {r p x : ℝ} (hr : Tent.Discount r) (hp : Tent.UnitPt p) (hx : Tent.UnitPt x) :
+  Summable fun n => r ^ n * |Tent.orbit p n - Tent.orbit x n|
+Tent.drift_step {r p x : ℝ} (hr : Tent.Discount r) (hp : Tent.UnitPt p) (hx : Tent.UnitPt x) :
+  Tent.drift r p x = |p - x| + r * Tent.drift r (Tent.fold p) (Tent.fold x)
+Tent.balance {r p x : ℝ} (hr : Tent.Discount r) (hp : Tent.UnitPt p) (hx : Tent.UnitPt x) :
+  (2 * r - 1) * Tent.drift r p x + |p - x| ≤ r * Tent.energy r p x
+Tent.tilt_sum {r d x : ℝ} {a : Tent.Weights} (hr : Tent.Discount r) (ha : Tent.Box r d a) (hx : Tent.UnitPt x) :
+  Summable fun i => a i * Tent.orbit x i
+Tent.tilt_cost {r d p x : ℝ} {a : Tent.Weights} (hr : Tent.Discount r) (ha : Tent.Box r d a) (hp : Tent.UnitPt p)
+  (hx : Tent.UnitPt x) : Tent.tilt a x - Tent.tilt a p ≤ d * Tent.drift r p x
+Tent.hostile_box {r d : ℝ} (hr : Tent.Discount r) (hd : 0 ≤ d) (p x : ℝ) : Tent.Box r d (Tent.hostile r p x d)
+Tent.hostile_cost {r d p x : ℝ} (hr : Tent.Discount r) (hd : 0 ≤ d) (hp : Tent.UnitPt p) (hx : Tent.UnitPt x) :
+  Tent.tilt (Tent.hostile r p x d) x - Tent.tilt (Tent.hostile r p x d) p = d * Tent.drift r p x
+Tent.box_duality {r d p : ℝ} {b : Tent.Weights} (hr : Tent.Discount r) (hd : 0 ≤ d) (hp : Tent.UnitPt p) :
+  Tent.Stable b r p d ↔ ∀ (x : ℝ), Tent.UnitPt x → d * Tent.drift r p x ≤ Tent.defect b p x
+Tent.base_envelope {r : ℝ} (hr : Tent.Discount r) : Tent.Envelope (Tent.base r) r 1 1
+Tent.exact_defect {r p x : ℝ} (hr : Tent.Discount r) (hp : Tent.UnitPt p) (hx : Tent.UnitPt x) :
+  Tent.defect (Tent.base r) p x = Tent.energy r p x
+Tent.gain_step (r : ℝ) (n : ℕ) : Tent.gain r (n + 1) = 1 + 1 / 2 / r * Tent.gain r n
+Tent.probe_drift {r p : ℝ} (hr : Tent.Discount r) (hp : Tent.UnitPt p) (n : ℕ) :
+  Tent.drift r p (Tent.probe p n) = r ^ n * Tent.clearance (Tent.orbit p n) * Tent.gain r n
+Tent.gain_forces {r d : ℝ} (hr : Tent.Discount r) (hd : 0 < d) (h : ∀ (n : ℕ), d * Tent.gain r n ≤ 2) :
+  d * r ≤ 2 * r - 1
+Tent.stable_forces {r p d : ℝ} (hr : Tent.Discount r) (hp : Tent.UnitPt p) (hg : Tent.Regular p) (hd : 0 < d)
+  (hs : Tent.Stable (Tent.base r) r p d) : d * r ≤ 2 * r - 1
+Tent.sharp_margin {r p x d : ℝ} {a : Tent.Weights} (hr : Tent.Discount r) (hp : Tent.UnitPt p) (hx : Tent.UnitPt x)
+  (ha : Tent.Box r d a) (hm : d * r ≤ 2 * r - 1) :
+  |p - x| ≤ r * (Tent.score (Tent.base r) p p + Tent.tilt a p - (Tent.score (Tent.base r) p x + Tent.tilt a x))
+Tent.growth {b : Tent.Weights} {r l u p : ℝ} (hb : Tent.Envelope b r l u) (hp : Tent.UnitPt p) (hg : Tent.Regular p) :
+  (Tent.Lower b r p ↔ r ≤ 1 / 2 ∨ Tent.Separated p) ∧ (Tent.Upper b r p ↔ 1 / 2 ≤ r ∨ Tent.Separated p)
+Tent.two_sided {b : Tent.Weights} {r l u p : ℝ} (hb : Tent.Envelope b r l u) (hp : Tent.UnitPt p)
+  (hg : Tent.Regular p) : Tent.Lower b r p ∧ Tent.Upper b r p ↔ r = 1 / 2 ∨ Tent.Separated p
+Tent.stability {r p d : ℝ} (hr : Tent.Discount r) (hp : Tent.UnitPt p) (hg : Tent.Regular p) (hd : 0 < d) :
+  Tent.Stable (Tent.base r) r p d ↔ d * r ≤ 2 * r - 1
+Tent.instability {r p d : ℝ} (hr : Tent.Discount r) (hp : Tent.UnitPt p) (hg : Tent.Regular p) (hd : 0 < d)
+  (hc : 2 * r - 1 < d * r) :
+  ∃ a,
+    Tent.Box r d a ∧
+      ∃ x, Tent.UnitPt x ∧ Tent.score (Tent.base r) p p + Tent.tilt a p < Tent.score (Tent.base r) p x + Tent.tilt a x
+Tent.fixed_clearance : Tent.Regular (2 / 3) ∧ Tent.Separated (2 / 3)
+Tent.critical_contrast (p : ℝ) :
+  Tent.UnitPt p →
+    Tent.Regular p →
+      Tent.Lower (Tent.base (1 / 2)) (1 / 2) p ∧
+        Tent.Upper (Tent.base (1 / 2)) (1 / 2) p ∧ ∀ d > 0, ¬Tent.Stable (Tent.base (1 / 2)) (1 / 2) p d
+'Tent.fold_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.fold_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.fold_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.distance_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.loss_low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.loss_high' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.loss_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.same_branch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.fold_lip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.distance_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.free_distance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.buffer_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.buffer_lip' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.charge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.orbit_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.advance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.back_props' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.pull_props' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.reflect_loss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.shell_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.weight_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.geometric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.energy_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.energy_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.energy_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.slope_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.shifted_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.score_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.calibration' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.escape' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.positive_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.shell_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.accumulate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.shell_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.separated_shell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.separated_both' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.lower_slow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.upper_fast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.maximizer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.reflected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.probe_props' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.probe_read' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.near_fold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.probe_shell' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.lower_forces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.upper_forces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.continuous_orbit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.visit_open' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.visit_dense' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.recurrent_dense' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.zero_orbit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.visit_gives_failure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.local_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.drift_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.drift_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.balance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.tilt_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.tilt_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.hostile_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.hostile_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.box_duality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.base_envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.exact_defect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.gain_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.probe_drift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.gain_forces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.stable_forces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.sharp_margin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.two_sided' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.stability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.instability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.fixed_clearance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tent.critical_contrast' depends on axioms: [propext, Classical.choice, Quot.sound]
