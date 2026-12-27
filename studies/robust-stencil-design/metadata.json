@@ -1,0 +1,164 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "robust-stencil-design",
+  "title": "Robust one-sided differentiation stencils with observed position errors",
+  "summary": "For every polynomial derivative order below the sample count, the worst disturbance lies at a corner compressing both ends. A quantitative geometric midpoint inequality yields existence, uniqueness and a nodewise stability bound for the robust minimax design.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "T. J. Rivlin, Optimally Stable Lagrangian Numerical Differentiation, SIAM J. Numer. Anal. 12 (1975), 712-725",
+      "url": "https://doi.org/10.1137/0712053",
+      "note": "Optimization against sample-value errors for fixed chosen nodes. This is the predecessor of the static problem."
+    },
+    {
+      "citation": "O. Davydov and R. Schaback, Minimal Numerical Differentiation Formulas, arXiv:1611.05001v2, Section 1, equation (2)",
+      "url": "https://arxiv.org/pdf/1611.05001#page=1",
+      "note": "Polynomial exactness and minimizing norms of weights on prescribed center sets."
+    }
+  ],
+  "source": {
+    "authors": [
+      "T. J. Rivlin"
+    ],
+    "venue": "SIAM Journal on Numerical Analysis 12(5) (1975), 712-725",
+    "reference": "Optimally Stable Lagrangian Numerical Differentiation, abstract and problem on p. 712. This study adds independently moving nodes with observed realizations and poses the robust design question.",
+    "url": "https://epubs.siam.org/doi/10.1137/0712053",
+    "doi": "10.1137/0712053"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked arXiv, web indexes, references to Rivlin, optimal differentiation, extrapolation, geometric programming and polynomial regression with uncertain abscissas. Searches targeting Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had incomplete coverage. No matching resolution identified. Priority unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT posed the question, checked related work, tested examples and wrote the proofs and exposition. No external peer review claimed."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "StencilCost",
+      "Derivatives",
+      "Midpoint",
+      "Convex",
+      "Design",
+      "Vertices",
+      "Modulus",
+      "Attainment",
+      "Feasible",
+      "Pinch",
+      "Ends",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Stencil.other_iff",
+      "Stencil.choices_exist",
+      "Stencil.gap_pos",
+      "Stencil.gap_max",
+      "Stencil.den_pos",
+      "Stencil.term_pos",
+      "Stencil.row_nonneg",
+      "Stencil.le_row",
+      "Stencil.le_cost",
+      "Stencil.row_floor",
+      "Stencil.spacing_cost",
+      "Stencil.abs_weight",
+      "Stencil.reproduces",
+      "Stencil.achieve",
+      "Stencil.adverse",
+      "Stencil.unbeatability",
+      "Stencil.gm_mono",
+      "Stencil.gm_self",
+      "Stencil.gm_strict",
+      "Stencil.gm_scale",
+      "Stencil.gm_am",
+      "Stencil.gm_cap",
+      "Stencil.gm_sq",
+      "Stencil.slack_scalar",
+      "Stencil.gm_grid",
+      "Stencil.gap_gain",
+      "Stencil.gap_compare",
+      "Stencil.middle_product",
+      "Stencil.den_gain",
+      "Stencil.den_middle",
+      "Stencil.row_gain",
+      "Stencil.row_middle",
+      "Stencil.cost_gain",
+      "Stencil.cost_strict",
+      "Stencil.corner_mem",
+      "Stencil.physical",
+      "Stencil.midpoint_design",
+      "Stencil.realize_middle",
+      "Stencil.choose_corner",
+      "Stencil.corner_cost",
+      "Stencil.continuous_cost",
+      "Stencil.continuous_worst",
+      "Stencil.interior_split",
+      "Stencil.extremal_endpoint",
+      "Stencil.all_realizations",
+      "Stencil.robust_radius",
+      "Stencil.cross_floor",
+      "Stencil.penalty_zero",
+      "Stencil.penalty_pos",
+      "Stencil.realized_modulus",
+      "Stencil.robust_modulus",
+      "Stencil.growth",
+      "Stencil.rigid",
+      "Stencil.compact_safe",
+      "Stencil.safe_design",
+      "Stencil.margin",
+      "Stencil.cost_safe",
+      "Stencil.optimum_exists",
+      "Stencil.feasible_below",
+      "Stencil.feasible_only",
+      "Stencil.feasible_iff",
+      "Stencil.pinch_gap",
+      "Stencil.factor_strict",
+      "Stencil.factor_weak",
+      "Stencil.factor_product",
+      "Stencil.pinch_strict",
+      "Stencil.set_jitter",
+      "Stencil.set_right",
+      "Stencil.endpoints",
+      "Stencil.full_span",
+      "Stencil.unique_nominal",
+      "Stencil.minimax",
+      "Stencil.dimension_threshold",
+      "Stencil.adversary",
+      "Stencil.two_node"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 75,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "numerical-analysis",
+    "polynomial-interpolation",
+    "experimental-design",
+    "robust-optimization"
+  ],
+  "related_studies": [],
+  "audit_notes": [
+    {
+      "date": "2026-12-27",
+      "summary": "Reproduced normalized derivatives for unbounded polynomial signals by Lagrange interpolation, proved the radius against arbitrary nonlinear estimators and excluded interior worst realizations. Verified the two-node formula and the strict packing threshold."
+    }
+  ]
+}

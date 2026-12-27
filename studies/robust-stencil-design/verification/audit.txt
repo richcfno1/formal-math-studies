@@ -1,0 +1,337 @@
+@[reducible] def Stencil.Nodes.{u_1} : Type u_1 → Type u_1 :=
+fun I => I → ℝ
+def Stencil.Grid.{u_1} : {I : Type u_1} → [LinearOrder I] → Stencil.Nodes I → Prop :=
+fun {I} [LinearOrder I] x => StrictMono x ∧ ∀ (i : I), 0 < x i ∧ x i ≤ 1
+def Stencil.others.{u_1} : {I : Type u_1} → [Fintype I] → [LinearOrder I] → I → Finset I :=
+fun {I} [Fintype I] [LinearOrder I] i => Finset.univ.erase i
+def Stencil.choices.{u_1} : {I : Type u_1} → [Fintype I] → [LinearOrder I] → ℕ → I → Finset (Finset I) :=
+fun {I} [Fintype I] [LinearOrder I] k i => Finset.powersetCard (Fintype.card I - (k + 1)) (Stencil.others i)
+def Stencil.gap.{u_1} : {I : Type u_1} → Stencil.Nodes I → I → I → ℝ :=
+fun {I} x i j => |x i - x j|
+def Stencil.den.{u_1} : {I : Type u_1} → [Fintype I] → [LinearOrder I] → Stencil.Nodes I → I → ℝ :=
+fun {I} [Fintype I] [LinearOrder I] x i => ∏ j ∈ Stencil.others i, Stencil.gap x i j
+def Stencil.term.{u_1} : {I : Type u_1} → [Fintype I] → [LinearOrder I] → Stencil.Nodes I → I → Finset I → ℝ :=
+fun {I} [Fintype I] [LinearOrder I] x i s => (∏ j ∈ s, x j) / Stencil.den x i
+def Stencil.row.{u_1} : {I : Type u_1} → [Fintype I] → [LinearOrder I] → ℕ → Stencil.Nodes I → I → ℝ :=
+fun {I} [Fintype I] [LinearOrder I] k x i => ∑ s ∈ Stencil.choices k i, Stencil.term x i s
+def Stencil.cost.{u_1} : {I : Type u_1} → [Fintype I] → [LinearOrder I] → ℕ → Stencil.Nodes I → ℝ :=
+fun {I} [Fintype I] [LinearOrder I] k x => ∑ i, Stencil.row k x i
+def Stencil.target : ℕ → Polynomial ℝ → ℝ :=
+fun k P => Polynomial.eval 0 ((⇑Polynomial.derivative)^[k] P) / ↑k.factorial
+def Stencil.weight.{u_1} : {I : Type u_1} → [Fintype I] → [LinearOrder I] → ℕ → Stencil.Nodes I → I → ℝ :=
+fun {I} [Fintype I] [LinearOrder I] k x i =>
+  ((-1) ^ (Fintype.card I - (k + 1)) * ∑ s ∈ Stencil.choices k i, ∏ j ∈ s, x j) / ∏ j ∈ Stencil.others i, (x i - x j)
+def Stencil.estimate.{u_1} : {I : Type u_1} →
+  [Fintype I] → [LinearOrder I] → ℕ → Stencil.Nodes I → Stencil.Nodes I → ℝ :=
+fun {I} [Fintype I] [LinearOrder I] k x y => ∑ i, Stencil.weight k x i * y i
+def Stencil.Bounds.{u_1} : {I : Type u_1} → [Fintype I] → ℕ → Stencil.Nodes I → (Stencil.Nodes I → ℝ) → ℝ → Prop :=
+fun {I} [Fintype I] k x A R =>
+  ∀ (P : Polynomial ℝ),
+    P.degree < ↑(Fintype.card I) →
+      ∀ (y : Stencil.Nodes I), (∀ (i : I), |y i - Polynomial.eval (x i) P| ≤ 1) → |A y - Stencil.target k P| ≤ R
+def Stencil.gm : ℝ → ℝ → ℝ :=
+fun a b => √(a * b)
+def Stencil.middle.{u_1} : {I : Type u_1} → Stencil.Nodes I → Stencil.Nodes I → Stencil.Nodes I :=
+fun {I} x y i => Stencil.gm (x i) (y i)
+def Stencil.cross.{u_1} : {I : Type u_1} → Stencil.Nodes I → Stencil.Nodes I → I → I → ℝ :=
+fun {I} x y i j => (x i * y j - x j * y i) ^ 2 / 8
+def Stencil.RangeOK : ℝ → Prop :=
+fun q => 0 < q ∧ q ≤ 1
+def Stencil.Jitter.{u_1} : {I : Type u_1} → ℝ → Set (Stencil.Nodes I) :=
+fun {I} q => Set.Icc (fun x => q) fun x => 1
+def Stencil.realize.{u_1} : {I : Type u_1} → Stencil.Nodes I → Stencil.Nodes I → Stencil.Nodes I :=
+fun {I} x m i => m i * x i
+def Stencil.corner.{u_1} : {I : Type u_1} → ℝ → (I → Bool) → Stencil.Nodes I :=
+fun {I} q e i => if e i = true then q else 1
+def Stencil.Design.{u_1} : {I : Type u_1} → [LinearOrder I] → ℝ → ℝ → I → Set (Stencil.Nodes I) :=
+fun {I} [LinearOrder I] q L h => {x | x h = L ∧ (∀ (i : I), L ≤ x i ∧ x i ≤ 1) ∧ ∀ (i j : I), i < j → x i < q * x j}
+def Stencil.worst.{u_1} : {I : Type u_1} → [LinearOrder I] → [Fintype I] → ℕ → ℝ → Stencil.Nodes I → ℝ :=
+fun {I} [LinearOrder I] [Fintype I] k q x =>
+  Finset.univ.sup' ⋯ fun e => Stencil.cost k (Stencil.realize x (Stencil.corner q e))
+def Stencil.penalty : ℝ → ℝ → ℝ → ℝ → ℝ :=
+fun q L s t => (q * q * L) ^ 2 * (s - t) ^ 2 / 4
+def Stencil.Optimal.{u_1} : {I : Type u_1} → [LinearOrder I] → [Fintype I] → ℕ → ℝ → ℝ → I → Stencil.Nodes I → Prop :=
+fun {I} [LinearOrder I] [Fintype I] k q L h x =>
+  x ∈ Stencil.Design q L h ∧ ∀ y ∈ Stencil.Design q L h, Stencil.worst k q x ≤ Stencil.worst k q y
+def Stencil.Safe.{u_1} : {I : Type u_1} → [LinearOrder I] → ℝ → ℝ → ℝ → I → Set (Stencil.Nodes I) :=
+fun {I} [LinearOrder I] q L δ h =>
+  (Set.Icc (fun x => L) fun x => 1) ∩ ({x | x h = L} ∩ ⋂ i, ⋂ j, ⋂ (_ : i < j), {x | x i + δ ≤ q * x j})
+def Stencil.trial : ℝ → ℝ → (n : ℕ) → Fin (n + 1) → ℝ :=
+fun q L n i => (L + ↑↑i * ((q ^ n - L) / (↑n + 1))) / q ^ ↑i
+def Stencil.factor.{u_1} : {I : Type u_1} → [LinearOrder I] → Stencil.Nodes I → I → Finset I → I → ℝ :=
+fun {I} [LinearOrder I] x i s j => (if j ∈ s then x j else 1) / Stencil.gap x i j
+def Stencil.Pinch.{u_1} : {I : Type u_1} → [LinearOrder I] → Stencil.Nodes I → Stencil.Nodes I → I → Prop :=
+fun {I} [LinearOrder I] x y a =>
+  (∀ (j : I), j ≠ a → y j = x j) ∧ ((∀ (j : I), a ≤ j) ∧ x a < y a ∨ (∀ (j : I), j ≤ a) ∧ y a < x a)
+Stencil.other_iff.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {i j : I} : j ∈ Stencil.others i ↔ j ≠ i
+Stencil.choices_exist.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {k : ℕ} (hk : k < Fintype.card I) (i : I) :
+  (Stencil.choices k i).Nonempty
+Stencil.gap_pos.{u_1} {I : Type u_1} [LinearOrder I] {x : Stencil.Nodes I} {i j : I} (hx : Stencil.Grid x) (h : i ≠ j) :
+  0 < Stencil.gap x i j
+Stencil.gap_max.{u_1} {I : Type u_1} [LinearOrder I] {x : Stencil.Nodes I} (hx : Stencil.Grid x) (i j : I) :
+  Stencil.gap x i j ≤ 1
+Stencil.den_pos.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {x : Stencil.Nodes I} (hx : Stencil.Grid x) (i : I) :
+  0 < Stencil.den x i
+Stencil.term_pos.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {x : Stencil.Nodes I} (hx : Stencil.Grid x) (i : I)
+  (s : Finset I) : 0 < Stencil.term x i s
+Stencil.row_nonneg.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {x : Stencil.Nodes I} (hx : Stencil.Grid x) (i : I)
+  (k : ℕ) : 0 ≤ Stencil.row k x i
+Stencil.le_row.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {x : Stencil.Nodes I} {i : I} {k : ℕ}
+  (hx : Stencil.Grid x) {s : Finset I} (hs : s ∈ Stencil.choices k i) : Stencil.term x i s ≤ Stencil.row k x i
+Stencil.le_cost.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {x : Stencil.Nodes I} (hx : Stencil.Grid x) (i : I)
+  (k : ℕ) : Stencil.row k x i ≤ Stencil.cost k x
+Stencil.row_floor.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {x : Stencil.Nodes I} {i : I} {k : ℕ}
+  (hx : Stencil.Grid x) (hk : k < Fintype.card I) (hi : ∀ (j : I), i ≤ j) : 1 ≤ Stencil.row k x i
+Stencil.spacing_cost.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {x : Stencil.Nodes I} {i j : I} {k : ℕ}
+  (hx : Stencil.Grid x) (hk : k < Fintype.card I) {L : ℝ} (hl : ∀ (j : I), L ≤ x j) (hp : 0 < L) (hij : i ≠ j) :
+  L ^ (Fintype.card I - (k + 1)) ≤ Stencil.cost k x * Stencil.gap x i j
+Stencil.abs_weight.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {x : Stencil.Nodes I} (hx : Stencil.Grid x) (k : ℕ)
+  (i : I) : |Stencil.weight k x i| = Stencil.row k x i
+Stencil.reproduces.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {x : Stencil.Nodes I} {k : ℕ} (hx : Stencil.Grid x)
+  (hk : k < Fintype.card I) {P : Polynomial ℝ} (hp : P.degree < ↑(Fintype.card I)) :
+  Stencil.target k P = Stencil.estimate k x fun i => Polynomial.eval (x i) P
+Stencil.achieve.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {x : Stencil.Nodes I} {k : ℕ} (hx : Stencil.Grid x)
+  (hk : k < Fintype.card I) : Stencil.Bounds k x (Stencil.estimate k x) (Stencil.cost k x)
+Stencil.adverse.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {x : Stencil.Nodes I} {k : ℕ} (hx : Stencil.Grid x)
+  (hk : k < Fintype.card I) :
+  ∃ P, P.degree < ↑(Fintype.card I) ∧ (∀ (i : I), |Polynomial.eval (x i) P| = 1) ∧ Stencil.target k P = Stencil.cost k x
+Stencil.unbeatability.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {x : Stencil.Nodes I} {k : ℕ}
+  (hx : Stencil.Grid x) (hk : k < Fintype.card I) {A : Stencil.Nodes I → ℝ} {R : ℝ} (ha : Stencil.Bounds k x A R) :
+  Stencil.cost k x ≤ R
+Stencil.gm_mono {a b c d : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (h : a ≤ c) (g : b ≤ d) : Stencil.gm a b ≤ Stencil.gm c d
+Stencil.gm_self {a : ℝ} (h : 0 ≤ a) : Stencil.gm a a = a
+Stencil.gm_strict {a b c d : ℝ} (ha : 0 < a) (hb : 0 < b) (h : a < c) (g : b < d) : Stencil.gm a b < Stencil.gm c d
+Stencil.gm_scale {t a b : ℝ} (ht : 0 ≤ t) : Stencil.gm (t * a) (t * b) = t * Stencil.gm a b
+Stencil.gm_am {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) : 2 * Stencil.gm a b ≤ a + b
+Stencil.gm_cap {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (h : a ≤ 1) (g : b ≤ 1) : Stencil.gm a b ≤ 1
+Stencil.gm_sq {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) : Stencil.gm a b ^ 2 = a * b
+Stencil.slack_scalar {A B u v : ℝ} (ha : 0 ≤ A) (_hb : 0 ≤ B) (hu : 0 ≤ u) (hv : 0 ≤ v) (ha' : A ≤ 1) (hb' : B ≤ 1)
+  (hu' : u ≤ 1) (hv' : v ≤ 1) (h : A ^ 2 - B ^ 2 = (u - v) ^ 2) : (1 + (u ^ 2 - v ^ 2) ^ 2 / 8) * B ≤ A
+Stencil.gm_grid.{u_1} {I : Type u_1} [LinearOrder I] {x y : Stencil.Nodes I} (hx : Stencil.Grid x)
+  (hy : Stencil.Grid y) : Stencil.Grid (Stencil.middle x y)
+Stencil.gap_gain.{u_1} {I : Type u_1} [LinearOrder I] {x y : Stencil.Nodes I} (hx : Stencil.Grid x)
+  (hy : Stencil.Grid y) (i j : I) :
+  (1 + Stencil.cross x y i j) * Stencil.gm (Stencil.gap x i j) (Stencil.gap y i j) ≤
+    Stencil.gap (Stencil.middle x y) i j
+Stencil.gap_compare.{u_1} {I : Type u_1} [LinearOrder I] {x y : Stencil.Nodes I} (hx : Stencil.Grid x)
+  (hy : Stencil.Grid y) (i j : I) :
+  Stencil.gm (Stencil.gap x i j) (Stencil.gap y i j) ≤ Stencil.gap (Stencil.middle x y) i j
+Stencil.middle_product.{u_1} {I : Type u_1} [LinearOrder I] {x y : Stencil.Nodes I} (hx : Stencil.Grid x)
+  (hy : Stencil.Grid y) (s : Finset I) : ∏ a ∈ s, Stencil.middle x y a = Stencil.gm (∏ a ∈ s, x a) (∏ a ∈ s, y a)
+Stencil.den_gain.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {x y : Stencil.Nodes I} {i j : I}
+  (hx : Stencil.Grid x) (hy : Stencil.Grid y) (hij : i ≠ j) :
+  (1 + Stencil.cross x y i j) * Stencil.gm (Stencil.den x i) (Stencil.den y i) ≤ Stencil.den (Stencil.middle x y) i
+Stencil.den_middle.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {x y : Stencil.Nodes I} (hx : Stencil.Grid x)
+  (hy : Stencil.Grid y) (i : I) : Stencil.gm (Stencil.den x i) (Stencil.den y i) ≤ Stencil.den (Stencil.middle x y) i
+Stencil.row_gain.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {x y : Stencil.Nodes I} {i : I} (hx : Stencil.Grid x)
+  (hy : Stencil.Grid y) {w : ℝ}
+  (hd : w * Stencil.gm (Stencil.den x i) (Stencil.den y i) ≤ Stencil.den (Stencil.middle x y) i) (k : ℕ) :
+  2 * (w * Stencil.row k (Stencil.middle x y) i) ≤ Stencil.row k x i + Stencil.row k y i
+Stencil.row_middle.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {x y : Stencil.Nodes I} (hx : Stencil.Grid x)
+  (hy : Stencil.Grid y) (i : I) (k : ℕ) :
+  2 * Stencil.row k (Stencil.middle x y) i ≤ Stencil.row k x i + Stencil.row k y i
+Stencil.cost_gain.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {x y : Stencil.Nodes I} {i j : I}
+  (hx : Stencil.Grid x) (hy : Stencil.Grid y) (hij : i ≠ j) (k : ℕ) :
+  2 * Stencil.cost k (Stencil.middle x y) + 2 * Stencil.cross x y i j * Stencil.row k (Stencil.middle x y) i ≤
+    Stencil.cost k x + Stencil.cost k y
+Stencil.cost_strict.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] {x y : Stencil.Nodes I} {i j : I} {k : ℕ}
+  (hx : Stencil.Grid x) (hy : Stencil.Grid y) (hij : i ≠ j) (hk : k < Fintype.card I) (hd : x i * y j ≠ x j * y i) :
+  2 * Stencil.cost k (Stencil.middle x y) < Stencil.cost k x + Stencil.cost k y
+Stencil.corner_mem.{u_1} {I : Type u_1} {q : ℝ} (hq : Stencil.RangeOK q) (e : I → Bool) :
+  Stencil.corner q e ∈ Stencil.Jitter q
+Stencil.physical.{u_1} {I : Type u_1} [LinearOrder I] {x m : Stencil.Nodes I} {q L : ℝ} {h : I} (hq : Stencil.RangeOK q)
+  (hL : 0 < L) (hx : x ∈ Stencil.Design q L h) (hm : m ∈ Stencil.Jitter q) : Stencil.Grid (Stencil.realize x m)
+Stencil.midpoint_design.{u_1} {I : Type u_1} [LinearOrder I] {x y : Stencil.Nodes I} {q L : ℝ} {h : I}
+  (hq : Stencil.RangeOK q) (hL : 0 < L) (hx : x ∈ Stencil.Design q L h) (hy : y ∈ Stencil.Design q L h) :
+  Stencil.middle x y ∈ Stencil.Design q L h
+Stencil.realize_middle.{u_1} {I : Type u_1} {m : Stencil.Nodes I} {q : ℝ} (hq : Stencil.RangeOK q)
+  (hm : m ∈ Stencil.Jitter q) (x y : Stencil.Nodes I) :
+  Stencil.realize (Stencil.middle x y) m = Stencil.middle (Stencil.realize x m) (Stencil.realize y m)
+Stencil.choose_corner.{u_1} {I : Type u_1} [LinearOrder I] [Fintype I] (k : ℕ) (q : ℝ) (x : Stencil.Nodes I) :
+  ∃ e, Stencil.worst k q x = Stencil.cost k (Stencil.realize x (Stencil.corner q e))
+Stencil.corner_cost.{u_1} {I : Type u_1} [LinearOrder I] [Fintype I] (k : ℕ) (q : ℝ) (x : Stencil.Nodes I)
+  (e : I → Bool) : Stencil.cost k (Stencil.realize x (Stencil.corner q e)) ≤ Stencil.worst k q x
+Stencil.continuous_cost.{u_1, u_2} {I : Type u_1} [LinearOrder I] [Fintype I] {X : Type u_2} [TopologicalSpace X]
+  {f : X → Stencil.Nodes I} {S : Set X} (k : ℕ) (hf : ∀ (i : I), ContinuousOn (fun a => f a i) S)
+  (hg : ∀ a ∈ S, Stencil.Grid (f a)) : ContinuousOn (fun a => Stencil.cost k (f a)) S
+Stencil.continuous_worst.{u_1} {I : Type u_1} [LinearOrder I] {q L : ℝ} [Fintype I] (hq : Stencil.RangeOK q)
+  (hL : 0 < L) (h : I) (k : ℕ) : ContinuousOn (Stencil.worst k q) (Stencil.Design q L h)
+Stencil.interior_split {q t : ℝ} (hq : Stencil.RangeOK q) (ht : q < t) (hu : t < 1) :
+  ∃ a b, q ≤ a ∧ a < t ∧ t < b ∧ b ≤ 1 ∧ Stencil.gm a b = t
+Stencil.extremal_endpoint.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] [Nontrivial I] {x m : Stencil.Nodes I}
+  {q L : ℝ} {h : I} {k : ℕ} (hq : Stencil.RangeOK q) (hL : 0 < L) (hx : x ∈ Stencil.Design q L h)
+  (hk : k < Fintype.card I) (hm : m ∈ Stencil.Jitter q)
+  (he : ∀ z ∈ Stencil.Jitter q, Stencil.cost k (Stencil.realize x z) ≤ Stencil.cost k (Stencil.realize x m)) (i : I) :
+  m i = q ∨ m i = 1
+Stencil.all_realizations.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] [Nontrivial I] {x m : Stencil.Nodes I}
+  {q L : ℝ} {h : I} {k : ℕ} (hq : Stencil.RangeOK q) (hL : 0 < L) (hx : x ∈ Stencil.Design q L h)
+  (hk : k < Fintype.card I) (hm : m ∈ Stencil.Jitter q) : Stencil.cost k (Stencil.realize x m) ≤ Stencil.worst k q x
+Stencil.robust_radius.{u_1} {I : Type u_1} [Fintype I] [LinearOrder I] [Nontrivial I] {x : Stencil.Nodes I} {q L : ℝ}
+  {h : I} {k : ℕ} (hq : Stencil.RangeOK q) (hL : 0 < L) (hx : x ∈ Stencil.Design q L h) (hk : k < Fintype.card I)
+  (R : ℝ) : (∃ A, ∀ m ∈ Stencil.Jitter q, Stencil.Bounds k (Stencil.realize x m) (A m) R) ↔ Stencil.worst k q x ≤ R
+Stencil.cross_floor.{u_1} {I : Type u_1} [LinearOrder I] {q L : ℝ} {x y m : Stencil.Nodes I} {h : I}
+  (hq : Stencil.RangeOK q) (hL : 0 < L) (hx : x ∈ Stencil.Design q L h) (hy : y ∈ Stencil.Design q L h)
+  (hm : m ∈ Stencil.Jitter q) (j : I) :
+  Stencil.penalty q L (x j) (y j) ≤ 2 * Stencil.cross (Stencil.realize x m) (Stencil.realize y m) h j
+Stencil.penalty_zero (q L t : ℝ) : Stencil.penalty q L t t = 0
+Stencil.penalty_pos {q L : ℝ} (hq : Stencil.RangeOK q) (hL : 0 < L) {s t : ℝ} (hne : s ≠ t) :
+  0 < Stencil.penalty q L s t
+Stencil.realized_modulus.{u_1} {I : Type u_1} [LinearOrder I] {q L : ℝ} {x y m : Stencil.Nodes I} {h : I} [Fintype I]
+  (hq : Stencil.RangeOK q) (hL : 0 < L) (hh : ∀ (i : I), h ≤ i) (hx : x ∈ Stencil.Design q L h)
+  (hy : y ∈ Stencil.Design q L h) {k : ℕ} (hk : k < Fintype.card I) (hm : m ∈ Stencil.Jitter q) (j : I) :
+  2 * Stencil.cost k (Stencil.realize (Stencil.middle x y) m) + Stencil.penalty q L (x j) (y j) ≤
+    Stencil.cost k (Stencil.realize x m) + Stencil.cost k (Stencil.realize y m)
+Stencil.robust_modulus.{u_1} {I : Type u_1} [LinearOrder I] {q L : ℝ} {x y : Stencil.Nodes I} {h : I} [Fintype I]
+  (hq : Stencil.RangeOK q) (hL : 0 < L) (hh : ∀ (i : I), h ≤ i) (hx : x ∈ Stencil.Design q L h)
+  (hy : y ∈ Stencil.Design q L h) {k : ℕ} (hk : k < Fintype.card I) (j : I) :
+  2 * Stencil.worst k q (Stencil.middle x y) + Stencil.penalty q L (x j) (y j) ≤
+    Stencil.worst k q x + Stencil.worst k q y
+Stencil.growth.{u_1} {I : Type u_1} [LinearOrder I] {q L : ℝ} {x y : Stencil.Nodes I} {h : I} [Fintype I]
+  (hq : Stencil.RangeOK q) (hL : 0 < L) (hh : ∀ (i : I), h ≤ i) {k : ℕ} (hk : k < Fintype.card I)
+  (hx : Stencil.Optimal k q L h x) (hy : y ∈ Stencil.Design q L h) (j : I) :
+  Stencil.worst k q x + Stencil.penalty q L (x j) (y j) ≤ Stencil.worst k q y
+Stencil.rigid.{u_1} {I : Type u_1} [LinearOrder I] {q L : ℝ} {x y : Stencil.Nodes I} {h : I} [Fintype I]
+  (hq : Stencil.RangeOK q) (hL : 0 < L) (hh : ∀ (i : I), h ≤ i) {k : ℕ} (hk : k < Fintype.card I)
+  (hx : Stencil.Optimal k q L h x) (hy : Stencil.Optimal k q L h y) : x = y
+Stencil.compact_safe.{u_1} {I : Type u_1} [LinearOrder I] (q L δ : ℝ) (h : I) : IsCompact (Stencil.Safe q L δ h)
+Stencil.safe_design.{u_1} {I : Type u_1} [LinearOrder I] {q L δ : ℝ} {h : I} (hd : 0 < δ) :
+  Stencil.Safe q L δ h ⊆ Stencil.Design q L h
+Stencil.margin.{u_1} {I : Type u_1} [LinearOrder I] {q L : ℝ} {x : Stencil.Nodes I} {h : I} [Fintype I] {k : ℕ}
+  (hq : Stencil.RangeOK q) (hL : 0 < L) (hx : x ∈ Stencil.Design q L h) (hk : k < Fintype.card I) {i j : I}
+  (hij : i < j) : (q * L) ^ (Fintype.card I - (k + 1)) ≤ Stencil.worst k q x * (q * x j - x i)
+Stencil.cost_safe.{u_1} {I : Type u_1} [LinearOrder I] {q L : ℝ} {x : Stencil.Nodes I} {h : I} [Fintype I] {k : ℕ}
+  (hq : Stencil.RangeOK q) (hL : 0 < L) (hx : x ∈ Stencil.Design q L h) (hk : k < Fintype.card I) {M : ℝ} (hm : 0 < M)
+  (hr : Stencil.worst k q x ≤ M) : x ∈ Stencil.Safe q L ((q * L) ^ (Fintype.card I - (k + 1)) / M) h
+Stencil.optimum_exists.{u_1} {I : Type u_1} [LinearOrder I] {q L : ℝ} {h : I} [Fintype I] {k : ℕ}
+  (hq : Stencil.RangeOK q) (hL : 0 < L) (hk : k < Fintype.card I) (hn : (Stencil.Design q L h).Nonempty) :
+  ∃ x, Stencil.Optimal k q L h x
+Stencil.feasible_below {q L : ℝ} {n : ℕ} (hq : Stencil.RangeOK q) (hL : 0 < L) (h : L < q ^ n) :
+  Stencil.trial q L n ∈ Stencil.Design q L 0
+Stencil.feasible_only {q L : ℝ} {n : ℕ} (hq : Stencil.RangeOK q) (hn : 0 < n) {x : Stencil.Nodes (Fin (n + 1))}
+  (hx : x ∈ Stencil.Design q L 0) : L < q ^ n
+Stencil.feasible_iff {q L : ℝ} {n : ℕ} (hq : Stencil.RangeOK q) (hL : 0 < L) (hn : 0 < n) :
+  (Stencil.Design q L 0).Nonempty ↔ L < q ^ n
+Stencil.pinch_gap.{u_1} {I : Type u_1} [LinearOrder I] {x y : Stencil.Nodes I} {a j : I} (hx : Stencil.Grid x)
+  (hy : Stencil.Grid y) (hp : Stencil.Pinch x y a) (hj : j ≠ a) :
+  Stencil.gap y a j < Stencil.gap x a j ∧ x a * Stencil.gap y a j < y a * Stencil.gap x a j
+Stencil.factor_strict.{u_1} {I : Type u_1} [LinearOrder I] {x y : Stencil.Nodes I} {a i j : I} (hx : Stencil.Grid x)
+  (hy : Stencil.Grid y) (hp : Stencil.Pinch x y a) (hij : i ≠ j) (he : i = a ∨ j = a) (s : Finset I) :
+  Stencil.factor x i s j < Stencil.factor y i s j
+Stencil.factor_weak.{u_1} {I : Type u_1} [LinearOrder I] {x y : Stencil.Nodes I} {a i j : I} (hx : Stencil.Grid x)
+  (hy : Stencil.Grid y) (hp : Stencil.Pinch x y a) (hij : i ≠ j) (s : Finset I) :
+  Stencil.factor x i s j ≤ Stencil.factor y i s j
+Stencil.factor_product.{u_1} {I : Type u_1} [LinearOrder I] {i : I} [Fintype I] {k : ℕ} {s : Finset I}
+  (hs : s ∈ Stencil.choices k i) (x : Stencil.Nodes I) :
+  Stencil.term x i s = ∏ j ∈ Stencil.others i, Stencil.factor x i s j
+Stencil.pinch_strict.{u_1} {I : Type u_1} [LinearOrder I] {x y : Stencil.Nodes I} {a : I} [Fintype I] {k : ℕ}
+  [Nontrivial I] (hx : Stencil.Grid x) (hy : Stencil.Grid y) (hp : Stencil.Pinch x y a) (hk : k < Fintype.card I) :
+  Stencil.cost k x < Stencil.cost k y
+Stencil.set_jitter.{u_1} {I : Type u_1} [LinearOrder I] {q : ℝ} {m : Stencil.Nodes I} (hm : m ∈ Stencil.Jitter q)
+  (a : I) {r : ℝ} (hl : q ≤ r) (hu : r ≤ 1) : Function.update m a r ∈ Stencil.Jitter q
+Stencil.set_right.{u_1} {I : Type u_1} [LinearOrder I] {q L : ℝ} {x : Stencil.Nodes I} {h a : I}
+  (hq : Stencil.RangeOK q) (hx : x ∈ Stencil.Design q L h) (hne : h ≠ a) (ha : ∀ (j : I), j ≤ a) :
+  Function.update x a 1 ∈ Stencil.Design q L h
+Stencil.endpoints.{u_1} {I : Type u_1} [LinearOrder I] {q L : ℝ} {x m : Stencil.Nodes I} {h a : I} [Fintype I]
+  [Nontrivial I] {k : ℕ} (hq : Stencil.RangeOK q) (hL : 0 < L) (hx : x ∈ Stencil.Design q L h) (hk : k < Fintype.card I)
+  (hm : m ∈ Stencil.Jitter q) (he : Stencil.worst k q x ≤ Stencil.cost k (Stencil.realize x m)) (hh : ∀ (i : I), h ≤ i)
+  (ha : ∀ (i : I), i ≤ a) : m h = 1 ∧ m a = q
+Stencil.full_span.{u_1} {I : Type u_1} [LinearOrder I] {q L : ℝ} {x : Stencil.Nodes I} {h a : I} [Fintype I]
+  [Nontrivial I] {k : ℕ} (hq : Stencil.RangeOK q) (hL : 0 < L) (hx : Stencil.Optimal k q L h x)
+  (hk : k < Fintype.card I) (hne : h ≠ a) (ha : ∀ (i : I), i ≤ a) : x a = 1
+Stencil.unique_nominal.{u_1} {I : Type u_1} [LinearOrder I] [Fintype I] {q L : ℝ} {h : I} {k : ℕ}
+  (hq : Stencil.RangeOK q) (hL : 0 < L) (hk : k < Fintype.card I) (hh : ∀ (i : I), h ≤ i)
+  (hn : (Stencil.Design q L h).Nonempty) : ∃! x, Stencil.Optimal k q L h x
+Stencil.minimax.{u_1} {I : Type u_1} [LinearOrder I] [Fintype I] {q L : ℝ} {h a : I} {k : ℕ} [Nontrivial I]
+  (hq : Stencil.RangeOK q) (hL : 0 < L) (hk : k < Fintype.card I) (hh : ∀ (i : I), h ≤ i) (ha : ∀ (i : I), i ≤ a)
+  (hne : h ≠ a) (hn : (Stencil.Design q L h).Nonempty) :
+  ∃ x ∈ Stencil.Design q L h,
+    x a = 1 ∧
+      (∀ m ∈ Stencil.Jitter q,
+          Stencil.Bounds k (Stencil.realize x m) (Stencil.estimate k (Stencil.realize x m)) (Stencil.worst k q x)) ∧
+        ∀ y ∈ Stencil.Design q L h,
+          ∀ (A : Stencil.Nodes I → Stencil.Nodes I → ℝ) (R : ℝ),
+            (∀ m ∈ Stencil.Jitter q, Stencil.Bounds k (Stencil.realize y m) (A m) R) →
+              ∀ (j : I), Stencil.worst k q x + Stencil.penalty q L (x j) (y j) ≤ R
+Stencil.dimension_threshold {q L : ℝ} {k n : ℕ} (hq : Stencil.RangeOK q) (hL : 0 < L) (hn : 0 < n) (hk : k ≤ n) :
+  (∃! x, Stencil.Optimal k q L 0 x) ↔ L < q ^ n
+Stencil.adversary.{u_1} {I : Type u_1} [LinearOrder I] [Fintype I] {q L : ℝ} {h a : I} {k : ℕ} [Nontrivial I]
+  (hq : Stencil.RangeOK q) (hL : 0 < L) (hk : k < Fintype.card I) (hh : ∀ (i : I), h ≤ i) (ha : ∀ (i : I), i ≤ a)
+  {x m : Stencil.Nodes I} (hx : x ∈ Stencil.Design q L h) (hm : m ∈ Stencil.Jitter q)
+  (he : Stencil.cost k (Stencil.realize x m) = Stencil.worst k q x) : m h = 1 ∧ m a = q ∧ ∀ (i : I), m i = q ∨ m i = 1
+Stencil.two_node {q L : ℝ} (hq : Stencil.RangeOK q) (hL : 0 < L) (hl : L < q) :
+  ∃ x, Stencil.Optimal 1 q L 0 x ∧ Stencil.worst 1 q x = 2 / (q - L)
+'Stencil.other_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.choices_exist' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.gap_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.gap_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.den_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.term_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.row_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.le_row' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.le_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.row_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.spacing_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.abs_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.reproduces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.achieve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.adverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.unbeatability' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.gm_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.gm_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.gm_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.gm_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.gm_am' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.gm_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.gm_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.slack_scalar' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.gm_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.gap_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.gap_compare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.middle_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.den_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.den_middle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.row_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.row_middle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.cost_gain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.cost_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.corner_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.physical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.midpoint_design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.realize_middle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.choose_corner' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.corner_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.continuous_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.continuous_worst' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.interior_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.extremal_endpoint' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.all_realizations' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.robust_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.cross_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.penalty_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.penalty_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.realized_modulus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.robust_modulus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.growth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.compact_safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.safe_design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.margin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.cost_safe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.optimum_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.feasible_below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.feasible_only' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.feasible_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.pinch_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.factor_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.factor_weak' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.factor_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.pinch_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.set_jitter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.set_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.endpoints' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.full_span' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.unique_nominal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.minimax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.dimension_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.adversary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stencil.two_node' depends on axioms: [propext, Classical.choice, Quot.sound]
