@@ -1,0 +1,118 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "bernoulli-calibration",
+  "title": "Convex order for calibrated Bernoulli portfolios",
+  "summary": "A sign criterion characterizes payoff caps that preserve a common worst count law under all stop-loss caps. Exact elimination, a constructive dependence lift and a sharp stability estimate cover heterogeneous marginals and arbitrary finite linear calibration.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "D. Padmanabhan, S. D. Ahipasaoglu, A. Ramachandra and K. Natarajan, Extremal Probability Bounds in Combinatorial Optimization, SIAM Journal on Optimization 32 (2022), 2828–2858.",
+      "url": "https://doi.org/10.1137/21M1442504",
+      "note": "Theorem 2.4 and display (2.8) in the preprint give an LP for weighted count probabilities with specified Bernoulli marginals. The present question asks for simultaneous extremality after calibration."
+    },
+    {
+      "citation": "T. Dlask, Projection methods for finding the greatest element of the intersection of max-closed convex sets, Annals of Operations Research 340 (2024), 811–836.",
+      "url": "https://doi.org/10.1007/s10479-024-05980-z",
+      "note": "The sign rule for max-closed halfspaces and the greatest-element principle are prior art. The converse here is tested inside the restricted family of attainable Bernoulli call surfaces."
+    },
+    {
+      "citation": "R. T. Rockafellar and S. Uryasev, Conditional value-at-risk for general loss distributions, Journal of Banking and Finance 26 (2002), 1443–1471.",
+      "url": "https://doi.org/10.1016/S0378-4266(02)00271-6",
+      "note": "The shortfall representation and fractional treatment of atoms are classical. The simultaneous calibrated optimizer uses this representation."
+    },
+    {
+      "citation": "E. Frostig, Comparison of portfolios which depend on multivariate Bernoulli random variables with fixed marginals, Insurance: Mathematics and Economics 29 (2001), 319–332.",
+      "url": "https://ideas.repec.org/a/eee/insuma/v29y2001i3p319-332.html",
+      "note": "Earlier comparison of risk portfolios using fixed Bernoulli marginals. Here the individual triggered amounts are all one unit and linear calibration concerns the aggregate count."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Divya Padmanabhan",
+      "Selin Damla Ahipasaoglu",
+      "Arjun Ramachandra",
+      "Karthik Natarajan"
+    ],
+    "venue": "SIAM Journal on Optimization 32(4), 2022, pp. 2828–2858",
+    "reference": "Theorem 2.4, equation (2.8) on page 12 of the arXiv version. The classification question with extra calibration and all strike caps is formulated here.",
+    "url": "https://arxiv.org/pdf/2109.01591#page=12"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Searched study metadata, active worktrees, source and related work, web and arXiv including sums of dependent Bernoulli risks, realizable count laws, majorization, extremal weighted tail probabilities, convex order under calibration, stop-loss bounds, max-closed polyhedra and distributional stability. Targeted searches of Google Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had variable access or coverage. No matching necessity theorem inside this dependence family was located. Priority is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT posed the calibrated portfolio question, derived the marginal deletion and lift, the classification and the quantitative sharpness examples, formalized the proofs in Lean, and wrote the computational checks and exposition."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Laws",
+      "Deletion",
+      "Lift",
+      "Projection",
+      "Solver",
+      "Book",
+      "Calibration",
+      "Optimal",
+      "Payoff",
+      "Interior",
+      "Characterization",
+      "General",
+      "Shortfall",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Risk.realization_iff",
+      "Risk.pass_iff",
+      "Risk.greatest",
+      "Risk.feasible_iff",
+      "Risk.universal",
+      "Risk.parametric_top",
+      "Risk.price_upper",
+      "Risk.exact_price",
+      "Risk.query_top",
+      "Risk.greatest_test",
+      "Risk.safe_iff",
+      "Risk.payoff_safe_iff",
+      "Risk.unsafe_pair",
+      "Risk.saddle",
+      "Risk.simultaneous",
+      "Risk.no_variation_improvement",
+      "Risk.competing_caps",
+      "Risk.compatible_caps"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 215,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "probability",
+    "risk-aggregation",
+    "convex-order",
+    "linear-programming",
+    "dependence",
+    "inequalities"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
