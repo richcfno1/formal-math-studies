@@ -1,0 +1,385 @@
+def Rent.Supports : {V : Type} → (V → V → ℤ) → (V → ℤ) → Prop :=
+fun {V} W x => ∀ (i j : V), x i - x j ≤ W i j
+'Rent.Supports' does not depend on any axioms
+def Rent.Inside : {V : Type} → (V → ℤ) → (V → ℤ) → (V → ℤ) → Prop :=
+fun {V} l u x => l ≤ x ∧ x ≤ u
+'Rent.Inside' does not depend on any axioms
+def Rent.Fair : {V : Type} → (V → V → ℤ) → (V → ℤ) → Prop :=
+fun {V} v x => ∀ (i j : V), v i j - x j ≤ v i i - x i
+'Rent.Fair' does not depend on any axioms
+def Rent.total : {V : Type} → [Fintype V] → (V → ℤ) → ℤ :=
+fun {V} [Fintype V] x => ∑ i, x i
+'Rent.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.Nearby : {V : Type} → [Fintype V] → (V → V → ℤ) → (V → V → ℤ) → ℤ → Prop :=
+fun {V} [Fintype V] v v' r => ∀ (i : V), ∑ j, |v' i j - v i j| ≤ r
+'Rent.Nearby' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.Robust : {V : Type} → [Fintype V] → (V → V → ℤ) → ℤ → (V → ℤ) → Prop :=
+fun {V} [Fintype V] v r x => ∀ (v' : V → V → ℤ), Rent.Nearby v v' r → Rent.Fair v' x
+'Rent.Robust' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.margin : {V : Type} → [DecidableEq V] → (V → V → ℤ) → ℤ → V → V → ℤ :=
+fun {V} [DecidableEq V] v r i j => if i = j then 0 else v i i - v i j - r
+'Rent.margin' does not depend on any axioms
+Rent.robust_iff {V : Type} [Fintype V] [DecidableEq V] {r : ℤ} (hr : 0 ≤ r) (v : V → V → ℤ) (x : V → ℤ) :
+  Rent.Robust v r x ↔ Rent.Supports (Rent.margin v r) x
+'Rent.robust_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.fair_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.total_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.total_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.via : {V : Type} → (V → V → ℤ) → V → V → V → ℤ :=
+fun {V} W k i j => min (W i j) (W i k + W k j)
+'Rent.via' does not depend on any axioms
+def Rent.sweep : {V : Type} → (V → V → ℤ) → List V → V → V → ℤ :=
+fun {V} W x => List.brecOn (motive := fun x => V → V → ℤ) x (Rent.sweep._f W)
+'Rent.sweep' does not depend on any axioms
+def Rent.Closed : {V : Type} → (V → V → ℤ) → Prop :=
+fun {V} C => (∀ (i : V), C i i = 0) ∧ ∀ (i k j : V), C i j ≤ C i k + C k j
+'Rent.Closed' does not depend on any axioms
+'Rent.sweep_le' depends on axioms: [propext]
+'Rent.sweep_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.sweep_triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.close : {V : Type} → [Fintype V] → (V → V → ℤ) → V → V → ℤ :=
+fun {V} [Fintype V] W => Rent.sweep W Finset.univ.toList
+'Rent.close' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.close_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.close_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.close_valid {V : Type} {W : V → V → ℤ} [Fintype V] (hz : ∀ (i : V), W i i = 0)
+  (hn : ∀ (i : V), 0 ≤ Rent.close W i i) : Rent.Closed (Rent.close W)
+'Rent.close_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.close_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.column' depends on axioms: [propext]
+'Rent.roundtrip' depends on axioms: [propext]
+'Rent.intrinsic' depends on axioms: [propext]
+Rent.feasible_iff {V : Type} {W : V → V → ℤ} [Fintype V] [Nonempty V] (hz : ∀ (i : V), W i i = 0) :
+  (∃ x, Rent.Supports W x) ↔ ∀ (i : V), 0 ≤ Rent.close W i i
+'Rent.feasible_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.liftFloor : {V : Type} → [Fintype V] → [Nonempty V] → (V → V → ℤ) → (V → ℤ) → V → ℤ :=
+fun {V} [Fintype V] [Nonempty V] C l j => Finset.univ.sup' ⋯ fun i => l i - C i j
+'Rent.liftFloor' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.lowerCap : {V : Type} → [Fintype V] → [Nonempty V] → (V → V → ℤ) → (V → ℤ) → V → ℤ :=
+fun {V} [Fintype V] [Nonempty V] C u i => Finset.univ.inf' ⋯ fun j => u j + C i j
+'Rent.lowerCap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.floor_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.le_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.floor_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.cap_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.floor_above' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.cap_below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.floor_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.cap_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.least_above' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.greatest_below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.box_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.endpoints' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.Tied : {V : Type} → (V → V → ℤ) → V → V → Prop :=
+fun {V} C i j => C i j + C j i = 0
+'Rent.Tied' does not depend on any axioms
+'Rent.tied_fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.tied_iff {V : Type} {C : V → V → ℤ} (hc : Rent.Closed C) (i j : V) :
+  Rent.Tied C i j ↔ ∀ (x y : V → ℤ), Rent.Supports C x → Rent.Supports C y → x i - x j = y i - y j
+'Rent.tied_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.block : {V : Type} → [Fintype V] → (V → V → ℤ) → V → Finset V :=
+fun {V} [Fintype V] C i => {j | C i j + C j i = 0}
+'Rent.block' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.follows : {V : Type} → [Fintype V] → (V → V → ℤ) → (V → ℤ) → V → Finset V :=
+fun {V} [Fintype V] C x i => {j | x i - x j = C i j}
+'Rent.follows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.mem_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.mem_follows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.mem_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.follows_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.follows_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.forced_move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.minimal_move' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.raiseByOne : {V : Type} → [DecidableEq V] → (V → ℤ) → Finset V → V → ℤ :=
+fun {V} [DecidableEq V] x S i => x i + if i ∈ S then 1 else 0
+'Rent.raiseByOne' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.raise_ge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.raise_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.raise_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.step' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.GapsAtMost : {V : Type} → [Fintype V] → (V → V → ℤ) → ℕ → Prop :=
+fun {V} [Fintype V] W K =>
+  ∀ (l u : V → ℤ),
+    0 ≤ l →
+      ∀ (x y : V → ℤ),
+        Rent.Inside l u x →
+          Rent.Inside l u y →
+            Rent.Supports W x →
+              Rent.Supports W y →
+                ∀ (T : ℤ),
+                  Rent.total x < T →
+                    T ≤ Rent.total y →
+                      ∃ a b,
+                        Rent.Inside l u a ∧
+                          Rent.Inside l u b ∧
+                            Rent.Supports W a ∧
+                              Rent.Supports W b ∧ Rent.total a < T ∧ T ≤ Rent.total b ∧ Rent.total b - Rent.total a ≤ ↑K
+'Rent.GapsAtMost' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.Bounded : {V : Type} → [Fintype V] → (V → V → ℤ) → ℕ → Prop :=
+fun {V} [Fintype V] C K => ∀ (i : V), (Rent.block C i).card ≤ K
+'Rent.Bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.block_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.bracket {V : Type} [Fintype V] {C : V → V → ℤ} {y : V → ℤ} (hc : Rent.Closed C) (hy : Rent.Supports C y) (T : ℤ)
+  (ht : T ≤ Rent.total y) {x : V → ℤ} (hx : Rent.Supports C x) (hle : x ≤ y) (hs : Rent.total x < T) :
+  ∃ a b i,
+    x ≤ a ∧
+      a ≤ b ∧
+        b ≤ y ∧
+          Rent.Supports C a ∧
+            Rent.Supports C b ∧
+              Rent.total a < T ∧ T ≤ Rent.total b ∧ Rent.total b - Rent.total a = ↑(Rent.block C i).card
+'Rent.bracket' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.bounded_gaps' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.isolate {V : Type} [Fintype V] {C : V → V → ℤ} [Nonempty V] (hc : Rent.Closed C) (i : V) :
+  ∃ x y,
+    0 ≤ x ∧
+      x ≤ y ∧
+        Rent.Supports C x ∧
+          Rent.Supports C y ∧
+            Rent.total y - Rent.total x = ↑(Rent.block C i).card ∧
+              ∀ (z : V → ℤ), Rent.Inside x y z → Rent.Supports C z → z = x ∨ z = y
+'Rent.isolate' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.gaps_iff {V : Type} [Fintype V] {C : V → V → ℤ} {K : ℕ} [Nonempty V] (hc : Rent.Closed C) :
+  Rent.GapsAtMost C K ↔ Rent.Bounded C K
+'Rent.gaps_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.Strict : {V : Type} → (V → V → ℤ) → ℤ → (V → ℤ) → Prop :=
+fun {V} W q p => ∀ (i j : V), i ≠ j → p i - p j < q * W i j
+'Rent.Strict' does not depend on any axioms
+'Rent.via_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.sweep_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.singleton_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.strict_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.strict_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.gaps_close' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.grid_iff {V : Type} {W : V → V → ℤ} [Fintype V] [Nonempty V] (hz : ∀ (i : V), W i i = 0)
+  (hn : ∀ (i : V), 0 ≤ Rent.close W i i) : Rent.GapsAtMost W 1 ↔ ∃ p, Rent.Strict W (↑(Fintype.card V)) p
+'Rent.grid_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.exact_target' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.scale : {V : Type} → ℤ → (V → ℤ) → V → ℤ :=
+fun {V} q x i => q * x i
+'Rent.scale' does not depend on any axioms
+def Rent.onGrid : {V : Type} → (V → V → ℤ) → ℤ → (V → ℤ) → Prop :=
+fun {V} W q p => ∀ (i j : V), p i - p j ≤ q * W i j
+'Rent.onGrid' does not depend on any axioms
+def Rent.down : {V : Type} → (V → ℤ) → ℤ → V → ℤ :=
+fun {V} p q i => p i / q
+'Rent.down' does not depend on any axioms
+def Rent.up : {V : Type} → (V → ℤ) → ℤ → V → ℤ :=
+fun {V} p q i => -(-p i / q)
+'Rent.up' does not depend on any axioms
+'Rent.divide_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.down_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.up_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.down_le' depends on axioms: [propext]
+'Rent.le_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.down_up' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.down_lower' depends on axioms: [propext]
+'Rent.up_upper' depends on axioms: [propext, Quot.sound]
+'Rent.down_up_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.Fractional : {V : Type} → [Fintype V] → (V → V → ℤ) → (V → ℤ) → (V → ℤ) → ℤ → Prop :=
+fun {V} [Fintype V] W l u T =>
+  ∃ q p, 0 < q ∧ Rent.onGrid W q p ∧ Rent.Inside (Rent.scale q l) (Rent.scale q u) p ∧ Rent.total p = q * T
+'Rent.Fractional' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.grid_bracket' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.interpolate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.fractional_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.Integral : {V : Type} → [Fintype V] → (V → V → ℤ) → (V → ℤ) → (V → ℤ) → ℤ → Prop :=
+fun {V} [Fintype V] W l u T => ∃ x, Rent.Supports W x ∧ Rent.Inside l u x ∧ Rent.total x = T
+'Rent.Integral' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.Tolerance : {V : Type} → [Fintype V] → (V → V → ℤ) → ℕ → Prop :=
+fun {V} [Fintype V] W a =>
+  ∀ (l u : V → ℤ),
+    0 ≤ l → ∀ (T : ℤ), Rent.Fractional W l u T → ∃ x, Rent.Supports W x ∧ Rent.Inside l u x ∧ |Rent.total x - T| ≤ ↑a
+'Rent.Tolerance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.emulation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.gaps_tolerance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.fractional_close' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.tolerance_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.tolerance_iff {V : Type} [Fintype V] {W : V → V → ℤ} [Nonempty V] (hz : ∀ (i : V), W i i = 0)
+  (hn : ∀ (i : V), 0 ≤ Rent.close W i i) (a : ℕ) : Rent.Tolerance W a ↔ Rent.Bounded (Rent.close W) (2 * a + 1)
+'Rent.tolerance_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.no_loss_iff {V : Type} [Fintype V] {W : V → V → ℤ} [Nonempty V] (hz : ∀ (i : V), W i i = 0)
+  (hn : ∀ (i : V), 0 ≤ Rent.close W i i) :
+  (∀ (l u : V → ℤ), 0 ≤ l → ∀ (T : ℤ), Rent.Fractional W l u T → Rent.Integral W l u T) ↔
+    ∃ p, Rent.Strict W (↑(Fintype.card V)) p
+'Rent.no_loss_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.relax_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.robust_discount {V : Type} [Fintype V] {l u : V → ℤ} {T : ℤ} [Nonempty V] [DecidableEq V] {r : ℤ} (hr : 0 ≤ r)
+  (v : V → V → ℤ) (hl : 0 ≤ l) (hf : Rent.Fractional (Rent.margin v (r + 1)) l u T) :
+  ∃ x, Rent.Robust v r x ∧ Rent.Inside l u x ∧ Rent.total x = T
+'Rent.robust_discount' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.slack : {V : Type} → (V → V → ℤ) → (V → ℤ) → V → V → ℤ :=
+fun {V} C p i j => C i j - p i + p j
+'Rent.slack' does not depend on any axioms
+'Rent.slack_closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.slack_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.slack_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.response : {V : Type} → [Fintype V] → [Nonempty V] → (V → V → ℤ) → (V → ℤ) → (V → ℤ) → ℤ :=
+fun {V} [Fintype V] [Nonempty V] C p l => Rent.total (Rent.liftFloor (Rent.slack C p) l)
+'Rent.response' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.response_spec {V : Type} {C : V → V → ℤ} [Fintype V] [Nonempty V] (hc : Rent.Closed C) (p l : V → ℤ) :
+  (∃ x, Rent.Supports C x ∧ p + l ≤ x ∧ Rent.total x - Rent.total p = Rent.response C p l) ∧
+    ∀ (x : V → ℤ), Rent.Supports C x → p + l ≤ x → Rent.response C p l ≤ Rent.total x - Rent.total p
+'Rent.response_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.equal_response' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.ask : {V : Type} → [DecidableEq V] → V → ℤ → V → ℤ :=
+fun {V} [DecidableEq V] i h j => if j = i then h else 0
+'Rent.ask' does not depend on any axioms
+def Rent.paired : {V : Type} → [DecidableEq V] → V → V → ℤ → V → ℤ :=
+fun {V} [DecidableEq V] i j h a => max (Rent.ask i h a) (Rent.ask j 1 a)
+'Rent.paired' does not depend on any axioms
+'Rent.single_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.free_probe {V : Type} {C : V → V → ℤ} {p : V → ℤ} [Fintype V] [Nonempty V] [DecidableEq V] (hc : Rent.Closed C)
+  (hp : Rent.Supports C p) (i j : V) (h : ℤ) (hh : 0 ≤ h) :
+  Rent.response C p (Rent.paired i j h) = Rent.response C p (Rent.ask i h) ↔ Rent.slack C p i j < h
+'Rent.free_probe' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.single_response' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.ProbesAgree : {V : Type} →
+  [Fintype V] → [Nonempty V] → [DecidableEq V] → (V → V → ℤ) → (V → V → ℤ) → (V → ℤ) → ℤ → Prop :=
+fun {V} [Fintype V] [Nonempty V] [DecidableEq V] A B p d =>
+  ∀ (i j : V) (h : ℤ),
+    1 ≤ h →
+      h ≤ d →
+        (Rent.response A p (Rent.paired i j h) = Rent.response A p (Rent.ask i h) ↔
+          Rent.response B p (Rent.paired i j h) = Rent.response B p (Rent.ask i h))
+'Rent.ProbesAgree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.identify' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.recover {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {A B : V → V → ℤ} {p : V → ℤ} {d : ℤ}
+  (hza : ∀ (i : V), A i i = 0) (hzb : ∀ (i : V), B i i = 0) (hpa : Rent.Supports A p) (hpb : Rent.Supports B p)
+  (hda : ∀ (i j : V), Rent.slack A p i j ≤ d) (hdb : ∀ (i j : V), Rent.slack B p i j ≤ d) :
+  Rent.ProbesAgree (Rent.close A) (Rent.close B) p d ↔ ∀ (x : V → ℤ), Rent.Supports A x ↔ Rent.Supports B x
+'Rent.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.multiplicity : {V : Type} → [Fintype V] → (V → V → ℤ) → (V → ℤ) → V → ℤ → ℤ :=
+fun {V} [Fintype V] C p i s => ∑ j, if Rent.slack C p i j = s then 1 else 0
+'Rent.multiplicity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.unary_histogram' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.unary_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.unary_group' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.unary_iff {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {A B : V → V → ℤ} {p : V → ℤ} {d : ℤ}
+  (ha : Rent.Closed A) (hb : Rent.Closed B) (hpa : Rent.Supports A p) (hpb : Rent.Supports B p)
+  (hda : ∀ (i j : V), Rent.slack A p i j ≤ d) (hdb : ∀ (i j : V), Rent.slack B p i j ≤ d) (i : V) :
+  (∀ (h : ℤ), 0 ≤ h → h ≤ d + 1 → Rent.response A p (Rent.ask i h) = Rent.response B p (Rent.ask i h)) ↔
+    ∀ (s : ℤ), 0 ≤ s → s ≤ d → Rent.multiplicity A p i s = Rent.multiplicity B p i s
+'Rent.unary_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.cycle_perm' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.alternative {V : Type} [Fintype V] [DecidableEq V] {W : V → V → ℤ} (hz : ∀ (i : V), W i i = 0)
+  (hc : Rent.Closed (Rent.close W)) (hb : ¬Rent.Bounded (Rent.close W) 1) : ∃ e, (∃ i, i ≠ e i) ∧ ∑ i, W i (e i) = 0
+'Rent.alternative' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.Unique : {V : Type} → [Fintype V] → (V → V → ℤ) → Prop :=
+fun {V} [Fintype V] W => ∀ (e : Equiv.Perm V), (∃ i, i ≠ e i) → 0 < ∑ i, W i (e i)
+'Rent.Unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.unique_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.welfare : {V : Type} → [Fintype V] → (V → V → ℤ) → Equiv.Perm V → ℤ :=
+fun {V} [Fintype V] v e => ∑ i, v i (e i)
+'Rent.welfare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.welfare_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+@[reducible] def Rent.Event : {V : Type} → (V → ℤ) → (V → ℤ) → Type :=
+fun {V} a b => (i : V) × ↥(Finset.Ioc (a i) (b i))
+'Rent.Event' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.forces : {V : Type} → {a b : V → ℤ} → (V → V → ℤ) → Rent.Event a b → Rent.Event a b → Prop :=
+fun {V} {a b} C e f => ↑f.snd + C e.fst f.fst ≤ ↑e.snd
+'Rent.forces' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.bit : {V : Type} → {a b : V → ℤ} → (V → ℤ) → Rent.Event a b → ℤ :=
+fun {V} {a b} x e => if ↑e.snd ≤ x e.fst then 1 else 0
+'Rent.bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.Binary : {I : Type} → (I → I → Prop) → (I → ℤ) → Prop :=
+fun {I} R z => (∀ (i : I), 0 ≤ z i ∧ z i ≤ 1) ∧ ∀ (i j : I), R i j → z i ≤ z j
+'Rent.Binary' does not depend on any axioms
+'Rent.forces_refl' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.forces_trans' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.encode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.prefix_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.decode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.event_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.spectrum {V : Type} {C : V → V → ℤ} {a b : V → ℤ} [Fintype V] (hc : Rent.Closed C) (ha : Rent.Supports C a)
+  (hb : Rent.Supports C b) (hab : a ≤ b) (T : ℤ) :
+  Rent.Integral C a b T ↔ ∃ z, Rent.Binary (Rent.forces C) z ∧ Rent.total z = T - Rent.total a
+'Rent.spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+@[reducible] def Rent.Copies : {I : Type} → (I → ℕ) → Type :=
+fun {I} w => (i : I) × Fin (w i)
+'Rent.Copies' does not depend on any axioms
+def Rent.reports : {I : Type} →
+  [DecidableEq I] → (w : I → ℕ) → (R : I → I → Prop) → [DecidableRel R] → ℤ → Rent.Copies w → Rent.Copies w → ℤ :=
+fun {I} [DecidableEq I] w R [DecidableRel R] r x y => if x = y then r + 1 else if R x.fst y.fst then 1 else 0
+'Rent.reports' does not depend on any axioms
+'Rent.copy_rule' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.copy_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.realization {I : Type} [DecidableEq I] [Fintype I] {R : I → I → Prop} [DecidableRel R] {w : I → ℕ} {r : ℤ}
+  (hr : 0 ≤ r) (hw : ∀ (i : I), 0 < w i) (hrf : ∀ (i : I), R i i) (T : ℤ) :
+  (∃ x, Rent.Robust (Rent.reports w R r) r x ∧ Rent.Inside 0 1 x ∧ Rent.total x = T) ↔
+    ∃ z, Rent.Binary R z ∧ ∑ i, ↑(w i) * z i = T
+'Rent.realization' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.around : Fin 3 → Fin 3 → ℤ :=
+fun i j => if i = j then 0 else if j = i + 1 then 1 else 2
+'Rent.around' depends on axioms: [propext]
+def Rent.reverseArc : Fin 3 → Fin 3 → ℤ :=
+fun i j => Rent.around j i
+'Rent.reverseArc' depends on axioms: [propext]
+'Rent.around_closed' depends on axioms: [propext]
+'Rent.reverse_closed' depends on axioms: [propext]
+Rent.one_blind (i : Fin 3) (h : ℤ) (hh : 0 ≤ h) :
+  Rent.response Rent.around 0 (Rent.ask i h) = Rent.response Rent.reverseArc 0 (Rent.ask i h)
+'Rent.one_blind' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.two_see :
+  Rent.response Rent.around 0 (Rent.paired 0 1 2) = Rent.response Rent.around 0 (Rent.ask 0 2) ∧
+    Rent.response Rent.reverseArc 0 (Rent.paired 0 1 2) ≠ Rent.response Rent.reverseArc 0 (Rent.ask 0 2)
+'Rent.two_see' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.flat : {V : Type} → [DecidableEq V] → ℤ → V → V → ℤ :=
+fun {V} [DecidableEq V] r i j => if i = j then r else 0
+'Rent.flat' does not depend on any axioms
+'Rent.flat_margin' depends on axioms: [propext]
+Rent.discount_sharp {V : Type} [Fintype V] [DecidableEq V] (hn : 2 ≤ Fintype.card V) {r : ℤ} (hr : 1 ≤ r) :
+  Rent.Fractional (Rent.margin (Rent.flat r) r) 0 1 1 ∧
+    ¬Rent.Integral (Rent.margin (Rent.flat r) r) 0 1 1 ∧
+      ∃ x, Rent.Robust (Rent.flat r) (r - 1) x ∧ Rent.Inside 0 1 x ∧ Rent.total x = 1
+'Rent.discount_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.Assigned : {V : Type} → (V → V → ℤ) → Equiv.Perm V → (V → ℤ) → Prop :=
+fun {V} v e x => ∀ (i j : V), v i j - x j ≤ v i (e i) - x (e i)
+'Rent.Assigned' depends on axioms: [Quot.sound]
+def Rent.Protected : {V : Type} → [Fintype V] → (V → V → ℤ) → ℤ → Equiv.Perm V → (V → ℤ) → Prop :=
+fun {V} [Fintype V] v r e x => ∀ (u : V → V → ℤ), Rent.Nearby v u r → Rent.Assigned u e x
+'Rent.Protected' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.nearby_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.fixed_assignment {V : Type} [Fintype V] {v : V → V → ℤ} {r : ℤ} {x p : V → ℤ} [DecidableEq V] (hp : Rent.Fair v p)
+  (hr : 0 ≤ r) : (∃ e, Rent.Protected v r e x) ↔ Rent.Robust v r x
+'Rent.fixed_assignment' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Rent.moves : {V : Type} → [Fintype V] → [DecidableEq V] → Equiv.Perm V → ℤ :=
+fun {V} [Fintype V] [DecidableEq V] e => ∑ i, if i = e i then 0 else 1
+'Rent.moves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Rent.sum_margin' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.rational_test {V : Type} [Fintype V] [Nonempty V] {W : V → V → ℤ} {l u : V → ℤ} {T : ℤ}
+  (hz : ∀ (i : V), W i i = 0) :
+  Rent.Fractional W l u T ↔
+    (∀ (i : V), 0 ≤ Rent.close W i i) ∧
+      Rent.liftFloor (Rent.close W) l ≤ u ∧
+        Rent.total (Rent.liftFloor (Rent.close W) l) ≤ T ∧ T ≤ Rent.total (Rent.lowerCap (Rent.close W) u)
+'Rent.rational_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.integer_test {V : Type} [Fintype V] [Nonempty V] {W : V → V → ℤ} {l u : V → ℤ} {T : ℤ}
+  (hz : ∀ (i : V), W i i = 0) :
+  Rent.Integral W l u T ↔
+    (∀ (i : V), 0 ≤ Rent.close W i i) ∧
+      Rent.liftFloor (Rent.close W) l ≤ u ∧
+        ∃ z,
+          Rent.Binary (Rent.forces (Rent.close W)) z ∧ Rent.total z = T - Rent.total (Rent.liftFloor (Rent.close W) l)
+'Rent.integer_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.worst_gap {V : Type} [Fintype V] [Nonempty V] {W : V → V → ℤ} (hz : ∀ (i : V), W i i = 0)
+  (hn : ∀ (i : V), 0 ≤ Rent.close W i i) (K : ℕ) : Rent.GapsAtMost W K ↔ Rent.Bounded (Rent.close W) K
+'Rent.worst_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.reserve_criterion {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] (v : V → V → ℤ) {r : ℤ} (hr : 0 ≤ r)
+  (hn : ∀ (i : V), 0 ≤ Rent.close (Rent.margin v r) i i) :
+  (∀ (l u : V → ℤ),
+      0 ≤ l →
+        ∀ (T : ℤ),
+          Rent.Fractional (Rent.margin v r) l u T → ∃ x, Rent.Robust v r x ∧ Rent.Inside l u x ∧ Rent.total x = T) ↔
+    ∀ (e : Equiv.Perm V), (∃ i, i ≠ e i) → Rent.welfare v e + r * Rent.moves e < ∑ i, v i i
+'Rent.reserve_criterion' depends on axioms: [propext, Classical.choice, Quot.sound]
+Rent.sole_optimum {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] (v : V → V → ℤ) {p : V → ℤ} (hp : Rent.Fair v p) :
+  (∀ (l u : V → ℤ),
+      0 ≤ l →
+        ∀ (T : ℤ),
+          Rent.Fractional (Rent.margin v 0) l u T →
+            ∃ x, (∃ e, Rent.Assigned v e x) ∧ Rent.Inside l u x ∧ Rent.total x = T) ↔
+    ∀ (e : Equiv.Perm V), (∃ i, i ≠ e i) → Rent.welfare v e < ∑ i, v i i
+'Rent.sole_optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
