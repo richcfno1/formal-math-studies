@@ -1,0 +1,109 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "spatial-median-cones",
+  "title": "Sharp reach and contact stability of weighted geometric medians",
+  "summary": "Exact feasibility of a prescribed weighted geometric median with unequal ball constraints and free mass. The answer depends on a subset discrepancy in the plane and a polygon inequality in higher dimension. Includes contact stability, optimal common radii and parity effects.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "Stanislav Minsker, Geometric median and robust estimation in Banach spaces, Bernoulli 21(4), 2308–2335 (2015), DOI 10.3150/14-BEJ645, Lemma 2.1(a), equation (2.2), reprint p. 3.",
+      "url": "https://arxiv.org/pdf/1308.1334#page=3",
+      "note": "The Hilbert-space estimate for a common radius motivates the question. Our study asks which prescribed points are attainable with fixed labels, weights and individual radii, including the low-dimensional obstruction."
+    },
+    {
+      "citation": "Joseph O’Rourke, How to Fold It: The Mathematics of Linkages, Origami, and Polyhedra, Cambridge University Press (2011), Chapter 1, p. 5, Theorem 1.1 and reference to Theorem 1.2.",
+      "url": "https://beckassets.blob.core.windows.net/product/readingsample/3842090/9780521145473_excerpt_001.pdf#page=5",
+      "note": "The robot arm annulus is classical. Here it is proved by induction on finite sets with zero lengths allowed, then used to realize transverse resultants."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Stanislav Minsker"
+    ],
+    "venue": "Bernoulli 21(4) (2015), arXiv:1308.1334v6, 29 September 2015",
+    "reference": "Lemma 2.1(a), equation (2.2), p. 3 of the reprint, DOI 10.3150/14-BEJ645. The heterogeneous reach and contact questions are formulated in this study.",
+    "url": "https://arxiv.org/pdf/1308.1334#page=3"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Checked study metadata and worktrees. Searched public web results, arXiv and related work on geometric median error bounds, robust estimation in Hilbert spaces, weighted Fermat-Weber points, finite-sample contamination, discrepancy and reachability of linkages. Searches targeting Scholar, MathSciNet, zbMATH, OEIS, Erdos Problems and formal-conjectures returned no usable exact match or were blocked. Classical projection estimates and the arm annulus are prior results. Priority of the combined reach and threshold-stability statements is unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the questions in this study, searched for prior results, tested examples, proved the results in Lean and wrote the technical notes."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Reports",
+      "Forces",
+      "Caps",
+      "Projection",
+      "Tangency",
+      "Triangle",
+      "Arms",
+      "Space",
+      "Plane",
+      "Dimensions",
+      "Stability",
+      "SharpContact",
+      "Common",
+      "Parity",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Spatial.pooled",
+      "Spatial.reduce_core",
+      "Spatial.force_of_held",
+      "Spatial.reach_caps",
+      "Spatial.push_excess",
+      "Spatial.reach_tangent",
+      "Spatial.planar_arms",
+      "Spatial.dimension_split",
+      "Spatial.line_threshold",
+      "Spatial.plane_threshold",
+      "Spatial.space_threshold",
+      "Spatial.force_stability",
+      "Spatial.sharp_contact",
+      "Spatial.threshold_contact",
+      "Spatial.strict_growth",
+      "Spatial.common_plane",
+      "Spatial.common_space",
+      "Spatial.sharp_radius",
+      "Spatial.planar_partition",
+      "Spatial.parity_threshold",
+      "Spatial.uniform_space",
+      "Spatial.gap_example"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 102,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "robust-statistics",
+    "geometric-median",
+    "inner-product-spaces",
+    "discrepancy",
+    "convex-optimization"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
