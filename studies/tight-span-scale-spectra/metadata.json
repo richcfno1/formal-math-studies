@@ -1,0 +1,143 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "tight-span-scale-spectra",
+  "title": "Scale spectra for finite patterns in metric tight spans",
+  "summary": "A finite label and potential criterion tests all lower and upper distance requirements in a finite tight span. The isometric scale spectrum is a finite union of closed intervals for nonconstant finite patterns. On tree hosts strict patterns satisfy a star dichotomy, and one fixed quartet realizes every finite set of positive scales.",
+  "kind": "conjecture",
+  "verdict": "proved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "A. W. M. Dress, Trees, tight extensions of metric spaces, and the cohomological dimension of certain groups (1984).",
+      "url": "https://www.sciencedirect.com/science/article/pii/000187088490029X",
+      "note": "Background on the tight extension and its tree and dimension theory."
+    },
+    {
+      "citation": "U. Lang, Injective hulls of certain discrete metric spaces and groups, Proposition 3.1.",
+      "url": "https://arxiv.org/abs/1107.5971",
+      "note": "The nonexpansive retraction below the identity is classical. We give a finite, simultaneous coordinate sweep."
+    },
+    {
+      "citation": "M. Jørgensen and U. Lang, A combinatorial higher-rank hyperbolicity condition, Sections 3–4.",
+      "url": "https://arxiv.org/abs/2206.08153",
+      "note": "Paired distance witnesses and large coordinate crosses in an injective hull. Our question allows arbitrary finite pattern distances and asks for the whole scale spectrum."
+    },
+    {
+      "citation": "A. Miné, The Octagon Abstract Domain (2006).",
+      "url": "https://lara.epfl.ch/w/_media/fv20/theoctagonabstractdomain.pdf",
+      "note": "Classical difference-constraint methods for signed sums. We prove the special paired reduction and its closure in Lean."
+    },
+    {
+      "citation": "U. Lang, M. Pavón and R. Züst, Metric stability of trees and tight spans, Section 3.",
+      "url": "https://arxiv.org/abs/1303.6826",
+      "note": "Sharp factor two for Gromov–Hausdorff stability. Here the transfer keeps the upper requirements fixed and loses only on the lower side."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Martina Jørgensen",
+      "Urs Lang"
+    ],
+    "venue": "A combinatorial higher-rank hyperbolicity condition",
+    "reference": "Lemma 3.1 and Propositions 4.1, 4.3, arXiv:2206.08153. The arbitrary-pattern distance-window and scale-spectrum problems are posed here.",
+    "url": "https://arxiv.org/pdf/2206.08153#page=13"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-27",
+    "notes": "Compared the study catalog, active worktrees, branches and PRs. Searched for scaled embeddings in tight spans, homothetic copies and dilation spectra, quartet tree metrics, metric trimming, injective hull stability, and signed distance constraints. Inspected the Lang and Jørgensen–Lang preprints. Searches targeting Scholar, zbMATH, MathSciNet, OEIS, Erdős Problems and formal-conjectures had limited coverage. No prior combined scale classification and finite-spectrum realization for the fixed quartet was located. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT formulated the questions, derived the certificates and tree constructions, wrote the Lean proofs and checked independent rational examples. The Python calculations are not premises."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Geometry",
+      "Lowering",
+      "Cones",
+      "Pins",
+      "Potential",
+      "Routes",
+      "Intervals",
+      "Spectrum",
+      "Line",
+      "Cherries",
+      "Lifting",
+      "Quartet",
+      "Gadgets",
+      "Stars",
+      "Transfer",
+      "SharpTransfer",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "SpanScale.tight_minimal",
+      "SpanScale.reverse_witness",
+      "SpanScale.lower_one",
+      "SpanScale.sweep",
+      "SpanScale.tighten",
+      "SpanScale.interpolate",
+      "SpanScale.trim_sufficient",
+      "SpanScale.pin_necessity",
+      "SpanScale.pin_test",
+      "SpanScale.dual",
+      "SpanScale.triangle",
+      "SpanScale.potential_test",
+      "SpanScale.finite_test",
+      "SpanScale.component_test",
+      "SpanScale.spectrum_window",
+      "SpanScale.finite_spectrum",
+      "SpanScale.best_scale",
+      "SpanScale.spine_metric",
+      "SpanScale.spine_tree",
+      "SpanScale.cherry_gap",
+      "SpanScale.facing",
+      "SpanScale.lift_leaves",
+      "SpanScale.trim_iff",
+      "SpanScale.quartet_metric",
+      "SpanScale.spine_test",
+      "SpanScale.realize_list",
+      "SpanScale.arbitrary_spectrum",
+      "SpanScale.two_sizes",
+      "SpanScale.finite_nonstar",
+      "SpanScale.interval_star",
+      "SpanScale.transfer",
+      "SpanScale.four_obstruction",
+      "SpanScale.sharp_transfer",
+      "SpanScale.sup_version",
+      "SpanScale.embedding_test",
+      "SpanScale.tree_alternatives",
+      "SpanScale.quartet_not_star"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 128,
+    "data_certificates": [],
+    "last_verified": "2026-12-27"
+  },
+  "tags": [
+    "metric-geometry",
+    "tight-spans",
+    "injective-hulls",
+    "tree-metrics",
+    "isometric-embeddings",
+    "difference-constraints"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
