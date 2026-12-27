@@ -1,0 +1,30 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Moments compiled  e482a27a1937aad7cc13093b7b5b551ca2d99c9c299255676893d783bd7a2ad6
+Limits compiled  3ab936cc18a0f1510764d08aa1a3b3950b2b6303957b9fbc2896f4980cbf869b
+Remainders compiled  f6d7e4fe092db6d10a3f4f16f297b848594986f94265134cdc5c91d36bec80c3
+Dual compiled  c57701517dcc2ec1623839f6f76ea6f94a0ceb30dc40431442e0e9a8dfd1e87f
+Certificate compiled  5a3b8385b4dbd6476756624134424f3f1499c812a5c33550720c345acb25a0eb
+Separation compiled  87f5ce2ed7137dcf2a20da4d61eac75746934ad644e7a7a22459f0a533d15f11
+Precision compiled  0ba3ddfddfc79c2160ade3ac6c5854f972e7c82187c297eb74dd55d9b00810cb
+Tiles compiled  a55e3a938448f339c56aa3d39406228084bfa77293300c10c5f4d2d1e5a81992
+Coding compiled  644dcf4b06c4026bb058aa35a5197951c35b1a229a4bc2f9c12ad616ef1edc8c
+Fibres compiled  066e8402da41d96cb9ea471b494cc4993a2c8057441d188049bbf3a79fa3adf0
+Obstruction compiled  c5fbf7e8f9f096d4fc627a22c3d7883e3eeb861c518241ff9fb759ec9666fe2c
+Main compiled  76844a8a56e8b72b125319d7b211627a216c69829313e60e609220ad42a3145e
+Audit compiled  0df6e41e81029e8431793bc8dd51712e25875a9b2a4e42695b04956779164551
+78 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Obstruction
+replaying Fibres
+replaying Coding
+replaying Tiles
+replaying Precision
+replaying Separation
+replaying Certificate
+replaying Dual
+replaying Remainders
+replaying Limits
+replaying Moments
+PASS: replay exit code 0.

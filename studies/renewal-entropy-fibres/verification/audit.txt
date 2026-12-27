@@ -1,0 +1,340 @@
+def Renewal.Plastic : ℝ → Prop :=
+fun q => 0 < q ∧ q ^ 2 + q ^ 3 = 1
+@[reducible] def Renewal.Mask : Type :=
+ℕ → Bool
+def Renewal.bit : Renewal.Mask → ℕ → ℝ :=
+fun a i => if a i = true then 1 else 0
+def Renewal.rest : Renewal.Mask → ℕ → Renewal.Mask :=
+fun a i j => a (i + j)
+def Renewal.term : ℝ → Renewal.Mask → ℕ → ℕ → ℝ :=
+fun q a k i => ↑(i + 1) ^ k * q ^ (i + 1) * Renewal.bit a i
+def Renewal.moment : ℝ → Renewal.Mask → ℕ → ℝ :=
+fun q a k => ∑' (i : ℕ), Renewal.term q a k i
+def Renewal.Normal : ℝ → Renewal.Mask → Prop :=
+fun q a => Renewal.moment q a 0 = 1
+def Renewal.delta : ℝ → Renewal.Mask → Renewal.Mask → ℕ → ℝ :=
+fun q a b k => Renewal.moment q a k - Renewal.moment q b k
+def Renewal.full : Renewal.Mask :=
+fun x => true
+def Renewal.blank : Renewal.Mask :=
+fun x => false
+def Renewal.Reach : ℝ → ℝ → Prop :=
+fun q s =>
+  s = 1 ∨
+    s = q + q ^ 2 ∨
+      s = -1 + q + q ^ 2 ∨
+        s = 1 + q ∨
+          s = q ∨
+            s = 1 - q ^ 2 ∨
+              s = 1 + q + q ^ 2 ∨
+                s = 0 ∨
+                  s = q ^ 2 ∨
+                    s = 1 + 2 * q + q ^ 2 ∨ s = 2 * q + q ^ 2 ∨ s = 2 + q ∨ s = 2 * q + 2 * q ^ 2 ∨ s = 1 + 2 * q
+def Renewal.quad : ℝ → ℝ → ℝ → ℝ :=
+fun u v x => (x - u) * (x - v)
+def Renewal.test : ℝ → Renewal.Mask → Renewal.Mask → ℝ → ℝ → ℝ → ℝ :=
+fun q a b u v x =>
+  Renewal.delta q a b 2 + (2 * x - u - v) * Renewal.delta q a b 1 + Renewal.quad u v x * Renewal.delta q a b 0
+def Renewal.cost : ℝ → ℝ → ℝ → ℕ → ℝ :=
+fun u v x x_1 => Nat.brecOn (motive := fun x => ℝ → ℝ) x_1 (Renewal.cost._f u v) x
+def Renewal.weight : ℝ → Renewal.Mask → Renewal.Mask → ℕ → ℝ :=
+fun q a b i => q ^ i * (Renewal.bit a i - Renewal.bit b i)
+def Renewal.cut : ℝ → Renewal.Mask → Renewal.Mask → ℝ → ℝ → ℝ :=
+fun q a b u v =>
+  Renewal.quad u v 0 * Renewal.weight q a b 0 + Renewal.quad u v 1 * Renewal.weight q a b 1 +
+            Renewal.quad u v 2 * Renewal.weight q a b 2 +
+          Renewal.quad u v 3 * Renewal.weight q a b 3 +
+        Renewal.quad u v 4 * Renewal.weight q a b 4 +
+      Renewal.quad u v 5 * Renewal.weight q a b 5 +
+    Renewal.quad u v 6 * Renewal.weight q a b 6
+def Renewal.Close : ℝ → Renewal.Mask → Renewal.Mask → Prop :=
+fun q a b => Renewal.delta q a b 0 = 0 ∧ |Renewal.delta q a b 1| ≤ 1 / 100000 ∧ |Renewal.delta q a b 2| ≤ 1 / 100000
+def Renewal.Band : ℝ → ℝ → Prop :=
+fun u x => -u ≤ x ∧ x ≤ u ∧ (x < 0 → x ≤ -u + 1 / 10000) ∧ (0 < x → u - 1 / 10000 ≤ x)
+def Renewal.Plus : Renewal.Mask → Renewal.Mask → ℕ → Prop :=
+fun a b i => Renewal.bit a i = 1 ∧ Renewal.bit b i = 0
+def Renewal.Agree : Renewal.Mask → Renewal.Mask → ℕ → Prop :=
+fun a b n => ∀ i < n, a i = b i
+def Renewal.FirstDiff : Renewal.Mask → Renewal.Mask → ℕ → Prop :=
+fun a b n => Renewal.Agree a b n ∧ a n ≠ b n
+def Renewal.tile : Bool → ℕ → Bool :=
+fun e i =>
+  if e = true then decide (i = 1 ∨ i = 5 ∨ i = 7 ∨ i = 8 ∨ i = 10) else decide (i = 2 ∨ i = 3 ∨ i = 5 ∨ i = 12 ∨ i = 13)
+def Renewal.join : Bool → Renewal.Mask → Renewal.Mask :=
+fun e a i => if i < 15 then Renewal.tile e i else a (i - 15)
+def Renewal.intercept : ℝ → ℝ :=
+fun q => 9 - 18 * q + 16 * q ^ 2 - 15 * q ^ 15
+def Renewal.encode : Renewal.Mask → Renewal.Mask :=
+fun a i => Renewal.tile (a (i / 15)) (i % 15)
+def Renewal.leaf : Renewal.Mask :=
+fun i => decide (i = 1 ∨ i = 2)
+def Renewal.sample : ℕ → Renewal.Mask → Renewal.Mask :=
+fun k a i => if i < 15 * k then Renewal.encode a i else Renewal.leaf (i - 15 * k)
+def Renewal.generate : {k : ℕ} → (Fin k → Bool) → Renewal.Mask :=
+fun {k} a => Renewal.sample k fun i => if h : i < k then a ⟨i, h⟩ else false
+def Renewal.sizeTo : Renewal.Mask → ℕ → ℕ :=
+fun a n => ∑ i ∈ Finset.range n, if a i = true then 1 else 0
+def Renewal.indicator : Finset ℕ → Renewal.Mask :=
+fun A i => decide (i ∈ A)
+def Renewal.leftSet : Finset ℕ :=
+{0, 4, 5, 6, 8, 10, 17, 26, 27, 38}
+def Renewal.rightSet : Finset ℕ :=
+{1, 2, 3, 9, 11, 14, 16, 18, 19, 21, 22, 23, 25, 28, 30, 31, 32, 33, 34, 35, 36, 37, 40, 41}
+def Renewal.variance : ℝ → Renewal.Mask → ℝ :=
+fun q a => Renewal.moment q a 2 - Renewal.moment q a 1 ^ 2
+Renewal.plastic_exists : ∃ q, Renewal.Plastic q
+Renewal.cubic_increasing : StrictMonoOn (fun x => x ^ 2 + x ^ 3) (Set.Ici 0)
+Renewal.plastic_unique {q r : ℝ} (h : Renewal.Plastic q) (h' : Renewal.Plastic r) : q = r
+Renewal.plastic_bracket {q : ℝ} (h : Renewal.Plastic q) : 7548776 / 10000000 ≤ q ∧ q ≤ 7548777 / 10000000
+Renewal.plastic_lt {q : ℝ} (h : Renewal.Plastic q) : q < 1
+Renewal.bit_range (a : Renewal.Mask) (i : ℕ) : 0 ≤ Renewal.bit a i ∧ Renewal.bit a i ≤ 1
+Renewal.rest_zero (a : Renewal.Mask) : Renewal.rest a 0 = a
+Renewal.rest_add (a : Renewal.Mask) (i j : ℕ) : Renewal.rest (Renewal.rest a i) j = Renewal.rest a (i + j)
+Renewal.term_nonneg {q : ℝ} (h : Renewal.Plastic q) (a : Renewal.Mask) (k i : ℕ) : 0 ≤ Renewal.term q a k i
+Renewal.term_summable {q : ℝ} (h : Renewal.Plastic q) (a : Renewal.Mask) (k : ℕ) : Summable (Renewal.term q a k)
+Renewal.moment_nonneg {q : ℝ} (h : Renewal.Plastic q) (a : Renewal.Mask) (k : ℕ) : 0 ≤ Renewal.moment q a k
+Renewal.moment_zero_step {q : ℝ} (h : Renewal.Plastic q) (a : Renewal.Mask) :
+  Renewal.moment q a 0 = q * (Renewal.bit a 0 + Renewal.moment q (Renewal.rest a 1) 0)
+Renewal.moment_one_step {q : ℝ} (h : Renewal.Plastic q) (a : Renewal.Mask) :
+  Renewal.moment q a 1 = Renewal.moment q a 0 + q * Renewal.moment q (Renewal.rest a 1) 1
+Renewal.moment_two_step {q : ℝ} (h : Renewal.Plastic q) (a : Renewal.Mask) :
+  Renewal.moment q a 2 =
+    Renewal.moment q a 0 + q * (2 * Renewal.moment q (Renewal.rest a 1) 1 + Renewal.moment q (Renewal.rest a 1) 2)
+Renewal.full_mass {q : ℝ} (h : Renewal.Plastic q) : Renewal.moment q Renewal.full 0 = 1 + 2 * q + q ^ 2
+Renewal.blank_moment (q : ℝ) (k : ℕ) : Renewal.moment q Renewal.blank k = 0
+Renewal.moment_le_full {q : ℝ} (h : Renewal.Plastic q) (a : Renewal.Mask) (k : ℕ) :
+  Renewal.moment q a k ≤ Renewal.moment q Renewal.full k
+Renewal.full_caps {q : ℝ} (h : Renewal.Plastic q) :
+  Renewal.moment q Renewal.full 1 ≤ 1258 / 100 ∧ Renewal.moment q Renewal.full 2 ≤ 902 / 10
+Renewal.delta_cap {q : ℝ} (h : Renewal.Plastic q) (a b : Renewal.Mask) (k : ℕ) :
+  |Renewal.delta q a b k| ≤ Renewal.moment q Renewal.full k
+Renewal.zero_tail {q : ℝ} (h : Renewal.Plastic q) {a : Renewal.Mask} (hz : Renewal.moment q a 0 = 0) : a = Renewal.blank
+Renewal.maximal_tail {q : ℝ} (h : Renewal.Plastic q) {a : Renewal.Mask}
+  (hz : Renewal.moment q a 0 = 1 + 2 * q + q ^ 2) : a = Renewal.full
+Renewal.digit_cases (a : Renewal.Mask) (i : ℕ) : Renewal.bit a i = 0 ∨ Renewal.bit a i = 1
+Renewal.next_reachable {q s t d : ℝ} (h : Renewal.Plastic q) (hs : Renewal.Reach q s) (hd : d = 0 ∨ d = 1)
+  (e : s = q * (d + t)) (hn : 0 ≤ t) (hm : t ≤ 1 + 2 * q + q ^ 2) : Renewal.Reach q t
+Renewal.reach_rest {q : ℝ} (h : Renewal.Plastic q) {a : Renewal.Mask} (ha : Renewal.Normal q a) (n : ℕ) :
+  Renewal.Reach q (Renewal.moment q (Renewal.rest a n) 0)
+Renewal.no_middle {q s : ℝ} (h : Renewal.Plastic q) (hs : Renewal.Reach q s) : s ≤ q + q ^ 2 ∨ 1 + q ≤ s
+Renewal.test_step {q : ℝ} (h : Renewal.Plastic q) (a b : Renewal.Mask) (u v x : ℝ) :
+  Renewal.test q a b u v x =
+    q *
+      (Renewal.quad u v (x + 1) * (Renewal.bit a 0 - Renewal.bit b 0) +
+        Renewal.test q (Renewal.rest a 1) (Renewal.rest b 1) u v (x + 1))
+Renewal.test_cost {q u v x : ℝ} (h : Renewal.Plastic q) (hu : u ≤ v) {n : ℕ} (he : x + ↑n = v) (a b : Renewal.Mask) :
+  |Renewal.test q a b u v x| ≤ Renewal.cost u v x n
+Renewal.test_split {q : ℝ} (h : Renewal.Plastic q) (a b : Renewal.Mask) (u v : ℝ) :
+  Renewal.test q a b u v (-1) =
+    q * (Renewal.cut q a b u v + q ^ 6 * Renewal.test q (Renewal.rest a 7) (Renewal.rest b 7) u v 6)
+Renewal.cut_bound {q u v : ℝ} {a b : Renewal.Mask} (h : Renewal.Plastic q) (hd : Renewal.Close q a b) (hu : u ≤ v)
+  {n : ℕ} (he : 6 + ↑n = v) (hs : |2 * -1 - u - v| ≤ 50) :
+  |Renewal.cut q a b u v| ≤ 1 / 1000 + (151 / 200) ^ 6 * Renewal.cost u v 6 n
+Renewal.cuts {q : ℝ} {a b : Renewal.Mask} (h : Renewal.Plastic q) (hd : Renewal.Close q a b) :
+  Renewal.cut q a b 6 12 ≤ 866 / 100 ∧
+    Renewal.cut q a b 7 12 ≤ 67 / 10 ∧ -(2024 / 100) ≤ Renewal.cut q a b 11 23 ∧ -(1374 / 100) ≤ Renewal.cut q a b 10 21
+Renewal.band_of {q : ℝ} (h : Renewal.Plastic q) (a b : Renewal.Mask) (i : ℕ) (u : ℝ)
+  (hl : u - 1 / 10000 ≤ (7548776 / 10000000) ^ i) (hr : (7548777 / 10000000) ^ i ≤ u) :
+  Renewal.Band u (Renewal.weight q a b i)
+Renewal.forced_signs {x y z u v w : ℝ} (hx : Renewal.Band (7549 / 10000) x) (hy : Renewal.Band (5699 / 10000) y)
+  (hz : Renewal.Band (4302 / 10000) z) (hu : Renewal.Band (3248 / 10000) u) (hv : Renewal.Band (2452 / 10000) v)
+  (hw : Renewal.Band (1851 / 10000) w) (ha : 72 + 55 * x + 40 * y + 27 * z + 16 * u + 7 * v ≤ 866 / 100)
+  (hb : 84 + 66 * x + 50 * y + 36 * z + 24 * u + 14 * v + 6 * w ≤ 67 / 10)
+  (hc : -(2024 / 100) ≤ 253 + 220 * x + 189 * y + 160 * z + 133 * u + 108 * v + 85 * w)
+  (hd : -(1374 / 100) ≤ 210 + 180 * x + 152 * y + 126 * z + 102 * u + 80 * v + 60 * w) :
+  x < 0 ∧ y < 0 ∧ z < 0 ∧ 0 < u ∧ 0 < v ∧ 0 < w
+Renewal.weight_pos {q : ℝ} {a b : Renewal.Mask} {i : ℕ} (h : Renewal.Plastic q) (hw : 0 < Renewal.weight q a b i) :
+  Renewal.Plus a b i
+Renewal.weight_neg {q : ℝ} {a b : Renewal.Mask} {i : ℕ} (h : Renewal.Plastic q) (hw : Renewal.weight q a b i < 0) :
+  Renewal.Plus b a i
+Renewal.forced_prefix {q : ℝ} {a b : Renewal.Mask} (h : Renewal.Plastic q) (hd : Renewal.Close q a b)
+  (hp : Renewal.Plus a b 0) :
+  Renewal.Plus b a 1 ∧
+    Renewal.Plus b a 2 ∧ Renewal.Plus b a 3 ∧ Renewal.Plus a b 4 ∧ Renewal.Plus a b 5 ∧ Renewal.Plus a b 6
+Renewal.mass_seven {q : ℝ} (h : Renewal.Plastic q) (a : Renewal.Mask) :
+  Renewal.moment q a 0 =
+    q * Renewal.bit a 0 + q ^ 2 * Renewal.bit a 1 + q ^ 3 * Renewal.bit a 2 + q ^ 4 * Renewal.bit a 3 +
+            q ^ 5 * Renewal.bit a 4 +
+          q ^ 6 * Renewal.bit a 5 +
+        q ^ 7 * Renewal.bit a 6 +
+      q ^ 7 * Renewal.moment q (Renewal.rest a 7) 0
+Renewal.locked_tails {q : ℝ} {a b : Renewal.Mask} (h : Renewal.Plastic q) (ha : Renewal.Reach q (Renewal.moment q a 0))
+  (hd : Renewal.Close q a b) (hp : Renewal.Plus a b 0) : Renewal.rest a 7 = Renewal.rest b 7
+Renewal.forbidden_prefix {q : ℝ} {a b : Renewal.Mask} (h : Renewal.Plastic q)
+  (ha : Renewal.Reach q (Renewal.moment q a 0)) (hd : Renewal.Close q a b) (hp : Renewal.Plus a b 0) : False
+Renewal.decode {q : ℝ} {a b : Renewal.Mask} (h : Renewal.Plastic q) (ha : Renewal.Reach q (Renewal.moment q a 0))
+  (hd : Renewal.Close q a b) : a 0 = b 0
+Renewal.transport {q : ℝ} {a b : Renewal.Mask} {n : ℕ} (h : Renewal.Plastic q) (ha : Renewal.Normal q a)
+  (hb : Renewal.Normal q b) (hp : Renewal.Agree a b n) :
+  Renewal.delta q (Renewal.rest a n) (Renewal.rest b n) 0 = 0 ∧
+    q ^ n * Renewal.delta q (Renewal.rest a n) (Renewal.rest b n) 1 = Renewal.delta q a b 1 ∧
+      q ^ n * Renewal.delta q (Renewal.rest a n) (Renewal.rest b n) 2 =
+        Renewal.delta q a b 2 - 2 * ↑n * Renewal.delta q a b 1
+Renewal.precision {q : ℝ} {a b : Renewal.Mask} {n : ℕ} (h : Renewal.Plastic q) (ha : Renewal.Normal q a)
+  (hb : Renewal.Normal q b) (hp : Renewal.FirstDiff a b n) :
+  q ^ n / 100000 < |Renewal.delta q a b 2| + (2 * ↑n + 1) * |Renewal.delta q a b 1|
+Renewal.recover {q : ℝ} {a b : Renewal.Mask} {n : ℕ} (h : Renewal.Plastic q) (ha : Renewal.Normal q a)
+  (hb : Renewal.Normal q b) (he : |Renewal.delta q a b 2| + (2 * ↑n + 1) * |Renewal.delta q a b 1| ≤ q ^ n / 100000) :
+  Renewal.Agree a b (n + 1)
+Renewal.identify {q : ℝ} {a b : Renewal.Mask} (h : Renewal.Plastic q) (ha : Renewal.Normal q a)
+  (hb : Renewal.Normal q b) (h1 : Renewal.moment q a 1 = Renewal.moment q b 1)
+  (h2 : Renewal.moment q a 2 = Renewal.moment q b 2) : a = b
+Renewal.forward_bounds {q : ℝ} {a b : Renewal.Mask} {n : ℕ} (h : Renewal.Plastic q) (ha : Renewal.Normal q a)
+  (hb : Renewal.Normal q b) (hp : Renewal.Agree a b n) :
+  |Renewal.delta q a b 1| ≤ 1258 / 100 * q ^ n ∧
+    |Renewal.delta q a b 2 - 2 * ↑n * Renewal.delta q a b 1| ≤ 902 / 10 * q ^ n
+Renewal.fixed_mean {q : ℝ} {a b : Renewal.Mask} {n : ℕ} (h : Renewal.Plastic q) (ha : Renewal.Normal q a)
+  (hb : Renewal.Normal q b) (hp : Renewal.FirstDiff a b n) (he : Renewal.moment q a 1 = Renewal.moment q b 1) :
+  q ^ n / 100000 < |Renewal.delta q a b 2| ∧ |Renewal.delta q a b 2| ≤ 902 / 10 * q ^ n
+Renewal.tile_mass {q : ℝ} (h : Renewal.Plastic q) (e : Bool) (a : Renewal.Mask) :
+  ∑ i ∈ Finset.range 15, Renewal.term q (Renewal.join e a) 0 i = 1 - q ^ 15
+Renewal.tile_first {q : ℝ} (h : Renewal.Plastic q) (e : Bool) (a : Renewal.Mask) :
+  ∑ i ∈ Finset.range 15, Renewal.term q (Renewal.join e a) 1 i = Renewal.intercept q
+Renewal.join_bit (e : Bool) (a : Renewal.Mask) (i : ℕ) : Renewal.bit (Renewal.join e a) (i + 15) = Renewal.bit a i
+Renewal.join_mass {q : ℝ} (h : Renewal.Plastic q) (e : Bool) (a : Renewal.Mask) :
+  Renewal.moment q (Renewal.join e a) 0 = 1 - q ^ 15 + q ^ 15 * Renewal.moment q a 0
+Renewal.join_normal {q : ℝ} (h : Renewal.Plastic q) (e : Bool) {a : Renewal.Mask} (ha : Renewal.Normal q a) :
+  Renewal.Normal q (Renewal.join e a)
+Renewal.join_mean {q : ℝ} (h : Renewal.Plastic q) (e : Bool) {a : Renewal.Mask} (ha : Renewal.Normal q a) :
+  Renewal.moment q (Renewal.join e a) 1 = Renewal.intercept q + q ^ 15 * (Renewal.moment q a 1 + 15)
+Renewal.encode_read (a : Renewal.Mask) (i : ℕ) : Renewal.encode a (15 * i + 1) = a i
+Renewal.encode_injective : Function.Injective Renewal.encode
+Renewal.generate_read {k : ℕ} (a : Fin k → Bool) (i : Fin k) : Renewal.generate a (15 * ↑i + 1) = a i
+Renewal.generate_injective (k : ℕ) : Function.Injective Renewal.generate
+Renewal.encode_step (a : Renewal.Mask) : Renewal.encode a = Renewal.join (a 0) (Renewal.encode (Renewal.rest a 1))
+Renewal.sample_zero (a : Renewal.Mask) : Renewal.sample 0 a = Renewal.leaf
+Renewal.sample_step (k : ℕ) (a : Renewal.Mask) :
+  Renewal.sample (k + 1) a = Renewal.join (a 0) (Renewal.sample k (Renewal.rest a 1))
+Renewal.sample_last (k : ℕ) (a : Renewal.Mask) :
+  Renewal.sample k a (15 * k + 2) = true ∧ ∀ i ≥ 15 * k + 3, Renewal.sample k a i = false
+Renewal.encode_unbounded (a : Renewal.Mask) (n : ℕ) : ∃ i ≥ n, Renewal.encode a i = true
+Renewal.sample_size (k : ℕ) (a : Renewal.Mask) : Renewal.sizeTo (Renewal.sample k a) (15 * k + 3) = 5 * k + 2
+Renewal.contraction {r K : ℝ} (hr : 0 < r) (hr1 : r < 1) (hk : 0 < K) (f : Renewal.Mask → ℝ)
+  (hf : ∀ (a : Renewal.Mask), |f a| ≤ K) (he : ∀ (a : Renewal.Mask), f a = r * f (Renewal.rest a 1))
+  (a : Renewal.Mask) : f a = 0
+Renewal.encode_normal {q : ℝ} (h : Renewal.Plastic q) (a : Renewal.Mask) : Renewal.Normal q (Renewal.encode a)
+Renewal.encode_mean {q : ℝ} (h : Renewal.Plastic q) (a b : Renewal.Mask) :
+  Renewal.moment q (Renewal.encode a) 1 = Renewal.moment q (Renewal.encode b) 1
+Renewal.leaf_normal {q : ℝ} (h : Renewal.Plastic q) : Renewal.Normal q Renewal.leaf
+Renewal.sample_normal {q : ℝ} (h : Renewal.Plastic q) (k : ℕ) (a : Renewal.Mask) : Renewal.Normal q (Renewal.sample k a)
+Renewal.sample_mean {q : ℝ} (h : Renewal.Plastic q) (k : ℕ) (a b : Renewal.Mask) :
+  Renewal.moment q (Renewal.sample k a) 1 = Renewal.moment q (Renewal.sample k b) 1
+Renewal.continuum_fibre {q : ℝ} (h : Renewal.Plastic q) :
+  ∃ m,
+    Function.Injective Renewal.encode ∧
+      (Function.Injective fun a => Renewal.moment q (Renewal.encode a) 2) ∧
+        ∀ (a : Renewal.Mask),
+          Renewal.Normal q (Renewal.encode a) ∧
+            Renewal.moment q (Renewal.encode a) 1 = m ∧ ∀ (n : ℕ), ∃ i ≥ n, Renewal.encode a i = true
+Renewal.finite_fibre {q : ℝ} (h : Renewal.Plastic q) (k : ℕ) :
+  ∃ m,
+    Function.Injective Renewal.generate ∧
+      (Function.Injective fun a => Renewal.moment q (Renewal.generate a) 2) ∧
+        ∀ (a : Fin k → Bool),
+          Renewal.Normal q (Renewal.generate a) ∧
+            Renewal.moment q (Renewal.generate a) 1 = m ∧
+              Renewal.sizeTo (Renewal.generate a) (15 * k + 3) = 5 * k + 2 ∧
+                Renewal.generate a (15 * k + 2) = true ∧ ∀ i ≥ 15 * k + 3, Renewal.generate a i = false
+Renewal.moment_indicator (q : ℝ) (A : Finset ℕ) (k : ℕ) :
+  Renewal.moment q (Renewal.indicator A) k = ∑ i ∈ A, ↑(i + 1) ^ k * q ^ (i + 1)
+Renewal.unrestricted_0 {q : ℝ} (h : Renewal.Plastic q) :
+  Renewal.moment q (Renewal.indicator Renewal.leftSet) 0 = Renewal.moment q (Renewal.indicator Renewal.rightSet) 0
+Renewal.unrestricted_1 {q : ℝ} (h : Renewal.Plastic q) :
+  Renewal.moment q (Renewal.indicator Renewal.leftSet) 1 = Renewal.moment q (Renewal.indicator Renewal.rightSet) 1
+Renewal.unrestricted_2 {q : ℝ} (h : Renewal.Plastic q) :
+  Renewal.moment q (Renewal.indicator Renewal.leftSet) 2 = Renewal.moment q (Renewal.indicator Renewal.rightSet) 2
+Renewal.normalization_essential {q : ℝ} (h : Renewal.Plastic q) :
+  ∃ a b,
+    a ≠ b ∧
+      ¬Renewal.Normal q a ∧
+        ¬Renewal.Normal q b ∧
+          Renewal.moment q a 0 = Renewal.moment q b 0 ∧
+            Renewal.moment q a 1 = Renewal.moment q b 1 ∧ Renewal.moment q a 2 = Renewal.moment q b 2
+Renewal.encode_index {a b : Renewal.Mask} {n : ℕ} (hf : Renewal.FirstDiff a b n) :
+  Renewal.FirstDiff (Renewal.encode a) (Renewal.encode b) (15 * n + 1)
+Renewal.variance_metric {q : ℝ} {a b : Renewal.Mask} {n : ℕ} (h : Renewal.Plastic q) (hf : Renewal.FirstDiff a b n) :
+  q ^ (15 * n + 1) / 100000 < |Renewal.variance q (Renewal.encode a) - Renewal.variance q (Renewal.encode b)| ∧
+    |Renewal.variance q (Renewal.encode a) - Renewal.variance q (Renewal.encode b)| ≤ 902 / 10 * q ^ (15 * n + 1)
+Renewal.variance_identifies {q : ℝ} {a b : Renewal.Mask} (h : Renewal.Plastic q) (ha : Renewal.Normal q a)
+  (hb : Renewal.Normal q b) (hm : Renewal.moment q a 1 = Renewal.moment q b 1)
+  (hv : Renewal.variance q a = Renewal.variance q b) : a = b
+Renewal.no_one_moment {q : ℝ} (h : Renewal.Plastic q) :
+  ∃ a b, Renewal.Normal q a ∧ Renewal.Normal q b ∧ Renewal.moment q a 1 = Renewal.moment q b 1 ∧ a ≠ b
+'Renewal.plastic_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.cubic_increasing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.plastic_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.plastic_bracket' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.plastic_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.bit_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.rest_zero' depends on axioms: [propext, Quot.sound]
+'Renewal.rest_add' depends on axioms: [propext, Quot.sound]
+'Renewal.term_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.term_summable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.moment_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.moment_zero_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.moment_one_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.moment_two_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.full_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.blank_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.moment_le_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.full_caps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.delta_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.zero_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.maximal_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.digit_cases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.next_reachable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.reach_rest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.no_middle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.test_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.test_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.test_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.cut_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.cuts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.band_of' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.forced_signs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.weight_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.weight_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.forced_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.mass_seven' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.locked_tails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.forbidden_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.decode' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.transport' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.precision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.recover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.identify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.forward_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.fixed_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.tile_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.tile_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.join_bit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.join_mass' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.join_normal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.join_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.encode_read' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.encode_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.generate_read' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.generate_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.encode_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.sample_zero' depends on axioms: [propext, Quot.sound]
+'Renewal.sample_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.sample_last' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.encode_unbounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.sample_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.contraction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.encode_normal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.encode_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.leaf_normal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.sample_normal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.sample_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.continuum_fibre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.finite_fibre' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.moment_indicator' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.unrestricted_0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.unrestricted_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.unrestricted_2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.normalization_essential' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.encode_index' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.variance_metric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.variance_identifies' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Renewal.no_one_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
