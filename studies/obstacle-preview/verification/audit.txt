@@ -1,0 +1,337 @@
+structure Preview.Net.{u_2} (ι : Type u_2) [Fintype ι] : Type u_2
+number of parameters: 2
+fields:
+  Preview.Net.K : ι → ι → ℝ
+  Preview.Net.w : ι → ℝ
+  Preview.Net.pos : ∀ (i : ι), 0 < self.w i
+  Preview.Net.nonneg : ∀ (i j : ι), 0 ≤ self.K i j
+  Preview.Net.strict : ∀ (i : ι), ∑ j, self.K i j * self.w j < self.w i
+constructor:
+  Preview.Net.mk.{u_2} {ι : Type u_2} [Fintype ι] (K : ι → ι → ℝ) (w : ι → ℝ) (pos : ∀ (i : ι), 0 < w i)
+    (nonneg : ∀ (i j : ι), 0 ≤ K i j) (strict : ∀ (i : ι), ∑ j, K i j * w j < w i) : Preview.Net ι
+def Preview.Net.mix.{u_1} : {ι : Type u_1} → [inst : Fintype ι] → Preview.Net ι → (ι → ℝ) → ι → ℝ :=
+fun {ι} [Fintype ι] G x i => ∑ j, G.K i j * x j
+def Preview.Net.clip.{u_1} : {ι : Type u_1} →
+  [inst : Fintype ι] → Preview.Net ι → (ι → ℝ) → (ι → ℝ) → (ι → ℝ) → (ι → ℝ) → ι → ℝ :=
+fun {ι} [Fintype ι] G l u f x i => min (u i) (max (l i) (f i + G.mix x i))
+def Preview.Net.sol.{u_1} : {ι : Type u_1} → [inst : Fintype ι] → Preview.Net ι → (ι → ℝ) → (ι → ℝ) → (ι → ℝ) → ι → ℝ :=
+fun {ι} [Fintype ι] G l u f => ⋯.choose
+def Preview.Net.anchor.{u_1} : {ι : Type u_1} → [inst : Fintype ι] → Preview.Net ι → (ι → ℝ) → ι → ℝ :=
+fun {ι} [Fintype ι] G l => l - G.mix l
+def Preview.Net.balanced.{u_1} : {ι : Type u_1} → [inst : Fintype ι] → Preview.Net ι → (ι → ℝ) → Prop :=
+fun {ι} [Fintype ι] G m => ∀ (i j : ι), m i * G.K i j = m j * G.K j i
+def Preview.Net.form.{u_1} : {ι : Type u_1} → [inst : Fintype ι] → Preview.Net ι → (ι → ℝ) → (ι → ℝ) → (ι → ℝ) → ℝ :=
+fun {ι} [Fintype ι] G m x y => ∑ i, m i * x i * (y i - G.mix y i)
+def Preview.Net.energy.{u_1} : {ι : Type u_1} → [inst : Fintype ι] → Preview.Net ι → (ι → ℝ) → (ι → ℝ) → (ι → ℝ) → ℝ :=
+fun {ι} [Fintype ι] G m f x => G.form m x x / 2 - ∑ i, m i * f i * x i
+inductive Preview.Reads.{u_1} : {ι : Type u_1} → ℕ → ((ι → ℝ) → ι → ℝ) → Prop
+number of parameters: 1
+constructors:
+Preview.Reads.stop : ∀ {ι : Type u_1} (k : ℕ) (v : ι → ℝ), Preview.Reads k fun x => v
+Preview.Reads.query : ∀ {ι : Type u_1} {k : ℕ} (i : ι) (t : ℝ → (ι → ℝ) → ι → ℝ),
+  (∀ (a : ℝ), Preview.Reads k (t a)) → Preview.Reads (k + 1) fun y => t (y i) y
+def Preview.Uses.{u_1} : {ι : Type u_1} → Finset ι → ((ι → ℝ) → ι → ℝ) → Prop :=
+fun {ι} S A => ∀ (y z : ι → ℝ), (∀ i ∈ S, y i = z i) → A y = A z
+structure Preview.Data.{u_2} (ι : Type u_2) : Type u_2
+number of parameters: 1
+fields:
+  Preview.Data.a : ι → ℝ
+  Preview.Data.d : ι → ℝ
+  Preview.Data.W : ι → ℝ
+  Preview.Data.base : 0 ≤ self.a
+  Preview.Data.noise : 0 ≤ self.d
+  Preview.Data.half : 0 ≤ self.W
+constructor:
+  Preview.Data.mk.{u_2} {ι : Type u_2} (a d W : ι → ℝ) (base : 0 ≤ a) (noise : 0 ≤ d) (half : 0 ≤ W) : Preview.Data ι
+def Preview.Data.valid.{u_1} : {ι : Type u_1} → Preview.Data ι → (ι → ℝ) → (ι → ℝ) → Prop :=
+fun {ι} D f y => ∀ (i : ι), |f i| ≤ D.a i ∧ |y i - f i| ≤ D.d i
+def Preview.Data.rad.{u_1} : {ι : Type u_1} → [DecidableEq ι] → Preview.Data ι → Finset ι → ι → ℝ :=
+fun {ι} [DecidableEq ι] D S i => if i ∈ S then min (D.a i) (D.d i) else D.a i
+def Preview.Data.lo.{u_1} : {ι : Type u_1} → [DecidableEq ι] → Preview.Data ι → Finset ι → (ι → ℝ) → ι → ℝ :=
+fun {ι} [DecidableEq ι] D S y i => if i ∈ S then max (-D.a i) (y i - D.d i) else -D.a i
+def Preview.Data.hi.{u_1} : {ι : Type u_1} → [DecidableEq ι] → Preview.Data ι → Finset ι → (ι → ℝ) → ι → ℝ :=
+fun {ι} [DecidableEq ι] D S y i => if i ∈ S then min (D.a i) (y i + D.d i) else D.a i
+def Preview.Net.val.{u_1} : {ι : Type u_1} →
+  [inst : Fintype ι] → [DecidableEq ι] → Preview.Net ι → Preview.Data ι → Finset ι → ι → ℝ :=
+fun {ι} [Fintype ι] [DecidableEq ι] G D S => G.sol 0 D.W (D.rad S)
+def Preview.Net.midpoint.{u_1} : {ι : Type u_1} →
+  [inst : Fintype ι] → [DecidableEq ι] → Preview.Net ι → Preview.Data ι → Finset ι → (ι → ℝ) → ι → ℝ :=
+fun {ι} [Fintype ι] [DecidableEq ι] G D S y i => (G.sol (-D.W) D.W (D.lo S y) i + G.sol (-D.W) D.W (D.hi S y) i) / 2
+def Preview.Net.err.{u_1} : {ι : Type u_1} →
+  [inst : Fintype ι] → Preview.Net ι → Preview.Data ι → ((ι → ℝ) → ι → ℝ) → (ι → ℝ) → (ι → ℝ) → ι → ℝ :=
+fun {ι} [Fintype ι] G D A f y i => |A y i - G.sol (-D.W) D.W f i|
+structure Preview.Criterion.{u_2} (ι : Type u_2) : Type u_2
+number of parameters: 1
+fields:
+  Preview.Criterion.accepts : (ι → ℝ) → Prop
+  Preview.Criterion.smaller : ∀ {x y : ι → ℝ}, 0 ≤ x → x ≤ y → self.accepts y → self.accepts x
+  Preview.Criterion.average : ∀ {x y : ι → ℝ}, self.accepts x → self.accepts y → self.accepts fun i => (x i + y i) / 2
+constructor:
+  Preview.Criterion.mk.{u_2} {ι : Type u_2} (accepts : (ι → ℝ) → Prop)
+    (smaller : ∀ {x y : ι → ℝ}, 0 ≤ x → x ≤ y → accepts y → accepts x)
+    (average : ∀ {x y : ι → ℝ}, accepts x → accepts y → accepts fun i => (x i + y i) / 2) : Preview.Criterion ι
+def Preview.target.{u_1} : {ι : Type u_1} → ι → ℝ → Preview.Criterion ι :=
+fun {ι} j t => { accepts := fun x => x j ≤ t, smaller := ⋯, average := ⋯ }
+def Preview.total.{u_1} : {ι : Type u_1} → [Fintype ι] → (p : ι → ℝ) → 0 ≤ p → ℝ → Preview.Criterion ι :=
+fun {ι} [Fintype ι] p hp t => { accepts := fun x => ∑ i, p i * x i ≤ t, smaller := ⋯, average := ⋯ }
+def Preview.Net.possible.{u_1} : {ι : Type u_1} →
+  [inst : Fintype ι] → Preview.Net ι → Preview.Data ι → ℕ → Preview.Criterion ι → Prop :=
+fun {ι} [Fintype ι] G D k C => ∃ A, Preview.Reads k A ∧ ∀ (f y : ι → ℝ), D.valid f y → C.accepts (G.err D A f y)
+def Preview.Net.rule.{u_1} : {ι : Type u_1} →
+  [inst : Fintype ι] → Preview.Net ι → [DecidableEq ι] → Finset ι → (ι → ℝ) → (ι → ℝ) → (ι → ℝ) → ι → ℝ :=
+fun {ι} [Fintype ι] G [DecidableEq ι] A W f x i => if i ∈ A then W i else f i + G.mix x i
+def Preview.Net.policy.{u_1} : {ι : Type u_1} →
+  [inst : Fintype ι] → Preview.Net ι → [DecidableEq ι] → Finset ι → (ι → ℝ) → (ι → ℝ) → ι → ℝ :=
+fun {ι} [Fintype ι] G [DecidableEq ι] A W f => ⋯.choose
+def Preview.Net.unit.{u_1} : {ι : Type u_1} → [DecidableEq ι] → ι → ι → ℝ :=
+fun {ι} [DecidableEq ι] j i => if i = j then 1 else 0
+def Preview.Net.green.{u_1} : {ι : Type u_1} →
+  [inst : Fintype ι] → Preview.Net ι → [DecidableEq ι] → Finset ι → ι → ι → ℝ :=
+fun {ι} [Fintype ι] G [DecidableEq ι] A t j => G.policy A 0 (Preview.Net.unit j) t
+def Preview.Net.price.{u_1} : {ι : Type u_1} →
+  [inst : Fintype ι] → Preview.Net ι → [DecidableEq ι] → Preview.Data ι → Finset ι → ι → ι → ℝ :=
+fun {ι} [Fintype ι] G [DecidableEq ι] D A t j => (D.a j - min (D.a j) (D.d j)) * G.green A t j
+def Preview.premium.{u_1} : {ι : Type u_1} → [Fintype ι] → (ι → ℝ) → ℕ → ℝ → ℝ :=
+fun {ι} [Fintype ι] p k z => ↑k * z + ∑ i, max (p i - z) 0
+def Preview.Net.lowerBound.{u_1} : {ι : Type u_1} →
+  [inst : Fintype ι] → Preview.Net ι → Preview.Data ι → ℕ → ι → ℝ → Prop :=
+fun {ι} [Fintype ι] G D k t r => ∀ (b : ℝ), G.possible D k (Preview.target t b) → r ≤ b
+def Preview.Net.forkK : Fin 5 → Fin 5 → ℝ :=
+fun i j =>
+  if i = 3 then (if j = 0 then 1 else 0) + if j = 1 then 1 else 0
+  else if i = 4 then (if j = 3 then 1 else 0) + if j = 2 then 1 else 0 else 0
+def Preview.Net.fork : Preview.Net (Fin 5) :=
+{ K := Preview.Net.forkK, w := fun i => if i = 3 then 3 else if i = 4 then 6 else 1, pos := Preview.Net.fork._proof_3,
+  nonneg := Preview.Net.fork._proof_4, strict := Preview.Net.fork._proof_5 }
+def Preview.Net.forkData : {ε : ℝ} → 0 < ε → Preview.Data (Fin 5) :=
+fun {ε} hp =>
+  { a := fun i => if i = 0 ∨ i = 1 then 1 else if i = 2 then ε else 0, d := 0, W := fun i => if i = 4 then 2 else 1,
+    base := ⋯, noise := Preview.Net.forkData._proof_3, half := Preview.Net.forkData._proof_4 }
+def Preview.Net.incidence.{u_1, u_2} : {V : Type u_1} →
+  {E : Type u_2} → [DecidableEq V] → (E → Finset V) → V ⊕ E → V ⊕ E → ℝ :=
+fun {V} {E} [DecidableEq V] H x x_1 =>
+  match x, x_1 with
+  | Sum.inr e, Sum.inl v => if v ∈ H e then 1 else 0
+  | x, x_2 => 0
+def Preview.Net.coverageNet.{u_1, u_2} : {V : Type u_1} →
+  {E : Type u_2} → [DecidableEq V] → (E → Finset V) → [inst : Fintype V] → [inst_1 : Fintype E] → Preview.Net (V ⊕ E) :=
+fun {V} {E} [DecidableEq V] H [Fintype V] [Fintype E] =>
+  { K := Preview.Net.incidence H, w := Sum.elim (fun x => 1) fun e => ↑(H e).card + 1, pos := ⋯, nonneg := ⋯,
+    strict := ⋯ }
+def Preview.Net.coverageData.{u_3, u_4} : (V : Type u_3) →
+  (E : Type u_4) → [DecidableEq V] → [DecidableEq E] → Preview.Data (V ⊕ E) :=
+fun V E [DecidableEq V] [DecidableEq E] =>
+  { a := Sum.elim (fun x => 1) fun x => 0, d := 0, W := fun x => 1, base := ⋯, noise := ⋯, half := ⋯ }
+def Preview.Net.observed.{u_1, u_2} : {V : Type u_1} →
+  {E : Type u_2} → [DecidableEq V] → [Fintype V] → [DecidableEq E] → Finset (V ⊕ E) → Finset V :=
+fun {V} {E} [DecidableEq V] [Fintype V] [DecidableEq E] S => {v | Sum.inl v ∈ S}
+def Preview.Net.edgeWeights.{u_2, u_3} : {E : Type u_2} → (V : Type u_3) → (E → ℝ) → V ⊕ E → ℝ :=
+fun {E} V w => Sum.elim (fun x => 0) w
+Preview.between.{u_1} {ι : Type u_1} {F : (ι → ℝ) → ι → ℝ} {l u : ι → ℝ} (hm : Monotone F) (hl : l ≤ F l) (hu : F u ≤ u)
+  (hle : l ≤ u) : ∃ x, F x = x
+Preview.Net.principle.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) {x : ι → ℝ}
+  (hx : ∀ (i : ι), 0 < x i → x i ≤ G.mix x i) : x ≤ 0
+Preview.Net.characterization.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) {l u f x : ι → ℝ} (h : l ≤ u) :
+  x = G.sol l u f ↔
+    l ≤ x ∧ x ≤ u ∧ (∀ (i : ι), l i < x i → x i ≤ f i + G.mix x i) ∧ ∀ (i : ι), x i < u i → f i + G.mix x i ≤ x i
+Preview.Net.translate.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) {l u f : ι → ℝ} (h : l ≤ u) (a : ι → ℝ) :
+  G.sol l u f + a = G.sol (l + a) (u + a) (f + a - G.mix a)
+Preview.Net.sharp.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) {l u : ι → ℝ} (h : l ≤ u) (d : ι → ℝ) :
+  G.sol l u (G.anchor l + d) - G.sol l u (G.anchor l) = G.sol 0 (u - l) d
+Preview.Net.least_bound.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) {l u : ι → ℝ} (h : l ≤ u) (a z : ι → ℝ) :
+  (∀ (f g : ι → ℝ), g - f ≤ a → G.sol l u g - G.sol l u f ≤ z) ↔ G.sol 0 (u - l) a ≤ z
+Preview.Net.positive_definite.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) {m : ι → ℝ} (hm : G.balanced m)
+  (hp : ∀ (i : ι), 0 < m i) {x : ι → ℝ} (hx : x ≠ 0) : 0 < G.form m x x
+Preview.Net.minimum.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) {m : ι → ℝ} (hm : G.balanced m)
+  (hp : ∀ (i : ι), 0 < m i) {l u y : ι → ℝ} (f : ι → ℝ) (hl : l ≤ y) (hu : y ≤ u) (hn : y ≠ G.sol l u f) :
+  G.energy m f (G.sol l u f) < G.energy m f y
+Preview.simulation.{u_1} {ι : Type u_1} [DecidableEq ι] {S : Finset ι} {k : ℕ} {A : (ι → ℝ) → ι → ℝ} (hS : S.card ≤ k)
+  (h : Preview.Uses S A) : Preview.Reads k A
+Preview.zero_path.{u_1} {ι : Type u_1} [DecidableEq ι] {k : ℕ} {A : (ι → ℝ) → ι → ℝ} (h : Preview.Reads k A) :
+  ∃ S, S.card ≤ k ∧ ∀ (y : ι → ℝ), (∀ i ∈ S, y i = 0) → A y = A 0
+Preview.Data.indistinguishable.{u_1} {ι : Type u_1} [DecidableEq ι] (D : Preview.Data ι) (S : Finset ι) :
+  ∃ y, (∀ i ∈ S, y i = 0) ∧ D.valid (D.rad S) y ∧ D.valid (-D.rad S) (-y)
+Preview.Net.achieves.{u_1} {ι : Type u_1} [Fintype ι] [DecidableEq ι] (G : Preview.Net ι) (D : Preview.Data ι)
+  (S : Finset ι) {f y : ι → ℝ} (h : D.valid f y) : G.err D (G.midpoint D S) f y ≤ G.val D S
+Preview.Net.minimax.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) [DecidableEq ι] (D : Preview.Data ι) (k : ℕ)
+  (C : Preview.Criterion ι) : G.possible D k C ↔ ∃ S, S.card ≤ k ∧ C.accepts (G.val D S)
+Preview.Net.optimum.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) [DecidableEq ι] (D : Preview.Data ι) (j : ι)
+  (k : ℕ) :
+  ∃ S,
+    S.card ≤ k ∧
+      Preview.Reads k (G.midpoint D S) ∧
+        (∀ (f y : ι → ℝ), D.valid f y → G.err D (G.midpoint D S) f y j ≤ G.val D S j) ∧
+          ∀ (t : ℝ), G.possible D k (Preview.target j t) ↔ G.val D S j ≤ t
+Preview.Net.greedy_stop.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) [DecidableEq ι] {W f : ι → ℝ} (hw : 0 ≤ W)
+  (hf : 0 ≤ f) : ∃ A, G.sol 0 W f = G.policy A W f
+Preview.Net.policy_price.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) [DecidableEq ι] (D : Preview.Data ι)
+  (A S : Finset ι) (t : ι) : G.policy A D.W (D.rad S) t = G.policy A D.W D.a t - ∑ j ∈ S, G.price D A t j
+Preview.Net.synthesis.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) [DecidableEq ι] (D : Preview.Data ι) (k : ℕ)
+  (t : ι) (z : ℝ) :
+  G.possible D k (Preview.target t z) ↔ ∃ A S, S.card ≤ k ∧ G.policy A D.W D.a t - ∑ j ∈ S, G.price D A t j ≤ z
+Preview.tight.{u_1} {ι : Type u_1} [Fintype ι] [DecidableEq ι] {p : ι → ℝ} (hp : 0 ≤ p) (k : ℕ) :
+  ∃ S z, S.card ≤ k ∧ 0 ≤ z ∧ (∀ i ∈ S, z ≤ p i) ∧ (∀ j ∉ S, p j ≤ z) ∧ Preview.premium p k z = ∑ i ∈ S, p i
+Preview.Net.dual.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) [DecidableEq ι] (D : Preview.Data ι) (k : ℕ)
+  (t : ι) (r : ℝ) :
+  G.lowerBound D k t r ↔ ∀ (A : Finset ι), ∃ z, 0 ≤ z ∧ r + Preview.premium (G.price D A t) k z ≤ G.policy A D.W D.a t
+Preview.Net.design.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) [DecidableEq ι] (D : Preview.Data ι) (k : ℕ)
+  (t : ι) :
+  ∃ A S z,
+    S.card ≤ k ∧
+      0 ≤ z ∧
+        (∀ i ∈ S, z ≤ G.price D A t i) ∧
+          (∀ j ∉ S, G.price D A t j ≤ z) ∧
+            G.val D S t = G.policy A D.W D.a t - Preview.premium (G.price D A t) k z ∧ G.lowerBound D k t (G.val D S t)
+Preview.Net.diminishing.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) {W f g h : ι → ℝ} (hw : 0 ≤ W) (hf : 0 ≤ f)
+  (hfg : f ≤ g) (hh : 0 ≤ h) : G.sol 0 W (g + h) - G.sol 0 W g ≤ G.sol 0 W (f + h) - G.sol 0 W f
+Preview.Net.val_submodular.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) [DecidableEq ι] (D : Preview.Data ι)
+  (S T : Finset ι) : G.val D (S ∪ T) + G.val D (S ∩ T) ≤ G.val D S + G.val D T
+Preview.Net.val_marginal.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) [DecidableEq ι] (D : Preview.Data ι)
+  {S T : Finset ι} {j : ι} (hST : S ⊆ T) (hj : j ∉ T) :
+  G.val D S - G.val D (insert j S) ≤ G.val D T - G.val D (insert j T)
+Preview.Net.forkGreedy {ε : ℝ} (hp : 0 < ε) (hs : ε < 1) :
+  Preview.Net.fork.val (Preview.Net.forkData hp) ∅ 4 = 1 + ε ∧
+    Preview.Net.fork.val (Preview.Net.forkData hp) {2} 4 = 1 ∧
+      (∀ (i : Fin 5),
+          i ≠ 2 →
+            Preview.Net.fork.val (Preview.Net.forkData hp) {2} 4 <
+              Preview.Net.fork.val (Preview.Net.forkData hp) {i} 4) ∧
+        (∀ (i : Fin 5), Preview.Net.fork.val (Preview.Net.forkData hp) {2, i} 4 = 1) ∧
+          Preview.Net.fork.val (Preview.Net.forkData hp) {0, 1} 4 = ε
+Preview.Net.forkMinimax {ε : ℝ} (hp : 0 < ε) (hs : ε < 1) (t : ℝ) :
+  Preview.Net.fork.possible (Preview.Net.forkData hp) 2 (Preview.target 4 t) ↔ ε ≤ t
+Preview.Net.greedyGap (c : ℝ) (hc : 0 < c) :
+  ∃ D,
+    (∀ (i : Fin 5), i ≠ 2 → Preview.Net.fork.val D {2} 4 < Preview.Net.fork.val D {i} 4) ∧
+      (∀ (t : ℝ), Preview.Net.fork.possible D 2 (Preview.target 4 t) ↔ Preview.Net.fork.val D {0, 1} 4 ≤ t) ∧
+        Preview.Net.fork.val D ∅ 4 - Preview.Net.fork.val D {0, 1} 4 = 1 ∧
+          ∀ (i : Fin 5),
+            Preview.Net.fork.val D ∅ 4 - Preview.Net.fork.val D {2, i} 4 <
+              c * (Preview.Net.fork.val D ∅ 4 - Preview.Net.fork.val D {0, 1} 4)
+Preview.Net.coverage_square_zero.{u_1, u_2} {V : Type u_1} {E : Type u_2} [DecidableEq V] (H : E → Finset V) [Fintype V]
+  [Fintype E] (x : V ⊕ E → ℝ) : (Preview.Net.coverageNet H).mix ((Preview.Net.coverageNet H).mix x) = 0
+Preview.Net.coverage_reduction.{u_1, u_2} {V : Type u_1} {E : Type u_2} [DecidableEq V] (H : E → Finset V) [Fintype V]
+  [Fintype E] [DecidableEq E] (w : E → ℝ) (hw : 0 ≤ w) (k : ℕ) (z : ℝ) :
+  (Preview.Net.coverageNet H).possible (Preview.Net.coverageData V E) k
+      (Preview.total (Preview.Net.edgeWeights V w) ⋯ z) ↔
+    ∃ T, T.card ≤ k ∧ ∑ e with ¬H e ⊆ T, w e ≤ z
+Preview.Net.induced_weight.{u_1, u_2} {V : Type u_1} {E : Type u_2} [DecidableEq V] (H : E → Finset V) [Fintype V]
+  [Fintype E] [DecidableEq E] (w : E → ℝ) (hw : 0 ≤ w) (k : ℕ) (r : ℝ) :
+  (Preview.Net.coverageNet H).possible (Preview.Net.coverageData V E) k
+      (Preview.total (Preview.Net.edgeWeights V w) ⋯ (∑ e, w e - r)) ↔
+    ∃ T, T.card ≤ k ∧ r ≤ ∑ e with H e ⊆ T, w e
+Preview.Net.induced_edges.{u_1, u_2} {V : Type u_1} {E : Type u_2} [DecidableEq V] [Fintype V] [Fintype E]
+  [DecidableEq E] (a b : E → V) (k m : ℕ) :
+  (Preview.Net.coverageNet fun e => {a e, b e}).possible (Preview.Net.coverageData V E) k
+      (Preview.total (Preview.Net.edgeWeights V fun x => 1) ⋯ (↑(Fintype.card E) - ↑m)) ↔
+    ∃ T, T.card ≤ k ∧ m ≤ {e | a e ∈ T ∧ b e ∈ T}.card
+Preview.Net.support_prices.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) [DecidableEq ι] (D : Preview.Data ι)
+  {S A : Finset ι} {k : ℕ} {t : ι} (hS : S.card ≤ k) (h : G.lowerBound D k t (G.val D S t))
+  (ha : G.val D S t = G.policy A D.W (D.rad S) t) :
+  ∃ z, 0 ≤ z ∧ ↑S.card * z = ↑k * z ∧ (∀ i ∈ S, z ≤ G.price D A t i) ∧ ∀ i ∉ S, G.price D A t i ≤ z
+Preview.Net.optimal_tree.{u_1} {ι : Type u_1} [Fintype ι] (G : Preview.Net ι) [DecidableEq ι] (D : Preview.Data ι)
+  {k : ℕ} {t : ι} {r : ℝ} {A : (ι → ℝ) → ι → ℝ} (hb : G.lowerBound D k t r) (ht : Preview.Reads k A)
+  (he : ∀ (f y : ι → ℝ), D.valid f y → G.err D A f y t ≤ r) :
+  ∃ S,
+    S.card ≤ k ∧
+      (∀ (y : ι → ℝ), (∀ i ∈ S, y i = 0) → A y = A 0) ∧
+        G.val D S t = r ∧
+          G.lowerBound D k t (G.val D S t) ∧
+            ∃ B, G.val D S = G.policy B D.W (D.rad S) ∧ ∀ i ∈ S, ∀ j ∉ S, G.price D B t j ≤ G.price D B t i
+'Preview.between' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.mix_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.mix_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.mix_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.mix_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.mix_smul' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.principle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.compare' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.available' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.eqn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.above' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.subsolution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.supersolution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.characterization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.ordered' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.translate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.width_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.envelope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.at_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.anchored' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.least_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.symmetric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.reflect' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.twice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.swap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.form_symm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.coercive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.positive_definite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.simulation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.zero_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Data.rad_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Data.inside' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Data.span' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Data.indistinguishable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.achieves' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.pair_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.minimax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.linear_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.rule_possible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.bellman' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.rule_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.policy_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.policy_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.half_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.dominated' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.greedy_stop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.policy_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.policy_scale' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.green_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.price_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.saving' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.policy_price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.synthesis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.majorant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.exchange' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.cutoff_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.dual' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.diminishing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.radius_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.val_antitone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.radius_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.val_submodular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.val_marginal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.forkSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.forkEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.forkValue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.forkGreedy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.forkBudget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.forkMinimax' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.greedyGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.source_mix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.edge_mix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.coverage_square_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.observed_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.observed_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.source_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.collector_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.edgeWeights_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.coverage_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.coverage_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.induced_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.induced_edges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.support_prices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Preview.Net.optimal_tree' depends on axioms: [propext, Classical.choice, Quot.sound]

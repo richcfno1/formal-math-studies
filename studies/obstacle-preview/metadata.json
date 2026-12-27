@@ -1,0 +1,127 @@
+{
+  "$schema": "../../tools/schema/metadata.schema.json",
+  "slug": "obstacle-preview",
+  "title": "Minimax noisy sensing for two-sided network obstacles",
+  "summary": "The exact error of adaptive noisy coordinate sensing for a clipped network is a half-box equilibrium. A sharp signed increment law yields fixed midpoint estimators, price certificates for optimal designs and increasing marginal improvements. Weighted hyperedge selection embeds even on square-zero networks, and a five-node family defeats greedy selection.",
+  "kind": "open-problem",
+  "verdict": "resolved",
+  "novelty_status": "unverified-novel",
+  "prior_art": [
+    {
+      "citation": "L. Massai, G. Como and F. Fagnani, Equilibria and Systemic Risk in Saturated Networks, arXiv:1912.04815v2, Propositions 1 and 4.",
+      "url": "https://arxiv.org/abs/1912.04815",
+      "note": "Clipped equilibria and uniqueness for spectral radius below one. These equilibrium results motivate the sensing problem."
+    },
+    {
+      "citation": "S. Foucart, Optimal Algorithms for Nonlinear Estimation with Convex Models, arXiv:2512.20826v2, Section 2.",
+      "url": "https://arxiv.org/pdf/2512.20826v2#page=3",
+      "note": "Optimal recovery with convex model sets and nonlinear targets. The present information is chosen sequentially, and the error region can be vector valued."
+    },
+    {
+      "citation": "E. Chlamtáč, M. Dinitz, C. Konrad, G. Kortsarz and G. Rabanca, The Densest k-Subhypergraph Problem, arXiv:1605.04284.",
+      "url": "https://arxiv.org/abs/1605.04284",
+      "note": "Combinatorial optimization problem embedded by our two-layer sensing construction."
+    }
+  ],
+  "source": {
+    "authors": [
+      "Leonardo Massai",
+      "Giacomo Como",
+      "Fabio Fagnani"
+    ],
+    "venue": "arXiv:1912.04815v2 (2021)",
+    "reference": "Equilibria and Systemic Risk in Saturated Networks, Proposition 4, p. 14. The noisy coordinate recovery question is posed in this study.",
+    "url": "https://arxiv.org/pdf/1912.04815v2#page=14"
+  },
+  "literature_search": {
+    "checked_date": "2026-12-26",
+    "notes": "Reviewed repository metadata, worktrees and active pull requests. Searched the web and arXiv for saturated networks, obstacle problems, sensor selection, deterministic optimal recovery, adaptive observations, shock propagation, optimal stopping and induced hyperedges. Searches targeting Scholar, MathSciNet, zbMATH, OEIS, Erdos Problems and formal-conjectures had limited coverage. No equivalent complete sensing and design result located. Standard comparison, stopping and minimax arguments have prior art. Priority remains unverified."
+  },
+  "ai_research": {
+    "models": [
+      "chatgpt"
+    ],
+    "details": "ChatGPT agents developed the mathematical questions, signed comparison argument, decision theory, policy pricing, examples and proofs. They used rational arithmetic for exploratory checks and wrote the technical note."
+  },
+  "lean": {
+    "toolchain": "leanprover/lean4:v4.37.1",
+    "build_mode": "direct",
+    "uses_mathlib": true,
+    "mathlib_rev": "58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf",
+    "modules": [
+      "Network",
+      "Obstacle",
+      "Envelope",
+      "Variational",
+      "Information",
+      "Sensors",
+      "Minimax",
+      "Policies",
+      "Prices",
+      "Cutoff",
+      "Duality",
+      "Diminishing",
+      "Greedy",
+      "Coverage",
+      "Main"
+    ],
+    "entry_file": "lean/Main.lean",
+    "audit_file": "lean/Audit.lean",
+    "main_theorems": [
+      "Preview.between",
+      "Preview.Net.principle",
+      "Preview.Net.characterization",
+      "Preview.Net.translate",
+      "Preview.Net.sharp",
+      "Preview.Net.least_bound",
+      "Preview.Net.positive_definite",
+      "Preview.Net.minimum",
+      "Preview.simulation",
+      "Preview.zero_path",
+      "Preview.Data.indistinguishable",
+      "Preview.Net.achieves",
+      "Preview.Net.minimax",
+      "Preview.Net.optimum",
+      "Preview.Net.greedy_stop",
+      "Preview.Net.policy_price",
+      "Preview.Net.synthesis",
+      "Preview.tight",
+      "Preview.Net.dual",
+      "Preview.Net.design",
+      "Preview.Net.diminishing",
+      "Preview.Net.val_submodular",
+      "Preview.Net.val_marginal",
+      "Preview.Net.forkGreedy",
+      "Preview.Net.forkMinimax",
+      "Preview.Net.greedyGap",
+      "Preview.Net.coverage_square_zero",
+      "Preview.Net.coverage_reduction",
+      "Preview.Net.induced_weight",
+      "Preview.Net.induced_edges",
+      "Preview.Net.support_prices",
+      "Preview.Net.optimal_tree"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "verification": {
+    "leanchecker_replayed": true,
+    "nanoda_checked": true,
+    "nanoda_targets": 97,
+    "data_certificates": [],
+    "last_verified": "2026-12-26"
+  },
+  "tags": [
+    "optimal-recovery",
+    "obstacle-problems",
+    "sensor-placement",
+    "minimax",
+    "submodularity",
+    "network-equilibria"
+  ],
+  "related_studies": [],
+  "audit_notes": []
+}
