@@ -1,0 +1,20 @@
+Lean (version 4.37.1, x86_64-w64-windows-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Mathlib revision 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf
+Contact compiled  65097362932bbc4fadf7234e6fe4fa1014bb69c7a5efc2110f3299bd03dc90ab
+Exchange compiled  acf0f3ef57365cfcb8b321666a6ed76b2e2374eb2c78faaa9aa1920aa8f223f8
+Path compiled  71e4328d2a40b4d1f1043842cf05d24ae6e75158c9bf4ce7ced3bc9a2c3818a9
+Levels compiled  aa91fdb373e470824583075bd5188aecd7c6689f362479f103566394aaf52beb
+Tail compiled  6c163d14d02f96198e9c940c0df606b6fd3b3b4d76080571139f7e0c8b09af66
+Sharpness compiled  bc5606e32c680fa9a884a76c134f7f2abbc2c321a8b53f64e59b488a725eda42
+Main compiled  99cad5f655bf01fb825cfde0056713942266566ee2ba630904d84e11026b37f4
+Audit compiled  7b1f8e669bb20ec70856826b2e97260f9b9d56ef168bcc8a8274f9d18eeb9af0
+63 audited declaration(s) checked. Allowed axioms: Classical.choice, Quot.sound, propext.
+Checking all proof modules by kernel replay.
+replaying Main
+replaying Sharpness
+replaying Tail
+replaying Levels
+replaying Path
+replaying Exchange
+replaying Contact
+PASS: replay exit code 0.

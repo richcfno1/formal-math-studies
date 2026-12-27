@@ -1,0 +1,283 @@
+def Exterior.Design : {d : ℕ} → Finset ℝ → (Fin d → ℝ) → Prop :=
+fun {d} D x => StrictMono x ∧ ∀ (i : Fin d), x i ∈ D
+def Exterior.ExteriorTo : Finset ℝ → ℝ → Prop :=
+fun D z => ∀ a ∈ D, a < z
+def Exterior.signs : {d : ℕ} → Fin d → ℝ :=
+fun {d} i => (-1) ^ (d - 1 - ↑i)
+def Exterior.weight : {d : ℕ} → (Fin d → ℝ) → Fin d → ℝ → ℝ :=
+fun {d} x i z => Polynomial.eval z (Lagrange.basis Finset.univ x i)
+def Exterior.factor : {d : ℕ} → (Fin d → ℝ) → ℝ → ℝ :=
+fun {d} x z => ∏ i, (z - x i)
+def Exterior.predict : {d : ℕ} → (Fin d → ℝ) → (ℝ → ℝ) → ℝ → ℝ :=
+fun {d} x f z => ∑ i, f (x i) * Exterior.weight x i z
+def Exterior.contact : {d : ℕ} → (ℝ → ℝ) → ℝ → (Fin d → ℝ) → Polynomial ℝ :=
+fun {d} h A x =>
+  Polynomial.C A * Lagrange.nodal Finset.univ x +
+    (Lagrange.interpolate Finset.univ x) fun i => Exterior.signs i * h (x i)
+def Exterior.radius : {d : ℕ} → (ℝ → ℝ) → ℝ → (Fin d → ℝ) → ℝ → ℝ :=
+fun {d} h A x z => A * Exterior.factor x z + ∑ i, h (x i) * |Exterior.weight x i z|
+def Exterior.Optimal : {d : ℕ} → Finset ℝ → (ℝ → ℝ) → ℝ → ℝ → (Fin d → ℝ) → Prop :=
+fun {d} D h A z x =>
+  Exterior.Design D x ∧ ∀ (y : Fin d → ℝ), Exterior.Design D y → Exterior.radius h A x z ≤ Exterior.radius h A y z
+def Exterior.slack : {d : ℕ} → (ℝ → ℝ) → ℝ → (Fin d → ℝ) → Fin d → ℝ → ℝ :=
+fun {d} h A x i a => h a - Exterior.signs i * Polynomial.eval a (Exterior.contact h A x)
+def Exterior.menu : Finset ℝ → (d : ℕ) → Finset (Fin d → ℝ) :=
+fun D d => Finset.filter StrictMono ⋯.toFinset
+def Exterior.betweenSlopes : {d : ℕ} → Finset ℝ → ℝ → (Fin d → ℝ) → (Fin d → ℝ) → Finset (Fin d → ℝ) :=
+fun {d} D z x y =>
+  {w ∈ Exterior.menu D d | Exterior.factor y z < Exterior.factor w z ∧ Exterior.factor w z < Exterior.factor x z}
+def Exterior.rankOf : Finset ℝ → ℝ → ℕ :=
+fun D a => {t ∈ D | t < a}.card
+def Exterior.level : {d : ℕ} → Finset ℝ → (Fin d → ℝ) → ℕ :=
+fun {d} D x => ∑ i, (Exterior.rankOf D (x i) - ↑i)
+def Exterior.Solo : {d : ℕ} → Finset ℝ → (ℝ → ℝ) → ℝ → ℝ → (Fin d → ℝ) → Prop :=
+fun {d} D h A z x => Exterior.Optimal D h A z x ∧ ∀ (y : Fin d → ℝ), Exterior.Optimal D h A z y → y = x
+def Exterior.Window : {d : ℕ} → Finset ℝ → ℕ → (Fin d → ℝ) → Prop :=
+fun {d} D s x => ∀ (i : Fin d), ↑i + s ≤ Exterior.rankOf D (x i) ∧ Exterior.rankOf D (x i) ≤ ↑i + s + 1
+def Exterior.Rich : Finset ℝ → (ℝ → ℝ) → ℝ → ℕ → Prop :=
+fun D h z d => ∀ k ≤ d * (D.card - d), ∃ a, 0 ≤ a ∧ ∃ x, Exterior.Solo D h a z x ∧ Exterior.level D x = k
+def Exterior.Smooth : ℕ → ℝ → (ℝ → ℝ) → Prop :=
+fun d A f =>
+  ∀ (x : Fin d → ℝ) (z : ℝ),
+    StrictMono x → (∀ (i : Fin d), x i < z) → |f z - Exterior.predict x f z| ≤ A * Exterior.factor x z
+def Exterior.Valid : Finset ℝ → (ℝ → ℝ) → (ℝ → ℝ) → (ℝ → ℝ) → Prop :=
+fun D h f y => ∀ a ∈ D, |f a - y a| ≤ h a
+def Exterior.Uses : Finset ℝ → ℕ → ((ℝ → ℝ) → ℝ → ℝ) → Prop :=
+fun D d R => ∀ (y : ℝ → ℝ), ∃ S ⊆ D, S.card ≤ d ∧ ∀ (y' : ℝ → ℝ), (∀ a ∈ S, y' a = y a) → R y' = R y
+def Exterior.Guarantee : Finset ℝ → (ℝ → ℝ) → ℕ → ℝ → ℝ → ((ℝ → ℝ) → ℝ → ℝ) → ℝ → Prop :=
+fun D h d A z R r => ∀ (f y : ℝ → ℝ), Exterior.Smooth d A f → Exterior.Valid D h f y → |f z - R y z| ≤ r
+inductive Exterior.Tree : Finset ℝ → ℕ → Type
+number of parameters: 1
+constructors:
+Exterior.Tree.finish : {D : Finset ℝ} → {n : ℕ} → (ℝ → ℝ) → Exterior.Tree D n
+Exterior.Tree.ask : {D : Finset ℝ} → {n : ℕ} → (a : ℝ) → a ∈ D → (ℝ → Exterior.Tree D n) → Exterior.Tree D (n + 1)
+def Exterior.run : {D : Finset ℝ} → {n : ℕ} → Exterior.Tree D n → (ℝ → ℝ) → ℝ → ℝ :=
+fun {D} {n} T y => Exterior.Tree.brecOn (motive := fun {n} T => ℝ → ℝ) T (@Exterior.run._f D y)
+Exterior.factor_pos {d : ℕ} {x : Fin d → ℝ} {z : ℝ} (hz : ∀ (i : Fin d), x i < z) : 0 < Exterior.factor x z
+Exterior.signs_unit {d : ℕ} (i : Fin d) : |Exterior.signs i| = 1
+Exterior.signs_sq {d : ℕ} (i : Fin d) : Exterior.signs i * Exterior.signs i = 1
+Exterior.weight_sign {d : ℕ} {x : Fin d → ℝ} {z : ℝ} (hx : StrictMono x) (hz : ∀ (i : Fin d), x i < z) (i : Fin d) :
+  0 < Exterior.signs i * Exterior.weight x i z
+Exterior.signed_weight {d : ℕ} {x : Fin d → ℝ} {z : ℝ} (hx : StrictMono x) (hz : ∀ (i : Fin d), x i < z) (i : Fin d) :
+  Exterior.signs i * Exterior.weight x i z = |Exterior.weight x i z|
+Exterior.contact_node {d : ℕ} {x : Fin d → ℝ} (h : ℝ → ℝ) (A : ℝ) (hx : StrictMono x) (i : Fin d) :
+  Polynomial.eval (x i) (Exterior.contact h A x) = Exterior.signs i * h (x i)
+Exterior.contact_radius {d : ℕ} {x : Fin d → ℝ} {z : ℝ} (h : ℝ → ℝ) (A : ℝ) (hx : StrictMono x)
+  (hz : ∀ (i : Fin d), x i < z) : Polynomial.eval z (Exterior.contact h A x) = Exterior.radius h A x z
+Exterior.contact_change {d : ℕ} {x y : Fin d → ℝ} (h : ℝ → ℝ) (A : ℝ) (hx : StrictMono x) (hy : StrictMono y) :
+  Exterior.contact h A x =
+    Polynomial.C A * Lagrange.nodal Finset.univ y +
+      (Lagrange.interpolate Finset.univ y) fun i => Polynomial.eval (y i) (Exterior.contact h A x)
+Exterior.contact_at {d : ℕ} {x y : Fin d → ℝ} (h : ℝ → ℝ) (A : ℝ) (hx : StrictMono x) (hy : StrictMono y) (z : ℝ) :
+  Polynomial.eval z (Exterior.contact h A x) =
+    A * Exterior.factor y z + Exterior.predict y (fun a => Polynomial.eval a (Exterior.contact h A x)) z
+Exterior.overlap {d : ℕ} {x : Fin d → ℝ} {z : ℝ} {D : Finset ℝ} (hx : Exterior.Design D x)
+  (hz : Exterior.ExteriorTo D z) (i : Fin d) : x i < z
+Exterior.radius_nn {d : ℕ} {x : Fin d → ℝ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (hh : ∀ a ∈ D, 0 ≤ h a) (ha : 0 ≤ A)
+  (hx : Exterior.Design D x) (hz : ∀ (i : Fin d), x i < z) : 0 ≤ Exterior.radius h A x z
+Exterior.amplify {d : ℕ} {x : Fin d → ℝ} {z : ℝ} (hx : StrictMono x) (hz : ∀ (i : Fin d), x i < z) (i : Fin d) :
+  0 < |Exterior.weight x i z|
+Exterior.slack_self {d : ℕ} {x : Fin d → ℝ} (h : ℝ → ℝ) (A : ℝ) (hx : StrictMono x) (i : Fin d) :
+  Exterior.slack h A x i (x i) = 0
+Exterior.gap {d : ℕ} {x y : Fin d → ℝ} {z : ℝ} {D : Finset ℝ} (h : ℝ → ℝ) (A : ℝ) (hx : Exterior.Design D x)
+  (hy : Exterior.Design D y) (hz : Exterior.ExteriorTo D z) :
+  Exterior.radius h A y z - Exterior.radius h A x z = ∑ i, Exterior.slack h A x i (y i) * |Exterior.weight y i z|
+Exterior.rank_update {d : ℕ} {x : Fin d → ℝ} {D : Finset ℝ} (hx : Exterior.Design D x) {a : ℝ} (ha : a ∈ D) (i : Fin d)
+  (hl : ∀ j < i, x j < a) (hr : ∀ (j : Fin d), i < j → a < x j) : Exterior.Design D (Function.update x i a)
+Exterior.exchange {d : ℕ} {x : Fin d → ℝ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (ho : Exterior.Optimal D h A z x)
+  (hz : Exterior.ExteriorTo D z) {a : ℝ} (ha : a ∈ D) (i : Fin d) (hl : ∀ j < i, x j < a)
+  (hr : ∀ (j : Fin d), i < j → a < x j) : 0 ≤ Exterior.slack h A x i a
+Exterior.alt {d : ℕ} {i j : Fin d} (he : ↑j = ↑i + 1) : Exterior.signs i = -Exterior.signs j
+Exterior.bounded_from {d : ℕ} {x : Fin d → ℝ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (ho : Exterior.Optimal D h A z x)
+  (hz : Exterior.ExteriorTo D z) (hh : ∀ a ∈ D, 0 ≤ h a) (hA : 0 ≤ A) {a : ℝ} (ha : a ∈ D) (he : ∃ i, x i ≤ a) :
+  |Polynomial.eval a (Exterior.contact h A x)| ≤ h a
+Exterior.ordered_slack {d : ℕ} {x y : Fin d → ℝ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (ho : Exterior.Optimal D h A z x)
+  (hz : Exterior.ExteriorTo D z) (hh : ∀ a ∈ D, 0 ≤ h a) (hA : 0 ≤ A) (hy : Exterior.Design D y)
+  (he : ∀ (j : Fin d), ∃ i, x i ≤ y j) (j : Fin d) : 0 ≤ Exterior.slack h A x j (y j)
+Exterior.shared {d : ℕ} {x y : Fin d → ℝ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (ho : Exterior.Optimal D h A z x)
+  (hz : Exterior.ExteriorTo D z) (hh : ∀ a ∈ D, 0 ≤ h a) (hA : 0 ≤ A) {u : ℝ} (ho' : Exterior.Optimal D h A u y)
+  (hu : Exterior.ExteriorTo D u) (he : ∀ (j : Fin d), ∃ i, x i ≤ y j) : Exterior.contact h A x = Exterior.contact h A y
+Exterior.unique_contact {d : ℕ} {x y : Fin d → ℝ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (ho : Exterior.Optimal D h A z x)
+  (hz : Exterior.ExteriorTo D z) (hh : ∀ a ∈ D, 0 ≤ h a) (hA : 0 ≤ A) {u : ℝ} (ho' : Exterior.Optimal D h A u y)
+  (hu : Exterior.ExteriorTo D u) : Exterior.contact h A x = Exterior.contact h A y
+Exterior.mem_menu {d : ℕ} {x : Fin d → ℝ} {D : Finset ℝ} : x ∈ Exterior.menu D d ↔ Exterior.Design D x
+Exterior.extend_design {d : ℕ} {D : Finset ℝ} (hd : d ≤ D.card) {S : Finset ℝ} (hs : S ⊆ D) (hn : S.card ≤ d) :
+  ∃ x, Exterior.Design D x ∧ ∀ a ∈ S, ∃ i, x i = a
+Exterior.best {d : ℕ} {D : Finset ℝ} (h : ℝ → ℝ) (A z : ℝ) (hd : d ≤ D.card) : ∃ x, Exterior.Optimal D h A z x
+Exterior.universal {d : ℕ} {x : Fin d → ℝ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (ho : Exterior.Optimal D h A z x)
+  (hz : Exterior.ExteriorTo D z) (hh : ∀ a ∈ D, 0 ≤ h a) (hA : 0 ≤ A) {u : ℝ} (hu : Exterior.ExteriorTo D u) :
+  Exterior.Optimal D h A u x
+Exterior.rank_mix {d : ℕ} {x y : Fin d → ℝ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (hx : Exterior.Optimal D h A z x)
+  (hy : Exterior.Optimal D h A z y) (hz : Exterior.ExteriorTo D z) (hh : ∀ a ∈ D, 0 ≤ h a) (hA : 0 ≤ A) {w : Fin d → ℝ}
+  (hw : StrictMono w) (hm : ∀ (i : Fin d), w i = x i ∨ w i = y i) : Exterior.Optimal D h A z w
+Exterior.tie_lattice {d : ℕ} {x y : Fin d → ℝ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (hx : Exterior.Optimal D h A z x)
+  (hy : Exterior.Optimal D h A z y) (hz : Exterior.ExteriorTo D z) (hh : ∀ a ∈ D, 0 ≤ h a) (ha : 0 ≤ A) :
+  (Exterior.Optimal D h A z fun i => min (x i) (y i)) ∧ Exterior.Optimal D h A z fun i => max (x i) (y i)
+Exterior.slope_drop {d : ℕ} {x y : Fin d → ℝ} {z A B : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (hx : Exterior.Optimal D h A z x)
+  (hy : Exterior.Optimal D h B z y) (hab : A < B) : Exterior.factor y z ≤ Exterior.factor x z
+Exterior.through_tie {d : ℕ} {x y : Fin d → ℝ} {z A B : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (hx : Exterior.Optimal D h A z x)
+  (hy : Exterior.Optimal D h B z y) (hab : A < B) (hz : Exterior.ExteriorTo D z) (hh : ∀ a ∈ D, 0 ≤ h a) {c : ℝ}
+  (hc : 0 ≤ c) (hxc : Exterior.Optimal D h c z x) (hyc : Exterior.Optimal D h c z y) (i : Fin d) : x i ≤ y i
+Exterior.split_slopes {d : ℕ} {x y : Fin d → ℝ} {z : ℝ} {D : Finset ℝ} {w : Fin d → ℝ}
+  (hw : w ∈ Exterior.betweenSlopes D z x y) :
+  Exterior.betweenSlopes D z x w ⊂ Exterior.betweenSlopes D z x y ∧
+    Exterior.betweenSlopes D z w y ⊂ Exterior.betweenSlopes D z x y
+Exterior.strict_drop {d : ℕ} {x y : Fin d → ℝ} {z A B : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (hx : Exterior.Optimal D h A z x)
+  (hy : Exterior.Optimal D h B z y) (hab : A ≤ B)
+  (hs : Exterior.radius h A x z < Exterior.radius h A y z ∨ Exterior.radius h B y z < Exterior.radius h B x z) :
+  Exterior.factor y z < Exterior.factor x z
+Exterior.design_path {d : ℕ} {x y : Fin d → ℝ} {z A B : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (hx : Exterior.Optimal D h A z x)
+  (hy : Exterior.Optimal D h B z y) (hz : Exterior.ExteriorTo D z) (hh : ∀ a ∈ D, 0 ≤ h a) (ha : 0 ≤ A) (hab : A < B)
+  (i : Fin d) : x i ≤ y i
+Exterior.rank_strict {D : Finset ℝ} {a b : ℝ} (ha : a ∈ D) (hab : a < b) : Exterior.rankOf D a < Exterior.rankOf D b
+Exterior.rank_order {D : Finset ℝ} {a b : ℝ} (ha : a ∈ D) (hb : b ∈ D) :
+  Exterior.rankOf D a ≤ Exterior.rankOf D b ↔ a ≤ b
+Exterior.rank_bounds {d : ℕ} {x : Fin d → ℝ} {D : Finset ℝ} (hx : Exterior.Design D x) (i : Fin d) :
+  ↑i ≤ Exterior.rankOf D (x i) ∧ Exterior.rankOf D (x i) ≤ ↑i + (D.card - d)
+Exterior.rank_offsets {d : ℕ} {x : Fin d → ℝ} {D : Finset ℝ} (hx : Exterior.Design D x) :
+  Monotone fun i => Exterior.rankOf D (x i) - ↑i
+Exterior.level_cap {d : ℕ} {x : Fin d → ℝ} {D : Finset ℝ} (hx : Exterior.Design D x) :
+  Exterior.level D x ≤ d * (D.card - d)
+Exterior.level_full {d : ℕ} {x : Fin d → ℝ} {D : Finset ℝ} (hx : Exterior.Design D x)
+  (hv : Exterior.level D x = d * (D.card - d)) (i : Fin d) : Exterior.rankOf D (x i) = ↑i + (D.card - d)
+Exterior.level_strict {d : ℕ} {x y : Fin d → ℝ} {D : Finset ℝ} (hx : Exterior.Design D x) (hy : Exterior.Design D y)
+  (ho : ∀ (i : Fin d), x i ≤ y i) (hne : x ≠ y) : Exterior.level D x < Exterior.level D y
+Exterior.count_cap {d : ℕ} {z : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (hz : Exterior.ExteriorTo D z) (hh : ∀ a ∈ D, 0 ≤ h a)
+  (S : Finset (Fin d → ℝ)) (hs : ∀ x ∈ S, ∃ A, 0 ≤ A ∧ Exterior.Solo D h A z x) : S.card ≤ d * (D.card - d) + 1
+Exterior.top_design {d : ℕ} {D : Finset ℝ} (hd : d ≤ D.card) :
+  ∃ x, Exterior.Design D x ∧ Exterior.level D x = d * (D.card - d)
+Exterior.adjacent_forbidden {d : ℕ} {x y : Fin d → ℝ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ}
+  (hx : Exterior.Optimal D h A z x) (hy : Exterior.Optimal D h A z y) (hz : Exterior.ExteriorTo D z)
+  (hh : ∀ a ∈ D, 0 < h a) (ha : 0 ≤ A) {i j : Fin d} (he : ↑j = ↑i + 1) : x j ≠ y i
+Exterior.window_jump {d : ℕ} {x y : Fin d → ℝ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (hx : Exterior.Optimal D h A z x)
+  (hy : Exterior.Optimal D h A z y) (hz : Exterior.ExteriorTo D z) (hh : ∀ a ∈ D, 0 < h a) (ha : 0 ≤ A) {s : ℕ}
+  (wx : Exterior.Window D s x) (wy : Exterior.Window D s y) : Exterior.level D y ≤ Exterior.level D x + 1
+Exterior.level_unique {d : ℕ} {x : Fin d → ℝ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (hz : Exterior.ExteriorTo D z)
+  (hh : ∀ a ∈ D, 0 ≤ h a) (ha : 0 ≤ A) (hx : Exterior.Optimal D h A z x)
+  (hl : ∀ (y : Fin d → ℝ), Exterior.Optimal D h A z y → Exterior.level D y = Exterior.level D x) :
+  Exterior.Solo D h A z x
+Exterior.closed_levels (D : Finset ℝ) (h : ℝ → ℝ) (z : ℝ) (d : ℕ) (P : ℕ → Prop) :
+  IsClosed {a | ∃ x, Exterior.Optimal D h a z x ∧ P (Exterior.level D x)}
+Exterior.fill_window {d : ℕ} {x y : Fin d → ℝ} {z A B : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (hz : Exterior.ExteriorTo D z)
+  (hh : ∀ a ∈ D, 0 < h a) (ha : 0 ≤ A) (hab : A ≤ B) (hx : Exterior.Optimal D h A z x) (hy : Exterior.Optimal D h B z y)
+  (hd : d ≤ D.card) {s : ℕ}
+  (hw : ∀ c ∈ Set.Icc A B, ∀ (u : Fin d → ℝ), Exterior.Optimal D h c z u → Exterior.Window D s u) {k : ℕ}
+  (hk : Exterior.level D x < k) (hk' : k < Exterior.level D y) :
+  ∃ c, 0 ≤ c ∧ ∃ u, Exterior.Solo D h c z u ∧ Exterior.level D u = k
+Exterior.solo_of_strict {d : ℕ} {x : Fin d → ℝ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (hx : Exterior.Design D x)
+  (ht : ∀ y ∈ Exterior.menu D d, y ≠ x → Exterior.radius h A x z < Exterior.radius h A y z) : Exterior.Solo D h A z x
+Exterior.solo_strict {d : ℕ} {x y : Fin d → ℝ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (hs : Exterior.Solo D h A z x)
+  (hy : Exterior.Design D y) (hne : y ≠ x) : Exterior.radius h A x z < Exterior.radius h A y z
+Exterior.eventually_top {d : ℕ} {x : Fin d → ℝ} {z : ℝ} {D : Finset ℝ} (h : ℝ → ℝ) (hz : Exterior.ExteriorTo D z)
+  (hx : Exterior.Design D x) (hl : Exterior.level D x = d * (D.card - d)) :
+  ∀ᶠ (a : ℝ) in Filter.atTop, Exterior.Solo D h a z x
+Exterior.inserted {d : ℕ} {x : Fin d → ℝ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (hx : Exterior.Design D x) {b : ℝ}
+  (hb : Exterior.ExteriorTo D b) :
+  Exterior.Design (insert b D) x ∧
+    Exterior.level (insert b D) x = Exterior.level D x ∧
+      ∀ (r : ℝ), Exterior.radius (Function.update h b r) A x z = Exterior.radius h A x z
+Exterior.keep_old {d : ℕ} {x : Fin d → ℝ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} {b : ℝ} (hb : Exterior.ExteriorTo D b)
+  (hz : Exterior.ExteriorTo (insert b D) z) (hh : ∀ v ∈ D, 0 < h v) (ha : 0 ≤ A) (hs : Exterior.Solo D h A z x) :
+  ∀ᶠ (r : ℝ) in Filter.atTop, Exterior.Solo (insert b D) (Function.update h b r) A z x
+Exterior.final_window {d : ℕ} {x : Fin d → ℝ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (hz : Exterior.ExteriorTo D z)
+  (hh : ∀ a ∈ D, 0 < h a) (ha : 0 ≤ A) (hs : Exterior.Solo D h A z x) {s : ℕ} (hn : D.card = d + s + 1)
+  (he : ∀ (i : Fin d), Exterior.rankOf D (x i) = ↑i + s) (k : ℕ) :
+  d * s ≤ k → k ≤ d * (D.card - d) → ∃ a, 0 ≤ a ∧ ∃ y, Exterior.Solo D h a z y ∧ Exterior.level D y = k
+Exterior.extend_rich {d : ℕ} {z : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} {b : ℝ} (hb : Exterior.ExteriorTo D b)
+  (hz : Exterior.ExteriorTo (insert b D) z) (hh : ∀ v ∈ D, 0 < h v) (hd : d ≤ D.card) (hr : Exterior.Rich D h z d) :
+  ∃ f, (∀ v ∈ insert b D, 0 < f v) ∧ Exterior.Rich (insert b D) f z d
+Exterior.sharp_path {d : ℕ} {z : ℝ} {D : Finset ℝ} (hd : d ≤ D.card) (hz : Exterior.ExteriorTo D z) :
+  ∃ h, (∀ a ∈ D, 0 < h a) ∧ Exterior.Rich D h z d
+Exterior.tree_uses {D : Finset ℝ} {n : ℕ} (T : Exterior.Tree D n) : Exterior.Uses D n (Exterior.run T)
+Exterior.smooth_contact {d : ℕ} {x : Fin d → ℝ} {A : ℝ} (h : ℝ → ℝ) (hA : 0 ≤ A) (hx : StrictMono x) :
+  Exterior.Smooth d A fun z => Polynomial.eval z (Exterior.contact h A x)
+Exterior.smooth_neg {d : ℕ} {A : ℝ} {f : ℝ → ℝ} (hf : Exterior.Smooth d A f) : Exterior.Smooth d A fun t => -f t
+Exterior.readout {d : ℕ} {x : Fin d → ℝ} {D : Finset ℝ} (hx : Exterior.Design D x) :
+  Exterior.Uses D d (Exterior.predict x)
+Exterior.fixed_bound {d : ℕ} {x : Fin d → ℝ} {z : ℝ} {D : Finset ℝ} (h : ℝ → ℝ) (A : ℝ) (hx : Exterior.Design D x)
+  (hz : Exterior.ExteriorTo D z) : Exterior.Guarantee D h d A z (Exterior.predict x) (Exterior.radius h A x z)
+Exterior.local_lower {d : ℕ} {x : Fin d → ℝ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (hh : ∀ a ∈ D, 0 ≤ h a) (ha : 0 ≤ A)
+  (hx : Exterior.Design D x) (hz : Exterior.ExteriorTo D z) {R : (ℝ → ℝ) → ℝ → ℝ} {r : ℝ}
+  (he : ∀ (y : ℝ → ℝ), (∀ (i : Fin d), y (x i) = 0) → R y = R fun x => 0) (hr : Exterior.Guarantee D h d A z R r) :
+  Exterior.radius h A x z ≤ r
+Exterior.adaptive_lower {d : ℕ} {A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (hh : ∀ a ∈ D, 0 ≤ h a) (ha : 0 ≤ A)
+  (hd : d ≤ D.card) {R : (ℝ → ℝ) → ℝ → ℝ} (hu : Exterior.Uses D d R) :
+  ∃ x,
+    Exterior.Design D x ∧
+      ∀ (u : ℝ), Exterior.ExteriorTo D u → ∀ (r : ℝ), Exterior.Guarantee D h d A u R r → Exterior.radius h A x u ≤ r
+Exterior.simultaneous {d : ℕ} {z A : ℝ} {h : ℝ → ℝ} {D : Finset ℝ} (hh : ∀ a ∈ D, 0 ≤ h a) (ha : 0 ≤ A)
+  (hd : d ≤ D.card) (hz : Exterior.ExteriorTo D z) :
+  ∃ x,
+    Exterior.Optimal D h A z x ∧
+      Exterior.Uses D d (Exterior.predict x) ∧
+        ∀ (u : ℝ),
+          Exterior.ExteriorTo D u →
+            Exterior.Guarantee D h d A u (Exterior.predict x) (Exterior.radius h A x u) ∧
+              ∀ (R : (ℝ → ℝ) → ℝ → ℝ) (r : ℝ),
+                Exterior.Uses D d R → Exterior.Guarantee D h d A u R r → Exterior.radius h A x u ≤ r
+Exterior.concrete (A : ℝ) (h : ℝ → ℝ) (h₀ : h 0 = 1) (h₁ : h 1 = 4) (h₂ : h 2 = 100) :
+  Exterior.radius h A ![0, 1] 3 = 6 * A + 14 ∧
+    Exterior.radius h A ![0, 2] 3 = 3 * A + 301 / 2 ∧ Exterior.radius h A ![1, 2] 3 = 2 * A + 204
+'Exterior.factor_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.signs_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.signs_sq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.weight_sign' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.signed_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.contact_node' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.contact_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.contact_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.contact_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.overlap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.radius_nn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.amplify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.slack_self' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.rank_update' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.exchange' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.alt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.bounded_from' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.ordered_slack' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.shared' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.unique_contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.mem_menu' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.extend_design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.best' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.universal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.rank_mix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.tie_lattice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.slope_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.through_tie' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.split_slopes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.strict_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.design_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.rank_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.rank_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.rank_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.rank_offsets' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.level_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.level_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.level_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.count_cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.top_design' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.adjacent_forbidden' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.window_jump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.level_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.closed_levels' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.fill_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.solo_of_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.solo_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.eventually_top' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.inserted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.keep_old' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.final_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.extend_rich' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.sharp_path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.tree_uses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.smooth_contact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.smooth_neg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.readout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.fixed_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.local_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.adaptive_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.simultaneous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Exterior.concrete' depends on axioms: [propext, Classical.choice, Quot.sound]
